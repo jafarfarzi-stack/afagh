@@ -2,6 +2,9 @@ name: CI
 on:
   push: { branches: [main, FINAL] }
   pull_request:
+  schedule:
+    - cron: '0 2 * * *'   # ۰۲:۰۰ UTC = ۰۵:۳۰ به وقت تهران
+  workflow_dispatch:
 
 jobs:
   afagh-next:
@@ -81,3 +84,62 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: afagh-erp/package-lock.json }
       - run: npm ci
       - run: find src -name '*.js' -exec node --check {} \;
+
+  # مرحلهٔ ۲ اصلاح بنچمارک: دروازهٔ سریع هر PR — مقایسه با baseline، بدون دیتابیس.
+  bench-smoke:
+    name: بنچمارک — Smoke (هر PR)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: afagh-next } }
+    env:
+      BENCH_OUT: benchmarks/current.json   # لازم برای یافتن خروجی فعلی توسط bench:compare
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: afagh-next/package-lock.json }
+      - run: npm ci
+      - run: npm run bench:micro
+      - run: npm run bench:compare -- --metric mean --max-regression 10 --warn-only
+
+  # مرحلهٔ ۲ اصلاح بنچمارک: baseline شبانه/دستی روی دیتابیس کاملاً جدا (afagh_bench).
+  # محافظ bench:guard و load-test-seed فقط afagh_db/100.70.187.120 را مسدود میکنند.
+  bench-baseline:
+    name: بنچمارک — Baseline شبانه (دیتابیس جدا)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: afagh-next } }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: afagh
+          POSTGRES_PASSWORD: test-password
+          POSTGRES_DB: afagh_bench
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U afagh -d afagh_bench"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://afagh:test-password@127.0.0.1:5432/afagh_bench
+      BENCH_OUT: benchmarks/baseline.new.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: afagh-next/package-lock.json }
+      - run: npm ci
+      - run: npm run bench:guard
+      # همانند job rls-integration: نقش afagh_app پیش از مهاجرتهای RLS لازم است.
+      - run: |
+          PGPASSWORD=test-password psql "postgres://afagh:test-password@127.0.0.1:5432/afagh_bench" \
+            -v ON_ERROR_STOP=1 -c "CREATE ROLE afagh_app LOGIN PASSWORD 'test-app-password' NOSUPERUSER NOBYPASSRLS"
+      - run: AFAGH_BACKUP_DIR="$RUNNER_TEMP/backups" node scripts/migrate-db.mjs
+      - run: node scripts/apply-patches.mjs
+      - run: node scripts/seed-base.mjs
+      - run: AFAGH_APP_DB_PASSWORD=test-app-password node scripts/hardening.mjs
+      - run: node scripts/load-test-seed.mjs --reset
+      - run: PHASE=warmup,load,compute npm run bench:db
+      - run: npm run bench:micro
+      - run: npm run bench:compare -- --metric mean --max-regression 10 --warn-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-baseline-new
+          path: afagh-next/benchmarks/baseline.new.json

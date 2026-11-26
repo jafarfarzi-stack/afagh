@@ -30,7 +30,8 @@
     "db:growth-rates": "node scripts/compute-tuition-growth-rates.mjs",
     "db:seed:pos": "node scripts/seed-pos.mjs",
     "db:migrate:legacy-tuition": "node scripts/migrate-legacy-tuition.mjs",
-    "db:sync:sama": "tsx scripts/sama-sync.ts"
+    "db:sync:sama": "tsx scripts/sama-sync.ts",
+    "bench:compare": "npx tsx scripts/compare-baseline.mts"
   },
   "dependencies": {
     "chart.js": "^4.5.1",
