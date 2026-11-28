@@ -440,19 +440,9 @@ export default function FinancialTranscript({
             <td className="tr-doc-cell">
       {/* ── سربرگ سه‌بخشی رسمی دانشگاه (همان مدل کارنامهٔ تحصیلی: right/center/left) ── */}
       <div className="px-4 pt-4 pb-2 border-b-2 border-slate-800">
-        <div className="grid grid-cols-3 items-center text-center">
-          {/* ستون راست */}
-          <div className="text-right space-y-1">
-            <p className="font-bold text-slate-800">جمهوری اسلامی ایران</p>
-            <p className="font-semibold text-slate-700">وزارت علوم، تحقیقات و فناوری</p>
-            {/* نام دانشگاه فقط از تنظیمات/رکورد دانشگاه می‌آید — هیچ نامی هاردکد نیست */}
-            {universityTitle ? <p className="font-extrabold text-slate-900 text-sm">{universityTitle}</p> : null}
-            <p className="text-2xs text-slate-500">معاونت اداری و مالی — ادارهٔ امور مالی</p>
-          </div>
-          {/* ستون وسط (نشان و عنوان سند) */}
-          <div className="flex flex-col items-center justify-center">
-            {/* آرم از تنظیمات سراسری/دانشگاه می‌آید؛ اگر تعریف نشده باشد کادرِ
-                جای‌نگهدار چاپ می‌شود (مثل کارنامهٔ تحصیلی) تا جای ارم خالی نماند */}
+        <div className="grid grid-cols-1 gap-3 text-center sm:grid-cols-3 sm:items-center sm:gap-0">
+          {/* ستون وسط (نشان و عنوان سند) - اول در موبایل */}
+          <div className="order-first flex flex-col items-center justify-center sm:order-none">
             {logoUrl ? (
               <img src={logoUrl} alt="آرم دانشگاه" className="mb-1 h-12 w-12 shrink-0 object-contain" />
             ) : (
@@ -461,14 +451,18 @@ export default function FinancialTranscript({
             <h2 className="border-b border-slate-800 pb-0.5 px-4 text-base font-black tracking-wide text-slate-950">کارنامهٔ مالی دانشجو</h2>
             <p className="mt-0.5 text-3xs text-slate-600">صورت وضعیت بدهی، تخفیف، پوشش، پرداخت، چک و وام — ترم‌به‌ترم</p>
           </div>
+          {/* ستون راست */}
+          <div className="text-center sm:text-right space-y-1">
+            <p className="font-bold text-slate-800">جمهوری اسلامی ایران</p>
+            <p className="font-semibold text-slate-700">وزارت علوم، تحقیقات و فناوری</p>
+            {universityTitle ? <p className="font-extrabold text-slate-900 text-sm">{universityTitle}</p> : null}
+            <p className="text-2xs text-slate-500">معاونت اداری و مالی — ادارهٔ امور مالی</p>
+          </div>
           {/* ستون چپ (اطلاعات سند) */}
-          <div className="space-y-1 text-left font-mono text-2xs">
+          <div className="space-y-1 text-center sm:text-left font-mono text-2xs">
             {student.documentNo ? <p><span className="font-sans text-slate-500">شماره سند: </span><b>{student.documentNo}</b></p> : null}
-            {/* «شماره پرونده» = شمارهٔ پروندهٔ سما (parvandehNo)؛ studentCode فقط
-                پشتیبانِ رکوردهای بدون پرونده است (پیشتر اشتباهاً شمارهٔ دانشجویی چاپ میشد). */}
             <p><span className="font-sans text-slate-500">شماره پرونده: </span><b>{faDigits(student.parvandehNo || student.studentCode || '—')}</b></p>
             {issuedAt ? <p><span className="font-sans text-slate-500">تاریخ صدور: </span><b>{issuedAt}</b></p> : null}
-            {/* شمارهٔ صفحهٔ واقعی را پاصفحهٔ چاپ (@page) می‌زند؛ این خط ثابت در چاپ حذف می‌شود */}
             <p className="tr-print-hide"><span className="font-sans text-slate-500">صفحه: </span><b>۱ از ۱</b></p>
             <p><span className="font-sans text-slate-500">وضعیت: </span><b>{(student.status && STATUS_FA[student.status]) || student.status || '—'}</b></p>
           </div>

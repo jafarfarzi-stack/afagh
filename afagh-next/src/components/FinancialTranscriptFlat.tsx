@@ -475,7 +475,7 @@ export default function FinancialTranscriptFlat({
 
               {/* ═══ ② سربرگِ چهارناحیه‌ای (الگوی کارنامهٔ رسمی) ═══
                   ناحیه‌ها از راست به چپ: شمارهٔ نامه | دانشکده/رشته/مقطع | هویت | عکس */}
-              <div className="tr-fin-head grid grid-cols-4 border-b-2 border-slate-900 text-[8pt]">
+              <div className="tr-fin-head grid grid-cols-2 sm:grid-cols-4 border-b-2 border-slate-900 text-[8pt]">
                 {/* ناحیهٔ ۱ (راست‌ترین): شمارهٔ نامه و تاریخ‌های سند */}
                 <div className="tr-fin-head-col border-l border-slate-400 px-2 py-1.5">
                   <p className="mb-1 border-b border-slate-300 pb-1 text-center text-[7.5pt] font-black">

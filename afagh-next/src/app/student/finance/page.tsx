@@ -310,11 +310,13 @@ export default async function StudentFinancePage({ searchParams }: { searchParam
 
       {/* ═══ بخش چاپ‌شدنی: کارنامهٔ مالی (نوع الف یا ب) ═══ */}
       <div className="print-area space-y-4">
-        {flatView ? (
-          <FinancialTranscriptFlat {...transcriptProps} />
-        ) : (
-          <FinancialTranscript {...transcriptProps} />
-        )}
+        <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0 print:overflow-visible print:mx-0 print:px-0">
+          {flatView ? (
+            <FinancialTranscriptFlat {...transcriptProps} />
+          ) : (
+            <FinancialTranscript {...transcriptProps} />
+          )}
+        </div>
       </div>
     </div>
   );
