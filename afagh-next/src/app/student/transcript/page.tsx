@@ -412,32 +412,32 @@ export default async function StudentTranscriptPage({
 
       {/* سند رسمی کارنامه (کاغذ رسمی کارنامه دانشگاهی) */}
       <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0 print:overflow-visible print:mx-0 print:px-0">
-      <div className="transcript-print-area bg-white text-slate-900 border-2 border-slate-800 p-5 sm:p-8 shadow-xl print-area print:shadow-none print:border print:m-0 print:p-4 text-xs font-sans min-w-[700px] sm:min-w-0 print:min-w-0">
+      <div className="transcript-print-area bg-white text-slate-900 border-2 border-slate-800 p-4 sm:p-8 shadow-xl print-area print:shadow-none print:border print:m-0 print:p-4 text-xs font-sans min-w-0 print:min-w-0">
         
         {/* ۱. سربرگ سه‌بخشی رسمی دانشگاه */}
         <div className="border-b-2 border-slate-800 pb-4 mb-4">
-          <div className="grid grid-cols-3 items-center text-center">
-            {/* ستون راست */}
-            <div className="text-right space-y-1">
-              <p className="font-bold text-slate-800">جمهوری اسلامی ایران</p>
-              <p className="font-semibold text-slate-700">وزارت علوم، تحقیقات و فناوری</p>
-              {universityTitle ? <p className="font-extrabold text-slate-900 text-sm">{universityTitle}</p> : null}
-              <p className="text-2xs text-slate-500">معاونت آموزشی و تحصیلات تکمیلی</p>
-            </div>
-
-            {/* ستون وسط (نشان و عنوان سند) */}
-            <div className="flex flex-col items-center justify-center">
-            {universityLogo ? (
-              <img src={universityLogo} alt={"آرم دانشگاه"} className={"mb-1 h-12 w-12 shrink-0 object-contain"} />
-            ) : null}
+          <div className="grid grid-cols-1 gap-3 text-center sm:grid-cols-3 sm:items-center sm:gap-0">
+            {/* ستون وسط (نشان و عنوان سند) - اول در موبایل */}
+            <div className="order-first flex flex-col items-center justify-center sm:order-none">
+              {universityLogo ? (
+                <img src={universityLogo} alt={"آرم دانشگاه"} className={"mb-1 h-12 w-12 shrink-0 object-contain"} />
+              ) : null}
               <h1 className="text-base font-black tracking-wide text-slate-950 border-b border-slate-800 pb-0.5 px-4">
                 {docTitle}
               </h1>
               <p className="text-3xs text-slate-600 mt-0.5">{docSubtitle}</p>
             </div>
 
+            {/* ستون راست */}
+            <div className="text-center sm:text-right space-y-1">
+              <p className="font-bold text-slate-800">جمهوری اسلامی ایران</p>
+              <p className="font-semibold text-slate-700">وزارت علوم، تحقیقات و فناوری</p>
+              {universityTitle ? <p className="font-extrabold text-slate-900 text-sm">{universityTitle}</p> : null}
+              <p className="text-2xs text-slate-500">معاونت آموزشی و تحصیلات تکمیلی</p>
+            </div>
+
             {/* ستون چپ (اطلاعات سند) */}
-            <div className="text-left space-y-1 font-mono text-2xs">
+            <div className="text-center sm:text-left space-y-1 font-mono text-2xs">
               <p><span className="font-sans text-slate-500">شماره پرونده: </span><b>{me.studentCode}</b></p>
               <p><span className="font-sans text-slate-500">تاریخ صدور: </span><b>{todayFa}</b></p>
               <p><span className="font-sans text-slate-500">صفحه: </span><b>۱ از ۱</b></p>
@@ -460,7 +460,8 @@ export default async function StudentTranscriptPage({
           <div className="bg-slate-100 px-3 py-1 font-bold text-slate-900 border-b border-slate-800 text-2xs">
             مشخصات فردی، تحصیلی و آیین‌نامه ملاک عمل
           </div>
-          <table className="w-full text-right text-2xs border-collapse rt">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-right text-2xs border-collapse rt">
             <tbody>
               <tr className="border-b border-slate-300">
                 <td className="p-1.5 bg-slate-50 font-medium text-slate-600 w-1/6 border-l border-slate-300">نام و نام خانوادگی:</td>
@@ -489,6 +490,7 @@ export default async function StudentTranscriptPage({
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* ۳. ریزنمرات به تفکیک سال‌های تحصیلی و نیمسال‌ها */}
@@ -583,7 +585,8 @@ export default async function StudentTranscriptPage({
                     </div>
 
                     {/* جدول دروس */}
-                  <table className="w-full text-right text-2xs border-collapse rt">
+                  <div className="overflow-x-auto">
+                  <table className="w-full min-w-[680px] text-right text-2xs border-collapse rt">
                     <thead>
                       <tr className="bg-slate-100 border-b border-slate-700 font-bold text-slate-800">
                         <th scope="col" className="p-1 border-l border-slate-300 text-center w-6">ردیف</th>
@@ -645,6 +648,7 @@ export default async function StudentTranscriptPage({
                       })}
                     </tbody>
                   </table>
+                  </div>
 
                 <div className="bg-slate-100 p-2 border-t border-slate-700 flex items-center justify-between font-bold text-3xs text-slate-800 mt-auto">
                   <div className="flex gap-2">
@@ -668,7 +672,8 @@ export default async function StudentTranscriptPage({
               ? `خلاصه وضعیت نیمسال ${activeBucket!.title}`
               : 'خلاصه وضعیت تحصیلی کل دوره تا تاریخ صدور کارنامه'}
           </div>
-          <table className="w-full text-center text-2xs border-collapse font-bold rt">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-center text-2xs border-collapse font-bold rt">
             <tbody>
               <tr className="bg-slate-100 border-b border-slate-400 text-slate-700">
                 <td className="p-2 border-l border-slate-300">{isTermView ? 'واحدهای اخذشده' : 'کل واحدهای اخذشده'}</td>
@@ -694,6 +699,7 @@ export default async function StudentTranscriptPage({
               </tr>
             </tbody>
           </table>
+          </div>
           {!isTermView && officialGpaData.excludedCount > 0 && (
             <div className="bg-emerald-50 px-3 py-1.5 border-t border-emerald-200 text-3xs text-emerald-900 font-medium flex items-center justify-between">
               <span>✨ {officialGpaData.policy === 'EXCLUDE_ALWAYS'
