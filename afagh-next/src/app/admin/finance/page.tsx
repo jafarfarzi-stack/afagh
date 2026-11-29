@@ -213,6 +213,7 @@ export default async function FinanceWorklistPage(props: {
             { href: '/admin/finance/reports/faculty-financial', icon: '🏢', label: 'گزارش مالی دانشکده ها' },
             { href: '/admin/finance/reports/student-statement', icon: '🧾', label: 'صورت حساب' },
             { href: '/admin/finance/pos', icon: '💳', label: 'POS' },
+            { href: '/admin/finance/payments', icon: '🌐', label: 'پرداخت آنلاین و درگاهها' },
           ].map((l) => (
             <Link
               key={l.href}

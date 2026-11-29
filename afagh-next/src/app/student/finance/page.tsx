@@ -1,6 +1,6 @@
 import { desc, eq, and } from 'drizzle-orm';
 import { db } from '@/db';
-import { degree_level_configs, notifications, students, universities } from '@/db/schema';
+import { degree_level_configs, notifications, payment_transactions, students, universities } from '@/db/schema';
 import FinancialTranscript from '@/components/FinancialTranscript';
 import { getStudentByUser, requireRole } from '@/lib/auth';
 import { getStudentFinance } from '@/lib/finance-engine';
@@ -19,6 +19,9 @@ import { toJalaliFromDate, faDigits } from '@/lib/calendar';
 import PrintTranscriptButton from '@/components/PrintTranscriptButton';
 import FinanceVerifyBlock from '@/components/FinanceVerifyBlock';
 import { DemoFinance } from '../demo-sections';
+import PaymentPanel from './PaymentPanel';
+import PaymentHistory from './PaymentHistory';
+import { evaluateEnrollmentPaymentPolicy, resolveCurrentTermId } from '@/lib/enrollment-payment-policy';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +44,7 @@ function jdate(d: string | Date | null | undefined): string {
  */
 const STUDENT_EVENTS = ['FINANCE_CHEQUE_DUE'];
 
-export default async function StudentFinancePage({ searchParams }: { searchParams: Promise<{ record?: string; format?: string }> }) {
+export default async function StudentFinancePage({ searchParams }: { searchParams: Promise<{ record?: string; format?: string; pay?: string }> }) {
   const user = await requireRole(['STUDENT']);
   const picked = await getStudentByUser(user.id);
   if (!picked) return <p className="card p-6 text-center text-slate-500">پروندهٔ دانشجویی یافت نشد.</p>;
@@ -109,6 +112,34 @@ export default async function StudentFinancePage({ searchParams }: { searchParam
   const selectedTerm = scope.selectedId
     ? scope.terms.find(t => t.id === scope.selectedId) ?? null
     : null;
+
+  // ── پرداخت آنلاین: وضعیت قفلِ انتخاب واحد + تراکنش‌های خودِ دانشجو ──
+  // خطاها نباید کل صفحهٔ مالی را بشکنند (پرداخت قابلیتِ تازه‌ای است).
+  const paymentTermId = selectedTerm?.id ?? await resolveCurrentTermId(me.universityId).catch(() => null);
+  const paymentTermTitle = selectedTerm?.title
+    ?? scope.terms.find(t => t.id === paymentTermId)?.title
+    ?? '';
+  const [paymentState, paymentRows] = await Promise.all([
+    paymentTermId
+      ? evaluateEnrollmentPaymentPolicy({ studentId: me.id, termId: paymentTermId, universityId: me.universityId }).catch(() => null)
+      : Promise.resolve(null),
+    db
+      .select({
+        id: payment_transactions.id,
+        createdAt: payment_transactions.createdAt,
+        amount: payment_transactions.amount,
+        status: payment_transactions.status,
+        gatewayStatus: payment_transactions.gatewayStatus,
+        bankRefId: payment_transactions.bankRefId,
+        authority: payment_transactions.authority,
+        description: payment_transactions.description,
+      })
+      .from(payment_transactions)
+      .where(eq(payment_transactions.studentId, me.id))
+      .orderBy(desc(payment_transactions.id))
+      .limit(20)
+      .catch(() => []),
+  ]);
 
   const transcript = selectedTerm
     ? fin.transcript.filter(t => t.termId === selectedTerm.id)
@@ -265,6 +296,15 @@ export default async function StudentFinancePage({ searchParams }: { searchParam
           </div>
         )}
       </div>
+
+      {/* ═══ پرداخت آنلاین شهریه + وضعیت قفل انتخاب واحد ═══ */}
+      <PaymentPanel
+        state={paymentState}
+        termId={paymentTermId}
+        termTitle={paymentTermTitle}
+        payResult={sp.pay}
+      />
+      <PaymentHistory rows={paymentRows} />
 
       {/* ═══ هشهاد سررسید چک — بیرون از بخش چاپی تا همیشه دیده شود ═══ */}
       {dueSoon.length > 0 && (

@@ -6,6 +6,7 @@ import {
 } from '@/db/schema';
 import { withUserRls } from '@/db';
 import { ledgerBalance } from '../ledger-balance';
+import { evaluateEnrollmentPaymentPolicy, getEnrollmentPaymentPolicy, type PaymentPolicyState } from '../enrollment-payment-policy';
 import { offeringVisible } from '../offering-targeting';
 import { atomicSeat, nextWaitlistPosition, releaseSeat, warmupCapacities } from '../waitingRoom';
 import { evaluateStudentRegulationStatus, parseUnits } from '../regulations-engine';
@@ -192,17 +193,24 @@ export async function processQueuedSubmit(userId: number, studentId: number, acc
   }
   const [fin] = await D.select().from(financial_clearances)
     .where(and(eq(financial_clearances.studentId, studentId), eq(financial_clearances.termId, clearanceTermId)));
-  
-  let debtThreshold = 0;
-  if (!fin || !fin.isCleared) {
+
+  // ── گیت مالی — سیاست‌محور: غیر-NONE ⇒ ملاک پرداختِ خودِ دانشجو (یک منبع حقیقت:
+  //    src/lib/enrollment-payment-policy.ts)؛ NONE ⇒ رفتار کلاسیک (clearance + آستانه) ──
+  const payPolicy = await getEnrollmentPaymentPolicy(stu.universityId ?? null);
+  const thresholdRaw = await import('../settings').then(m => m.getSetting('ENROLLMENT_DEBT_THRESHOLD'));
+  const debtThreshold = Math.max(0, Number(thresholdRaw ?? 0));
+  let policyState: PaymentPolicyState | null = null;
+  if (payPolicy !== 'NONE') {
+    policyState = await evaluateEnrollmentPaymentPolicy({ studentId, termId: term.id, universityId: stu.universityId ?? null });
+    if (!policyState.allowed) {
+      out.ok = false;
+      out.hardErrors.push(policyState.error ?? 'شرایط مالی انتخاب واحد برقرار نیست.');
+    }
+  } else if (!fin || !fin.isCleared) {
     out.ok = false;
     out.hardErrors.push('تسویه‌حساب مالی این ترم ثبت نشده است. برای انتخاب واحد باید بدهکاری‌تان تسویه شود.');
-  } else {
-    const getThreshold = deps.getDebtThreshold ?? (async () => {
-      const thresholdRaw = await import('../settings').then(m => m.getSetting('ENROLLMENT_DEBT_THRESHOLD'));
-      return Math.max(0, Number(thresholdRaw ?? 0));
-    });
-    debtThreshold = await getThreshold();
+  }
+  {
     // تراز کانونی (واژگان یکتا) روی کل دفتر — همهٔ ترم‌ها، نه فقط ترم
     // تسویه: مثبت = بدهی، بدون هیچ معکوسیتی در علامت تا ریاضیِ گیت با
     // ریاضیِ نمایش (کارنامه/کارتابل) یکی باشد. آستانهٔ صفر fail-closed
@@ -564,6 +572,14 @@ export async function processQueuedSubmit(userId: number, studentId: number, acc
       const balanceNow = ledgerBalance((debtNow.rows ?? []) as { transactionType: string | null; amount: number | string | null }[]);
       if (balanceNow > debtThreshold) {
         throw new Error(`مانده بدهکاری شما (${balanceNow.toLocaleString('fa-IR')} ریال) بیش از حد مجاز (${debtThreshold.toLocaleString('fa-IR')} ریال) است. ابتدا بدهکاری را کاهش دهید.`);
+      }
+      // 🚫 بازچکِ سیاست پرداخت در لحظهٔ اجرا — اگر بینِ اعتبارسنجی و اجرا پرداخت/شارژی
+      //    عوض شده باشد، همین‌جا مسدود می‌شود (race-safe: قبل از هر درجِ ثبت‌نام).
+      if (payPolicy !== 'NONE') {
+        const stateNow = await evaluateEnrollmentPaymentPolicy({ studentId, termId: term.id, universityId: stu.universityId ?? null });
+        if (!stateNow.allowed) {
+          throw new Error(stateNow.error ?? 'شرایط مالی انتخاب واحد برقرار نیست.');
+        }
       }
       const takenNow = await tx.execute(sql`
         select c.units as units

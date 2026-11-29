@@ -7,6 +7,7 @@ import {
 } from '@/db/schema';
 import { getSetting } from '@/lib/settings';
 import { ledgerBalance } from '@/lib/ledger-balance';
+import { evaluateEnrollmentPaymentPolicy, getEnrollmentPaymentPolicy } from '@/lib/enrollment-payment-policy';
 
 type LedgerRow = { transactionType: string | null; amount: number | string | null };
 
@@ -46,6 +47,14 @@ export async function assertFinancialClearance(
   universityId: number | null,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const clearanceTermId = await resolveClearanceTermId(termId, universityId);
+
+  // ── سیاست قفل مالی: غیر-NONE ⇒ ملاک، پرداختِ خودِ دانشجو است نه clearance دستی ──
+  const policy = await getEnrollmentPaymentPolicy(universityId);
+  if (policy !== 'NONE') {
+    const state = await evaluateEnrollmentPaymentPolicy({ studentId, termId, universityId });
+    if (!state.allowed) return { ok: false, error: state.error ?? 'شرایط مالی انتخاب واحد برقرار نیست.' };
+    return { ok: true };
+  }
 
   const [fin] = await db
     .select()
@@ -89,6 +98,21 @@ export async function clearedStudentIds(
   universityId: number | null,
 ): Promise<Set<number>> {
   if (!studentIds.length) return new Set();
+
+  // ── سیاست قفل مالی: غیر-NONE ⇒ ملاک، پرداختِ خودِ دانشجو است نه clearance دستی ──
+  const policy = await getEnrollmentPaymentPolicy(universityId);
+  if (policy !== 'NONE') {
+    const allowed = new Set<number>();
+    for (const sid of studentIds) {
+      try {
+        const state = await evaluateEnrollmentPaymentPolicy({ studentId: sid, termId, universityId });
+        if (state.allowed) allowed.add(sid);
+      } catch {
+        // fail-closed: خطای ارزیابی یک دانشجو، او را از دسته‌جمعی حذف می‌کند
+      }
+    }
+    return allowed;
+  }
 
   const clearanceTermId = await resolveClearanceTermId(termId, universityId);
 

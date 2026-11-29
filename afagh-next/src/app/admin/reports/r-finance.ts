@@ -152,10 +152,13 @@ const TXN_FA: Record<string, string> = {
  * چاپ میکند. تمام مبالغ بهصورت زنده از `student_ledger` جمع میشوند؛ جدول
  * moshgel فقط «عضویت دانشجو در نیمسال» را میدهد (دادهٔ ثبتنام، نه مبلغ ثابت).
  */
-async function runQSumTa(f: ReportFilters, detailed: boolean): Promise<ReportResult> {
+async function runQSumTa(f: ReportFilters, detailed: boolean, group: 'major' | 'faculty' = 'major'): Promise<ReportResult> {
+  const facultyMode = group === 'faculty';
   const columns = [
     { key: 'code', title: 'کد' },
-    { key: 'major', title: 'رشته' },
+    ...(facultyMode
+      ? [{ key: 'faculty', title: 'دانشکده' }]
+      : [{ key: 'major', title: 'رشته' }]),
     { key: 'entry', title: 'ورودی', format: 'YEAR' as const },
     { key: 'students', title: 'تعداد دانشجو', format: 'NUMBER' as const },
     { key: 'variable', title: 'شهریه متغیر', format: 'AMOUNT' as const, pair: 'p1', line: 'top' as const },
@@ -259,15 +262,42 @@ async function runQSumTa(f: ReportFilters, detailed: boolean): Promise<ReportRes
   total.debtBalance = Math.max(total.debit - total.credit - total.subject, 0);
   total.creditBalance = Math.max(total.credit + total.subject - total.debit, 0);
 
+  // حالت دانشکده‌ای: تجمیع رشتههای هر دانشکده در یک ردیف (دانشکده × ترم ورود)
+  const rowGroups = facultyMode
+    ? (() => {
+        const m = new Map<string, typeof groups[number]>();
+        for (const g of groups) {
+          const key = `${g.facultyCode}\u0000${g.entry}`;
+          const acc = m.get(key);
+          if (!acc) { m.set(key, { ...g, major: '', majorCode: 0 }); continue; }
+          for (const k of ['students', 'variable', 'fixed', 'discVar', 'discFixed', 'discAmount', 'paid', 'loan', 'subject', 'debit', 'credit'] as const) {
+            acc[k] = num(acc[k]) + num(g[k]);
+          }
+        }
+        return Array.from(m.values()).map((a) => ({
+          ...a,
+          debtBalance: Math.max(a.debit - a.credit - a.subject, 0),
+          creditBalance: Math.max(a.credit + a.subject - a.debit, 0),
+        }));
+      })()
+    : groups;
+
   const rows: ReportRow[] = [];
   if (!detailed) {
-    for (const g of groups) {
-      rows.push({
-        code: String(g.majorCode), major: g.major, entry: g.entry, students: g.students,
-        variable: g.variable, fixed: g.fixed, discVar: g.discVar, discFixed: g.discFixed,
-        discAmount: g.discAmount, paid: g.paid, loan: g.loan, subject: g.subject,
-        debit: g.debit, credit: g.credit, debtBalance: g.debtBalance, creditBalance: g.creditBalance,
-      });
+    for (const g of rowGroups) {
+      rows.push(facultyMode
+        ? {
+            code: String(g.facultyCode), faculty: g.faculty, entry: g.entry, students: g.students,
+            variable: g.variable, fixed: g.fixed, discVar: g.discVar, discFixed: g.discFixed,
+            discAmount: g.discAmount, paid: g.paid, loan: g.loan, subject: g.subject,
+            debit: g.debit, credit: g.credit, debtBalance: g.debtBalance, creditBalance: g.creditBalance,
+          }
+        : {
+            code: String(g.majorCode), major: g.major, entry: g.entry, students: g.students,
+            variable: g.variable, fixed: g.fixed, discVar: g.discVar, discFixed: g.discFixed,
+            discAmount: g.discAmount, paid: g.paid, loan: g.loan, subject: g.subject,
+            debit: g.debit, credit: g.credit, debtBalance: g.debtBalance, creditBalance: g.creditBalance,
+          });
     }
   } else {
     const sub = { ...total };
@@ -294,15 +324,17 @@ async function runQSumTa(f: ReportFilters, detailed: boolean): Promise<ReportRes
   }
 
   return {
-    columns, rows, total: groups.length, page: 1, per: rows.length || 1, totalPages: 1,
-    totals: { code: '', major: `جمع نیمسال ${faNum(String(f.term))}`, entry: '', ...total },
-    summary: `${faAmount(groups.length)} ردیف (دانشکده × رشته × نیمسال ورود) — نیمسال ${faNum(String(f.term))}`
+    columns, rows, total: rowGroups.length, page: 1, per: rows.length || 1, totalPages: 1,
+    totals: facultyMode
+      ? { code: '', faculty: `جمع نیمسال ${faNum(String(f.term))}`, entry: '', ...total }
+      : { code: '', major: `جمع نیمسال ${faNum(String(f.term))}`, entry: '', ...total },
+    summary: `${faAmount(rowGroups.length)} ردیف (${facultyMode ? 'دانشکده × ترم ورود' : 'دانشکده × رشته × نیمسال ورود'}) — نیمسال ${faNum(String(f.term))}`
       + ` · تعداد دانشجو ${faAmount(total.students)}`
       + ` · جمع بدهکار ${faAmount(total.debit)}`
       + ` · جمع بستانکار ${faAmount(total.credit)}`
       + ` · مانده بدهکار ${faAmount(total.debtBalance)}`
       + ` · مانده بستانکار ${faAmount(total.creditBalance)}`
-      + pagedNote({ columns, rows, total: groups.length, page: 1, per: rows.length || 1, totalPages: 1 }),
+      + pagedNote({ columns, rows, total: rowGroups.length, page: 1, per: rows.length || 1, totalPages: 1 }),
   };
 }
 
@@ -750,8 +782,11 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
     return r;
   }
 
-  // ── ۸) faculty-financial: فرم رسمی سما (fqTrDaTe) در صفحهٔ اختصاصی پیاده شده.
-  //     (src/app/admin/finance/reports/faculty-financial/page.tsx)
+  // ── ۸) faculty-financial: تجمیع مالی به تفکیک دانشکده و ترم ورود.
+  //     فرم رسمی سما (fqTrDaTe) در صفحهٔ اختصاصی پیاده شده است
+  //     (src/app/admin/finance/reports/faculty-financial/page.tsx)؛
+  //     این شاخه همان داده را در موتور گزارشسار (بدون ستون رشته) میدهد.
+  if (kind === 'faculty-financial') return runQSumTa(f, false, 'faculty');
 
   // ── ۹) گزارش مالی نیمسال به تفکیک مقطع و رشته (و ورودی) ──
   if (kind === 'major-financial') return runQSumTa(f, false);

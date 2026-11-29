@@ -191,6 +191,8 @@ export const degree_level_configs = pgTable('degree_level_configs', {
   universityId: integer('universityId').references((): AnyPgColumn => universities.id),
   /** حالت نمایش نمره در کارنامه: NUMERIC | QUALITATIVE | BOTH */
   transcriptDisplayMode: varchar('transcriptDisplayMode', { length: 20 }).default('NUMERIC'),
+  /** مبلغ علیالحسابِ شهریهٔ این مقطع (ریال) — ملاکِ سیاست قفل مالی ADVANCE_BY_DEGREE در انتخاب واحد */
+  advanceAmount: numeric('advanceAmount', { precision: 12, scale: 0 }),
 });
 
 /** آستانه‌های نمره کیفی (عالی/خیلی خوب/خوب/مردود) بر اساس مقطع */

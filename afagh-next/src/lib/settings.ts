@@ -169,6 +169,10 @@ export const SETTING_DEFS: SettingDef[] = [
   // (src/lib/enroll-engine/submit.ts). پیش‌تر فقط خوانده می‌شد ولی تعریف نشده
   // بود → خطای «تنظیم ناشناخته» و شکست ثبت‌نامی دانشجویان تسویه‌شده.
   { key: 'ENROLLMENT_DEBT_THRESHOLD', env: 'AFAGH_ENROLLMENT_DEBT_THRESHOLD', group: 'شهریه و امور مالی', label: 'آستانهٔ بدهی مجاز در انتخاب واحد (ریال)', type: 'number', default: '0', help: 'حداکثر بدهی‌ای که با وجود آن دانشجو مجاز به ثبت‌نامی نهایی است؛ ۰ = تسویه‌کامل لازم است' },
+  // سیاست قفل مالی انتخاب واحد — توسط src/lib/enrollment-payment-policy.ts خوانده می‌شود.
+  // NONE = رفتار کلاسیک (تسویه‌حساب دستی ادمین + آستانهٔ بدهی)؛ سه مدل دیگر پرداختِ خودِ
+  // دانشجو را ملاک قرار می‌دهند و الزامِ clearance دستی را برمی‌دارند.
+  { key: 'ENROLLMENT_PAYMENT_POLICY', env: 'AFAGH_ENROLLMENT_PAYMENT_POLICY', group: 'شهریه و امور مالی', label: 'سیاست قفل مالی انتخاب واحد', type: 'text', default: 'NONE', help: 'NONE | FIXED_TUITION (شهریهٔ ثابت همان ترم) | ADVANCE_BY_DEGREE (علیالحسابِ مقطع) | PREVIOUS_DEBT_AND_NEW (بدهی قبلی + ثابت یا علیالحساب جدید) — مقدار ناشناخته = NONE' },
   // ── حذف و اضافه ──
   // سقف تعداد تغییرات (جمعِ حذف + اضافه) که یک دانشجو در بازهٔ حذف و اضافه می‌تواند
   // انجام دهد. صفر = نامحدود (رفتار پیشین، بدون سقف). معروف به «حذف و اضافه دو درس».

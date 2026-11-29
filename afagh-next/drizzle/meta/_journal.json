@@ -1044,6 +1044,13 @@
       "when": 1796500000000,
       "tag": "0143_grade_components",
       "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1796600000000,
+      "tag": "0144_enrollment_payment_policy",
+      "breakpoints": true
     }
   ]
 }

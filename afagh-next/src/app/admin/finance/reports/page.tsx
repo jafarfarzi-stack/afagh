@@ -19,12 +19,12 @@ const TOOLS = [
   { href: '/admin/student-finance', title: 'امور مالی دانشجویان' },
 ] as const;
 
-const AUDIT_REPORTS = [
+const DOCKS = [
   { href: '/admin/reports/semester-major-detail?scope=finance&auto=1', title: 'گزارش مالی دانشکده و رشته', desc: 'تجمیع به تفکیک رشته و نیمسال ورود', icon: '📊' },
   { href: '/admin/finance/reports/faculty-financial', title: 'گزارش مالی دانشکده‌ها', desc: 'تجمیع به تفکیک دانشکده و ترم ورود', icon: '🏛️' },
   { href: '/admin/reports/semester-detail?scope=finance&auto=1', title: 'گزارش تفصیلی دانشجویان نیمسال', desc: 'ریز مالی هر دانشجو در نیمسال', icon: '📋' },
   { href: '/admin/finance/reports/semester-financial', title: 'گزارش مالی نیمسال', desc: 'تجمیع به تفکیک نیمسال ورود', icon: '🗓️' },
-] as const;
+];
 
 export default async function AdminFinanceReportsPage(props: {
   searchParams: Promise<{ kind?: string; term?: string; auto?: string }>;
@@ -44,7 +44,7 @@ export default async function AdminFinanceReportsPage(props: {
     <div className="space-y-5" dir="rtl">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-700">
         <div>
-          <p className="text-[11px] font-bold tracking-wide text-slate-500 dark:text-slate-400">مالی</p>
+          <p className="text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400">مالی</p>
           <h1 className="mt-1 text-xl font-black text-slate-900 dark:text-slate-100">مرکز گزارش‌های مالی</h1>
           {currentUniversity && (
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{currentUniversity.title}</p>
@@ -63,10 +63,10 @@ export default async function AdminFinanceReportsPage(props: {
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-sm font-black text-slate-900 dark:text-slate-100">گزارش‌های حسابرسی</h2>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">۴ گزارش اصلی</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">۴ گزارش اصلی</span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {AUDIT_REPORTS.map((r) => (
+          {DOCKS.map((r) => (
             <Link
               prefetch={false}
               key={r.href}
