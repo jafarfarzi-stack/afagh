@@ -832,6 +832,13 @@ export const curriculum_versions = pgTable('curriculum_versions', {
   title: varchar('title', { length: 150 }).notNull(),                   // «برنامهٔ مهندسی نرم‌افزار ۱۴۰۴»
   status: varchar('status', { length: 20 }).notNull().default('DRAFT'), // DRAFT|REVIEW|APPROVED|PUBLISHED|ARCHIVED
   /**
+   * حالت برنامه‌ریزی/فارغ‌التحصیلی:
+   * - TERM_MAPPED: چارت ترم‌به‌ترم (recommendedSemester معنا دارد) — رفتار پیشین.
+   * - COURSE_LIST: فهرست دروس به تفکیک نوع بدون ترم‌بندی؛ مدیر گروه در هر ترم
+   *   خودش درس‌ها را می‌چیند و ارائه‌ها را به رشته/نیمسال ورود تخصیص می‌دهد.
+   */
+  planningMode: varchar('planningMode', { length: 20 }).notNull().default('TERM_MAPPED'),
+  /**
    * نوع کاتالوگ (مهاجرت ۰۱۳۷): NORMAL = برنامهٔ عادی، COMPENSATORY = کاتالوگ
    * جبرانیِ مستقل. پیش از این، دروس جبرانی داخل همان نسخهٔ عادی بودند و جمع
    * واحد ترم را از سقف می‌گذراندند. منطق کامل: src/lib/compensatory-catalog.ts
@@ -935,6 +942,33 @@ export const curriculum_approvals = pgTable('curriculum_approvals', {
   signatureDocumentId: integer('signatureDocumentId').references(() => electronic_documents.id)
 }, (t) => ({
   versionIdx: index('curriculum_approvals_version_idx').on(t.curriculumVersionId, t.approvedAt),
+}));
+
+/**
+ * قالب برنامه‌ریزی ترم — پیش‌نویسِ قابل ویرایش (نه قرارداد فارغ‌التحصیلی).
+ * هم دستی ساخته می‌شود و هم از «پیشنهاد کارنامهٔ فارغ‌التحصیل» پر می‌شود.
+ * items = JSON آرایهٔ { courseId, semester, sourceTermCode?, note? }
+ */
+export const term_plan_templates = pgTable('term_plan_templates', {
+  id: serial('id').primaryKey(),
+  curriculumVersionId: integer('curriculumVersionId').notNull().references(() => curriculum_versions.id, { onDelete: 'cascade' }),
+  majorId: integer('majorId').notNull().references(() => majors.id),
+  degreeLevelId: integer('degreeLevelId').notNull().references(() => degree_level_configs.id),
+  entryYearFrom: integer('entryYearFrom'),
+  entryYearTo: integer('entryYearTo'),
+  entryTermFrom: integer('entryTermFrom'), // 1=مهر،2=بهمن،3=تابستان؛ NULL=هر نیمسال
+  entryTermTo: integer('entryTermTo'),
+  title: varchar('title', { length: 150 }).notNull(),
+  sourceType: varchar('sourceType', { length: 30 }).notNull().default('MANUAL'), // MANUAL | GRADUATE_TRANSCRIPT
+  sourceStudentId: integer('sourceStudentId').references(() => students.id, { onDelete: 'set null' }),
+  coveragePercent: numeric('coveragePercent', { precision: 5, scale: 2 }),
+  items: text('items').notNull().default('[]'),
+  createdByUserId: integer('createdByUserId').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  universityId: integer('universityId').references((): AnyPgColumn => universities.id),
+}, (t) => ({
+  versionIdx: index('term_plan_templates_version_idx').on(t.curriculumVersionId),
+  majorIdx: index('term_plan_templates_major_idx').on(t.majorId),
 }));
 
 export const course_rules = pgTable('course_rules', {
@@ -1074,6 +1108,10 @@ export const course_offerings = pgTable('course_offerings', {
   targetMajorId: integer('targetMajorId'),               // رشتهٔ هدف (NULL = همهٔ رشته‌ها)
   entryYearStart: integer('entryYearStart'),             // بازهٔ ورودی (NULL = بدون محدودیت)
   entryYearEnd: integer('entryYearEnd'),
+  /** نیمسالِ ورودیِ مرزِ شروع (۱=مهر، ۲=بهمن، ۳=تابستان) — NULL = شروعِ سال (مهر) */
+  entryTermStart: integer('entryTermStart'),
+  /** نیمسالِ ورودیِ مرزِ پایان — NULL = پایانِ سال (تابستان) */
+  entryTermEnd: integer('entryTermEnd'),
   // ── فاز تأمین/تخصیص درس‌های مشترک (موتور برنامه‌ریزی درسی) ──
   ownerDepartmentId: integer('ownerDepartmentId').references(() => departments.id), // گروه سازندهٔ کلاس
   isSharedService: integer('isSharedService').default(0),                            // 1 = استخر خدمات عمومی (فاز تأمین)

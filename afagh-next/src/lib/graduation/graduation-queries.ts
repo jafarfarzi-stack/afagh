@@ -64,6 +64,7 @@ export async function loadGradedEnrollments(studentId: number) {
 export async function loadCurriculumRequirementRows(versionId: number) {
   return db.select({
     courseId: curriculum_courses.courseId, code: courses.code, title: courses.title, units: courses.units,
+    roleType: curriculum_courses.roleType,
   }).from(curriculum_courses)
     .innerJoin(courses, eq(courses.id, curriculum_courses.courseId))
     .where(eq(curriculum_courses.curriculumVersionId, versionId));

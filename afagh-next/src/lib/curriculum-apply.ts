@@ -40,6 +40,7 @@ const RESOLUTION_COLUMNS = {
   entryYearTo: curriculum_versions.entryYearTo,
   entryTermId: curriculum_versions.entryTermId,
   catalogKind: curriculum_versions.catalogKind,
+  planningMode: curriculum_versions.planningMode,
 };
 
 /**

@@ -110,7 +110,7 @@ function useCurriculumWorkspace(
  const w = await getCurriculumOverviewAction();
  if (!w.ok) { showToast(w.error, 'error'); return; }
  setMajors(w.data.majors.map(m => ({ ...m, code: m.code ?? String(m.id) })));
- setVersions(w.data.versions);
+ setVersions(w.data.versions.map((v: any) => ({ ...v, planningMode: v.planningMode === 'COURSE_LIST' ? 'COURSE_LIST' : 'TERM_MAPPED' })) as any);
  setTerms(w.data.terms ?? []);
  }, []);
 

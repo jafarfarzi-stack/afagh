@@ -137,17 +137,33 @@ export default async function OfferingsPage({ searchParams }: { searchParams: Pr
           {degrees.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}
         </select>
       </F>
-      <F label={`رشتهٔ مجاز${requireChart ? '' : ' (الزامی)'}`} span="md:col-span-3">
+      <F label={`رشتهٔ مجاز${requireChart ? '' : ' (الزامی)'}`} span="md:col-span-2">
         <select name="major" defaultValue={o?.targetMajorId ?? ''} className={INPUT} required={!requireChart}>
           <option value="">{requireChart ? 'همه' : '— انتخاب —'}</option>
           {majorSelectRows.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
       </F>
-      <F label="ورودی مجاز از" span="md:col-span-2">
-        <input name="ys" type="number" placeholder="مثلاً 1403" defaultValue={o?.entryYearStart ?? ''} className={INPUT} dir="ltr" required={!requireChart} />
+      {/* «نیمسال ورود» = سال + نیمسال (مهر/بهمن/تابستان). خالی‌بودن نیمسال یعنی
+          مرزِ آغازِ سال (مهر) برای «از» و پایانِ سال (تابستان) برای «تا». */}
+      <F label="ورودی مجاز از (نیمسال)" span="md:col-span-3">
+        <div className="flex min-w-0 gap-1">
+          <input name="ys" type="number" placeholder="۱۴۰۳" defaultValue={o?.entryYearStart ?? ''} className={`${INPUT} min-w-0 flex-1`} dir="ltr" required={!requireChart} />
+          <select name="termStart" defaultValue={o?.entryTermStart ?? ''} className={`${INPUT} w-[4.6rem] shrink-0 !px-1`} aria-label="نیمسال شروع">
+            <option value="">مهر</option>
+            <option value="2">بهمن</option>
+            <option value="3">تابستان</option>
+          </select>
+        </div>
       </F>
-      <F label="تا" span="md:col-span-2">
-        <input name="ye" type="number" placeholder="مثلاً 1405" defaultValue={o?.entryYearEnd ?? ''} className={INPUT} dir="ltr" />
+      <F label="تا (نیمسال)" span="md:col-span-2">
+        <div className="flex min-w-0 gap-1">
+          <input name="ye" type="number" placeholder="۱۴۰۵" defaultValue={o?.entryYearEnd ?? ''} className={`${INPUT} min-w-0 flex-1`} dir="ltr" />
+          <select name="termEnd" defaultValue={o?.entryTermEnd ?? ''} className={`${INPUT} w-[4.6rem] shrink-0 !px-1`} aria-label="نیمسال پایان">
+            <option value="">تابستان</option>
+            <option value="1">مهر</option>
+            <option value="2">بهمن</option>
+          </select>
+        </div>
       </F>
     </>
   );

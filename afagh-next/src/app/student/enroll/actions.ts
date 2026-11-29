@@ -27,6 +27,8 @@ import {
 import { getStudentByUser, requireRole } from '@/lib/auth';
 import { assertServerActionOrigin } from '@/lib/security';
 import { offeringVisible } from '@/lib/offering-targeting';
+import { resolveStudentCurriculumScope, scopeOfferingsByCurriculum } from '@/lib/enroll-curriculum-scope';
+import { getBool } from '@/lib/settings';
 import { enqueueSubmit, ensureWorker, rateLimitSubmit, redisAvailable } from '@/lib/waitingRoom';
 import { processQueuedSubmit, type SubmitResult } from '@/lib/enroll-engine';
 import { buildPrereqContext, evaluateLogicTree } from '@/lib/enroll-engine';
@@ -69,6 +71,8 @@ async function offeringInMyScope(meUni: number | null, termId: number, offeringI
     targetMajorId: course_offerings.targetMajorId,
     entryYearStart: course_offerings.entryYearStart,
     entryYearEnd: course_offerings.entryYearEnd,
+    entryTermStart: course_offerings.entryTermStart,
+    entryTermEnd: course_offerings.entryTermEnd,
   }).from(course_offerings).where(and(
     eq(course_offerings.id, offeringId),
     eq(course_offerings.termId, termId),
@@ -261,10 +265,48 @@ export async function addToCartAction(offeringId: number): Promise<CartActionRes
 
   // 🎯 هدف‌گیری (G1): ارائهٔ اختصاصیِ مقطع/رشته/ورودیِ دیگر قابل انتخاب نیست
   if (!offeringVisible(
-    { targetDegreeLevelId: targetOff.targetDegreeLevelId, targetMajorId: targetOff.targetMajorId, entryYearStart: targetOff.entryYearStart, entryYearEnd: targetOff.entryYearEnd },
-    { degreeLevelId: me.degreeLevelId, majorId: me.majorId ?? null, entryYear: me.entryYear },
+    { targetDegreeLevelId: targetOff.targetDegreeLevelId, targetMajorId: targetOff.targetMajorId, entryYearStart: targetOff.entryYearStart, entryYearEnd: targetOff.entryYearEnd, entryTermStart: targetOff.entryTermStart, entryTermEnd: targetOff.entryTermEnd },
+    { degreeLevelId: me.degreeLevelId, majorId: me.majorId ?? null, entryYear: me.entryYear, entryTerm: me.entryTerm },
   )) {
     return { ok: false, error: 'این ارائه به مقطع/رشته/سال ورودی شما اختصاص ندارد.' };
+  }
+
+  // 🗺️ قرارداد چارت: خارج از چارت بلوکه می‌شود (حتی در حالت COURSE_LIST).
+  const requireChart = await getBool('ENROLL_REQUIRE_CURRICULUM_CHART').catch(() => true);
+  const curriculumScope = await resolveStudentCurriculumScope(me.id);
+  if (requireChart || curriculumScope.resolved) {
+    const uniTerms = await listTermsForUniversity(myUni).catch(() => [] as any[]);
+    const studentTermOrdinal = termOrdinalForEntry({
+      entryYear: me.entryYear, entryTerm: me.entryTerm, targetTermCode: term.termCode ?? null, terms: uniTerms as any,
+    });
+    const prevEnr = await db.select({
+      courseId: course_offerings.courseId, grade: enrollments.gradeValue, status: enrollments.status,
+      gradingType: courses.gradingType, affectsGpa: courses.affectsGpa, minPassedMark: courses.minPassedMark,
+    }).from(enrollments)
+      .innerJoin(course_offerings, eq(course_offerings.id, enrollments.offeringId))
+      .innerJoin(courses, eq(courses.id, course_offerings.courseId))
+      .where(eq(enrollments.studentId, me.id));
+    const passed = new Set<number>(); const inProgress = new Set<number>(); const failed = new Set<number>();
+    for (const r of prevEnr) {
+      const isDesc = r.gradingType === 'DESCRIPTIVE' || r.affectsGpa === 0;
+      const minMark = Number(r.minPassedMark ?? 10);
+      const grade = r.grade != null ? Number(r.grade) : null;
+      const isPassed = r.status === 'EQUIV_PASSED' || (grade != null && (isDesc ? grade !== 0 : grade >= minMark));
+      if (isPassed) { passed.add(r.courseId); continue; }
+      if (r.status === 'DROPPED') continue;
+      if (grade == null && ['REGISTERED', 'FINALIZED', 'WAITLISTED', 'PENDING_COUNCIL'].includes(r.status)) { inProgress.add(r.courseId); continue; }
+      failed.add(r.courseId);
+    }
+    const retakeCourseIds = new Set<number>([...failed].filter(c => !passed.has(c) && !inProgress.has(c)));
+    const scoped = scopeOfferingsByCurriculum([{ courseId: targetOff.courseId }], curriculumScope, studentTermOrdinal, retakeCourseIds, requireChart);
+    if (scoped.length === 0) {
+      return {
+        ok: false,
+        error: curriculumScope.resolved
+          ? 'این درس در قرارداد/چارت تحصیلی مجاز شما نیست (خارج از چارت یا ترم غیرمجاز).'
+          : 'برای شما چارت تحصیلی مصوب قابل اعمالی پیدا نشد؛ انتخاب واحد نیازمند تعیین چارت است.',
+      };
+    }
   }
 
   {
@@ -385,6 +427,7 @@ export async function autoFillCartFromChartAction(): Promise<{
             status: curriculum_versions.status,
             entryYearFrom: curriculum_versions.entryYearFrom,
             entryYearTo: curriculum_versions.entryYearTo,
+            planningMode: curriculum_versions.planningMode,
           })
           .from(curriculum_versions)
           .where(
@@ -424,11 +467,12 @@ export async function autoFillCartFromChartAction(): Promise<{
           })
         : null;
       const targetSem = currentTermOrdinal ?? null;
+      const isCourseList = (version as any).planningMode === 'COURSE_LIST';
       chartPicks = chartRows.filter(r => {
         if (registeredCourseIds.has(r.courseId)) return false;      // قبلاً همین ترم ثبت شده
         if (r.code && prereqCtx.passed.has(r.code)) return false;   // قبلاً پاس شده
-        // فقط ترم جاری و ترم‌های قبل؛ درس ترم‌های بعد پیشنهاد نمی‌شود
-        if (targetSem != null && r.recommendedSemester != null && r.recommendedSemester > targetSem) return false;
+        // در حالت فهرست بدون ترم‌بندی، همهٔ دروس چارت قابل پیشنهادند؛ در حالت ترم‌به‌ترم فقط ترم جاری و قبل.
+        if (!isCourseList && targetSem != null && r.recommendedSemester != null && r.recommendedSemester > targetSem) return false;
         return true;
       });
     }
@@ -468,7 +512,7 @@ export async function autoFillCartFromChartAction(): Promise<{
 
   // 🎯 هدف‌گیری (G1): چیدمان خودکار هم فقط از ارائه‌های قابل‌دیدنِ این دانشجو
   //    (مقطع/رشته/بازهٔ ورودی) انتخاب می‌کند.
-  const studentScope = { degreeLevelId: me.degreeLevelId, majorId: me.majorId ?? null, entryYear: me.entryYear };
+  const studentScope = { degreeLevelId: me.degreeLevelId, majorId: me.majorId ?? null, entryYear: me.entryYear, entryTerm: me.entryTerm };
   const visibleOfferings = offerings.filter(o => offeringVisible(o, studentScope));
 
   // ۳. دریافت زمان‌بندی کلاس‌ها و امتحانات ارائه‌ها
@@ -829,10 +873,42 @@ export async function requestBypassAction(
   if (!target) return { ok: false, error: 'این ارائه برای دانشگاه/نیمسال شما در دسترس نیست' };
 
   if (!offeringVisible(
-    { targetDegreeLevelId: target.targetDegreeLevelId, targetMajorId: target.targetMajorId, entryYearStart: target.entryYearStart, entryYearEnd: target.entryYearEnd },
-    { degreeLevelId: me.degreeLevelId, majorId: me.majorId ?? null, entryYear: me.entryYear },
+    { targetDegreeLevelId: target.targetDegreeLevelId, targetMajorId: target.targetMajorId, entryYearStart: target.entryYearStart, entryYearEnd: target.entryYearEnd, entryTermStart: target.entryTermStart, entryTermEnd: target.entryTermEnd },
+    { degreeLevelId: me.degreeLevelId, majorId: me.majorId ?? null, entryYear: me.entryYear, entryTerm: me.entryTerm },
   )) {
     return { ok: false, error: 'این ارائه به مقطع/رشته/سال ورودی شما اختصاص ندارد.' };
+  }
+
+  const requireChart = await getBool('ENROLL_REQUIRE_CURRICULUM_CHART').catch(() => true);
+  const curriculumScope = await resolveStudentCurriculumScope(me.id);
+  if (requireChart || curriculumScope.resolved) {
+    const uniTerms = await listTermsForUniversity(myUni).catch(() => [] as any[]);
+    const studentTermOrdinal = termOrdinalForEntry({
+      entryYear: me.entryYear, entryTerm: me.entryTerm, targetTermCode: term.termCode ?? null, terms: uniTerms as any,
+    });
+    const prevEnr = await db.select({
+      courseId: course_offerings.courseId, grade: enrollments.gradeValue, status: enrollments.status,
+      gradingType: courses.gradingType, affectsGpa: courses.affectsGpa, minPassedMark: courses.minPassedMark,
+    }).from(enrollments)
+      .innerJoin(course_offerings, eq(course_offerings.id, enrollments.offeringId))
+      .innerJoin(courses, eq(courses.id, course_offerings.courseId))
+      .where(eq(enrollments.studentId, me.id));
+    const passed = new Set<number>(); const inProgress = new Set<number>(); const failed = new Set<number>();
+    for (const r of prevEnr) {
+      const isDesc = r.gradingType === 'DESCRIPTIVE' || r.affectsGpa === 0;
+      const minMark = Number(r.minPassedMark ?? 10);
+      const grade = r.grade != null ? Number(r.grade) : null;
+      const isPassed = r.status === 'EQUIV_PASSED' || (grade != null && (isDesc ? grade !== 0 : grade >= minMark));
+      if (isPassed) { passed.add(r.courseId); continue; }
+      if (r.status === 'DROPPED') continue;
+      if (grade == null && ['REGISTERED', 'FINALIZED', 'WAITLISTED', 'PENDING_COUNCIL'].includes(r.status)) { inProgress.add(r.courseId); continue; }
+      failed.add(r.courseId);
+    }
+    const retakeCourseIds = new Set<number>([...failed].filter(c => !passed.has(c) && !inProgress.has(c)));
+    const scoped = scopeOfferingsByCurriculum([{ courseId: target.courseId }], curriculumScope, studentTermOrdinal, retakeCourseIds, requireChart);
+    if (scoped.length === 0) {
+      return { ok: false, error: curriculumScope.resolved ? 'این درس در قرارداد/چارت تحصیلی مجاز شما نیست.' : 'برای شما چارت تحصیلی مصوب قابل اعمالی پیدا نشد.' };
+    }
   }
 
   // ✅ برای پیش‌نیاز: درخواست فقط وقتی معنا دارد که واقعاً پیش‌نیاز پاس نشده باشد

@@ -330,6 +330,8 @@ export interface CurriculumVersion {
    * مدل کامل در src/lib/compensatory-catalog.ts.
    */
   catalogKind?: 'NORMAL' | 'COMPENSATORY';
+  /** TERM_MAPPED | COURSE_LIST — پیش‌فرض TERM_MAPPED */
+  planningMode?: 'TERM_MAPPED' | 'COURSE_LIST';
   /** ارجاع نسخهٔ عادی به نسخهٔ جبرانیِ متناظر (NULL = ندارد) */
   compensatoryVersionId?: number | null;
   effectiveFrom: string | null;      // تاریخ مصوبه (شمسی varchar)

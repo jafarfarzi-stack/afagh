@@ -8,6 +8,9 @@ import { withUserRls } from '@/db';
 import { ledgerBalance } from '../ledger-balance';
 import { evaluateEnrollmentPaymentPolicy, getEnrollmentPaymentPolicy, type PaymentPolicyState } from '../enrollment-payment-policy';
 import { offeringVisible } from '../offering-targeting';
+import { resolveStudentCurriculumScope, scopeOfferingsByCurriculum } from '../enroll-curriculum-scope';
+import { getBool } from '../settings';
+import { listTermsForUniversity, termOrdinalForEntry } from '../term-scope';
 import { atomicSeat, nextWaitlistPosition, releaseSeat, warmupCapacities } from '../waitingRoom';
 import { evaluateStudentRegulationStatus, parseUnits } from '../regulations-engine';
 import { buildPrereqContext, evaluateCoreqTree, evaluateLogicTree, type PrereqContext } from './prereqs';
@@ -51,6 +54,9 @@ export type SubmitDeps = {
   buildPrereq?: (studentId: number) => Promise<PrereqContext>;
   getDebtThreshold?: () => Promise<number>;
   notifyEnrollmentDone?: (args: { userId: number; registered: string[]; waitlisted: string[] }) => Promise<void>;
+  resolveCurriculumScope?: (studentId: number) => Promise<any>;
+  listTermsForUni?: (universityId: number) => Promise<any[]>;
+  requireChart?: boolean;
 };
 
 export function buildClaimSeatsQuery(exec: any, ids: number[]) {
@@ -235,7 +241,7 @@ export async function processQueuedSubmit(userId: number, studentId: number, acc
   //    رخنه‌ای دیگر وارد سبد شده باشد، اینجا حذف و ثبت نمی‌شود.
   //    + isActive=1: ارائهٔ غیرفعال‌شده (G4) نباید از طریق سبد کهنه ثبت شود.
   const offs = await D
-    .select({ id: course_offerings.id, courseId: course_offerings.courseId, code: courses.code, title: courses.title, units: courses.units, capacity: course_offerings.capacity, enrolled: course_offerings.enrolledCount, waitCap: course_offerings.waitlistCapacity, targetDegreeLevelId: course_offerings.targetDegreeLevelId, targetMajorId: course_offerings.targetMajorId, entryYearStart: course_offerings.entryYearStart, entryYearEnd: course_offerings.entryYearEnd })
+    .select({ id: course_offerings.id, courseId: course_offerings.courseId, code: courses.code, title: courses.title, units: courses.units, capacity: course_offerings.capacity, enrolled: course_offerings.enrolledCount, waitCap: course_offerings.waitlistCapacity, targetDegreeLevelId: course_offerings.targetDegreeLevelId, targetMajorId: course_offerings.targetMajorId, entryYearStart: course_offerings.entryYearStart, entryYearEnd: course_offerings.entryYearEnd, entryTermStart: course_offerings.entryTermStart, entryTermEnd: course_offerings.entryTermEnd })
     .from(course_offerings).innerJoin(courses, eq(courses.id, course_offerings.courseId))
     .where(and(
       inArray(course_offerings.id, ids),
@@ -275,8 +281,8 @@ export async function processQueuedSubmit(userId: number, studentId: number, acc
   // دانشجوی خارج از هدف روی ارائهٔ اختصاصی ثبت‌نام می‌کرد. گیت سروری:
   // offeringVisible تنها مرجع درست دیده‌شدن است (offering-targeting.ts).
   const visible = offs.filter(o => offeringVisible(
-    { targetDegreeLevelId: o.targetDegreeLevelId, targetMajorId: o.targetMajorId, entryYearStart: o.entryYearStart, entryYearEnd: o.entryYearEnd },
-    { degreeLevelId: stu.degreeLevelId, majorId: stu.majorId ?? null, entryYear: stu.entryYear },
+    { targetDegreeLevelId: o.targetDegreeLevelId, targetMajorId: o.targetMajorId, entryYearStart: o.entryYearStart, entryYearEnd: o.entryYearEnd, entryTermStart: o.entryTermStart, entryTermEnd: o.entryTermEnd },
+    { degreeLevelId: stu.degreeLevelId, majorId: stu.majorId ?? null, entryYear: stu.entryYear, entryTerm: stu.entryTerm },
   ));
   // H2 (ادامه): ردیفِ فعال اما خارج از هدف هم سبد را قفل نمی‌کند — حذف + گزارش.
   const offTargeted = offs.filter(o => !visible.some(v => v.id === o.id));
@@ -289,10 +295,70 @@ export async function processQueuedSubmit(userId: number, studentId: number, acc
     }
     await dropCartRows(D, studentId, offTargeted.map(o => Number(o.id)));
   }
-  const activeOffs = visible;
+
+  // ── فیلتر ۰پ: قرارداد چارت (خارج از چارت بلوکه) ──
+  let activeOffs = visible;
+  const requireChart = deps.requireChart ?? await getBool('ENROLL_REQUIRE_CURRICULUM_CHART').catch(() => true);
+  const resolveScopeFn = deps.resolveCurriculumScope ?? resolveStudentCurriculumScope;
+  const listTermsFn = deps.listTermsForUni ?? listTermsForUniversity;
+  const curriculumScope = await resolveScopeFn(studentId);
+  if (requireChart || curriculumScope.resolved) {
+    const uniTerms = await listTermsFn(stuUni).catch(() => [] as any[]);
+    const studentTermOrdinal = termOrdinalForEntry({
+      entryYear: stu.entryYear,
+      entryTerm: stu.entryTerm,
+      targetTermCode: term.termCode ?? null,
+      terms: uniTerms as any,
+    });
+    const prevEnr = await D.select({
+      courseId: course_offerings.courseId,
+      grade: enrollments.gradeValue,
+      status: enrollments.status,
+      gradingType: courses.gradingType,
+      affectsGpa: courses.affectsGpa,
+      minPassedMark: courses.minPassedMark,
+    })
+      .from(enrollments)
+      .innerJoin(course_offerings, eq(course_offerings.id, enrollments.offeringId))
+      .innerJoin(courses, eq(courses.id, course_offerings.courseId))
+      .where(eq(enrollments.studentId, studentId));
+    const passed = new Set<number>();
+    const inProgress = new Set<number>();
+    const failed = new Set<number>();
+    for (const r of prevEnr) {
+      const isDesc = r.gradingType === 'DESCRIPTIVE' || r.affectsGpa === 0;
+      const minMark = Number(r.minPassedMark ?? 10);
+      const grade = r.grade != null ? Number(r.grade) : null;
+      const isPassed = r.status === 'EQUIV_PASSED' || (grade != null && (isDesc ? grade !== 0 : grade >= minMark));
+      if (isPassed) { passed.add(r.courseId); continue; }
+      if (r.status === 'DROPPED') continue;
+      if (grade == null && ['REGISTERED', 'FINALIZED', 'WAITLISTED', 'PENDING_COUNCIL'].includes(r.status)) {
+        inProgress.add(r.courseId); continue;
+      }
+      failed.add(r.courseId);
+    }
+    const retakeCourseIds = new Set<number>([...failed].filter(c => !passed.has(c) && !inProgress.has(c)));
+    const scoped = scopeOfferingsByCurriculum(activeOffs, curriculumScope, studentTermOrdinal, retakeCourseIds, requireChart);
+    const offChart = activeOffs.filter(o => !scoped.some(s => s.id === o.id));
+    if (offChart.length > 0) {
+      for (const o of offChart) {
+        out.droppedCart!.push({
+          offeringId: Number(o.id), title: o.title,
+          reason: curriculumScope.resolved
+            ? 'این درس در قرارداد/چارت تحصیلی مجاز شما نیست (خارج از چارت یا ترم غیرمجاز).'
+            : 'برای شما چارت تحصیلی مصوب قابل اعمالی پیدا نشد؛ انتخاب واحد نیازمند تعیین چارت است.',
+        });
+      }
+      await dropCartRows(D, studentId, offChart.map(o => Number(o.id)));
+      activeOffs = scoped;
+    } else {
+      activeOffs = scoped;
+    }
+  }
+
   if (activeOffs.length === 0) {
     out.ok = false;
-    out.hardErrors.push('هیچ درس قابل ثبت در سبد شما برای این نیمسال نمانده است — ردیف‌های نامرتبط یا غیرفعال از سبد حذف شدند.');
+    out.hardErrors.push('هیچ درس قابل ثبت در سبد شما برای این نیمسال نمانده است — ردیف‌های نامرتبط، غیرفعال یا خارج از چارت از سبد حذف شدند.');
     return out;
   }
 

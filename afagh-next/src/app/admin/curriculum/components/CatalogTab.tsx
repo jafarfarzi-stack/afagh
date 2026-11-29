@@ -4,6 +4,7 @@
 import { useCurriculum } from '../curriculum-context';
 import { STATUS_UI, faNum } from '../curriculum-core';
 import { canDeleteStatus, type CurriculumVersionStatus } from '@/lib/curriculum-types';
+import { setCurriculumPlanningModeAction } from '../actions/versions';
 import RoleTargetsCard from './RoleTargetsCard';
 
 export default function CatalogTab() {
@@ -16,7 +17,9 @@ export default function CatalogTab() {
  handleDeleteVersion,
  selectedVersionId,
  setSelectedVersionId,
- } = useCurriculum();
+ reloadOverview,
+ showToast,
+ } = useCurriculum() as any;
 
  return (
  <>
@@ -36,15 +39,16 @@ export default function CatalogTab() {
  <th scope="col" className="p-2.5 border border-slate-800">ورودی</th>
  <th scope="col" className="p-2.5 border border-slate-800">واحد الزامی</th>
  <th scope="col" className="p-2.5 border border-slate-800">تعداد درس</th>
+ <th scope="col" className="p-2.5 border border-slate-800">حالت</th>
  <th scope="col" className="p-2.5 border border-slate-800">وضعیت</th>
  <th scope="col" className="p-2.5 border border-slate-800 w-56">عملیات</th>
  </tr>
  </thead>
  <tbody>
  {majorVersions.length === 0 && (
- <tr><td colSpan={7} className="p-6 text-center text-slate-400 font-bold">هنوز نسخه‌ای برای این رشته ساخته نشده است.</td></tr>
+ <tr><td colSpan={8} className="p-6 text-center text-slate-400 font-bold">هنوز نسخه‌ای برای این رشته ساخته نشده است.</td></tr>
  )}
- {majorVersions.map(v => {
+ {majorVersions.map((v: any) => {
  const st = STATUS_UI[v.status] ?? { label: v.status, cls: 'bg-slate-200 text-slate-800' };
  return (
  <tr key={v.id} className={`text-center transition ${selectedVersionId === v.id ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}>
@@ -53,6 +57,11 @@ export default function CatalogTab() {
  <td className="p-2.5 border border-slate-200">{faNum(v.entryYearFrom)}{v.entryYearTo ? `–${faNum(v.entryYearTo)}` : ' به بعد'}</td>
  <td className="p-2.5 border border-slate-200 font-extrabold">{faNum(v.totalRequiredUnits)}</td>
  <td className="p-2.5 border border-slate-200 font-extrabold">{faNum(v.courseCount)} درس</td>
+ <td className="p-2.5 border border-slate-200">
+ <span className={`px-2 py-0.5 rounded-full text-3xs font-black ${v.planningMode === 'COURSE_LIST' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}`}>
+ {v.planningMode === 'COURSE_LIST' ? 'فهرست بدون ترم' : 'ترم‌به‌ترم'}
+ </span>
+ </td>
  <td className="p-2.5 border border-slate-200">
  <span className={`px-2.5 py-0.5 rounded-full text-3xs font-black ${st.cls}`}>{st.label}</span>
  </td>
@@ -81,6 +90,20 @@ export default function CatalogTab() {
  className="px-3 py-1.5 rounded-lg font-extrabold text-2xs transition bg-slate-100 text-slate-700 hover:bg-slate-200"
  >
  🗓️ ورودی
+ </button>
+ )}
+ {v.status === 'DRAFT' && (
+ <button
+ onClick={async () => {
+   const next = v.planningMode === 'COURSE_LIST' ? 'TERM_MAPPED' : 'COURSE_LIST';
+   const res = await setCurriculumPlanningModeAction(v.id, next);
+   if ((res as any)?.ok) { showToast?.((res as any).message, 'success'); reloadOverview?.(); }
+   else showToast?.((res as any)?.error || 'خطا', 'warning');
+ }}
+ title="تغییر بین چارت ترم‌به‌ترم و فهرست دروس بدون ترم‌بندی"
+ className="px-3 py-1.5 rounded-lg font-extrabold text-2xs transition bg-sky-100 text-sky-900 hover:bg-sky-200"
+ >
+ {v.planningMode === 'COURSE_LIST' ? '↔ ترم‌به‌ترم' : '↔ بدون ترم'}
  </button>
  )}
  {/* حذف برای هر کاتالوگی که **هنوز منتشر نشده** (پیش‌نویس/در بازبینی/

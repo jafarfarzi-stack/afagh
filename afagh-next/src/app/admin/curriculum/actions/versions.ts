@@ -53,6 +53,7 @@ export async function createCurriculumVersionAction(input: CreateVersionInput): 
         versionCode,
         title,
         status: 'DRAFT',
+        planningMode: input.planningMode === 'COURSE_LIST' ? 'COURSE_LIST' : 'TERM_MAPPED',
         entryYearFrom: input.entryYearFrom,
         entryYearTo: input.entryYearTo ?? null,
         entryTermId: input.entryTermId ?? null,
@@ -203,6 +204,7 @@ export async function createCurriculumRevisionAction(versionId: number): Promise
         versionCode: newCode,
         title: src.title.replace(src.versionCode, newCode),
         status: 'DRAFT',
+        planningMode: (src.planningMode === 'COURSE_LIST' ? 'COURSE_LIST' : 'TERM_MAPPED'),
         entryYearFrom: src.entryYearFrom,
         entryYearTo: src.entryYearTo,
         effectiveFrom: src.effectiveFrom,
@@ -233,5 +235,25 @@ export async function createCurriculumRevisionAction(versionId: number): Promise
   } catch (err: any) {
     console.error('createCurriculumRevisionAction:', err);
     return { ok: false, error: err.message || 'خطا در ساخت ویرایش' };
+  }
+}
+
+export async function setCurriculumPlanningModeAction(
+  versionId: number,
+  planningMode: 'TERM_MAPPED' | 'COURSE_LIST',
+): Promise<Act<{ message: string }>> {
+  await requireRole(EDITORS);
+  try {
+    const v = await getVersionOrThrow(versionId);
+    if (!canEditStatus(v.status as any)) {
+      return { ok: false, error: 'تغییر حالت برنامه‌ریزی فقط در وضعیت DRAFT مجاز است.' };
+    }
+    const mode = planningMode === 'COURSE_LIST' ? 'COURSE_LIST' : 'TERM_MAPPED';
+    await db.update(curriculum_versions).set({ planningMode: mode }).where(eq(curriculum_versions.id, versionId));
+    revalidateCurriculumPaths();
+    return { ok: true, message: mode === 'COURSE_LIST' ? 'حالت «فهرست دروس بدون ترم‌بندی» فعال شد.' : 'حالت «چارت ترم‌به‌ترم» فعال شد.' };
+  } catch (err: any) {
+    console.error('setCurriculumPlanningModeAction:', err);
+    return { ok: false, error: err?.message || 'خطا در تغییر حالت برنامه‌ریزی' };
   }
 }

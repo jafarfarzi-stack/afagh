@@ -96,6 +96,14 @@ export async function listDepartments(activeOnly = true) {
 
 // ───────────────────────── تطبیق سرفصل ─────────────────────────
 
+export type RoleBreakdownRow = {
+  roleType: string;
+  requiredUnits: number;
+  passedUnits: number;
+  remainingUnits: number;
+  missingCourses: number;
+};
+
 export type AuditResult = {
   studentId: number;
   studentCode: string;
@@ -106,6 +114,7 @@ export type AuditResult = {
   passedUnits: number;
   gpa: number | null;
   missing: { code: string; title: string; units: number }[];
+  roleBreakdown: RoleBreakdownRow[];
   catalogOk: boolean;
   reasons: string[];
 };
@@ -173,12 +182,27 @@ export async function auditStudent(studentId: number): Promise<AuditResult | nul
 
   const reasons: string[] = [];
   const missing: { code: string; title: string; units: number }[] = [];
+  const roleBreakdown: RoleBreakdownRow[] = [];
   let requiredUnits = Number(syl?.totalRequiredUnits ?? 0) || 0;
 
   if (syl) {
     const req = await loadCurriculumRequirementRows(syl.id);
+    const byRole = new Map<string, { requiredUnits: number; passedUnits: number; missingCourses: number }>();
     for (const r of req) {
-      if (!passedIds.has(r.courseId)) missing.push({ code: r.code, title: r.title, units: Number(r.units ?? 0) });
+      const role = String(r.roleType || 'OTHER');
+      const u = Number(r.units ?? 0);
+      const row = byRole.get(role) ?? { requiredUnits: 0, passedUnits: 0, missingCourses: 0 };
+      row.requiredUnits += u;
+      const ok = passedIds.has(r.courseId);
+      if (ok) row.passedUnits += u;
+      else {
+        row.missingCourses += 1;
+        missing.push({ code: r.code, title: r.title, units: u });
+      }
+      byRole.set(role, row);
+    }
+    for (const [roleType, v] of byRole.entries()) {
+      roleBreakdown.push({ roleType, requiredUnits: v.requiredUnits, passedUnits: v.passedUnits, remainingUnits: Math.max(0, v.requiredUnits - v.passedUnits), missingCourses: v.missingCourses });
     }
     if (!requiredUnits) requiredUnits = req.reduce((s, r) => s + Number(r.units ?? 0), 0);
   } else {
@@ -211,7 +235,7 @@ export async function auditStudent(studentId: number): Promise<AuditResult | nul
   return {
     studentId, studentCode: row.studentCode, fullName: `${row.firstName} ${row.lastName}`,
     majorName: row.majorName ?? null, degreeCode: row.degreeCode ?? null,
-    requiredUnits, passedUnits, gpa, missing, catalogOk, reasons,
+    requiredUnits, passedUnits, gpa, missing, roleBreakdown, catalogOk, reasons,
   };
 }
 

@@ -20,6 +20,8 @@ export interface CurriculumCheckInput {
   trackId?: number | null;
   /** کد نسخه — فقط برای پیام‌های خوانا */
   versionCode?: string;
+  /** حالت برنامه‌ریزی: TERM_MAPPED یا COURSE_LIST */
+  planningMode?: 'TERM_MAPPED' | 'COURSE_LIST';
   /** حداقل تعداد مقرر از هر نقش (خالی = چک ترکیب نقش‌ها اجرا نمی‌شود) */
   minRoleCounts?: Partial<Record<string, number>>;
   /**
@@ -454,12 +456,53 @@ export function validateCurriculumCore(input: CurriculumCheckInput): CheckResult
 
   // ── ۱۱) دروس بدون ترم مصوب: تخصیص ترمی برای چیدمان درسی الزامی است ──
   const unassigned = input.courses.filter((c) => c.recommendedSemester == null);
-  if (unassigned.length > 0) {
+  const assigned = input.courses.filter((c) => c.recommendedSemester != null);
+  if (unassigned.length > 0 && input.planningMode !== 'COURSE_LIST') {
     results.push(warn(
       'SEMESTER_UNASSIGNED',
       `${unassigned.length} درس بدون ترم مصوب‌اند: ${unassigned.map((c) => c.code).join('، ')} — پیش از چیدمان ترمی تعیین شوند.`,
       unassigned.map((c) => c.code)
     ));
+  }
+  // نیمه‌ترم‌بندی‌شده: هم درس دارای ترم و هم درس بدون ترم وجود دارد
+  if (assigned.length > 0 && unassigned.length > 0) {
+    results.push(warn(
+      'HALF_TERM_MAPPED',
+      `این نسخه نیمه‌ترم‌بندی‌شده است: ${assigned.length} درس ترم پیشنهادی دارند و ${unassigned.length} درس بدون ترم‌اند. دروس بدون ترم در استخر «بدون ترم» می‌مانند و باید برای برنامه‌ریزی ترمی تعیین تکلیف شوند.`,
+      unassigned.map((c) => c.code)
+    ));
+  }
+
+  // ── ۱۱ب) کد تکراری/هم‌ارز در چارت ──
+  {
+    const byCourseId = new Map<number, string[]>();
+    for (const c of input.courses) {
+      const arr = byCourseId.get(c.courseId) ?? []; arr.push(c.code); byCourseId.set(c.courseId, arr);
+    }
+    for (const [cid, codes] of byCourseId.entries()) {
+      if (codes.length > 1) results.push(warn('CHART_DUPLICATE_COURSE', `درس با شناسه ${cid} بیش از یک بار در چارت آمده: ${codes.join('، ')}`, codes));
+    }
+    const byCode = new Map<string, typeof input.courses[number]>();
+    for (const c of input.courses) byCode.set(String(c.code).trim().toUpperCase(), c);
+    const eqPairs: string[] = [];
+    for (const c of input.courses) {
+      const eqCodes = String(c.equivalentCourseCodes || '').split(/[,،|\s]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+      for (const ec of eqCodes) {
+        const other = byCode.get(ec);
+        if (other && other.courseId !== c.courseId) eqPairs.push(`${c.code}≈${other.code}`);
+      }
+    }
+    if (eqPairs.length > 0) {
+      results.push(warn('CHART_EQUIVALENT_DUPLICATE', `در چارت، درس‌های هم‌ارز هم‌زمان حضور دارند (گذراندن یکی کافی است): ${[...new Set(eqPairs)].join('، ')}`, [...new Set(eqPairs.flatMap(p => p.split('≈')))]));
+    }
+  }
+
+  // ── ۸ج) جمع سهم واحد نقش‌ها با totalRequiredUnits ──
+  if (input.minRoleUnits && Object.keys(input.minRoleUnits).length > 0 && input.totalRequiredUnits > 0) {
+    const sum = Object.values(input.minRoleUnits).reduce<number>((s, n) => s + (Number(n) || 0), 0);
+    if (sum !== input.totalRequiredUnits) {
+      results.push(warn('ROLE_UNITS_SUM_MISMATCH', `جمع سهم واحد نقش‌ها (${sum}) با واحد کل مصوب نسخه (${input.totalRequiredUnits}) برابر نیست. این اختلاف اعتبارسنجی چارت است، نه مانع فارغ‌التحصیلی دانشجو.`, []));
+    }
   }
 
   // ── ۱۲) درس جبرانی (کد قبولی ۱۲) فقط در ترم ۱ یا حداکثر ترم ۲ ──

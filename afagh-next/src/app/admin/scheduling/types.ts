@@ -262,7 +262,7 @@ export interface SchedulingWorkspace {
 /** تب‌های اصلی کارتابل (کلید رندر در Shell) */
 export type PlanningTab =
   | 'PROGRAM_SCOPE'
-  | 'CURRICULUM_ASSIGN' | 'PROF_QUOTAS' | 'DEPT_ROOMS' | 'SCENARIOS'
+  | 'CURRICULUM_ASSIGN' | 'TERM_PLAN' | 'PROF_QUOTAS' | 'DEPT_ROOMS' | 'SCENARIOS'
   | 'PROFESSOR_SCHEDULE' | 'APPROVED' | 'TERM_CALENDAR';
 
 /** فیلتر نمای هفته — «کلیه» حالت نمایشی است، نه نوع تکرار */

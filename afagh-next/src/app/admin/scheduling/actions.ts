@@ -1405,6 +1405,14 @@ export async function supplyGroupDraftsAction(px: {
   termId: number; courseId: number; ownerDepartmentId: number; isSharedService?: boolean;
   drafts: { groupNumber: number; capacity: number; gender: 'MALE' | 'FEMALE' | 'MIXED';
             professorId: number; classroomId: number; dayOfWeek: number; startTime: string; endTime: string }[];
+  targeting?: {
+    targetDegreeLevelId?: number | null;
+    targetMajorId?: number | null;
+    entryYearStart?: number | null;
+    entryYearEnd?: number | null;
+    entryTermStart?: number | null;
+    entryTermEnd?: number | null;
+  };
 }): Promise<{ ok: true; created: number; offeringIds: number[] } | { ok: false; error: string }> {
   try {
     const user = await requireRole([...EDITORS, 'DEP_HEAD']);
@@ -1421,7 +1429,7 @@ export async function supplyGroupDraftsAction(px: {
     }
     const res = await supplyGroupDrafts(user.id, {
       termId: px.termId, courseId: px.courseId, ownerDepartmentId: px.ownerDepartmentId,
-      isSharedService: !!px.isSharedService, drafts: px.drafts,
+      isSharedService: !!px.isSharedService, drafts: px.drafts, targeting: px.targeting,
     });
     revalidatePath('/admin/scheduling');
     revalidatePath('/group-manager/offerings');

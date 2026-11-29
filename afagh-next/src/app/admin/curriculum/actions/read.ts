@@ -40,6 +40,7 @@ export async function getCurriculumOverviewAction(): Promise<CurriculumOverviewR
         versionCode: curriculum_versions.versionCode,
         title: curriculum_versions.title,
         status: curriculum_versions.status,
+        planningMode: curriculum_versions.planningMode,
         entryYearFrom: curriculum_versions.entryYearFrom,
         entryYearTo: curriculum_versions.entryYearTo,
         totalRequiredUnits: curriculum_versions.totalRequiredUnits,

@@ -307,6 +307,7 @@ export async function buildCheckInput(data: Awaited<ReturnType<typeof loadVersio
     maxUnitsPerTerm,
     trackId: data.version.trackId,
     versionCode: data.version.versionCode,
+    planningMode: ((data.version as any).planningMode === 'COURSE_LIST' ? 'COURSE_LIST' : 'TERM_MAPPED') as 'TERM_MAPPED' | 'COURSE_LIST',
     courses: data.courses,
     rules: data.rules,
     existingCodes: data.existingCodes,
@@ -393,7 +394,7 @@ export interface CurriculumOverviewData {
   }[];
   versions: {
     id: number; majorId: number; degreeLevelId: number; trackId: number | null;
-    versionCode: string; title: string; status: string;
+    versionCode: string; title: string; status: string; planningMode: string;
     entryYearFrom: number; entryYearTo: number | null;
     totalRequiredUnits: string; courseCount: number;
   }[];
@@ -466,6 +467,7 @@ export interface CreateVersionInput {
   trackId?: number | null;
   versionCode: string;
   title?: string;
+  planningMode?: 'TERM_MAPPED' | 'COURSE_LIST';
   entryYearFrom: number;
   entryYearTo?: number | null;
   /** نیم‌سال ورودی (financial_terms.id) — در انتقال/کپی هم قابل تعیین است */

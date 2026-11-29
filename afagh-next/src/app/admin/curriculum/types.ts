@@ -29,6 +29,7 @@ export interface VersionRow {
   versionCode: string;
   title: string;
   status: string;
+  planningMode: 'TERM_MAPPED' | 'COURSE_LIST';
   entryYearFrom: number;
   entryYearTo: number | null;
   totalRequiredUnits: string;

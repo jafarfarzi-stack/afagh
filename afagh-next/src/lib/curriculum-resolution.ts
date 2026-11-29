@@ -43,6 +43,8 @@ export interface ResolvableVersion {
    * کوئری‌هایی که این ستون را select نمی‌کنند).
    */
   catalogKind?: string | null;
+  /** TERM_MAPPED | COURSE_LIST — پیش‌فرض TERM_MAPPED برای ردیف‌های قدیمی */
+  planningMode?: string | null;
 }
 
 /** وضعیت‌هایی که در Resolution لحاظ می‌شوند */

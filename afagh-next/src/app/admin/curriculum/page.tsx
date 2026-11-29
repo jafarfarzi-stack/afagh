@@ -107,6 +107,7 @@ export default async function AdminCurriculumPage({
  versionCode: v.versionCode,
  title: v.title,
  status: v.status,
+ planningMode: (v.planningMode === 'COURSE_LIST' ? 'COURSE_LIST' : 'TERM_MAPPED') as 'TERM_MAPPED' | 'COURSE_LIST',
  entryYearFrom: v.entryYearFrom,
  entryYearTo: v.entryYearTo,
  totalRequiredUnits: String(v.totalRequiredUnits),

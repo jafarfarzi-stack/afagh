@@ -42,6 +42,16 @@ export default function PlanningTabsBar() {
  </button>
 
  <button
+ onClick={() => setActiveMainTab('TERM_PLAN')}
+ className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${
+ activeMainTab === 'TERM_PLAN' ? 'bg-indigo-900 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100'
+ }`}
+ >
+ <span>🧩 برنامه‌ریزی ترم (بدون ترم‌بندی)</span>
+ <span className="px-1.5 py-0.5 rounded-full text-3xs bg-amber-100 text-amber-900 font-bold">جدید</span>
+ </button>
+
+ <button
  onClick={() => setActiveMainTab('PROF_QUOTAS')}
  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${
  activeMainTab === 'PROF_QUOTAS' ? 'bg-indigo-900 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100'

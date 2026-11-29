@@ -1051,6 +1051,20 @@
       "when": 1796600000000,
       "tag": "0144_enrollment_payment_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1796700000000,
+      "tag": "0145_offering_entry_term",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1796800000000,
+      "tag": "0146_curriculum_planning_mode",
+      "breakpoints": true
     }
   ]
 }

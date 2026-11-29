@@ -10,6 +10,7 @@ import PlanningHeader from './PlanningHeader';
 import PlanningTabsBar from './PlanningTabsBar';
 import ProgramScopeTab from './ProgramScopeTab';
 import CurriculumAssignTab from './CurriculumAssignTab';
+import TermPlanTab from './TermPlanTab';
 import ProfessorQuotasTab from './ProfessorQuotasTab';
 import DeptRoomsTab from './DeptRoomsTab';
 import SmartAssignTab from './SmartAssignTab';
@@ -28,6 +29,7 @@ export default function PlanningShell() {
 
  {activeMainTab === 'PROGRAM_SCOPE' && <ProgramScopeTab />}
  {activeMainTab === 'CURRICULUM_ASSIGN' && <CurriculumAssignTab />}
+ {activeMainTab === 'TERM_PLAN' && <TermPlanTab />}
  {activeMainTab === 'PROF_QUOTAS' && <ProfessorQuotasTab />}
  {activeMainTab === 'DEPT_ROOMS' && <DeptRoomsTab />}
  {activeMainTab === 'SCENARIOS' && <SmartAssignTab />}

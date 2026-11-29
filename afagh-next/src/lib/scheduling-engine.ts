@@ -93,6 +93,15 @@ export interface SupplyInput {
   ownerDepartmentId: number;
   isSharedService: boolean;
   drafts: GroupDraftInput[];
+  /** هدف‌گیری اختیاری: تخصیص ارائه‌ها به مقطع/رشته/نیمسال ورود */
+  targeting?: {
+    targetDegreeLevelId?: number | null;
+    targetMajorId?: number | null;
+    entryYearStart?: number | null;
+    entryYearEnd?: number | null;
+    entryTermStart?: number | null;
+    entryTermEnd?: number | null;
+  };
 }
 
 const WEEKLY_DURATION_MIN = 90;
@@ -189,6 +198,7 @@ export async function supplyGroupDrafts(actorUserId: number | null, px: SupplyIn
     }
 
     // ۴) درج دسته‌ای (بدون N+1)
+    const tgt = px.targeting ?? {};
     const inserted = await tx.insert(course_offerings).values(drafts.map(d => ({
       termId, courseId, professorId: d.professorId,
       groupNumber: d.groupNumber, capacity: d.capacity,
@@ -197,6 +207,12 @@ export async function supplyGroupDrafts(actorUserId: number | null, px: SupplyIn
       equivalenceClusterId: course.clusterId,
       offeringType: 'NORMAL',
       universityId: uniId,
+      targetDegreeLevelId: tgt.targetDegreeLevelId ?? null,
+      targetMajorId: tgt.targetMajorId ?? null,
+      entryYearStart: tgt.entryYearStart ?? null,
+      entryYearEnd: tgt.entryYearEnd ?? null,
+      entryTermStart: tgt.entryTermStart ?? null,
+      entryTermEnd: tgt.entryTermEnd ?? null,
     }))).returning({ id: course_offerings.id, groupNumber: course_offerings.groupNumber });
 
     const offeringByGroup = new Map(inserted.map(o => [Number(o.groupNumber), Number(o.id)]));

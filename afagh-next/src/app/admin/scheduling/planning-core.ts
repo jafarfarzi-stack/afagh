@@ -470,7 +470,7 @@ export const DEMAND_PAGE = 100;
 export const PLANNING_TABS = [
   // فاز ۰: انتخاب رشته × ترم — تا این قلم تعیین نشود، فازهای بعدی معنا ندارند
   'PROGRAM_SCOPE',
-  'CURRICULUM_ASSIGN', 'PROF_QUOTAS', 'DEPT_ROOMS', 'SCENARIOS',
+  'CURRICULUM_ASSIGN', 'TERM_PLAN', 'PROF_QUOTAS', 'DEPT_ROOMS', 'SCENARIOS',
   'PROFESSOR_SCHEDULE', 'APPROVED', 'TERM_CALENDAR',
 ] as const satisfies readonly PlanningTab[];
 

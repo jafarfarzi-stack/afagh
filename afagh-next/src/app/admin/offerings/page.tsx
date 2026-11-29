@@ -50,9 +50,11 @@ async function saveTargetingAction(formData: FormData) {
  const major = formData.get('major') ? Number(formData.get('major')) : null;
  const ys = formData.get('ys') ? Number(formData.get('ys')) : null;
  const ye = formData.get('ye') ? Number(formData.get('ye')) : null;
- // H3: بازهٔ وارونهٔ سال ورودی خطای پیکربندی است — چنین ارائه‌ای برای همهٔ دانشجویان نامرئی می‌شود
- const { validateEntryYearRange } = await import('@/lib/offering-scheduling');
- const eyErr = validateEntryYearRange(ys, ye);
+ const termStart = formData.get('termStart') ? Number(formData.get('termStart')) : null;
+ const termEnd = formData.get('termEnd') ? Number(formData.get('termEnd')) : null;
+ // H3: بازهٔ وارونهٔ سال/نیمسال ورودی خطای پیکربندی است — چنین ارائه‌ای برای همهٔ دانشجویان نامرئی می‌شود
+ const { validateEntrySemesterRange } = await import('@/lib/offering-scheduling');
+ const eyErr = validateEntrySemesterRange(ys, termStart, ye, termEnd);
  if (eyErr) return;
  const { getCurrentUniversity } = await import('@/lib/university-scope');
  const uni = await getCurrentUniversity().catch(() => null);
@@ -64,6 +66,7 @@ async function saveTargetingAction(formData: FormData) {
  }
  await db.update(course_offerings).set({
  targetDegreeLevelId: deg, targetMajorId: major, entryYearStart: ys, entryYearEnd: ye,
+ entryTermStart: termStart, entryTermEnd: termEnd,
  }).where(eq(course_offerings.id, id));
  revalidatePath('/admin/offerings');
  revalidatePath('/student/enroll');
@@ -128,6 +131,7 @@ export default async function OfferingsPage({ searchParams }: { searchParams: Pr
  id: course_offerings.id, code: courses.code, title: courses.title, group: course_offerings.groupNumber,
  cap: course_offerings.capacity, enr: course_offerings.enrolledCount, deg: course_offerings.targetDegreeLevelId,
  major: course_offerings.targetMajorId, ys: course_offerings.entryYearStart, ye: course_offerings.entryYearEnd,
+ ts: course_offerings.entryTermStart, te: course_offerings.entryTermEnd,
  typ: course_offerings.offeringType,
  };
  const [offs, totalRow] = term
@@ -192,7 +196,7 @@ export default async function OfferingsPage({ searchParams }: { searchParams: Pr
  <OfferingsClient
  saveTargeting={saveTargetingAction}
  saveType={saveOfferingTypeAction}
- rows={offs.map(o => ({ ...o, label: targetingLabel({ targetDegreeLevelId: o.deg, targetMajorId: o.major, entryYearStart: o.ys, entryYearEnd: o.ye }, degTitle, majorTitle) }))}
+ rows={offs.map(o => ({ ...o, label: targetingLabel({ targetDegreeLevelId: o.deg, targetMajorId: o.major, entryYearStart: o.ys, entryYearEnd: o.ye, entryTermStart: o.ts, entryTermEnd: o.te }, degTitle, majorTitle) }))}
  degrees={degrees.map(d => ({ id: d.id, title: d.title }))}
  majors={majorRows.map(m => ({ id: m.id, name: m.name }))}
  />

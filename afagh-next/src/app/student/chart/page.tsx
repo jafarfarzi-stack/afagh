@@ -215,20 +215,35 @@ export default async function StudentCurriculumChartPage() {
     if (codes.length) prereqMap.set(r.courseId, codes);
   }
 
+  const isCourseListMode = String((versionFull as any)?.planningMode || 'TERM_MAPPED') === 'COURSE_LIST';
   const semesterGroups = new Map<number, typeof chartRows>();
+  const groupLabels = new Map<number, string>();
   let chartUnitsTotal = 0;
-  for (const r of chartRows) {
-    const u = Number(r.chartUnits ?? r.units ?? 0);
-    chartUnitsTotal += u;
-    const key = r.recommendedSemester ?? 0;
-    if (!semesterGroups.has(key)) semesterGroups.set(key, []);
-    semesterGroups.get(key)!.push(r);
+  if (isCourseListMode) {
+    const roleOrder = ['GENERAL','BASIC','CORE','MAJOR','SPECIALIZED','ELECTIVE','THESIS','INTERNSHIP','WORKSHOP','COMPENSATORY','OTHER'];
+    const byRole = new Map<string, typeof chartRows>();
+    for (const r of chartRows) {
+      const u = Number(r.chartUnits ?? r.units ?? 0);
+      chartUnitsTotal += u;
+      const role = String((r as any).roleType || 'OTHER');
+      const a = byRole.get(role) ?? []; a.push(r); byRole.set(role, a);
+    }
+    const roles = [...byRole.keys()].sort((a,b)=>{const ia=roleOrder.indexOf(a), ib=roleOrder.indexOf(b); return (ia<0?999:ia)-(ib<0?999:ib) || a.localeCompare(b);});
+    roles.forEach((role, idx) => { const key = idx + 1; semesterGroups.set(key, byRole.get(role)!); groupLabels.set(key, roleFa[role] || role); });
+  } else {
+    for (const r of chartRows) {
+      const u = Number(r.chartUnits ?? r.units ?? 0);
+      chartUnitsTotal += u;
+      const key = r.recommendedSemester ?? 0;
+      if (!semesterGroups.has(key)) semesterGroups.set(key, []);
+      semesterGroups.get(key)!.push(r);
+    }
   }
   const semesterKeys = Array.from(semesterGroups.keys()).sort((a, b) => a - b);
 
   const requiredUnits = versionFull ? Number(versionFull.totalRequiredUnits ?? 0) : 0;
-  const currentSemesters = new Set(
-    chartRows.filter(r => currentTermCourseIds.has(r.courseId)).map(r => r.recommendedSemester ?? 0)
+  const currentSemesters = new Set<number>(
+    isCourseListMode ? [] : chartRows.filter(r => currentTermCourseIds.has(r.courseId)).map(r => r.recommendedSemester ?? 0)
   );
   const currentSemesterNo = currentSemesters.size > 0 ? Math.min(...currentSemesters) : null;
   const highlightSemesters = filteredTerm ? currentSemesters : new Set<number>();
@@ -310,8 +325,9 @@ export default async function StudentCurriculumChartPage() {
               const semUnits = sem.reduce((sum, c) => sum + Number(c.chartUnits ?? c.units ?? 0), 0);
               const isCurrentSemester = currentSemesters.has(semKey);
               const isHighlighted = highlightSemesters.has(semKey);
-              const title =
-                semKey === 0
+              const title = isCourseListMode
+                ? (groupLabels.get(semKey) ?? `گروه ${semKey}`)
+                : semKey === 0
                   ? 'دروس بدون ترم پیشنهادی'
                   : semesterTitle[semKey] ?? `ترم ${semKey}`;
 

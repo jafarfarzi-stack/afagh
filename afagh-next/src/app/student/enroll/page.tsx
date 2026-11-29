@@ -72,6 +72,8 @@ export default async function EnrollPage() {
           targetMajorId: course_offerings.targetMajorId,
           entryYearStart: course_offerings.entryYearStart,
           entryYearEnd: course_offerings.entryYearEnd,
+          entryTermStart: course_offerings.entryTermStart,
+          entryTermEnd: course_offerings.entryTermEnd,
         })
         .from(course_offerings)
         .innerJoin(courses, eq(courses.id, course_offerings.courseId))
@@ -89,7 +91,7 @@ export default async function EnrollPage() {
   //    کاتالوگ اعمال نمی‌شد. offeringVisible تنها مرجع درست است.
   const offeringsForStudent = rawOfferings.filter(o => offeringVisible(
     o,
-    { degreeLevelId: me.degreeLevelId, majorId: me.majorId ?? null, entryYear: me.entryYear },
+    { degreeLevelId: me.degreeLevelId, majorId: me.majorId ?? null, entryYear: me.entryYear, entryTerm: me.entryTerm },
   ));
 
   // ── 🗺️ اعمال چارت تحصیلی (چارت درسی مصوب): دانشجو فقط دروسِ ترم خودش را ببیند ──
