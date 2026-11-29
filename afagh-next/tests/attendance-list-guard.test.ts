@@ -41,13 +41,14 @@ async function main(): Promise<void> {
   ok(/sp\.sort === 'code' \? 'code' : sp\.sort === 'row' \? 'row' : 'name'/.test(page), 'مرتب‌سازی نام خانوادگی/شماره دانشجویی/ثبت‌نام سمت سرور است');
   ok(/مرتب‌سازی/.test(controls) && /ترتیب ثبت‌نام/.test(controls), 'انتخابگر مرتب‌سازی در نوار کنترل است');
 
-  // ── متن نام/کد نشکند ──  ok(/\.attl-name \{[^}]*white-space: nowrap; overflow: hidden; \}/.test(page) && !/word-break/.test(page), 'ستون نام nowrap است و word-break ندارد');
+  // ── متن نام/کد نشکند ──
+ok(/\.attl-name \{[^}]*white-space: nowrap; overflow: hidden; \}/.test(page) && !/word-break/.test(page), 'ستون نام nowrap است و word-break ندارد');
   ok(/<colgroup>[\s\S]*?<col \/>/.test(page) && /width: '26mm'/.test(page), 'colgroup عرض صریح میدهد: نام بدون عرض ثابت (بقیهٔ فضا)، کد ۲۶mm');
   ok(/shownCols\.map\(c => <col key=\{c\.key\} style=\{\{ width: '7mm' \}\} \/>\)/.test(page), 'ستون جلسه shrink به ۷mm شد تا نام/کد جا بگیرند');
   ok(!/width: '22mm'/.test(page) && !/width: '8mm'/.test(page), 'عرضهای قدیمی ۲۲/۸mm حذف شدند');
 
   // ── ریست جستجو بعد از انتخاب ──
-  const goBody = /const go = \([^)]*\) => \{([\s\S]*?)\n  \};/.exec(controls)?.[1] ?? '';
+  const goBody = /const go = \([\s\S]*?\) => \{([\s\S]*?)\n *\};/.exec(controls)?.[1] ?? '';
   ok(/setQ\(''\)/.test(goBody) && !/setProf\(''\)/.test(goBody) && !/setFaculty\(''\)/.test(goBody), 'انتخاب درس فقط جستجوی کد درس پاک میکند و فیلتر استاد/دانشکده/گروه باقی میماند');
 
   // ── اینتر = اولین نتیجه ──
