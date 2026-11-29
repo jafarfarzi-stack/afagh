@@ -1236,6 +1236,8 @@ export const schedules = pgTable('schedules', {
   startTime: time('startTime').notNull(),
   endTime: time('endTime').notNull(),
   roomId: integer('roomId').references(() => classrooms.id),
+  /** الگوی هفتهٔ کلاس: EVERY=هر هفته، ODD=هفته‌های فرد، EVEN=هفته‌های زوج */
+  weekPattern: varchar('weekPattern', { length: 10 }).default('EVERY'),
   universityId: integer('universityId').references((): AnyPgColumn => universities.id),
 });
 

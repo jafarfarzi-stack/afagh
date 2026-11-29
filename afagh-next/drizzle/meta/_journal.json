@@ -1065,6 +1065,13 @@
       "when": 1796800000000,
       "tag": "0146_curriculum_planning_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1796900000000,
+      "tag": "0147_schedule_week_pattern",
+      "breakpoints": true
     }
   ]
 }

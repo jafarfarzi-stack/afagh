@@ -251,6 +251,11 @@ export default function OfferingEditorClient({ terms }: { terms: { id: number; t
  <option value="">— سالن —</option>
  {rooms.map(r2 => <option key={r2.id} value={r2.id}>{r2.name}</option>)}
  </select>
+                  <select value={c.weekPattern ?? 'EVERY'} onChange={e => setDraft({ ...draft, classRows: draft.classRows.map((x, j) => j === i ? { ...x, weekPattern: e.target.value } : x) })} className={sel}>
+                    <option value="EVERY">هر هفته</option>
+                    <option value="ODD">هفته فرد</option>
+                    <option value="EVEN">هفته زوج</option>
+                  </select>
  </div>
  ))}
  </div>
