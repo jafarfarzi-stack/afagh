@@ -5,6 +5,7 @@ import { useCurriculum } from '../curriculum-context';
 import { STATUS_UI, faNum } from '../curriculum-core';
 import { canDeleteStatus, type CurriculumVersionStatus } from '@/lib/curriculum-types';
 import { setCurriculumPlanningModeAction } from '../actions/versions';
+import Link from 'next/link';
 import RoleTargetsCard from './RoleTargetsCard';
 
 export default function CatalogTab() {
@@ -106,6 +107,13 @@ export default function CatalogTab() {
  {v.planningMode === 'COURSE_LIST' ? '↔ ترم‌به‌ترم' : '↔ بدون ترم'}
  </button>
  )}
+ <Link
+   href={`/admin/scheduling?tab=TERM_PLAN&versionId=${v.id}`}
+   className="px-3 py-1.5 rounded-lg font-extrabold text-2xs transition bg-violet-100 text-violet-900 hover:bg-violet-200"
+   title="پیشنهاد چیدمان ترم از کارنامه فارغ‌التحصیل و برنامه‌ریزی ارائه"
+ >
+   🧩 پیشنهاد از کارنامه
+ </Link>
  {/* حذف برای هر کاتالوگی که **هنوز منتشر نشده** (پیش‌نویس/در بازبینی/
  تأییدشده). نسخهٔ منتشرشده و بایگانی‌شده حذف نمی‌شوند — بایگانی می‌شوند.
  گارد وضعیت سمتِ سرور هم دقیقاً همین است. */}

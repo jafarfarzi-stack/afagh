@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { faNum } from '../planning-core';
 import { usePlanning } from '../PlanningProvider';
+import { useSearchParams } from 'next/navigation';
 import { buildTranscriptPlanProposalAction, createTargetedOfferingAction, getEquivalenceGapReportAction, getTermPlanBoardAction, listTranscriptPlanCandidatesAction, saveTermPlanTemplateAction, updateTargetedOfferingAction } from '@/app/admin/curriculum/actions/term-plan';
 import { getCurriculumOverviewAction } from '@/app/admin/curriculum/actions/read';
 
@@ -26,7 +27,9 @@ export default function TermPlanTab() {
   const p = usePlanning() as any;
   const showToast = p?.showToast as ((m: string, k?: string) => void) | undefined;
   const selectedTermId = p?.selectedTermId as number | undefined;
-  const [versionId, setVersionId] = useState<number | ''>('');
+  const sp = useSearchParams();
+  const initialVersionId = Number(sp.get('versionId') || 0);
+  const [versionId, setVersionId] = useState<number | ''>(initialVersionId > 0 ? initialVersionId : '');
   const [board, setBoard] = useState<{ planningMode: string; versionCode: string; title: string } | null>(null);
   const [rows, setRows] = useState<BoardRow[]>([]);
   const [candidates, setCandidates] = useState<Candidate[]>([]);

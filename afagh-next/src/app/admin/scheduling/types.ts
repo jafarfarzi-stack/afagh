@@ -206,7 +206,7 @@ export interface SchedulingWorkspace {
   roles?: string[];
   terms: { id: number; code: string; title: string; isCurrent: boolean }[];
   selectedTermId: number | null;
-  programs: { id: number; code: string; title: string; facultyName: string; degreeLevel: string; facultyId: number | null }[];
+  programs: { id: number; code: string; title: string; facultyName: string; groupName?: string; degreeLevel: string; facultyId: number | null }[];
   cohorts: { majorId: number | null; entryYear: number; entryTerm: number; expectedStudents: number }[];
   classrooms: { id: number; name: string; buildingName: string; capacity: number; roomType: string; isActive: number | null; facultyId: number | null; facultyName: string | null; facultyStudents: number }[];
   allocatedRoomIds: number[];

@@ -91,6 +91,7 @@ async function listRealPrograms(universityId?: number) {
       code: majors.majorCode,
       title: majors.name,
       facultyName: faculties.name,
+      groupName: departments.name,
       degreeLevel: degree_level_configs.title,
       facultyId: majors.facultyId,
       deptFacultyId: departments.facultyId,
@@ -840,7 +841,7 @@ export async function getSchedulingWorkspaceLightAction(): Promise<SchedulingWor
       selectedTermId: resolvedTermId,
       programs: programs.map(p => ({
         id: p.id, code: p.code ?? '', title: p.title,
-        facultyName: (p as any).facultyName ?? '—', degreeLevel: (p as any).degreeLevel ?? '—',
+        facultyName: (p as any).facultyName ?? '—', groupName: (p as any).groupName ?? (p as any).facultyName ?? '—', degreeLevel: (p as any).degreeLevel ?? '—',
         facultyId: (p as any).facultyId ?? (p as any).deptFacultyId ?? null,
       })),
       cohorts: [],
@@ -1073,7 +1074,7 @@ export async function getSchedulingWorkspaceAction(termId?: number, _universityI
       selectedTermId: resolvedTermId,
       programs: programs.map(p => ({
         id: p.id, code: p.code ?? String(p.id), title: p.title,
-        facultyName: p.facultyName ?? '—', degreeLevel: p.degreeLevel ?? '—',
+        facultyName: p.facultyName ?? '—', groupName: (p as any).groupName ?? (p as any).facultyName ?? '—', degreeLevel: p.degreeLevel ?? '—',
         facultyId: (p as any).facultyId ?? (p as any).deptFacultyId ?? null,
       })),
       cohorts,

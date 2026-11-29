@@ -58,10 +58,17 @@ export default function OfferingEditorClient({ terms }: { terms: { id: number; t
  useEffect(() => {
  if (open != null) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
  }, [open ]);
+ const [loading, setLoading] = useState(false);
  const load = async () => {
- setRows(await listOfferingsForEditor(termId).catch(() => []));
- setRooms(await getRoomsForEditor().catch(() => []));
- setExperts(await listEduExpertsForEditor().catch(() => []));
+ setLoading(true);
+ try {
+ const [r1, r2, r3] = await Promise.all([
+ listOfferingsForEditor(termId).catch(() => []),
+ getRoomsForEditor().catch(() => []),
+ listEduExpertsForEditor().catch(() => []),
+ ]);
+ setRows(r1); setRooms(r2); setExperts(r3);
+ } finally { setLoading(false); }
  };
  const filtered = useMemo(() => {
  const t = q.trim().toLowerCase();
@@ -125,7 +132,7 @@ export default function OfferingEditorClient({ terms }: { terms: { id: number; t
  {terms.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
  </select>
  <input value={q} onChange={e => setQ(e.target.value)} placeholder="جست‌وجوی کد/نام…" className={sel + ' w-48'} />
- <button onClick={() => { setOpen(null); load(); }} className="rounded-lg bg-slate-800 px-3 py-1.5 text-white text-xs font-bold">تازه</button>
+ <button onClick={() => { setOpen(null); load(); }} disabled={loading} className="rounded-lg bg-slate-800 px-3 py-1.5 text-white text-xs font-bold disabled:opacity-50">{loading ? '...' : 'تازه'}</button>
  </div>
  </div>
 

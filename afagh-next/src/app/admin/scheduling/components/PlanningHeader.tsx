@@ -124,14 +124,14 @@ export default function PlanningHeader() {
  </div>
 
  <div>
- <label className="text-indigo-200 font-bold block mb-1">۲. رشته و دپارتمان:</label>
+ <label className="text-indigo-200 font-bold block mb-1">۲. رشته و گروه آموزشی:</label>
  <select
  value={selectedProgramId}
  onChange={e => setSelectedProgramId(Number(e.target.value))}
  className="w-full bg-slate-900/90 text-white border border-indigo-400/50 rounded-lg px-2.5 py-2 font-bold focus:ring-2 focus:ring-amber-400"
  >
  {programs.map(p => (
- <option key={p.id} value={p.id}>{p.title} ({p.code}) — {p.facultyName}</option>
+ <option key={p.id} value={p.id}>{p.title} ({p.code}) — {(p as any).groupName ?? p.facultyName}</option>
  ))}
  </select>
  </div>

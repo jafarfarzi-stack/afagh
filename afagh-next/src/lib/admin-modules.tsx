@@ -161,8 +161,8 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/curriculum',
     icon: <Icon emoji="📚" />,
-    title: 'کاتالوگ و سرفصل رشته‌ها',
-    desc: 'طرح‌های آموزشی و سرفصل دروس',
+    title: 'تعریف کاتالوگ رشته',
+    desc: 'کاتالوگ، دروس، ترم‌بندی، پیش‌نیاز و سهم واحد هر نوع درس',
     group: 'plan',
     roles: EDU,
     accent: 'from-emerald-950 to-teal-950 border-emerald-700/50',
@@ -375,20 +375,6 @@ export const ADMIN_MODULES: AdminModule[] = [
     accent: 'from-slate-900 to-indigo-900 border-slate-700/50',
     iconBg: 'bg-slate-800 border-slate-600/50',
     inNav: true,
-    inGrid: true,
-  },
-  {
-    // همان صفحهٔ /admin/curriculum — کارت دوم تا از «برنامه‌ریزی درسی» هم دیده شود
-    // (پیش‌تر فقط در دستهٔ «آموزش» بود و مدیران پیدا نمی‌کردند).
-    href: '/admin/curriculum',
-    icon: <Icon emoji="📚" />,
-    title: 'تعریف کاتالوگ رشته',
-    desc: 'کاتالوگ، دروس، ترم‌بندی، پیش‌نیاز و سهم واحد هر نوع درس',
-    group: 'plan',
-    roles: EDU,
-    accent: 'from-emerald-950 to-teal-950 border-emerald-700/50',
-    iconBg: 'bg-emerald-700/80 border-emerald-500/50',
-    inNav: false,
     inGrid: true,
   },
   {
