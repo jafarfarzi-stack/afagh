@@ -3035,6 +3035,159 @@ export const defense_sessions = pgTable('defense_sessions', {
   uq: unique('uq_defense_session_progress').on(t.thesisProgressId),
 }));
 
+// ══════════════════════════════════════════════════════════════════════
+//  پایان‌نامه — فاز ۰/۱: سهمیهٔ راهنمایی، حوزهٔ پژوهشی، درخواست و اعضا
+//  جداول افزایشی‌اند؛ جریان فعلی thesis_progress دست‌نخورده می‌ماند و
+//  فعال‌سازی رفتار جدید فقط با کلیدهای THESIS_* انجام می‌شود.
+// ══════════════════════════════════════════════════════════════════════
+
+/**
+ * سهمیهٔ سالانهٔ راهنمایی هر استاد در هر رشته.
+ * `majorId` عمداً NOT NULL است تا یکتایی (دانشگاه، سال، رشته، استاد) در
+ * PostgreSQL بدون ترفند NULLS NOT DISTINCT درست کار کند.
+ */
+export const thesis_supervisor_quotas = pgTable('thesis_supervisor_quotas', {
+  id: serial('id').primaryKey(),
+  universityId: integer('universityId').notNull().references(() => universities.id),
+  academicYear: integer('academicYear').notNull(),
+  majorId: integer('majorId').notNull().references(() => majors.id),
+  supervisorStaffId: integer('supervisorStaffId').notNull().references(() => staff.id),
+
+  proposedCapacity: integer('proposedCapacity').notNull().default(0),
+  approvedCapacity: integer('approvedCapacity'),
+  /** رزروهای فعال (در انتظار تصمیم استاد) — با قفل ردیف به‌روز می‌شود */
+  reservedCount: integer('reservedCount').notNull().default(0),
+  /** تخصیص‌های تأییدشدهٔ جدید */
+  confirmedCount: integer('confirmedCount').notNull().default(0),
+  /** دانشجویان موجود پیش از فعال‌سازی سهمیه — برای نمایش و آشتی‌سازی */
+  legacyConfirmedCount: integer('legacyConfirmedCount').notNull().default(0),
+
+  status: varchar('status', { length: 30 }).notNull().default('DRAFT'), // DRAFT|PROPOSED|APPROVED|REJECTED|SUSPENDED
+  /** ردیف ساخته‌شده از دادهٔ قدیمی؛ سقف آن ممکن است کمتر از مصرف واقعی باشد */
+  isLegacy: integer('isLegacy').notNull().default(0),
+
+  proposedByUserId: integer('proposedByUserId').references(() => users.id),
+  proposedAt: timestamp('proposedAt'),
+  reviewedByUserId: integer('reviewedByUserId').references(() => users.id),
+  reviewedAt: timestamp('reviewedAt'),
+  reviewNote: text('reviewNote'),
+
+  createdAt: timestamp('createdAt').defaultNow(),
+  updatedAt: timestamp('updatedAt').defaultNow(),
+}, (t) => [
+  unique('uq_thesis_quota_scope').on(t.universityId, t.academicYear, t.majorId, t.supervisorStaffId),
+  index('idx_thesis_quota_supervisor').on(t.supervisorStaffId, t.academicYear, t.status),
+  index('idx_thesis_quota_major').on(t.universityId, t.academicYear, t.majorId, t.status),
+]);
+
+/** حوزهٔ پژوهشی اعلام‌شدهٔ استاد برای یک سهمیه (انتخاب دانشجو اختیاری است) */
+export const thesis_supervisor_research_areas = pgTable('thesis_supervisor_research_areas', {
+  id: serial('id').primaryKey(),
+  universityId: integer('universityId').notNull().references(() => universities.id),
+  quotaId: integer('quotaId').references(() => thesis_supervisor_quotas.id, { onDelete: 'cascade' }),
+  supervisorStaffId: integer('supervisorStaffId').notNull().references(() => staff.id),
+  academicYear: integer('academicYear').notNull(),
+  majorId: integer('majorId').notNull().references(() => majors.id),
+  title: varchar('title', { length: 200 }).notNull(),
+  description: text('description'),
+  keywords: text('keywords'),
+  isActive: integer('isActive').notNull().default(1),
+  sortOrder: integer('sortOrder').notNull().default(0),
+  createdAt: timestamp('createdAt').defaultNow(),
+  updatedAt: timestamp('updatedAt').defaultNow(),
+}, (t) => [
+  index('idx_thesis_area_supervisor').on(t.supervisorStaffId, t.academicYear, t.isActive),
+  index('idx_thesis_area_quota').on(t.quotaId, t.sortOrder),
+]);
+
+/** درخواست/رزرو دانشجو برای راهنمایی — چرخهٔ وضعیت در thesis/types.ts */
+export const thesis_supervision_requests = pgTable('thesis_supervision_requests', {
+  id: serial('id').primaryKey(),
+  universityId: integer('universityId').notNull().references(() => universities.id),
+  studentId: integer('studentId').notNull().references(() => students.id),
+  thesisProgressId: integer('thesisProgressId').references(() => thesis_progress.id, { onDelete: 'set null' }),
+  quotaId: integer('quotaId').notNull().references(() => thesis_supervisor_quotas.id),
+  academicYear: integer('academicYear').notNull(),
+  termId: integer('termId').references(() => academic_terms.id),
+  majorId: integer('majorId').notNull().references(() => majors.id),
+
+  requestedSupervisorStaffId: integer('requestedSupervisorStaffId').notNull().references(() => staff.id),
+  requestedResearchAreaId: integer('requestedResearchAreaId').references(() => thesis_supervisor_research_areas.id, { onDelete: 'set null' }),
+
+  titleFa: varchar('titleFa', { length: 300 }),
+  titleEn: varchar('titleEn', { length: 300 }),
+  abstractText: text('abstractText'),
+  keywords: text('keywords'),
+
+  status: varchar('status', { length: 30 }).notNull().default('SUBMITTED'), // SUBMITTED|SUPERVISOR_APPROVED|SUPERVISOR_REJECTED|CONFIRMED|CANCELLED|EXPIRED|SUPERSEDED
+  supervisorDecisionByUserId: integer('supervisorDecisionByUserId').references(() => users.id),
+  supervisorDecisionAt: timestamp('supervisorDecisionAt'),
+  supervisorDecisionNote: text('supervisorDecisionNote'),
+  reviewedByUserId: integer('reviewedByUserId').references(() => users.id),
+  reviewedAt: timestamp('reviewedAt'),
+  reviewNote: text('reviewNote'),
+
+  /** درخواست جایگزین (تغییر استاد) — زنجیرهٔ تغییرات را نگه می‌دارد */
+  supersedesRequestId: integer('supersedesRequestId').references((): AnyPgColumn => thesis_supervision_requests.id, { onDelete: 'set null' }),
+  /** عکس فوری نتیجهٔ کنترل صلاحیت (اخذ درس THESIS، ترم، رشته) */
+  eligibilitySnapshotJson: jsonb('eligibilitySnapshotJson'),
+
+  createdAt: timestamp('createdAt').defaultNow(),
+  updatedAt: timestamp('updatedAt').defaultNow(),
+}, (t) => [
+  index('idx_thesis_request_student').on(t.studentId, t.status),
+  index('idx_thesis_request_supervisor').on(t.requestedSupervisorStaffId, t.status),
+  index('idx_thesis_request_quota').on(t.quotaId, t.status),
+  // هر دانشجو در هر سال تحصیلی فقط یک درخواست فعال دارد.
+  uniqueIndex('uq_thesis_request_active_student')
+    .on(t.studentId, t.academicYear)
+    .where(sql`"status" IN ('SUBMITTED','SUPERVISOR_APPROVED','CONFIRMED')`),
+]);
+
+/** اعضای راهنمایی/مشاورهٔ یک پایان‌نامه (چند راهنما/مشاور با درصد مشارکت) */
+export const thesis_supervision_members = pgTable('thesis_supervision_members', {
+  id: serial('id').primaryKey(),
+  universityId: integer('universityId').notNull().references(() => universities.id),
+  thesisProgressId: integer('thesisProgressId').notNull().references(() => thesis_progress.id, { onDelete: 'cascade' }),
+  requestId: integer('requestId').references(() => thesis_supervision_requests.id, { onDelete: 'set null' }),
+  staffId: integer('staffId').notNull().references(() => staff.id),
+  role: varchar('role', { length: 30 }).notNull(), // SUPERVISOR|CO_SUPERVISOR|ADVISOR_1|ADVISOR_2
+  contributionPercent: numeric('contributionPercent', { precision: 5, scale: 2 }).notNull().default('100'),
+  isActive: integer('isActive').notNull().default(1),
+  createdAt: timestamp('createdAt').defaultNow(),
+}, (t) => [
+  unique('uq_thesis_member_role').on(t.thesisProgressId, t.staffId, t.role),
+  index('idx_thesis_member_staff').on(t.staffId, t.isActive),
+]);
+
+/** تاریخچهٔ گذارهای وضعیت درخواست — برای کارتابل و حسابرسی */
+export const thesis_supervision_request_events = pgTable('thesis_supervision_request_events', {
+  id: serial('id').primaryKey(),
+  universityId: integer('universityId').notNull().references(() => universities.id),
+  requestId: integer('requestId').notNull().references(() => thesis_supervision_requests.id, { onDelete: 'cascade' }),
+  fromStatus: varchar('fromStatus', { length: 30 }),
+  toStatus: varchar('toStatus', { length: 30 }).notNull(),
+  actorUserId: integer('actorUserId').references(() => users.id),
+  note: text('note'),
+  createdAt: timestamp('createdAt').defaultNow(),
+}, (t) => [
+  index('idx_thesis_request_event_request').on(t.requestId, t.createdAt),
+]);
+
+/** تاریخچهٔ گذارهای وضعیت سهمیه — پیشنهاد/تأیید/رد/تعلیق */
+export const thesis_quota_events = pgTable('thesis_quota_events', {
+  id: serial('id').primaryKey(),
+  universityId: integer('universityId').notNull().references(() => universities.id),
+  quotaId: integer('quotaId').notNull().references(() => thesis_supervisor_quotas.id, { onDelete: 'cascade' }),
+  fromStatus: varchar('fromStatus', { length: 30 }),
+  toStatus: varchar('toStatus', { length: 30 }).notNull(),
+  actorUserId: integer('actorUserId').references(() => users.id),
+  note: text('note'),
+  createdAt: timestamp('createdAt').defaultNow(),
+}, (t) => [
+  index('idx_thesis_quota_event_quota').on(t.quotaId, t.createdAt),
+]);
+
 /** لاگ استعلام‌های ایرانداک */
 export const irandoc_logs = pgTable('irandoc_logs', {
   id: serial('id').primaryKey(),

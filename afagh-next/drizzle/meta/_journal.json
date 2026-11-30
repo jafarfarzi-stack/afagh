@@ -1072,6 +1072,13 @@
       "when": 1796900000000,
       "tag": "0147_schedule_week_pattern",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1797000000000,
+      "tag": "0148_thesis_supervision_quotas",
+      "breakpoints": true
     }
   ]
 }

@@ -225,6 +225,9 @@ try {
     'sanjesh_templates','sanjesh_files','sanjesh_file_fields','sanjesh_file_rows','sanjesh_value_maps',
     'curriculum_approvals', // ۱۲ deny-all (چرخهٔ تأیید برنامهٔ درسی: دفتر ممیزیِ فقط-مالک)
     'thesis_progress','thesis_progress_reports','defense_sessions','irandoc_logs','defense_jury_pools',
+    // پایان‌نامه فاز ۰/۱ — سهمیه/درخواست/اعضا (0144): دارای studentId/staffId
+    'thesis_supervisor_quotas','thesis_supervisor_research_areas','thesis_supervision_requests',
+    'thesis_supervision_members','thesis_supervision_request_events','thesis_quota_events',
     // ── ۲۷ جدولِ بخش ⑧ pg-hardening.sql که پیش‌تر در هیچ دروازه‌ای سنجیده نمی‌شدند ──
     // مالی/هویتیِ دانشجو (studentId → دروازهٔ پوشش هم پشتیبانشان می‌کرد، ولی مستقیم نه):
     'payment_cheques','payment_transactions','pos_transactions','student_discounts','student_sponsorships',
@@ -298,6 +301,8 @@ try {
                                   'actorStaffId','clearedByStaffId','chairId',
                                   -- داوران/داورخوانِ دفاع (defense_sessions) و تأییدکننده‌ها:
                                   'internalId','externalId',
+                                  // پایان‌نامه فاز ۰/۱ (0144)
+                                  'supervisorStaffId','requestedSupervisorStaffId',
                                   -- curriculum_approvals (append-only، deny-all) و issued_degrees:
                                   'approvedByStaffId','approvedByUserId','issuedByUserId')
       )

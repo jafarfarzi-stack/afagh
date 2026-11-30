@@ -740,6 +740,68 @@ CREATE POLICY defense_jury_pools_admin_read ON "defense_jury_pools" FOR SELECT T
           WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
             AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'GRADUATION_EXPERT')));
 
+-- پایان‌نامه فاز ۰/۱ (0144): سهمیه، حوزه پژوهشی، درخواست، اعضا، رویدادها.
+-- خواندن‌های اپ فعلاً از اتصال مالک انجام می‌شود؛ RLS فعال است تا hardening رد نشود.
+ALTER TABLE "thesis_supervisor_quotas" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS thesis_quota_admin_read ON "thesis_supervisor_quotas";
+CREATE POLICY thesis_quota_admin_read ON "thesis_supervisor_quotas" FOR SELECT TO afagh_app
+  USING (EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+          WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+            AND r."code" IN ('ADMIN','EDU_EXPERT','VICE_EDU','DEP_HEAD','GRADUATION_EXPERT')));
+DROP POLICY IF EXISTS thesis_quota_supervisor_read ON "thesis_supervisor_quotas";
+CREATE POLICY thesis_quota_supervisor_read ON "thesis_supervisor_quotas" FOR SELECT TO afagh_app
+  USING ("supervisorStaffId" IN (SELECT "id" FROM "staff" WHERE "userId" = nullif(current_setting('app.user_id', true), '')::int));
+
+ALTER TABLE "thesis_supervisor_research_areas" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS thesis_area_admin_read ON "thesis_supervisor_research_areas";
+CREATE POLICY thesis_area_admin_read ON "thesis_supervisor_research_areas" FOR SELECT TO afagh_app
+  USING (EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+          WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+            AND r."code" IN ('ADMIN','EDU_EXPERT','VICE_EDU','DEP_HEAD','GRADUATION_EXPERT')));
+DROP POLICY IF EXISTS thesis_area_supervisor_read ON "thesis_supervisor_research_areas";
+CREATE POLICY thesis_area_supervisor_read ON "thesis_supervisor_research_areas" FOR SELECT TO afagh_app
+  USING ("supervisorStaffId" IN (SELECT "id" FROM "staff" WHERE "userId" = nullif(current_setting('app.user_id', true), '')::int));
+DROP POLICY IF EXISTS thesis_area_student_read ON "thesis_supervisor_research_areas";
+CREATE POLICY thesis_area_student_read ON "thesis_supervisor_research_areas" FOR SELECT TO afagh_app
+  USING ("isActive" = 1);
+
+ALTER TABLE "thesis_supervision_requests" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS thesis_req_student_read ON "thesis_supervision_requests";
+CREATE POLICY thesis_req_student_read ON "thesis_supervision_requests" FOR SELECT TO afagh_app
+  USING ("studentId" IN (SELECT "id" FROM "students" WHERE "userId" = nullif(current_setting('app.user_id', true), '')::int));
+DROP POLICY IF EXISTS thesis_req_supervisor_read ON "thesis_supervision_requests";
+CREATE POLICY thesis_req_supervisor_read ON "thesis_supervision_requests" FOR SELECT TO afagh_app
+  USING ("requestedSupervisorStaffId" IN (SELECT "id" FROM "staff" WHERE "userId" = nullif(current_setting('app.user_id', true), '')::int));
+DROP POLICY IF EXISTS thesis_req_admin_read ON "thesis_supervision_requests";
+CREATE POLICY thesis_req_admin_read ON "thesis_supervision_requests" FOR SELECT TO afagh_app
+  USING (EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+          WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+            AND r."code" IN ('ADMIN','EDU_EXPERT','VICE_EDU','DEP_HEAD','GRADUATION_EXPERT')));
+
+ALTER TABLE "thesis_supervision_members" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS thesis_member_admin_read ON "thesis_supervision_members";
+CREATE POLICY thesis_member_admin_read ON "thesis_supervision_members" FOR SELECT TO afagh_app
+  USING (EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+          WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+            AND r."code" IN ('ADMIN','EDU_EXPERT','VICE_EDU','DEP_HEAD','GRADUATION_EXPERT')));
+DROP POLICY IF EXISTS thesis_member_staff_read ON "thesis_supervision_members";
+CREATE POLICY thesis_member_staff_read ON "thesis_supervision_members" FOR SELECT TO afagh_app
+  USING ("staffId" IN (SELECT "id" FROM "staff" WHERE "userId" = nullif(current_setting('app.user_id', true), '')::int));
+
+ALTER TABLE "thesis_supervision_request_events" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS thesis_req_event_admin_read ON "thesis_supervision_request_events";
+CREATE POLICY thesis_req_event_admin_read ON "thesis_supervision_request_events" FOR SELECT TO afagh_app
+  USING (EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+          WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+            AND r."code" IN ('ADMIN','EDU_EXPERT','VICE_EDU','DEP_HEAD','GRADUATION_EXPERT')));
+
+ALTER TABLE "thesis_quota_events" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS thesis_quota_event_admin_read ON "thesis_quota_events";
+CREATE POLICY thesis_quota_event_admin_read ON "thesis_quota_events" FOR SELECT TO afagh_app
+  USING (EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+          WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+            AND r."code" IN ('ADMIN','EDU_EXPERT','VICE_EDU','DEP_HEAD','GRADUATION_EXPERT')));
+
 ALTER TABLE "alumni_profiles" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS alumni_profiles_self_read ON "alumni_profiles";
 CREATE POLICY alumni_profiles_self_read ON "alumni_profiles" FOR SELECT TO afagh_app

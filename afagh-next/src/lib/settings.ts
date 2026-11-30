@@ -42,6 +42,7 @@ export const SETTING_GROUPS = [
   'شهریه و امور مالی',
   'سرویس‌های استعلام دولتی',
   'فارغ‌التحصیلی و صدور مدارک',
+  'پایان‌نامه و دفاع',
   'گردش کار و حق‌التدریس',
   'ارزشیابی و هوش تجاری',
   'حضور و غیاب کلاس‌ها',
@@ -224,6 +225,50 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'ALUMNI_FEE_RELEASE', env: 'ALUMNI_FEE_RELEASE', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'هزینهٔ آزادسازی مدرک (ریال)', type: 'number', default: '0' },
   { key: 'ALUMNI_FEE_TRANSLATION', env: 'ALUMNI_FEE_TRANSLATION', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'هزینهٔ تأییدیه برای دارالترجمه (ریال)', type: 'number', default: '0' },
   { key: 'ALUMNI_FEE_DUPLICATE', env: 'ALUMNI_FEE_DUPLICATE', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'هزینهٔ صدور المثنی (ریال)', type: 'number', default: '0' },
+
+  // ── پایان‌نامه و دفاع ──
+  // این کلیدها رفتار جریان فعلی پایان‌نامه را تغییر نمی‌دهند مگر صریحاً
+  // روشن شوند؛ پیش‌فرض همه «خاموش» است تا استقرار تدریجی ممکن باشد.
+  { key: 'THESIS_QUOTA_ENABLED', env: 'THESIS_QUOTA_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌بودن سهمیهٔ راهنمایی استاد', type: 'boolean', default: 'false', help: 'روشن = ظرفیت راهنمایی هر استاد در هر رشته/سال تحصیلی اعمال می‌شود و دانشجو فقط استاد دارای ظرفیت را می‌بیند' },
+  { key: 'THESIS_QUOTA_REQUIRE_APPROVAL', env: 'THESIS_QUOTA_REQUIRE_APPROVAL', group: 'پایان‌نامه و دفاع', label: 'الزام تأیید سهمیه توسط معاون آموزش', type: 'boolean', default: 'true', help: 'روشن = پیشنهاد مدیر گروه تا تأیید معاون آموزش قابل استفاده نیست؛ خاموش = پیشنهاد مدیر گروه مستقیماً معتبر می‌شود' },
+  { key: 'THESIS_DEFAULT_SUPERVISOR_CAPACITY', env: 'THESIS_DEFAULT_SUPERVISOR_CAPACITY', group: 'پایان‌نامه و دفاع', label: 'ظرفیت پیشنهادی پیش‌فرض هر استاد', type: 'number', default: '5', help: 'فقط مقدار اولیهٔ فرم پیشنهاد مدیر گروه است؛ سقف نهایی را معاون آموزش تعیین می‌کند' },
+  { key: 'THESIS_SUPERVISOR_DECISION_SLA_DAYS', env: 'THESIS_SUPERVISOR_DECISION_SLA_DAYS', group: 'پایان‌نامه و دفاع', label: 'مهلت پاسخ استاد به درخواست دانشجو (روز)', type: 'number', default: '7', help: 'پس از این مدت یادآوری ارسال می‌شود؛ ظرفیت به‌صورت خودکار آزاد نمی‌شود' },
+  { key: 'THESIS_SUPERVISOR_ESCALATION_DAYS', env: 'THESIS_SUPERVISOR_ESCALATION_DAYS', group: 'پایان‌نامه و دفاع', label: 'مهلت ارجاع درخواست بی‌پاسخ به مدیر گروه (روز)', type: 'number', default: '14', help: 'پس از این مدت به مدیر گروه اطلاع داده می‌شود؛ تصمیم نهایی همچنان دستی است' },
+  { key: 'THESIS_ENROLLMENT_GATE_MODE', env: 'THESIS_ENROLLMENT_GATE_MODE', group: 'پایان‌نامه و دفاع', label: 'نحوهٔ کنترل اخذ درس پایان‌نامه', type: 'select', default: 'STRICT', options: [
+    { value: 'STRICT', label: 'سختگیرانه — بدون اخذ درس THESIS درخواست ثبت نمی‌شود' },
+    { value: 'WARN', label: 'هشدار — ثبت می‌شود ولی به دانشجو و کارشناس هشدار داده می‌شود' },
+    { value: 'OFF', label: 'خاموش — کنترل انجام نمی‌شود' },
+  ], help: 'مبنای کنترل: وجود ثبت‌نام فعال در ترم جاری برای درس با نوع THESIS (یا نقش THESIS در چارت)' },
+  { key: 'THESIS_RESEARCH_AREAS_ENABLED', env: 'THESIS_RESEARCH_AREAS_ENABLED', group: 'پایان‌نامه و دفاع', label: 'نمایش حوزه‌های پژوهشی استاد به دانشجو', type: 'boolean', default: 'true', help: 'انتخاب حوزه توسط دانشجو اختیاری است؛ خاموش = حوزه‌ها فقط در پنل استاد دیده می‌شوند' },
+  { key: 'THESIS_REQUIRED_DOCUMENTS', env: 'THESIS_REQUIRED_DOCUMENTS', group: 'پایان‌نامه و دفاع', label: 'مدارک الزامی هنگام ثبت عنوان', type: 'text', default: 'PROPOSAL,SUPPORT_LETTER', help: 'کدهای مدارک با ویرگول: PROPOSAL (پروپوزال)، SUPPORT_LETTER (حمایت سازمانی)، IP_ASSIGNMENT (واگذاری حقوق)، SIMILARITY (همانندجویی). خالی = بدون الزام' },
+
+  { key: 'DEFENSE_JURY_CONFIG_ENABLED', env: 'DEFENSE_JURY_CONFIG_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌بودن پیکربندی ترکیب هیأت داوران', type: 'boolean', default: 'false', help: 'روشن = حداقل/حداکثر داور داخلی و خارجی از تنظیمات خوانده و هنگام زمان‌بندی اعتبارسنجی می‌شود' },
+  { key: 'DEFENSE_JURY_MIN_INTERNAL', env: 'DEFENSE_JURY_MIN_INTERNAL', group: 'پایان‌نامه و دفاع', label: 'حداقل داور داخلی', type: 'number', default: '1' },
+  { key: 'DEFENSE_JURY_MAX_INTERNAL', env: 'DEFENSE_JURY_MAX_INTERNAL', group: 'پایان‌نامه و دفاع', label: 'حداکثر داور داخلی', type: 'number', default: '3' },
+  { key: 'DEFENSE_JURY_MIN_EXTERNAL', env: 'DEFENSE_JURY_MIN_EXTERNAL', group: 'پایان‌نامه و دفاع', label: 'حداقل داور خارجی', type: 'number', default: '1' },
+  { key: 'DEFENSE_JURY_MAX_EXTERNAL', env: 'DEFENSE_JURY_MAX_EXTERNAL', group: 'پایان‌نامه و دفاع', label: 'حداکثر داور خارجی', type: 'number', default: '2' },
+  { key: 'EXTERNAL_JUROR_ENABLED', env: 'EXTERNAL_JUROR_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌بودن داور خارجی (حساب کاربری مستقل)', type: 'boolean', default: 'false', help: 'روشن = داور خارجی می‌تواند دعوت شود، حساب بسازد و فرم دفاع را امضا کند' },
+  { key: 'DEFENSE_SIGNATURE_MODE', env: 'DEFENSE_SIGNATURE_MODE', group: 'پایان‌نامه و دفاع', label: 'روش احراز هویت امضای فرم دفاع', type: 'select', default: 'ACCOUNT_AND_OTP', options: [
+    { value: 'ACCOUNT_AND_OTP', label: 'ورود به حساب + کد یکبارمصرف' },
+    { value: 'ACCOUNT_OTP_AND_SESSION_CODE', label: 'ورود به حساب + کد یکبارمصرف + کد جلسهٔ دفاع' },
+  ], help: 'برای داور خارجی و اعضای هیأت؛ کد جلسه توسط کارشناس در روز دفاع صادر می‌شود' },
+  { key: 'DEFENSE_FORMS_ENABLED', env: 'DEFENSE_FORMS_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌بودن فرم‌های الکترونیکی دفاع', type: 'boolean', default: 'false', help: 'روشن = صورتجلسه و فرم ارزشیابی از قالب‌های سیستمی ساخته و امضا می‌شوند' },
+  { key: 'DEFENSE_DEFAULT_FORM_MODE', env: 'DEFENSE_DEFAULT_FORM_MODE', group: 'پایان‌نامه و دفاع', label: 'حالت پیش‌فرض فرم دفاع', type: 'select', default: 'DIGITAL', options: [
+    { value: 'DIGITAL', label: 'دیجیتال — امضای الکترونیکی' },
+    { value: 'HYBRID', label: 'ترکیبی — امضای دیجیتال + بارگذاری اسکن' },
+    { value: 'MANUAL', label: 'دستی — فقط بارگذاری اسکن و تأیید کارشناس' },
+  ] },
+  { key: 'DEFENSE_OBSERVATION_ENABLED', env: 'DEFENSE_OBSERVATION_ENABLED', group: 'پایان‌نامه و دفاع', label: 'الزام شرکت در جلسات دفاع قبل از دفاع', type: 'boolean', default: 'false' },
+  { key: 'DEFENSE_OBSERVATION_MIN_COUNT', env: 'DEFENSE_OBSERVATION_MIN_COUNT', group: 'پایان‌نامه و دفاع', label: 'حداقل تعداد جلسات دفاع مشاهده‌شده', type: 'number', default: '2' },
+  { key: 'DEFENSE_OBSERVATION_SCOPE', env: 'DEFENSE_OBSERVATION_SCOPE', group: 'پایان‌نامه و دفاع', label: 'دامنهٔ پذیرش جلسات مشاهده‌شده', type: 'select', default: 'SAME_MAJOR', options: [
+    { value: 'SAME_MAJOR', label: 'همان رشته' },
+    { value: 'SAME_DEPARTMENT', label: 'همان گروه آموزشی' },
+    { value: 'SAME_FACULTY', label: 'همان دانشکده' },
+    { value: 'ANY', label: 'هر جلسهٔ دفاع دانشگاه' },
+  ] },
+  { key: 'THESIS_COMPENSATION_ENABLED', env: 'THESIS_COMPENSATION_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌بودن دفتر حق‌الزحمهٔ پایان‌نامه', type: 'boolean', default: 'false', help: 'مستقل از حقوق و دستمزد؛ پرداخت داور/راهنما/مشاور با قواعد قابل تنظیم' },
+  { key: 'THESIS_COMPENSATION_REQUIRE_IRANDOC', env: 'THESIS_COMPENSATION_REQUIRE_IRANDOC', group: 'پایان‌نامه و دفاع', label: 'الزام ایرانداک برای پرداخت نهایی راهنما', type: 'boolean', default: 'true', help: 'خاموش = پرداخت نهایی راهنما بدون انتظار برای تأیید ایرانداک ممکن است' },
+  { key: 'THESIS_COMPENSATION_REQUIRE_CORRECTIONS', env: 'THESIS_COMPENSATION_REQUIRE_CORRECTIONS', group: 'پایان‌نامه و دفاع', label: 'الزام تأیید اصلاحات برای پرداخت نهایی راهنما', type: 'boolean', default: 'true' },
 
   // ── گردش کار و حق‌التدریس ──
   { key: 'WORKFLOW_WEBHOOK_URL', env: 'WORKFLOW_WEBHOOK_URL', group: 'گردش کار و حق‌التدریس', label: 'وب‌هوک رویدادهای گردش کار', type: 'url', default: '', help: 'خالی = فقط هندلرهای داخلی. در صورت پر بودن، خلاصهٔ هر رویداد به این نشانی POST می‌شود' },
