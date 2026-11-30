@@ -301,7 +301,7 @@ try {
                                   'actorStaffId','clearedByStaffId','chairId',
                                   -- داوران/داورخوانِ دفاع (defense_sessions) و تأییدکننده‌ها:
                                   'internalId','externalId',
-                                  // پایان‌نامه فاز ۰/۱ (0144)
+                                  -- پایان‌نامه فاز ۰/۱ (0144)
                                   'supervisorStaffId','requestedSupervisorStaffId',
                                   -- curriculum_approvals (append-only، deny-all) و issued_degrees:
                                   'approvedByStaffId','approvedByUserId','issuedByUserId')
