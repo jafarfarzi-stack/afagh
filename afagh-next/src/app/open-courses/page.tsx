@@ -3,7 +3,9 @@ import { db } from '@/db';
 import { short_term_courses } from '@/db/schema';
 import OpenCoursesClient, { type PublicShortCourse } from './OpenCoursesClient';
 
-export const dynamic = 'force-dynamic';
+// کاتالوگ عمومی دورههای آزاد: بدون نشست، بدون tenant و کمتغییر.
+// ۶۰ ثانیه کش RSC بار صفحه را بدون ریسک نمایش دادهٔ قدیمی کاهش میدهد.
+export const revalidate = 60;
 
 /** کاتالوگ زندهٔ دوره‌های آزاد — فقط از پایگاه داده (بدون هیچ دادهٔ ثابت) */
 export default async function OpenCoursesPage() {
