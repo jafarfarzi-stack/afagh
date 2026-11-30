@@ -104,8 +104,13 @@ ARG NEXT_BUILD_ARGS=""
 # صریحاً بخواهیم:  docker build --build-arg AFAGH_DEMO_LOCK=0 …
 # پیش‌فرض = قفل (کد دمو در بیلد تولید اساساً غیرفعال است).
 ARG AFAGH_DEMO_LOCK=1
+# RUM/CWV (مرحلهٔ ۴): NEXT_PUBLIC_* توسط Next در باندل جایگذاری میشود، پس
+# فعالسازی باید در زمان build باشد. پیشفرض 0 = هیچ سنجهای جمع نمیشود؛
+# با 1، جمعآورنده فقط route/lcp/cls/inp/mobile/ts را بیصدا به /api/perf میفرستد.
+ARG NEXT_PUBLIC_RUM_ENABLED=0
 ENV NODE_ENV=production \
     NEXT_PUBLIC_AFAGH_DEMO_LOCK=${AFAGH_DEMO_LOCK} \
+    NEXT_PUBLIC_RUM_ENABLED=${NEXT_PUBLIC_RUM_ENABLED} \
     NODE_OPTIONS=--max-old-space-size=${NODE_MAX_OLD_SPACE} \
     NEXT_SKIP_TYPE_CHECK=1 \
     AFAGH_STANDALONE=1

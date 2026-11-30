@@ -143,3 +143,18 @@ jobs:
         with:
           name: benchmark-baseline-new
           path: afagh-next/benchmarks/baseline.new.json
+
+  # مرحلهٔ ۴ اصلاح بنچمارک: اطمینان از اینکه دروازهٔ Core Web Vitals و گارد
+  # حریم خصوصیِ RUM هرگز بیصدا خراب نمیشوند. دادهٔ میدانی واقعی در CI وجود
+  # ندارد؛ بنابراین از یک نمونهٔ نماینده استفاده میشود و حالت warn-only است.
+  rum-smoke:
+    name: RUM — Smoke (گارد حریم خصوصی + آستانهها)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: afagh-next } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: afagh-next/package-lock.json }
+      - run: npm ci
+      - run: npx tsx tests/rum-guard.test.ts
+      - run: npm run rum:check -- --current benchmarks/rum-samples.example.json --warn-only
