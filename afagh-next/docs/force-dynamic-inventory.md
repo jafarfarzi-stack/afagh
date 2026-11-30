@@ -10,7 +10,7 @@
 
 | گروه | معنی | تعداد تقریبی | سیاست |
 |---|---|---:|---|
-| الف — عمومی / کاتالوگ | بدون احراز هویت، بدون tenant، دادهٔ کم‌تغییر | ۲ صفحهٔ تأییدشده | `revalidate = 60` مجاز است |
+| الف — عمومی / کاتالوگ | بدون احراز هویت، بدون tenant، دادهٔ کم‌تغییر | ۱ صفحهٔ تأییدشده | `unstable_cache` با TTL 60s (صفحه dynamic میماند) |
 | ب — خواندنی با تحمل ۳۰–۶۰s | نیاز به احراز هویت و/یا universityId | دهها صفحه | فقط با `unstable_cache` + کلید شامل `universityId` و نقش |
 | ج — مالی / نوشتن / زنده | مانده، شهریه، نمره، ثبتنام، پرداخت | دهها صفحه | **همیشه dynamic** — کش ممنوع |
 | د — Route Handlers و tenant-scoped | `api/**`، `group-manager/**`، `professor/**`، `student/**` | ۶۶+ | دستنخورده |
@@ -20,7 +20,7 @@
 | فایل | دلیل امن بودن |
 |---|---|
 | `src/app/open-courses/page.tsx` | کاتالوگ عمومی دورههای آزاد، فقط SELECT از `short_term_courses` با `status='OPEN'`، بدون کوکی/نقش/دانشگاه |
-| `src/app/verify/page.tsx` | صفحهٔ معرفی استعلام مدارک، فقط `getSetting()`، بدون شناسهٔ کاربر و بدون ورودی سند |
+| `src/app/verify/page.tsx` | dynamic باقی ماند: `getSetting()` از قبل کش ۱۵s دارد و صفحه `searchParams` میخواند |
 
 ## صفحاتی که عمداً dynamic میمانند (نمونه)
 
@@ -41,6 +41,12 @@ LOAD_PATHS=/open-courses,/verify \
 LOAD_DURATION_SEC=20 LOAD_CONNECTIONS=10 LOAD_WARMUP=5 \
 LOAD_OUT=/tmp/force-dynamic-after.json npm run load:http
 ```
+
+نکتهٔ تجربی: تبدیل سادهٔ `force-dynamic` به `revalidate = 60` شکست خورد —
+Next صفحه را هنگام buildپررندر کرد و چون بیلد به دیتابیس دسترسی نداشت، با
+`ECONNREFUSED 127.0.0.1:5432` متوقف شد. بنابراین در این پروژه کش باید **خودِ
+کوئری** (`unstable_cache`) را هدف بگیرد، نه کل RSC را — مگر صفحهای که کاملاً
+static است.
 
 معیار پذیرش: کاهش معنادار p95/p99 و تعداد کوئری هر درخواست، بدون شکست تستهای
 `scope-switch`، `ui-ux-guards` و گاردهای IDOR.

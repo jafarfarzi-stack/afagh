@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { getSetting } from '@/lib/settings';
 
-// صفحهٔ معرفی استعلام: فقط تنظیمات عمومی میخواند و هیچ سند/شناسهای را
-// رندر نمیکند. کش ۶۰ ثانهای امن است (خود مسیرهای استعلام dynamic میمانند).
-export const revalidate = 60;
+// صفحهٔ معرفی استعلام فقط تنظیمات عمومی را میخواند و درون getSetting از
+// قبل کش ۱۵ ثانهای دارد؛ بنابراین dynamic باقی میماند تا بیلد به DB وابسته نشود.
+export const dynamic = 'force-dynamic';
 
 // 🔒 صفحهٔ استعلام نباید در موتورهای جست‌وجو ایندکس شود (کدها نباید عمومی شوند).
 export const metadata = {
