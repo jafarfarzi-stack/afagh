@@ -107,9 +107,10 @@ export default function CatalogTab() {
  {v.planningMode === 'COURSE_LIST' ? '↔ ترم‌به‌ترم' : '↔ بدون ترم'}
  </button>
  )}
- <Link
-   href={`/admin/scheduling?tab=TERM_PLAN&versionId=${v.id}`}
-   className="px-3 py-1.5 rounded-lg font-extrabold text-2xs transition bg-violet-100 text-violet-900 hover:bg-violet-200"
+<Link
+  href={`/admin/scheduling?tab=TERM_PLAN&versionId=${v.id}`}
+  prefetch={false}
+  className="px-3 py-1.5 rounded-lg font-extrabold text-2xs transition bg-violet-100 text-violet-900 hover:bg-violet-200"
    title="پیشنهاد چیدمان ترم از کارنامه فارغ‌التحصیل و برنامه‌ریزی ارائه"
  >
    🧩 پیشنهاد از کارنامه
