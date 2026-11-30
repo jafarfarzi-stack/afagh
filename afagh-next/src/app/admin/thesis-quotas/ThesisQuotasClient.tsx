@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import Button from '@/components/ui/Button';
 import { askConfirm, notify } from '@/lib/ui-feedback';
 
@@ -19,7 +19,7 @@ type RequestRow = {
 type Board = {
   academicYear: number; role: string; defaultCapacity: number; requireApproval: boolean;
   majors: { id: number; name: string; departmentId: number | null }[];
-  professors: { id: number; name: string; departmentId: number | null }[];
+  professors: { id: number; name: string; departmentId: number | null; staffCode: string; academicRank: string }[];
   quotas: Quota[]; requests: RequestRow[];
 };
 type ActionResult<T = unknown> = { ok: true } & T | { ok: false; error: string };
@@ -58,9 +58,13 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onCon
     const mid = Number(majorId);
     const depId = board.majors.find((m) => m.id === mid)?.departmentId;
     if (!depId) return board.professors;
-    const inDep = board.professors.filter((p) => p.departmentId === depId);
-    return inDep.length ? inDep : board.professors;
+    return board.professors.filter((p) => p.departmentId === depId);
   }, [board.majors, board.professors, majorId]);
+
+  useEffect(() => {
+    if (filteredProfs.length === 0) { if (supervisorStaffId !== '') setSupervisorStaffId(''); return; }
+    if (!filteredProfs.some((p) => p.id === supervisorStaffId)) setSupervisorStaffId(filteredProfs[0].id);
+  }, [filteredProfs, supervisorStaffId]);
 
   const submitPropose = () => start(async () => {
     if (!majorId || !supervisorStaffId) return notify('رشته و استاد را انتخاب کنید.', 'error');
@@ -117,7 +121,13 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onCon
               <div className="grid md:grid-cols-4 gap-3">
                 <label className="text-sm space-y-1">
                   <div className="text-slate-600">رشته</div>
-                  <select className="input w-full" value={majorId} onChange={(e) => setMajorId(Number(e.target.value) || '')}>
+                  <select className="input w-full" value={majorId} onChange={(e) => {
+                    const next = Number(e.target.value) || '';
+                    setMajorId(next);
+                    const depId = board.majors.find((m) => m.id === next)?.departmentId;
+                    const nextProfs = depId ? board.professors.filter((p) => p.departmentId === depId) : board.professors;
+                    if (!nextProfs.some((p) => p.id === supervisorStaffId)) setSupervisorStaffId(nextProfs[0]?.id ?? '');
+                  }}>
                     <option value="">انتخاب...</option>
                     {board.majors.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                   </select>
@@ -125,8 +135,11 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onCon
                 <label className="text-sm space-y-1">
                   <div className="text-slate-600">استاد</div>
                   <select className="input w-full" value={supervisorStaffId} onChange={(e) => setSupervisorStaffId(Number(e.target.value) || '')}>
-                    <option value="">انتخاب...</option>
-                    {filteredProfs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    <option value="">{filteredProfs.length ? 'انتخاب...' : 'استاد فعالی در این گروه یافت نشد'}</option>
+                    {filteredProfs.map((p) => {
+                      const meta = [p.staffCode, p.academicRank].filter(Boolean).join(' • ');
+                      return <option key={p.id} value={p.id}>{p.name}{meta ? ` — ${meta}` : ''}</option>;
+                    })}
                   </select>
                 </label>
                 <label className="text-sm space-y-1">

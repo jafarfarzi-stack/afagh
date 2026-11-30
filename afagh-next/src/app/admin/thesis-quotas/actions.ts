@@ -99,10 +99,20 @@ export async function loadBoardAction() {
       .where(and(eq(majors.universityId, u.id), ...(depId ? [eq(majors.departmentId, depId)] : [])));
 
     const staffRows = await db.select({
-      id: staff.id, firstName: users.firstName, lastName: users.lastName, departmentId: staff.departmentId,
+      id: staff.id,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      departmentId: staff.departmentId,
+      staffCode: staff.staffCode,
+      academicRank: staff.academicRank,
+      isActive: staff.isActive,
     }).from(staff)
       .innerJoin(users, eq(users.id, staff.userId))
-      .where(and(eq(staff.universityId, u.id), ...(depId ? [eq(staff.departmentId, depId)] : [])));
+      .where(and(
+        eq(staff.universityId, u.id),
+        eq(staff.isActive, 1),
+        ...(depId ? [eq(staff.departmentId, depId)] : []),
+      ));
 
     const quotas = await listQuotas({ universityId: u.id, academicYear });
     const requests = await listAdminRequests({ universityId: u.id });
@@ -117,7 +127,13 @@ export async function loadBoardAction() {
         defaultCapacity,
         requireApproval,
         majors: majorRows.map((m) => ({ id: m.id, name: m.name, departmentId: m.departmentId })),
-        professors: staffRows.map((s) => ({ id: s.id, name: `${s.firstName} ${s.lastName}`.trim(), departmentId: s.departmentId })),
+        professors: staffRows.map((s) => ({
+          id: s.id,
+          name: `${s.firstName} ${s.lastName}`.trim(),
+          departmentId: s.departmentId,
+          staffCode: s.staffCode ?? '',
+          academicRank: s.academicRank ?? '',
+        })),
         quotas,
         requests,
       },
