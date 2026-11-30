@@ -1,15 +1,16 @@
 'use server';
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
-import { departments, majors, staff, users } from '@/db/schema';
+import { degree_level_configs, departments, majors, staff, users } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
+import { maghtaGroup } from '@/lib/regulations-types';
 import { getBool, getNumber } from '@/lib/settings';
 import { getSelectedTerm } from '@/lib/term-scope';
 import { THESIS_SETTING_KEYS } from '@/lib/thesis/types';
 import { listAdminRequests, confirmSupervisionRequest } from '@/lib/thesis/request-engine';
-import { listQuotas, proposeQuota, reviewQuota } from '@/lib/thesis/quota-engine';
+import { adjustQuotaCapacity, listQuotas, proposeQuota, reviewQuota } from '@/lib/thesis/quota-engine';
 import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope';
 
 const PATH = '/admin/thesis-quotas';
@@ -87,15 +88,22 @@ export async function confirmRequestAction(input: { requestId: number; note?: st
   } catch (e) { return fail(e); }
 }
 
-export async function loadBoardAction() {
+export async function loadBoardAction(input?: { academicYear?: number }) {
   try {
-    const { user, u, academicYear, me } = await scope();
+    const { user, u, academicYear: currentAcademicYear, me } = await scope();
+    const academicYear = Number.isInteger(Number(input?.academicYear)) && Number(input?.academicYear) > 1300
+      ? Number(input?.academicYear)
+      : currentAcademicYear;
     const role = ['ADMIN','VICE_EDU','DEP_HEAD','EDU_EXPERT'].find((r) => user.roles.includes(r)) ?? user.roles[0] ?? '';
     const isDepHead = role === 'DEP_HEAD';
     const depId = isDepHead ? me?.departmentId ?? null : null;
 
-    const majorRows = await db.select({ id: majors.id, name: majors.name, departmentId: majors.departmentId })
-      .from(majors)
+    const majorRows = await db.select({
+      id: majors.id, name: majors.name, departmentId: majors.departmentId,
+      departmentName: departments.name, degreeLevelCode: degree_level_configs.code,
+    }).from(majors)
+      .leftJoin(departments, eq(departments.id, majors.departmentId))
+      .innerJoin(degree_level_configs, eq(degree_level_configs.id, majors.degreeLevelId))
       .where(and(eq(majors.universityId, u.id), ...(depId ? [eq(majors.departmentId, depId)] : [])));
 
     const staffRows = await db.select({
@@ -114,19 +122,39 @@ export async function loadBoardAction() {
         ...(depId ? [eq(staff.departmentId, depId)] : []),
       ));
 
-    const quotas = await listQuotas({ universityId: u.id, academicYear });
-    const requests = await listAdminRequests({ universityId: u.id });
-    const defaultCapacity = await getNumber(THESIS_SETTING_KEYS.defaultCapacity, 5).catch(() => 5);
-    const requireApproval = await getBool(THESIS_SETTING_KEYS.quotaRequireApproval).catch(() => true);
+    const [quotas, requests, defaultCapacity, requireApproval] = await Promise.all([
+      listQuotas({ universityId: u.id, academicYear }),
+      listAdminRequests({ universityId: u.id }),
+      getNumber(THESIS_SETTING_KEYS.defaultCapacity, 5).catch(() => 5),
+      getBool(THESIS_SETTING_KEYS.quotaRequireApproval).catch(() => true),
+    ]);
+
+    const departmentsList = Array.from(
+      new Map(
+        majorRows
+          .filter((m) => m.departmentId && m.departmentName)
+          .map((m) => [m.departmentId as number, { id: m.departmentId as number, name: m.departmentName as string }]),
+      ).values(),
+    ).sort((a, b) => a.name.localeCompare(b.name, 'fa'));
 
     return {
       ok: true as const,
       board: {
         academicYear,
+        currentAcademicYear,
         role,
         defaultCapacity,
         requireApproval,
-        majors: majorRows.map((m) => ({ id: m.id, name: m.name, departmentId: m.departmentId })),
+        departments: departmentsList,
+        majors: majorRows.map((m) => {
+          const g = maghtaGroup(String(m.degreeLevelCode ?? '').replace(/^HAMAVA-/i, ''));
+          return {
+            id: m.id, name: m.name, departmentId: m.departmentId,
+            departmentName: m.departmentName ?? '',
+            degreeLevelCode: m.degreeLevelCode ?? '',
+            isPostgraduate: g === 'MS' || g === 'PHD',
+          };
+        }),
         professors: staffRows.map((s) => ({
           id: s.id,
           name: `${s.firstName} ${s.lastName}`.trim(),
@@ -135,8 +163,25 @@ export async function loadBoardAction() {
           academicRank: s.academicRank ?? '',
         })),
         quotas,
-        requests,
+        requests: requests.filter((r) => r.academicYear === academicYear),
       },
     };
+  } catch (e) { return fail(e); }
+}
+
+
+export async function adjustQuotaCapacityAction(input: { quotaId: number; approvedCapacity: number; note: string }) {
+  try {
+    const { user, u } = await scope();
+    if (!user.roles.some((r) => ['ADMIN', 'VICE_EDU'].includes(r))) return { ok: false as const, error: 'فقط معاون آموزش یا مدیر سامانه می‌تواند ظرفیت را اصلاح کند.' };
+    const res = await adjustQuotaCapacity({
+      quotaId: Number(input.quotaId),
+      universityId: u.id,
+      approvedCapacity: Number(input.approvedCapacity),
+      actorUserId: user.id,
+      note: String(input.note ?? ''),
+    });
+    if (res.ok) revalidatePath(PATH);
+    return res;
   } catch (e) { return fail(e); }
 }

@@ -11,6 +11,7 @@ import {
   majors,
   staff,
   students,
+  thesis_progress,
   thesis_supervision_members,
   thesis_supervision_request_events,
   thesis_supervision_requests,
@@ -343,10 +344,15 @@ export async function confirmSupervisionRequest(input: {
         }).where(eq(thesis_supervisor_quotas.id, quota.id));
       }
 
-      if (req.thesisProgressId) {
+      const progressId = req.thesisProgressId ?? (
+        await tx.select({ id: thesis_progress.id }).from(thesis_progress)
+          .where(eq(thesis_progress.studentId, req.studentId)).limit(1)
+      )[0]?.id ?? null;
+
+      if (progressId) {
         await tx.insert(thesis_supervision_members).values({
           universityId: req.universityId,
-          thesisProgressId: req.thesisProgressId,
+          thesisProgressId: progressId,
           requestId: req.id,
           staffId: req.requestedSupervisorStaffId,
           role: 'SUPERVISOR',
@@ -360,6 +366,17 @@ export async function confirmSupervisionRequest(input: {
           ],
           set: { isActive: 1, requestId: req.id },
         });
+
+        // Dual-write for legacy compatibility: keep thesis_progress.supervisorId in sync.
+        await tx.update(thesis_progress).set({
+          supervisorId: req.requestedSupervisorStaffId,
+          updatedAt: new Date(),
+        }).where(eq(thesis_progress.id, progressId));
+
+        if (!req.thesisProgressId) {
+          await tx.update(thesis_supervision_requests).set({ thesisProgressId: progressId })
+            .where(eq(thesis_supervision_requests.id, req.id));
+        }
       }
 
       await logRequestEvent(tx, {

@@ -9,6 +9,9 @@
 // ── کلیدهای تنظیمات (هم‌راستا با src/lib/settings.ts) ──
 export const THESIS_SETTING_KEYS = {
   quotaEnabled: 'THESIS_QUOTA_ENABLED',
+  requestEnabled: 'THESIS_REQUEST_ENABLED',
+  quotaYearBasis: 'THESIS_QUOTA_YEAR_BASIS',
+  quotaAllowOtherEntryYears: 'THESIS_QUOTA_ALLOW_OTHER_ENTRY_YEARS',
   quotaRequireApproval: 'THESIS_QUOTA_REQUIRE_APPROVAL',
   defaultCapacity: 'THESIS_DEFAULT_SUPERVISOR_CAPACITY',
   decisionSlaDays: 'THESIS_SUPERVISOR_DECISION_SLA_DAYS',
@@ -19,6 +22,8 @@ export const THESIS_SETTING_KEYS = {
 } as const;
 
 export type EnrollmentGateMode = 'STRICT' | 'WARN' | 'OFF';
+
+export type QuotaYearBasis = 'ACADEMIC_YEAR' | 'STUDENT_ENTRY_YEAR';
 
 // ── وضعیت سهمیه ──
 export const QUOTA_STATUSES = ['DRAFT', 'PROPOSED', 'APPROVED', 'REJECTED', 'SUSPENDED'] as const;

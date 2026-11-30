@@ -14,11 +14,15 @@ const STATUS: Record<string, string> = {
   CONFIRMED: 'قطعی‌شده', CANCELLED: 'لغوشده', EXPIRED: 'منقضی', SUPERSEDED: 'جایگزین‌شده',
 };
 
-export default function ThesisSupervisorClient({ quotaEnabled, eligibility, supervisors, requests, onSubmit, onCancel }: {
+export default function ThesisSupervisorClient({ quotaEnabled, eligibility, supervisors, requests, basisYear, basis, allowOtherEntryYears, defaultBasisYear, onSubmit, onCancel }: {
   quotaEnabled: boolean;
   eligibility: Eligibility;
   supervisors: Supervisor[];
   requests: RequestRow[];
+  basisYear: number;
+  basis: 'ACADEMIC_YEAR' | 'STUDENT_ENTRY_YEAR';
+  allowOtherEntryYears: boolean;
+  defaultBasisYear: number;
   onSubmit: (input: { quotaId: number; requestedResearchAreaId?: number | null; titleFa: string; titleEn?: string; abstractText?: string; keywords?: string }) => Promise<Res<{ requestId: number }>>;
   onCancel: (input: { requestId: number }) => Promise<Res>;
 }) {
@@ -56,8 +60,18 @@ export default function ThesisSupervisorClient({ quotaEnabled, eligibility, supe
   const fmtDate = (v: string | null) => v ? new Date(v).toLocaleDateString('fa-IR') : '—';
   const canSubmit = quotaEnabled && eligibility.ok && !requests.some((r) => ['SUBMITTED', 'SUPERVISOR_APPROVED', 'CONFIRMED'].includes(r.status));
 
+  const years = Array.from({ length: 6 }, (_, i) => defaultBasisYear - 2 + i);
   return (
     <div className="space-y-4">
+      {allowOtherEntryYears && basis === 'STUDENT_ENTRY_YEAR' && (
+        <div className="card p-3 flex items-center gap-3 text-sm">
+          <span className="text-slate-600">سال مبنا (ورودی):</span>
+          <select className="input !py-1 !px-2 w-36" value={basisYear} onChange={(e) => { window.location.href = `?year=${e.target.value}`; }}>
+            {years.map((y) => <option key={y} value={y}>{`${y}-${y + 1}`}</option>)}
+          </select>
+          <span className="text-xs text-slate-500">ادمین اجازهٔ مشاهده/درخواست سهمیهٔ ورودی‌های دیگر را داده است.</span>
+        </div>
+      )}
       {!quotaEnabled && <div className="card p-4 bg-slate-50 text-slate-700 text-sm">جریان سهمیهٔ راهنمایی برای این دانشگاه هنوز فعال نشده است. در صورت نیاز با کارشناس آموزش تماس بگیرید.</div>}
       {eligibility.reason && <div className="card p-4 bg-rose-50 text-rose-800 border-rose-200 text-sm">{eligibility.reason}</div>}
       {eligibility.warning && <div className="card p-4 bg-amber-50 text-amber-800 border-amber-200 text-sm">{eligibility.warning}</div>}

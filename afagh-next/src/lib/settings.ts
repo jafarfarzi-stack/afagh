@@ -230,6 +230,12 @@ export const SETTING_DEFS: SettingDef[] = [
   // این کلیدها رفتار جریان فعلی پایان‌نامه را تغییر نمی‌دهند مگر صریحاً
   // روشن شوند؛ پیش‌فرض همه «خاموش» است تا استقرار تدریجی ممکن باشد.
   { key: 'THESIS_QUOTA_ENABLED', env: 'THESIS_QUOTA_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌بودن سهمیهٔ راهنمایی استاد', type: 'boolean', default: 'false', help: 'روشن = ظرفیت راهنمایی هر استاد در هر رشته/سال تحصیلی اعمال می‌شود و دانشجو فقط استاد دارای ظرفیت را می‌بیند' },
+  { key: 'THESIS_REQUEST_ENABLED', env: 'THESIS_REQUEST_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌سازی جریان درخواست/رزرو استاد راهنما', type: 'boolean', default: 'false', help: 'خاموش = انتخاب استاد مثل قبل آزاد است. روشن = دانشجو باید از مسیر درخواست/ظرفیت استاد را انتخاب کند و تأیید استاد/کارشناس الزامی می‌شود؛ رفتار قدیمی حفظ می‌شود تا زمان روشن شدن فلگ.' },
+  { key: 'THESIS_QUOTA_YEAR_BASIS', env: 'THESIS_QUOTA_YEAR_BASIS', group: 'پایان‌نامه و دفاع', label: 'مبنای سال ظرفیت راهنمایی', type: 'select', default: 'ACADEMIC_YEAR', options: [
+    { value: 'ACADEMIC_YEAR', label: 'سال تحصیلی' },
+    { value: 'STUDENT_ENTRY_YEAR', label: 'سال ورود دانشجو' },
+  ], help: 'ACADEMIC_YEAR = ظرفیت بر اساس سال تحصیلی ترم. STUDENT_ENTRY_YEAR = ظرفیت بر اساس سال ورود دانشجو؛ دانشجو سهمیهٔ ورودی خودش را می‌بیند.' },
+  { key: 'THESIS_QUOTA_ALLOW_OTHER_ENTRY_YEARS', env: 'THESIS_QUOTA_ALLOW_OTHER_ENTRY_YEARS', group: 'پایان‌نامه و دفاع', label: 'اجازهٔ مشاهده/درخواست سهمیهٔ ورودی‌های دیگر', type: 'boolean', default: 'false', help: 'وقتی مبنا «سال ورود دانشجو» است: در صورت روشن بودن، ادمین می‌تواند اجازه دهد دانشجو سهمیهٔ ورودی‌های دیگر را هم ببیند/درخواست دهد.' },
   { key: 'THESIS_QUOTA_REQUIRE_APPROVAL', env: 'THESIS_QUOTA_REQUIRE_APPROVAL', group: 'پایان‌نامه و دفاع', label: 'الزام تأیید سهمیه توسط معاون آموزش', type: 'boolean', default: 'true', help: 'روشن = پیشنهاد مدیر گروه تا تأیید معاون آموزش قابل استفاده نیست؛ خاموش = پیشنهاد مدیر گروه مستقیماً معتبر می‌شود' },
   { key: 'THESIS_DEFAULT_SUPERVISOR_CAPACITY', env: 'THESIS_DEFAULT_SUPERVISOR_CAPACITY', group: 'پایان‌نامه و دفاع', label: 'ظرفیت پیشنهادی پیش‌فرض هر استاد', type: 'number', default: '5', help: 'فقط مقدار اولیهٔ فرم پیشنهاد مدیر گروه است؛ سقف نهایی را معاون آموزش تعیین می‌کند' },
   { key: 'THESIS_SUPERVISOR_DECISION_SLA_DAYS', env: 'THESIS_SUPERVISOR_DECISION_SLA_DAYS', group: 'پایان‌نامه و دفاع', label: 'مهلت پاسخ استاد به درخواست دانشجو (روز)', type: 'number', default: '7', help: 'پس از این مدت یادآوری ارسال می‌شود؛ ظرفیت به‌صورت خودکار آزاد نمی‌شود' },

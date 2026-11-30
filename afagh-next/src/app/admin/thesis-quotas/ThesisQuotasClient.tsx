@@ -17,8 +17,9 @@ type RequestRow = {
   academicYear: number; createdAt: string | null;
 };
 type Board = {
-  academicYear: number; role: string; defaultCapacity: number; requireApproval: boolean;
-  majors: { id: number; name: string; departmentId: number | null }[];
+  academicYear: number; currentAcademicYear: number; role: string; defaultCapacity: number; requireApproval: boolean;
+  departments: { id: number; name: string }[];
+  majors: { id: number; name: string; departmentId: number | null; departmentName: string; degreeLevelCode: string; isPostgraduate: boolean }[];
   professors: { id: number; name: string; departmentId: number | null; staffCode: string; academicRank: string }[];
   quotas: Quota[]; requests: RequestRow[];
 };
@@ -30,18 +31,22 @@ const STATUS: Record<string, string> = {
   CONFIRMED: 'قطعی‌شده', CANCELLED: 'لغوشده', EXPIRED: 'منقضی', SUPERSEDED: 'جایگزین‌شده',
 };
 
-export default function ThesisQuotasClient({ initial, onPropose, onReview, onConfirmRequest, onRefresh }: {
+export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdjustCapacity, onConfirmRequest, onRefresh }: {
   initial: Board;
   onPropose: (input: { majorId: number; supervisorStaffId: number; proposedCapacity: number; note?: string }) => Promise<ActionResult<{ quotaId: number }>>;
   onReview: (input: { quotaId: number; decision: 'APPROVE' | 'REJECT'; approvedCapacity?: number | null; note?: string }) => Promise<ActionResult<{ quotaId: number }>>;
+  onAdjustCapacity: (input: { quotaId: number; approvedCapacity: number; note: string }) => Promise<ActionResult<{ quotaId: number }>>;
   onConfirmRequest: (input: { requestId: number; note?: string }) => Promise<ActionResult>;
-  onRefresh: () => Promise<ActionResult<{ board: Board }>>;
+  onRefresh: (input?: { academicYear?: number }) => Promise<ActionResult<{ board: Board }>>;
 }) {
   const [board, setBoard] = useState(initial);
   const [tab, setTab] = useState<'quotas' | 'requests'>('quotas');
   const [pending, start] = useTransition();
-  const [majorId, setMajorId] = useState<number | ''>(initial.majors[0]?.id ?? '');
-  const [supervisorStaffId, setSupervisorStaffId] = useState<number | ''>(initial.professors[0]?.id ?? '');
+  const [selectedYear, setSelectedYear] = useState<number>(initial.academicYear);
+  const [depFilter, setDepFilter] = useState<number | ''>('');
+  const [postgradOnly, setPostgradOnly] = useState(true);
+  const [majorId, setMajorId] = useState<number | ''>('');
+  const [supervisorStaffId, setSupervisorStaffId] = useState<number | ''>('');
   const [capacity, setCapacity] = useState(String(initial.defaultCapacity));
   const [note, setNote] = useState('');
 
@@ -49,17 +54,30 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onCon
   const canReview = ['ADMIN', 'VICE_EDU'].includes(board.role);
   const canConfirm = ['ADMIN', 'EDU_EXPERT', 'VICE_EDU'].includes(board.role);
 
-  const refresh = () => start(async () => {
-    const res = await onRefresh();
+  const refresh = (year = selectedYear) => start(async () => {
+    const res = await onRefresh({ academicYear: year });
     if (res.ok) setBoard(res.board); else notify(res.error, 'error');
   });
+
+  const filteredMajors = useMemo(() => {
+    return board.majors.filter((m) => {
+      if (postgradOnly && !m.isPostgraduate) return false;
+      if (depFilter && m.departmentId !== depFilter) return false;
+      return true;
+    });
+  }, [board.majors, depFilter, postgradOnly]);
 
   const filteredProfs = useMemo(() => {
     const mid = Number(majorId);
     const depId = board.majors.find((m) => m.id === mid)?.departmentId;
-    if (!depId) return board.professors;
-    return board.professors.filter((p) => p.departmentId === depId);
-  }, [board.majors, board.professors, majorId]);
+    const base = depId ? board.professors.filter((p) => p.departmentId === depId) : (depFilter ? board.professors.filter((p) => p.departmentId === depFilter) : board.professors);
+    return base;
+  }, [board.majors, board.professors, majorId, depFilter]);
+
+  useEffect(() => {
+    if (filteredMajors.length === 0) { if (majorId !== '') setMajorId(''); return; }
+    if (!filteredMajors.some((m) => m.id === majorId)) setMajorId(filteredMajors[0].id);
+  }, [filteredMajors, majorId]);
 
   useEffect(() => {
     if (filteredProfs.length === 0) { if (supervisorStaffId !== '') setSupervisorStaffId(''); return; }
@@ -94,6 +112,20 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onCon
     refresh();
   });
 
+  const adjustCapacity = (q: Quota) => start(async () => {
+    const raw = window.prompt(`ظرفیت تأییدشدهٔ جدید برای ${q.supervisorName ?? ''} (${q.majorName ?? ''}):`, String(q.approvedCapacity ?? q.proposedCapacity));
+    if (raw === null) return;
+    const nextCap = Number(raw);
+    if (!Number.isFinite(nextCap) || nextCap < 0) return notify('ظرفیت نامعتبر است.', 'error');
+    const reason = window.prompt('علت/یادداشت تغییر ظرفیت (الزامی):', '');
+    if (reason === null) return;
+    if (!reason.trim()) return notify('ثبت یادداشت تغییر ظرفیت الزامی است.', 'error');
+    const res = await onAdjustCapacity({ quotaId: q.id, approvedCapacity: nextCap, note: reason.trim() });
+    if (!res.ok) return notify(res.error, 'error');
+    notify('ظرفیت سهمیه اصلاح شد.', 'success');
+    refresh();
+  });
+
   const confirmReq = (r: RequestRow) => start(async () => {
     const ok = await askConfirm({ title: `نهایی‌سازی درخواست ${r.studentName} برای راهنمایی ${r.supervisorName ?? ''}؟` });
     if (!ok) return;
@@ -107,10 +139,32 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onCon
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2 items-center">
         <Button variant={tab === 'quotas' ? 'primary' : 'secondary'} onClick={() => setTab('quotas')}>سهمیه‌ها ({board.quotas.length})</Button>
         <Button variant={tab === 'requests' ? 'primary' : 'secondary'} onClick={() => setTab('requests')}>درخواست‌ها ({board.requests.length})</Button>
-        <Button variant="secondary" onClick={refresh} disabled={pending}>بازخوانی</Button>
+        <label className="flex items-center gap-2 text-sm mr-auto">
+          <span className="text-slate-600">سال تحصیلی:</span>
+          <select className="input !py-1 !px-2 w-32" value={selectedYear} onChange={(e) => { const y = Number(e.target.value); setSelectedYear(y); refresh(y); }}>
+            {Array.from({ length: 6 }, (_, i) => board.currentAcademicYear - 2 + i).map((y) => (
+              <option key={y} value={y}>{`${y}-${y + 1}`}</option>
+            ))}
+          </select>
+        </label>
+        <Button variant="secondary" onClick={() => refresh()} disabled={pending}>بازخوانی</Button>
+      </div>
+
+      <div className="card p-3 flex flex-wrap gap-4 items-center text-sm">
+        <label className="flex items-center gap-2">
+          <span className="text-slate-600">گروه آموزشی:</span>
+          <select className="input !py-1 !px-2 min-w-44" value={depFilter} onChange={(e) => setDepFilter(Number(e.target.value) || '')}>
+            <option value="">همه گروه‌ها</option>
+            {board.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" checked={postgradOnly} onChange={(e) => setPostgradOnly(e.target.checked)} />
+          <span>فقط رشته‌های تحصیلات تکمیلی (ارشد/دکتری)</span>
+        </label>
       </div>
 
       {tab === 'quotas' && (
@@ -125,11 +179,11 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onCon
                     const next = Number(e.target.value) || '';
                     setMajorId(next);
                     const depId = board.majors.find((m) => m.id === next)?.departmentId;
-                    const nextProfs = depId ? board.professors.filter((p) => p.departmentId === depId) : board.professors;
-                    if (!nextProfs.some((p) => p.id === supervisorStaffId)) setSupervisorStaffId(nextProfs[0]?.id ?? '');
+                    const base = depId ? board.professors.filter((p) => p.departmentId === depId) : (depFilter ? board.professors.filter((p) => p.departmentId === depFilter) : board.professors);
+                    if (!base.some((p) => p.id === supervisorStaffId)) setSupervisorStaffId(base[0]?.id ?? '');
                   }}>
-                    <option value="">انتخاب...</option>
-                    {board.majors.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                    <option value="">{filteredMajors.length ? 'انتخاب...' : 'رشته‌ای با این فیلتر یافت نشد'}</option>
+                    {filteredMajors.map((m) => <option key={m.id} value={m.id}>{m.name}{m.departmentName ? ` — ${m.departmentName}` : ''}</option>)}
                   </select>
                 </label>
                 <label className="text-sm space-y-1">
@@ -179,12 +233,17 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onCon
                     <td className="p-3 text-center">{q.approvedCapacity === null ? '—' : q.remaining.toLocaleString('fa-IR')}</td>
                     <td className="p-3 text-center"><span className="px-2 py-1 rounded bg-slate-100 text-xs">{STATUS[q.status] ?? q.status}</span></td>
                     <td className="p-3 text-center">
-                      {canReview && q.status === 'PROPOSED' && (
-                        <div className="flex gap-2 justify-center">
-                          <Button size="sm" onClick={() => review(q, 'APPROVE')} disabled={pending}>تأیید</Button>
-                          <Button size="sm" variant="danger" onClick={() => review(q, 'REJECT')} disabled={pending}>رد</Button>
-                        </div>
-                      )}
+                      <div className="flex gap-2 justify-center flex-wrap">
+                        {canReview && q.status === 'PROPOSED' && (
+                          <>
+                            <Button size="sm" onClick={() => review(q, 'APPROVE')} disabled={pending}>تأیید</Button>
+                            <Button size="sm" variant="danger" onClick={() => review(q, 'REJECT')} disabled={pending}>رد</Button>
+                          </>
+                        )}
+                        {canReview && q.status === 'APPROVED' && (
+                          <Button size="sm" variant="secondary" onClick={() => adjustCapacity(q)} disabled={pending}>اصلاح ظرفیت</Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

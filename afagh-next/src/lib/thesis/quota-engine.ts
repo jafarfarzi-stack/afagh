@@ -421,3 +421,63 @@ export function isQuotaStatus(value: string): value is QuotaStatus {
 }
 
 export { fail };
+
+
+/** تغییر ظرفیت پس از تأیید اولیه — فقط با دستور معاونت/ادمین و یادداشت اجباری. */
+export async function adjustQuotaCapacity(input: {
+  quotaId: number;
+  universityId: number;
+  approvedCapacity: number;
+  actorUserId: number;
+  note: string;
+}): Promise<{ ok: true; quotaId: number } | { ok: false; error: string }> {
+  const note = (input.note ?? '').trim();
+  if (!note) return fail('ثبت یادداشت/علت تغییر ظرفیت الزامی است.');
+  const cap = Math.trunc(Number(input.approvedCapacity));
+  if (!Number.isFinite(cap) || cap < 0) return fail('ظرفیت تأییدشده نامعتبر است.');
+
+  try {
+    return await db.transaction(async (tx) => {
+      const [q] = await tx
+        .select()
+        .from(thesis_supervisor_quotas)
+        .where(eq(thesis_supervisor_quotas.id, input.quotaId))
+        .for('update')
+        .limit(1);
+      if (!q) return fail('سهمیه یافت نشد.');
+      if (q.universityId !== input.universityId) return fail('سهمیه متعلق به دانشگاه دیگری است.');
+      if (q.status !== 'APPROVED') return fail('فقط سهمیهٔ تأییدشده قابل اصلاح ظرفیت است.');
+
+      const used = quotaUsed({
+        approvedCapacity: q.approvedCapacity,
+        reservedCount: q.reservedCount ?? 0,
+        confirmedCount: q.confirmedCount ?? 0,
+        legacyConfirmedCount: q.legacyConfirmedCount ?? 0,
+      });
+      if (cap < used) {
+        return fail(`ظرفیت جدید (${cap}) نمی‌تواند کمتر از میزان مصرف‌شده (${used}) باشد.`);
+      }
+
+      await tx.update(thesis_supervisor_quotas).set({
+        approvedCapacity: cap,
+        reviewedByUserId: input.actorUserId,
+        reviewedAt: new Date(),
+        reviewNote: note,
+        updatedAt: new Date(),
+      }).where(eq(thesis_supervisor_quotas.id, q.id));
+
+      await logQuotaEvent(tx, {
+        universityId: q.universityId,
+        quotaId: q.id,
+        fromStatus: q.status,
+        toStatus: q.status,
+        actorUserId: input.actorUserId,
+        note: `[ADJUST_CAPACITY ${q.approvedCapacity}→${cap}] ${note}`,
+      });
+
+      return { ok: true as const, quotaId: q.id };
+    });
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : 'خطا در اصلاح ظرفیت.');
+  }
+}

@@ -1,10 +1,12 @@
 'use server';
 
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, or } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db, withUserRls } from '@/db';
-import { document_categories, graduation_audits, student_documents } from '@/db/schema';
+import { document_categories, graduation_audits, student_documents, thesis_supervision_requests } from '@/db/schema';
 import { getStudentByUser, requireRole } from '@/lib/auth';
+import { getSetting } from '@/lib/settings';
+import { THESIS_SETTING_KEYS } from '@/lib/thesis/types';
 import {
   getThesisProgress,
   requestDefense,
@@ -80,11 +82,30 @@ export async function submitTitleAndSupervisorAction(input: {
   abstract?: string;
 }) {
   try {
-    const { auditId } = await ownAudit();
+    const { auditId, studentId } = await ownAudit();
     const supervisorId = Number(input.supervisorId);
     const titleFa = (input.titleFa ?? '').trim();
     if (!Number.isInteger(supervisorId) || supervisorId <= 0) return { ok: false as const, error: 'استاد راهنما را انتخاب کنید.' };
     if (titleFa.length < 10) return { ok: false as const, error: 'عنوان پایان‌نامه را کامل وارد کنید.' };
+
+    const requestFlowEnabled = (await getSetting(THESIS_SETTING_KEYS.requestEnabled).catch(() => 'false')) === 'true';
+    if (requestFlowEnabled) {
+      const [confirmed] = await db
+        .select({ id: thesis_supervision_requests.id, supervisorStaffId: thesis_supervision_requests.requestedSupervisorStaffId })
+        .from(thesis_supervision_requests)
+        .where(and(
+          eq(thesis_supervision_requests.studentId, studentId),
+          eq(thesis_supervision_requests.status, 'CONFIRMED'),
+        ))
+        .orderBy(desc(thesis_supervision_requests.id))
+        .limit(1);
+      if (!confirmed) {
+        return { ok: false as const, error: 'ابتدا باید درخواست استاد راهنما در بخش «انتخاب استاد راهنما» ثبت و نهایی شود.' };
+      }
+      if (confirmed.supervisorStaffId !== supervisorId) {
+        return { ok: false as const, error: 'استاد راهنمای انتخاب‌شده با درخواست تأییدشدهٔ شما همخوانی ندارد.' };
+      }
+    }
 
     const advisorId = Number(input.advisorId) > 0 ? Number(input.advisorId) : undefined;
     const r = await submitThesisTitleAndSupervisor({

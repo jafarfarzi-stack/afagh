@@ -1908,9 +1908,21 @@ export async function getThesisProgress(auditId: number) {
   
   const tp = await getOrCreateThesisProgress(auditId);
 
-  const [supervisor] = tp.supervisorId ? await db.select({
+  let supervisorId = tp.supervisorId;
+  if (!supervisorId) {
+    try {
+      const { thesis_supervision_requests } = await import('@/db/schema');
+      const [req] = await db.select({ sid: thesis_supervision_requests.requestedSupervisorStaffId })
+        .from(thesis_supervision_requests)
+        .where(and(eq(thesis_supervision_requests.studentId, tp.studentId), eq(thesis_supervision_requests.status, 'CONFIRMED')))
+        .orderBy(desc(thesis_supervision_requests.id)).limit(1);
+      if (req?.sid) supervisorId = req.sid;
+    } catch { /* ignore */ }
+  }
+
+  const [supervisor] = supervisorId ? await db.select({
     id: staff.id, name: users.firstName, family: users.lastName
-  }).from(staff).innerJoin(users, eq(users.id, staff.userId)).where(eq(staff.id, tp.supervisorId)).limit(1) : [null];
+  }).from(staff).innerJoin(users, eq(users.id, staff.userId)).where(eq(staff.id, supervisorId)).limit(1) : [null];
 
   const [advisor] = tp.advisorId ? await db.select({
     id: staff.id, name: users.firstName, family: users.lastName
@@ -1920,6 +1932,7 @@ export async function getThesisProgress(auditId: number) {
 
   return {
     ...tp,
+    supervisorId: supervisorId ?? tp.supervisorId,
     supervisor: supervisor ? `${supervisor.name} ${supervisor.family}` : null,
     advisor: advisor ? `${advisor.name} ${advisor.family}` : null,
     defenseRoom: room?.name ?? null,
