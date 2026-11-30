@@ -55,7 +55,7 @@ export type SubmitDeps = {
   getDebtThreshold?: () => Promise<number>;
   notifyEnrollmentDone?: (args: { userId: number; registered: string[]; waitlisted: string[] }) => Promise<void>;
   resolveCurriculumScope?: (studentId: number) => Promise<any>;
-  listTermsForUni?: (universityId: number) => Promise<any[]>;
+  listTermsForUni?: (universityId: number | null) => Promise<any[]>;
   requireChart?: boolean;
 };
 

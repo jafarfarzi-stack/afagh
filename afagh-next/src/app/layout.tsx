@@ -5,6 +5,7 @@ import PrintThemeGuard from '@/components/PrintThemeGuard';
 import MobileTableEnhancer from '@/components/MobileTableEnhancer';
 import PwaRegister from '@/components/PwaRegister';
 import VersionGuard from '@/components/VersionGuard';
+import RumCollector from '@/components/RumCollector';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ConfirmProvider } from '@/components/ui/Confirm';
 
@@ -60,6 +61,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PwaRegister />
         {/* تشخیص «باندل کهنه» بعد از هر deploy — بدون آن، دکمه‌ها بی‌صدا کار نمی‌کنند */}
         <VersionGuard />
+        {/* سنجهٔ میدانی تجربهٔ کاربر (LCP/INP/CLS) — پیشفرض خاموش است و فقط
+            با NEXT_PUBLIC_RUM_ENABLED=1 دادهٔ بی‌نام میفرستد. */}
+        <RumCollector />
         {/* لایهٔ بازخورد سراسری: توست (جانشین alert) و دیالوگ تأیید (جانشین
             confirm) — پوشش‌دهندهٔ همهٔ صفحات و همهٔ کارتابل‌ها هستند. */}
         <ToastProvider>
