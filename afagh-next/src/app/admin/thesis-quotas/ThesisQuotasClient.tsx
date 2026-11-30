@@ -67,6 +67,28 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
     });
   }, [board.majors, depFilter, postgradOnly]);
 
+  const filteredQuotas = useMemo(() => {
+    const majorById = new Map(board.majors.map((m) => [m.id, m]));
+    return board.quotas.filter((q) => {
+      const m = majorById.get(q.majorId);
+      if (depFilter && m?.departmentId !== depFilter) return false;
+      if (postgradOnly && !m?.isPostgraduate) return false;
+      return true;
+    });
+  }, [board.quotas, board.majors, depFilter, postgradOnly]);
+
+  const filteredRequests = useMemo(() => {
+    const majorByName = new Map(board.majors.map((m) => [m.name, m]));
+    return board.requests.filter((r) => {
+      const m = r.majorName ? majorByName.get(r.majorName) : undefined;
+      if (depFilter && m && m.departmentId !== depFilter) return false;
+      if (depFilter && !m) return false;
+      if (postgradOnly && m && !m.isPostgraduate) return false;
+      if (postgradOnly && !m) return false;
+      return true;
+    });
+  }, [board.requests, board.majors, depFilter, postgradOnly]);
+
   const filteredProfs = useMemo(() => {
     const mid = Number(majorId);
     const depId = board.majors.find((m) => m.id === mid)?.departmentId;
@@ -140,8 +162,8 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 items-center">
-        <Button variant={tab === 'quotas' ? 'primary' : 'secondary'} onClick={() => setTab('quotas')}>سهمیه‌ها ({board.quotas.length})</Button>
-        <Button variant={tab === 'requests' ? 'primary' : 'secondary'} onClick={() => setTab('requests')}>درخواست‌ها ({board.requests.length})</Button>
+        <Button variant={tab === 'quotas' ? 'primary' : 'secondary'} onClick={() => setTab('quotas')}>سهمیه‌ها ({filteredQuotas.length})</Button>
+        <Button variant={tab === 'requests' ? 'primary' : 'secondary'} onClick={() => setTab('requests')}>درخواست‌ها ({filteredRequests.length})</Button>
         <label className="flex items-center gap-2 text-sm mr-auto">
           <span className="text-slate-600">سال تحصیلی:</span>
           <select className="input !py-1 !px-2 w-32" value={selectedYear} onChange={(e) => { const y = Number(e.target.value); setSelectedYear(y); refresh(y); }}>
@@ -223,7 +245,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
                 </tr>
               </thead>
               <tbody>
-                {board.quotas.map((q) => (
+                {filteredQuotas.map((q) => (
                   <tr key={q.id} className="border-t">
                     <td className="p-3">{q.supervisorName ?? '—'}{q.isLegacy && <span className="mr-2 text-xs text-amber-600">(قدیمی)</span>}</td>
                     <td className="p-3">{q.majorName ?? '—'}</td>
@@ -265,7 +287,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
               </tr>
             </thead>
             <tbody>
-              {board.requests.map((r) => (
+              {filteredRequests.map((r) => (
                 <tr key={r.id} className="border-t">
                   <td className="p-3">
                     <div className="font-medium">{r.studentName}</div>
@@ -282,7 +304,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
                   </td>
                 </tr>
               ))}
-              {board.requests.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-500">درخواستی ثبت نشده است.</td></tr>}
+              {filteredRequests.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-500">درخواستی با این فیلتر یافت نشد.</td></tr>}
             </tbody>
           </table>
         </div>
