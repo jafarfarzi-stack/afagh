@@ -68,7 +68,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
   onRefresh: (input?: { academicYear?: number }) => Promise<ActionResult<{ board: Board }>>;
 }) {
   const [board, setBoard] = useState(initial);
-  const [tab, setTab] = useState<'quotas' | 'requests'>('quotas');
+  const [tab, setTab] = useState<'quotas' | 'rejected' | 'requests'>('quotas');
   const [pending, start] = useTransition();
   const [selectedYear, setSelectedYear] = useState<number>(initial.academicYear);
   const [depFilter, setDepFilter] = useState<number | ''>('');
@@ -140,6 +140,10 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
       return true;
     });
   }, [board.quotas, board.majors, depFilter, postgradOnly]);
+
+  /* سهمیه‌های ردشده از فهرست اصلی جدا می‌شوند تا کارتابل شلوغ نشود. */
+  const activeQuotas = useMemo(() => filteredQuotas.filter((q) => q.status !== 'REJECTED'), [filteredQuotas]);
+  const rejectedQuotas = useMemo(() => filteredQuotas.filter((q) => q.status === 'REJECTED'), [filteredQuotas]);
 
   const filteredRequests = useMemo(() => {
     const majorByName = new Map(board.majors.map((m) => [m.name, m]));
@@ -271,10 +275,53 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
 
   const fmtDate = (v: string | null) => v ? new Date(v).toLocaleDateString('fa-IR') : '—';
 
+  const renderQuotaTable = (rows: Quota[], emptyText: string) => (
+    <div className="card p-0 overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="bg-slate-50 text-slate-600">
+          <tr>
+            <th className="p-3 text-right">استاد</th><th className="p-3 text-right">رشته</th>
+            <th className="p-3">پیشنهادی</th><th className="p-3">تأییدشده</th>
+            <th className="p-3">مصرف</th><th className="p-3">باقی‌مانده</th>
+            <th className="p-3">وضعیت</th><th className="p-3">عملیات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((q) => (
+            <tr key={q.id} className="border-t">
+              <td className="p-3">{q.supervisorName ?? '—'}{q.isLegacy && <span className="mr-2 text-xs text-amber-600">(قدیمی)</span>}</td>
+              <td className="p-3">{q.majorName ?? '—'}</td>
+              <td className="p-3 text-center">{q.proposedCapacity.toLocaleString('fa-IR')}</td>
+              <td className="p-3 text-center">{q.approvedCapacity?.toLocaleString('fa-IR') ?? '—'}</td>
+              <td className="p-3 text-center">{q.used.toLocaleString('fa-IR')}</td>
+              <td className="p-3 text-center">{q.approvedCapacity === null ? '—' : q.remaining.toLocaleString('fa-IR')}</td>
+              <td className="p-3 text-center"><span className="px-2 py-1 rounded bg-slate-100 text-xs">{STATUS[q.status] ?? q.status}</span></td>
+              <td className="p-3 text-center">
+                <div className="flex gap-2 justify-center flex-wrap">
+                  {canReview && q.status === 'PROPOSED' && (
+                    <>
+                      <Button size="sm" onClick={() => openReview(q, 'APPROVE')} disabled={pending}>تأیید</Button>
+                      <Button size="sm" variant="danger" onClick={() => openReview(q, 'REJECT')} disabled={pending}>رد</Button>
+                    </>
+                  )}
+                  {canReview && q.status === 'APPROVED' && (
+                    <Button size="sm" variant="secondary" onClick={() => openAdjust(q)} disabled={pending}>اصلاح ظرفیت</Button>
+                  )}
+                </div>
+              </td>
+            </tr>
+          ))}
+          {rows.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-500">{emptyText}</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 items-center">
-        <Button variant={tab === 'quotas' ? 'primary' : 'secondary'} onClick={() => setTab('quotas')}>سهمیه‌ها ({filteredQuotas.length})</Button>
+        <Button variant={tab === 'quotas' ? 'primary' : 'secondary'} onClick={() => setTab('quotas')}>سهمیه‌ها ({activeQuotas.length})</Button>
+        <Button variant={tab === 'rejected' ? 'primary' : 'secondary'} onClick={() => setTab('rejected')}>ردشده‌ها ({rejectedQuotas.length})</Button>
         <Button variant={tab === 'requests' ? 'primary' : 'secondary'} onClick={() => setTab('requests')}>درخواست‌ها ({filteredRequests.length})</Button>
         <label className="flex items-center gap-2 text-sm mr-auto">
           <span className="text-slate-600">سال تحصیلی:</span>
@@ -346,45 +393,16 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
             </div>
           )}
 
-          <div className="card p-0 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="p-3 text-right">استاد</th><th className="p-3 text-right">رشته</th>
-                  <th className="p-3">پیشنهادی</th><th className="p-3">تأییدشده</th>
-                  <th className="p-3">مصرف</th><th className="p-3">باقی‌مانده</th>
-                  <th className="p-3">وضعیت</th><th className="p-3">عملیات</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredQuotas.map((q) => (
-                  <tr key={q.id} className="border-t">
-                    <td className="p-3">{q.supervisorName ?? '—'}{q.isLegacy && <span className="mr-2 text-xs text-amber-600">(قدیمی)</span>}</td>
-                    <td className="p-3">{q.majorName ?? '—'}</td>
-                    <td className="p-3 text-center">{q.proposedCapacity.toLocaleString('fa-IR')}</td>
-                    <td className="p-3 text-center">{q.approvedCapacity?.toLocaleString('fa-IR') ?? '—'}</td>
-                    <td className="p-3 text-center">{q.used.toLocaleString('fa-IR')}</td>
-                    <td className="p-3 text-center">{q.approvedCapacity === null ? '—' : q.remaining.toLocaleString('fa-IR')}</td>
-                    <td className="p-3 text-center"><span className="px-2 py-1 rounded bg-slate-100 text-xs">{STATUS[q.status] ?? q.status}</span></td>
-                    <td className="p-3 text-center">
-                      <div className="flex gap-2 justify-center flex-wrap">
-                        {canReview && q.status === 'PROPOSED' && (
-                          <>
-                            <Button size="sm" onClick={() => openReview(q, 'APPROVE')} disabled={pending}>تأیید</Button>
-                            <Button size="sm" variant="danger" onClick={() => openReview(q, 'REJECT')} disabled={pending}>رد</Button>
-                          </>
-                        )}
-                        {canReview && q.status === 'APPROVED' && (
-                          <Button size="sm" variant="secondary" onClick={() => openAdjust(q)} disabled={pending}>اصلاح ظرفیت</Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {filteredQuotas.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-500">سهمیه‌ای با این فیلتر یافت نشد.</td></tr>}
-              </tbody>
-            </table>
+          {renderQuotaTable(activeQuotas, 'سهمیه‌ای با این فیلتر یافت نشد.')}
+        </>
+      )}
+
+      {tab === 'rejected' && (
+        <>
+          <div className="text-xs text-slate-500">
+            سهمیه‌های ردشده از فهرست اصلی جدا شده‌اند و فقط برای پیگیری در این بخش نگهداری می‌شوند.
           </div>
+          {renderQuotaTable(rejectedQuotas, 'سهمیهٔ ردشده‌ای با این فیلتر یافت نشد.')}
         </>
       )}
 
