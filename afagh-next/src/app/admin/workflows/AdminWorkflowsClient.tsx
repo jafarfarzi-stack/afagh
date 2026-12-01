@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
  adminApproveWorkflowStepAction,
  adminClearParallelCheckpointAction,
@@ -11,6 +11,8 @@ import {
  adminSaveProcessDefinitionAction,
 } from './actions';
 import Modal from '@/components/ui/Modal';
+import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
+import { WORKFLOW_TERMINAL_STATUSES, isTerminalStatus, splitActiveArchived } from '@/lib/request-status';
 
 interface ProcessStepDef {
  id?: number;
@@ -185,6 +187,13 @@ export default function AdminWorkflowsClient({
 }: AdminWorkflowsClientProps) {
  const [activeTab, setActiveTab] = useState<'INBOX' | 'DESIGNER' | 'ANALYTICS'>('INBOX');
  const [inboxList, setInboxList] = useState<RequestInboxItem[]>(initialInbox);
+ const [inboxView, setInboxView] = useState<RequestListView>('active');
+ /* پرونده‌های مختومه (تأیید/رد/لغو) از کارتابل فعال جدا می‌شوند. */
+ const { active: activeInbox, archived: archivedInbox } = useMemo(
+ () => splitActiveArchived(inboxList, (r) => r.status, WORKFLOW_TERMINAL_STATUSES),
+ [inboxList],
+ );
+ const visibleInbox = inboxView === 'active' ? activeInbox : archivedInbox;
  const [processesList, setProcessesList] = useState<ProcessItem[]>(initialProcesses);
  const [selectedProcessId, setSelectedProcessId] = useState<number>(initialProcesses[0]?.id || 1);
 
@@ -490,6 +499,22 @@ export default function AdminWorkflowsClient({
  </button>
  </div>
 
+ <div className="flex flex-wrap items-center justify-between gap-2">
+ <RequestArchiveTabs
+ view={inboxView}
+ activeCount={activeInbox.length}
+ archivedCount={archivedInbox.length}
+ onChange={setInboxView}
+ activeLabel="در جریان"
+ archivedLabel="مختومه / ردشده"
+ />
+ <span className="text-xs text-slate-500">
+ {inboxView === 'active'
+ ? 'پرونده‌هایی که هنوز نیاز به اقدام دارند.'
+ : 'پرونده‌های تأییدشده، ردشده یا لغوشده — فقط برای پیگیری و سابقه.'}
+ </span>
+ </div>
+
  <div className="card overflow-x-auto">
  <table className="w-full text-right text-xs rt rt--scroll">
  <thead>
@@ -504,15 +529,15 @@ export default function AdminWorkflowsClient({
  </tr>
  </thead>
  <tbody>
- {inboxList.length === 0 && (
+ {visibleInbox.length === 0 && (
  <tr>
  <td colSpan={7} className="p-8 text-center text-slate-400">
- هیچ پرونده‌ای در این کارتابل موجود نیست.
+ {inboxView === 'active' ? 'هیچ پروندهٔ فعالی در این کارتابل موجود نیست.' : 'پروندهٔ مختومه/ردشده‌ای در این فهرست نیست.'}
  </td>
  </tr>
  )}
- {inboxList.map(req => {
- const isFinished = req.status === 'APPROVED' || req.status === 'REJECTED';
+ {visibleInbox.map(req => {
+ const isFinished = isTerminalStatus(req.status, WORKFLOW_TERMINAL_STATUSES);
  const hasParallel = req.checkpoints && req.checkpoints.length > 0;
 
  return (

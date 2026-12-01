@@ -1,6 +1,12 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
+import {
+  DEFENSE_PROPOSAL_TERMINAL_STATUSES,
+  DEFENSE_REQUEST_TERMINAL_STATUSES,
+  isTerminalStatus,
+} from '@/lib/request-status';
 import {
  approveProposalAction,
  overrideIrandocFinalAction,
@@ -81,6 +87,7 @@ export default function DefenseSchedulingClient({ initial }: { initial: Board })
  const [board, setBoard] = useState<Board>(initial);
  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
  const [tab, setTab] = useState<'BOARD' | 'POOLS'>('BOARD');
+ const [boardView, setBoardView] = useState<RequestListView>('active');
  const [drafts, setDrafts] = useState<Record<number, Draft>>({});
  const [pending, start] = useTransition();
 
@@ -130,7 +137,13 @@ export default function DefenseSchedulingClient({ initial }: { initial: Board })
  isActive: poolForm.isActive,
  }), 'استخر هیأت داوران ذخیره شد.');
 
- const total = board.groups.reduce((s, g) => s + g.rows.length, 0);
+ /* ردیف‌های پایانی (پروپوزال ردشده یا درخواست دفاع ردشده/مردود) از میز فعال جدا می‌شوند. */
+ const isArchivedRow = (r: BoardRow) =>
+ isTerminalStatus(r.proposalStatus, DEFENSE_PROPOSAL_TERMINAL_STATUSES)
+ || isTerminalStatus(r.defenseRequestStatus, DEFENSE_REQUEST_TERMINAL_STATUSES);
+ const allRows = board.groups.flatMap(g => g.rows);
+ const archivedTotal = allRows.filter(isArchivedRow).length;
+ const activeTotal = allRows.length - archivedTotal;
  // فقط کارشناسان (board.canManage) ابزار مدیریت میز را می‌بینند؛ استاد راهنما و
  // مدیر گروه نه زبانهٔ «استخر هیأت داوران» را می‌بینند نه پنل‌های کارشناسیِ هر ردیف.
  // زبانهٔ فعال هم مشتق از همین پرچم است تا با نبودِ زبانهٔ استخر، شماره/ترتیبِ زبانه‌ها به‌هم نریزد.
@@ -142,7 +155,7 @@ export default function DefenseSchedulingClient({ initial }: { initial: Board })
  <div className="flex rounded-xl border border-slate-300 overflow-hidden text-xs font-black">
  <button onClick={() => setTab('BOARD')}
  className={`px-3 py-2 ${activeTab === 'BOARD' ? 'bg-indigo-700 text-white' : 'bg-white text-slate-600'}`}>
- میز کار دفاع ({faNum(total)})
+ میز کار دفاع ({faNum(activeTotal)})
  </button>
  {board.canManage && (
  <button onClick={() => setTab('POOLS')}
@@ -153,6 +166,17 @@ export default function DefenseSchedulingClient({ initial }: { initial: Board })
  </div>
  <button onClick={refresh} disabled={pending}
  className="min-h-9 px-3 py-2 rounded-lg bg-slate-100 text-xs font-black disabled:opacity-50">به‌روزرسانی فهرست</button>
+ {activeTab === 'BOARD' && (
+ <RequestArchiveTabs
+ view={boardView}
+ activeCount={activeTotal}
+ archivedCount={archivedTotal}
+ onChange={setBoardView}
+ activeLabel="فعال"
+ archivedLabel="ردشده / بایگانی"
+ className="ms-auto"
+ />
+ )}
  </div>
 
  {msg && (
@@ -163,18 +187,25 @@ export default function DefenseSchedulingClient({ initial }: { initial: Board })
 
  {activeTab === 'BOARD' && (
  <div className="space-y-4">
- {total === 0 && (
+ {((boardView === 'active' ? activeTotal : archivedTotal) === 0) && (
  <div className="card p-5 text-xs text-slate-500 text-center">
- هیچ پروندهٔ پایان‌نامه‌ای در این فهرست نیست. پرونده‌ها پس از ثبت عنوان توسط دانشجو اینجا ظاهر می‌شوند.
+ {allRows.length === 0
+ ? 'هیچ پروندهٔ پایان‌نامه‌ای در این فهرست نیست. پرونده‌ها پس از ثبت عنوان توسط دانشجو اینجا ظاهر می‌شوند.'
+ : boardView === 'active'
+ ? 'پروندهٔ فعالی در این فهرست نیست.'
+ : 'پروندهٔ ردشده یا بایگانی‌شده‌ای در این فهرست نیست.'}
  </div>
  )}
- {board.groups.map(g => (
+ {board.groups.map(g => {
+ const rows = g.rows.filter(r => boardView === 'active' ? !isArchivedRow(r) : isArchivedRow(r));
+ if (rows.length === 0) return null;
+ return (
  <section key={g.status} className="card p-4 space-y-3">
  <div className="flex items-center justify-between">
  <h2 className="text-sm font-black text-slate-800">{PROPOSAL_FA[g.status] ?? g.status}</h2>
  <span className="badge bg-slate-100 text-slate-700 font-mono">{g.status}</span>
  </div>
- {g.rows.map(r => (
+ {rows.map(r => (
  <Row key={r.thesisProgressId} r={r} d={draftOf(r)} pending={pending}
  canManage={board.canManage}
  isSupervisor={r.supervisorUserId != null && r.supervisorUserId === board.currentUserId}
@@ -197,7 +228,8 @@ export default function DefenseSchedulingClient({ initial }: { initial: Board })
  }), 'نتیجهٔ دفاع ثبت شد.')} />
  ))}
  </section>
- ))}
+ );
+ })}
  </div>
  )}
 

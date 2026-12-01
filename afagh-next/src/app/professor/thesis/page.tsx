@@ -170,7 +170,7 @@ export default async function ProfessorThesisPage() {
       .innerJoin(students, eq(students.id, thesis_progress.studentId))
       .innerJoin(users, eq(users.id, students.userId))
       .leftJoin(defense_sessions, eq(defense_sessions.thesisProgressId, thesis_progress.id))
-      .where(and(scope, inArray(thesis_progress.defenseRequestStatus, ['PASSED', 'FAILED'])))
+      .where(and(scope, inArray(thesis_progress.defenseRequestStatus, ['PASSED', 'FAILED', 'SUPERVISOR_REJECTED'])))
       .orderBy(desc(thesis_progress.updatedAt))
       .limit(20),
   ]);
@@ -210,7 +210,7 @@ export default async function ProfessorThesisPage() {
     studentName: `${r.firstName} ${r.lastName}`.trim() || 'دانشجو',
     studentCode: r.studentCode,
     title: titleOf(r.titleFa),
-    statusLabel: r.defenseRequestStatus === 'PASSED' ? 'قبول' : 'مردود',
+    statusLabel: r.defenseRequestStatus === 'PASSED' ? 'قبول' : r.defenseRequestStatus === 'FAILED' ? 'مردود' : 'رد استاد راهنما',
     resultLabel: RESULT_FA[r.sessionResult ?? r.defenseResult ?? ''] ?? '—',
     at: faDay(r.sessionDefenseDate ?? r.defenseConductedAt ?? r.updatedAt),
   }));

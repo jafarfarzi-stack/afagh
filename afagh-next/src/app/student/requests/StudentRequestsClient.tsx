@@ -10,6 +10,8 @@ import {
   uploadRequestAttachmentAction,
 } from './actions';
 import VerifyQrBlock from '@/components/VerifyQrBlock';
+import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
+import { STUDENT_REQUEST_TERMINAL_STATUSES, splitActiveArchived } from '@/lib/request-status';
 
 type Attachment = { key: string; name: string; size: number; mimeType: string };
 
@@ -181,6 +183,7 @@ export default function StudentRequestsClient({
   const [activeTab, setActiveTab] = useState<'MY_REQUESTS' | 'NEW_REQUEST'>(() =>
     initialProcessCode && processes.some(p => p.code === initialProcessCode) ? 'NEW_REQUEST' : 'MY_REQUESTS',
   );
+  const [requestView, setRequestView] = useState<RequestListView>('active');
   const [selectedProcessCode, setSelectedProcessCode] = useState<string>(() =>
     initialProcessCode && processes.some(p => p.code === initialProcessCode)
       ? initialProcessCode
@@ -230,6 +233,13 @@ export default function StudentRequestsClient({
   }, [viewingCertificate]);
 
   const selectedProcess = processes.find(p => p.code === selectedProcessCode) || processes[0];
+
+  /* درخواست‌های ردشده/لغوشده/منقضی از کارتابل فعال جدا می‌شوند. */
+  const { active: activeMyRequests, archived: archivedMyRequests } = useMemo(
+    () => splitActiveArchived(initialRequests, r => r.status, STUDENT_REQUEST_TERMINAL_STATUSES),
+    [initialRequests],
+  );
+  const visibleMyRequests = requestView === 'active' ? activeMyRequests : archivedMyRequests;
 
   // برای «معادل‌سازی» پیوست کارنامهٔ ممهور الزامی است حتی اگر در فرم‌اسکیما نباشد
   const effectiveSchema = useMemo<DynField[]>(() => {
@@ -708,7 +718,29 @@ export default function StudentRequestsClient({
               </button>
             </div>
           ) : (
-            initialRequests.map(req => {
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <RequestArchiveTabs
+                  view={requestView}
+                  activeCount={activeMyRequests.length}
+                  archivedCount={archivedMyRequests.length}
+                  onChange={setRequestView}
+                  activeLabel="درخواست‌های فعال"
+                  archivedLabel="ردشده / لغوشده"
+                />
+                <span className="text-xs text-slate-500">
+                  {requestView === 'active'
+                    ? 'درخواست‌هایی که هنوز در جریان رسیدگی هستند.'
+                    : 'درخواست‌های ردشده، لغوشده یا منقضی — فقط برای پیگیری و سابقه.'}
+                </span>
+              </div>
+              {visibleMyRequests.length === 0 && (
+                <div className="card p-8 text-center text-sm text-slate-500">
+                  {requestView === 'active' ? 'درخواست فعالی در کارتابل شما نیست.' : 'درخواست ردشده/لغوشده‌ای در کارتابل شما نیست.'}
+                </div>
+              )}
+              <div className="space-y-4">
+                {visibleMyRequests.map(req => {
               const isApproved = req.status === 'APPROVED';
               const hasCheckpoints = req.checkpoints && req.checkpoints.length > 0;
 
@@ -882,7 +914,9 @@ export default function StudentRequestsClient({
                   )}
                 </div>
               );
-            })
+                })}
+              </div>
+            </div>
           )}
         </div>
       )}
