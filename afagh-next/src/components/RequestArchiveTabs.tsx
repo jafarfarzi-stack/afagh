@@ -20,8 +20,8 @@ export default function RequestArchiveTabs({
   className,
 }: {
   view: RequestListView;
-  activeCount: number;
-  archivedCount: number;
+  activeCount?: number | null;
+  archivedCount?: number | null;
   onChange: (view: RequestListView) => void;
   activeLabel?: string;
   archivedLabel?: string;
@@ -34,14 +34,14 @@ export default function RequestArchiveTabs({
         variant={view === 'active' ? 'primary' : 'secondary'}
         onClick={() => onChange('active')}
       >
-        {activeLabel} ({activeCount.toLocaleString('fa-IR')})
+        {activeLabel}{typeof activeCount === 'number' ? ` (${activeCount.toLocaleString('fa-IR')})` : ''}
       </Button>
       <Button
         size="sm"
         variant={view === 'archived' ? 'primary' : 'secondary'}
         onClick={() => onChange('archived')}
       >
-        {archivedLabel} ({archivedCount.toLocaleString('fa-IR')})
+        {archivedLabel}{typeof archivedCount === 'number' ? ` (${archivedCount.toLocaleString('fa-IR')})` : ''}
       </Button>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { notify } from '@/lib/ui-feedback';
+import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
 
 type Row = {
  id: number; fileName: string; status: string; reason: string | null; uploadedAt: string | null;
@@ -19,10 +20,15 @@ export default function ArchiveClient(props: {
  const router = useRouter();
  const [busy, setBusy] = useState(false);
  const [msg, setMsg] = useState('');
- const [filter, setFilter] = useState('ALL');
+  const [view, setView] = useState<RequestListView>('active');
+  const [archivedFilter, setArchivedFilter] = useState<'ALL' | 'VERIFIED' | 'REJECTED'>('ALL');
  const fileRef = useRef<HTMLInputElement>(null);
 
- const rows = props.rows.filter(r => filter === 'ALL' || r.status === filter);
+  const activeRows = props.rows.filter(r => r.status === 'PENDING');
+  const archivedRows = props.rows.filter(r => r.status === 'VERIFIED' || r.status === 'REJECTED');
+  const rows = view === 'active'
+    ? activeRows
+    : archivedRows.filter(r => archivedFilter === 'ALL' || r.status === archivedFilter);
 
  async function upload(e: React.FormEvent<HTMLFormElement>) {
  e.preventDefault();
@@ -65,13 +71,25 @@ export default function ArchiveClient(props: {
  {msg && <p className="md:col-span-5 text-xs text-slate-600">{msg}</p>}
  </form>
 
- <div className="flex gap-2 text-xs">
- {['ALL', 'PENDING', 'VERIFIED', 'REJECTED'].map(f => (
- <button key={f} onClick={() => setFilter(f)} className={'rounded-full px-3 py-1 ' + (filter === f ? 'bg-indigo-900 text-white' : 'bg-slate-200 text-slate-700')}>
- {f === 'ALL' ? 'همه' : props.stFa[f]}
- </button>
- ))}
- </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <RequestArchiveTabs
+          view={view}
+          activeCount={activeRows.length}
+          archivedCount={archivedRows.length}
+          onChange={setView}
+          activeLabel="در انتظار بررسی"
+          archivedLabel="بایگانی"
+        />
+        {view === 'archived' && (
+          <div className="flex gap-2">
+            {(['ALL', 'VERIFIED', 'REJECTED'] as const).map(f => (
+              <button key={f} onClick={() => setArchivedFilter(f)} className={'rounded-full px-3 py-1 ' + (archivedFilter === f ? 'bg-indigo-900 text-white' : 'bg-slate-200 text-slate-700')}>
+                {f === 'ALL' ? 'همه بایگانی' : props.stFa[f]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
  <div className="card overflow-x-auto">
  <table className="w-full text-right text-sm rt rt--scroll">
@@ -80,7 +98,7 @@ export default function ArchiveClient(props: {
  <th scope="col" className="p-2">فایل</th><th scope="col" className="p-2">زمان</th><th scope="col" className="p-2">وضعیت</th><th scope="col" className="p-2">اقدام</th>
  </tr></thead>
  <tbody>
- {rows.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-slate-400">مدرکی نیست.</td></tr>}
+ {rows.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-slate-400">{view === 'active' ? 'مدرک در انتظار بررسی نیست.' : 'مدرکی در بایگانی نیست.'}</td></tr>}
  {rows.map(r => (
  <tr key={r.id} className="border-t border-slate-100">
  <td className="p-2 font-mono text-xs">{r.id}</td>

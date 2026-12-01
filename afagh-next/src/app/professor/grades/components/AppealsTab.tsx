@@ -14,6 +14,7 @@ import { faNum } from '../types';
 import type { GradesDispatch } from '../gradesReducer';
 import { flashToast } from '../gradesReducer';
 import { resolveAppealAction, ResolveAppealPayload } from '../actions';
+import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
 
 interface AppealsTabProps {
   offering: GradingCourseOffering;
@@ -24,6 +25,10 @@ interface AppealsTabProps {
 export default function AppealsTab({ offering, dispatch, onOpenAppeal }: AppealsTabProps) {
   const [modal, setModal] = useState<{ appeal: GradeAppealItem; reply: string; breakdown: Record<string, number> } | null>(null);
   const [appealState, appealAction, isResolving] = useActionState(resolveAppealAction, { ok: true });
+  const [view, setView] = useState<RequestListView>('active');
+  const activeAppeals = offering.appeals.filter((a) => a.status === 'OPEN');
+  const archivedAppeals = offering.appeals.filter((a) => a.status !== 'OPEN');
+  const visibleAppeals = view === 'active' ? activeAppeals : archivedAppeals;
 
   const liveCalculated = (() => {
     if (!modal) return 0;
@@ -101,7 +106,20 @@ export default function AppealsTab({ offering, dispatch, onOpenAppeal }: Appeals
         </div>
       ) : (
         <div className="space-y-3">
-          {offering.appeals.map(appeal => (
+          <RequestArchiveTabs
+            view={view}
+            activeCount={activeAppeals.length}
+            archivedCount={archivedAppeals.length}
+            onChange={setView}
+            activeLabel="در انتظار رسیدگی"
+            archivedLabel="رسیدگی‌شده"
+          />
+          {visibleAppeals.length === 0 && (
+            <div className="text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-xs font-bold text-slate-500">
+              {view === 'active' ? 'اعتراض در انتظاری وجود ندارد.' : 'اعتراض رسیدگی‌شده‌ای وجود ندارد.'}
+            </div>
+          )}
+          {visibleAppeals.map(appeal => (
             <div key={appeal.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>

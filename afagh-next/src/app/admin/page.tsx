@@ -10,6 +10,7 @@ import { ensureWorker, waitingRoomStats, warmupCapacities } from '@/lib/waitingR
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import RequestActionButtons from './RequestActionButtons';
+import InboxTableClient from './InboxTableClient';
 import AdminMakeupRequestsCard from './AdminMakeupRequestsCard';
 import PanelHero, { HeroStatsRow, HeroStatsSkeleton } from '@/components/PanelHero';
 
@@ -355,125 +356,62 @@ async function RedisSection() {
  );
 }
 
-/** کارتابلِ رسیدگی — سنگین‌ترین بخش (۳ join + سورتِ سمت سرور). */
-async function InboxSection({
- sortKey,
- sortDir,
- sortHref,
-}: {
- sortKey: string | null;
- sortDir: 'asc' | 'desc';
- sortHref: (col: string) => string;
-}) {
- const uniId = (await getCurrentUniversity()).id;
- const uniScope = or(eq(student_requests.universityId, uniId), isNull(student_requests.universityId));
+  /** کارتابل رسیدگی — با جداسازی فعال/مختومه. */
+  async function InboxSection({
+    sortKey,
+    sortDir,
+    sortHref,
+  }: {
+    sortKey: string | null;
+    sortDir: 'asc' | 'desc';
+    sortHref: (col: string) => string;
+  }) {
+    const uniId = (await getCurrentUniversity()).id;
+    const uniScope = or(eq(student_requests.universityId, uniId), isNull(student_requests.universityId));
 
- const orderBy = !sortKey
- ? [desc(student_requests.id)]
- : sortKey === 'track'
- ? (sortDir === 'asc' ? [student_requests.trackingCode] : [desc(student_requests.trackingCode)])
- : sortKey === 'name'
- ? (sortDir === 'asc' ? [users.lastName, users.firstName] : [desc(users.lastName), desc(users.firstName)])
- : sortKey === 'status'
- ? (sortDir === 'asc' ? [student_requests.status] : [desc(student_requests.status)])
- : sortKey === 'created'
- ? (sortDir === 'asc' ? [student_requests.createdAt] : [desc(student_requests.createdAt)])
- : (sortDir === 'asc' ? [process_definitions.title] : [desc(process_definitions.title)]);
+    const orderBy = !sortKey
+      ? [desc(student_requests.id)]
+      : sortKey === 'track'
+        ? (sortDir === 'asc' ? [student_requests.trackingCode] : [desc(student_requests.trackingCode)])
+        : sortKey === 'name'
+          ? (sortDir === 'asc' ? [users.lastName, users.firstName] : [desc(users.lastName), desc(users.firstName)])
+          : sortKey === 'status'
+            ? (sortDir === 'asc' ? [student_requests.status] : [desc(student_requests.status)])
+            : sortKey === 'created'
+              ? (sortDir === 'asc' ? [student_requests.createdAt] : [desc(student_requests.createdAt)])
+              : (sortDir === 'asc' ? [process_definitions.title] : [desc(process_definitions.title)]);
 
- const inbox = await db
- .select({
- id: student_requests.id,
- track: student_requests.trackingCode,
- status: student_requests.status,
- created: student_requests.createdAt,
- formData: student_requests.formData,
- name: users.firstName,
- family: users.lastName,
- code: students.studentCode,
- procTitle: process_definitions.title,
- })
- .from(student_requests)
- .innerJoin(students, eq(students.id, student_requests.studentId))
- .innerJoin(users, eq(users.id, students.userId))
- .leftJoin(process_definitions, eq(process_definitions.id, student_requests.processId))
- .where(uniScope)
- .orderBy(...(orderBy as never[]))
- .limit(20)
- .catch(() => [] as any[]);
+    const inbox = await db
+      .select({
+        id: student_requests.id,
+        track: student_requests.trackingCode,
+        status: student_requests.status,
+        created: student_requests.createdAt,
+        formData: student_requests.formData,
+        name: users.firstName,
+        family: users.lastName,
+        code: students.studentCode,
+        procTitle: process_definitions.title,
+      })
+      .from(student_requests)
+      .innerJoin(students, eq(students.id, student_requests.studentId))
+      .innerJoin(users, eq(users.id, students.userId))
+      .leftJoin(process_definitions, eq(process_definitions.id, student_requests.processId))
+      .where(uniScope)
+      .orderBy(...(orderBy as never[]))
+      .limit(50)
+      .catch(() => [] as any[]);
 
- return (
- <div className="card !p-0">
- <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
- <div className="min-w-0">
- <h2 className="text-sm font-extrabold text-slate-900">کارتابل رسیدگی به درخواست‌های دانشجویی</h2>
- <p className="mt-0.5 text-2xs font-bold text-slate-500">شورای آموزشی · {inbox.length} پروندهٔ اخیر</p>
- </div>
- </div>
+    const sortHeader = (
+      <>
+        <InboxTh label="کد رهگیری" col="track" sortKey={sortKey} sortDir={sortDir} href={sortHref} />
+        <InboxTh label="دانشجو" col="name" sortKey={sortKey} sortDir={sortDir} href={sortHref} />
+        <InboxTh label="موضوع / درس" col="proc" sortKey={sortKey} sortDir={sortDir} href={sortHref} />
+        <InboxTh label="وضعیت" col="status" sortKey={sortKey} sortDir={sortDir} href={sortHref} />
+        <InboxTh label="زمان" col="created" sortKey={sortKey} sortDir={sortDir} href={sortHref} />
+        <th scope="col" className="p-2.5 text-left">اقدام شورا</th>
+      </>
+    );
 
- <div className="overflow-x-auto">
- <table className="w-full text-right text-sm rt rt--scroll">
- <thead>
- <tr className="text-xs text-slate-500 border-b border-slate-200">
- <InboxTh label="کد رهگیری" col="track" sortKey={sortKey} sortDir={sortDir} href={sortHref} />
- <InboxTh label="دانشجو" col="name" sortKey={sortKey} sortDir={sortDir} href={sortHref} />
- <InboxTh label="موضوع / درس" col="proc" sortKey={sortKey} sortDir={sortDir} href={sortHref} />
- <InboxTh label="وضعیت" col="status" sortKey={sortKey} sortDir={sortDir} href={sortHref} />
- <InboxTh label="زمان" col="created" sortKey={sortKey} sortDir={sortDir} href={sortHref} />
- <th scope="col" className="p-2.5 text-left">اقدام شورا</th>
- </tr>
- </thead>
- <tbody>
- {inbox.length === 0 && (
- <tr>
- <td colSpan={6} className="px-4 py-10 text-center">
- <p className="text-2xl" aria-hidden>🗂️</p>
- <p className="mt-1 text-xs font-bold text-slate-500">درخواستی در کارتابل موجود نیست.</p>
- <p className="mt-0.5 text-3xs font-bold text-slate-400">درخواست‌های تازه پس از ثبت دانشجو همین‌جا دیده می‌شوند.</p>
- </td>
- </tr>
- )}
- {inbox.map(r => {
- let extra: any = {};
- try {
- if (r.formData) extra = JSON.parse(r.formData);
- } catch (_) {}
-
- return (
- <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50/70 transition-colors">
- <td className="p-2.5 font-mono text-xs font-bold text-slate-700" dir="ltr">
- {r.track}
- </td>
- <td className="p-2.5">
- <p className="font-semibold text-slate-800">{r.name} {r.family}</p>
- <p className="text-2xs font-mono text-slate-400" dir="ltr">{r.code}</p>
- </td>
- <td className="p-2.5">
- <p className="text-xs font-medium text-slate-700">
- {extra.offeringTitle ? `اخذ درس ${extra.offeringTitle}` : (r.procTitle || 'کمیسیون موارد خاص')}
- </p>
- {extra.reasons && (
- <p className="text-3xs text-amber-700 mt-0.5 truncate max-w-[200px]" title={extra.reasons.join('، ')}>
- {extra.reasons.join('، ')}
- </p>
- )}
- </td>
- <td className="p-2.5">
- <span className={'inline-block text-2xs px-2 py-0.5 rounded-full font-medium ' + (stColor[r.status] ?? '')}>
- {stFa[r.status] ?? r.status}
- </span>
- </td>
- <td className="p-2.5 text-xs text-slate-500">
- {r.created ? new Date(r.created).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
- </td>
- <td className="p-2.5 text-left">
- <RequestActionButtons requestId={r.id} status={r.status} />
- </td>
- </tr>
- );
- })}
- </tbody>
- </table>
- </div>
- </div>
- );
-}
+    return <InboxTableClient rows={inbox as any[]} sortHeader={sortHeader} />;
+  }

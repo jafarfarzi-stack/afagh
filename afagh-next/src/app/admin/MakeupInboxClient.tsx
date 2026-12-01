@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { approveMakeupSession, rejectMakeupSession, type MakeupInboxRow } from './makeup-actions';
+import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
 
 interface Props {
  initialRows: MakeupInboxRow[];
@@ -10,7 +11,7 @@ interface Props {
 
 export default function MakeupInboxClient({ initialRows, rooms }: Props) {
  const [rows, setRows] = useState<MakeupInboxRow[]>(initialRows);
- const [filter, setFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [view, setView] = useState<RequestListView>('active');
  const [selectedRooms, setSelectedRooms] = useState<Record<number, number>>({});
  const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
  const [rejectingId, setRejectingId] = useState<number | null>(null);
@@ -56,12 +57,9 @@ export default function MakeupInboxClient({ initialRows, rooms }: Props) {
  showToast('ok', '✕ درخواست رد شد و به استاد اطلاع‌رسانی می‌شود.');
  };
 
- const filtered = rows.filter(r => {
- if (filter === 'PENDING') return r.status === 'PROPOSED';
- if (filter === 'APPROVED') return r.status === 'SCHEDULED';
- if (filter === 'REJECTED') return r.status === 'REJECTED';
- return true;
- });
+  const activeRows = rows.filter(r => r.status === 'PROPOSED' || r.status === 'SCHEDULED');
+  const archivedRows = rows.filter(r => r.status === 'REJECTED');
+  const filtered = view === 'active' ? activeRows : archivedRows;
 
  const pendingCount = rows.filter(r => r.status === 'PROPOSED').length;
 
@@ -120,21 +118,14 @@ export default function MakeupInboxClient({ initialRows, rooms }: Props) {
  </div>
 
  <div className="flex items-center gap-2">
- <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
- <button onClick={() => setFilter('ALL')} className={`px-3 py-1.5 rounded-lg transition ${filter === 'ALL' ? 'bg-white text-indigo-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>
- همه ({rows.length})
- </button>
- <button onClick={() => setFilter('PENDING')} className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${filter === 'PENDING' ? 'bg-amber-500 text-white shadow-xs' : 'text-amber-800 hover:bg-amber-100/60'}`}>
- <span>⏳ در انتظار تخصیص</span>
- <span className="px-1.5 py-0.2 rounded-full bg-amber-700/40 text-3xs">{pendingCount}</span>
- </button>
- <button onClick={() => setFilter('APPROVED')} className={`px-3 py-1.5 rounded-lg transition ${filter === 'APPROVED' ? 'bg-emerald-600 text-white shadow-xs' : 'text-emerald-800 hover:bg-emerald-100/60'}`}>
- ✓ تایید و ابلاغ‌شده ({rows.filter(r => r.status === 'SCHEDULED').length})
- </button>
- <button onClick={() => setFilter('REJECTED')} className={`px-3 py-1.5 rounded-lg transition ${filter === 'REJECTED' ? 'bg-rose-600 text-white shadow-xs' : 'text-rose-800 hover:bg-rose-100/60'}`}>
- ✕ ردشده ({rows.filter(r => r.status === 'REJECTED').length})
- </button>
- </div>
+        <RequestArchiveTabs
+          view={view}
+          activeCount={activeRows.length}
+          archivedCount={archivedRows.length}
+          onChange={setView}
+          activeLabel="در جریان"
+          archivedLabel="ردشده"
+        />
  <button
  type="button"
  onClick={() => setOpen(false)}
@@ -156,7 +147,7 @@ export default function MakeupInboxClient({ initialRows, rooms }: Props) {
  <div className="space-y-3">
  {filtered.length === 0 ? (
  <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-400 text-xs">
- درخواستی با وضعیت انتخابی در کارتابل موجود نیست.
+ {view === 'active' ? 'درخواست در جریانی در کارتابل موجود نیست.' : 'درخواست ردشده‌ای در این فهرست نیست.'}
  </div>
  ) : (
  filtered.map(req => {

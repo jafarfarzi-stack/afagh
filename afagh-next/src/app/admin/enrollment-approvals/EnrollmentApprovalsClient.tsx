@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { askConfirm } from '@/lib/ui-feedback';
 import Modal from '@/components/ui/Modal';
+import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
 
 type Msg = { text: string; kind: 'ok' | 'error' } | null;
 
@@ -101,7 +102,8 @@ export default function EnrollmentApprovalsClient() {
  const [msg, setMsg] = useState<Msg>(null);
  const [busy, startTransition] = useTransition();
 
- const [filters, setFilters] = useState<Filters>({ q: '', status: '' });
+ const [filters, setFilters] = useState<Filters>({ q: '', status: 'PENDING' });
+ const [view, setView] = useState<RequestListView>('active');
  const [showForm, setShowForm] = useState(false);
 
  const load = useCallback(async (f: Filters, p: number) => {
@@ -123,6 +125,17 @@ export default function EnrollmentApprovalsClient() {
 
  const applyFilters = () => startTransition(() => load(filters, 1));
  const onPage = (p: number) => startTransition(() => load(filters, p));
+
+ const onViewChange = (v: RequestListView) => {
+ setView(v);
+ const next: Filters = { ...filters, status: v === 'active' ? 'PENDING' : '' };
+ setFilters(next);
+ startTransition(() => load(next, 1));
+ };
+
+ const displayedRows = view === 'active'
+ ? rows.filter((r) => r.status === 'PENDING')
+ : rows.filter((r) => r.status === 'APPROVED' || r.status === 'REJECTED');
 
  const decide = (id: number, status: 'APPROVED' | 'REJECTED', okMsg: string) => {
  const note = status === 'REJECTED' ? prompt('دلیل رد (اختیاری):') : null;
@@ -189,7 +202,21 @@ export default function EnrollmentApprovalsClient() {
  )}
 
  {/* فیلترها */}
- <div className="bg-white border border-slate-200 rounded-xl p-3 grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
+ <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-3">
+ <div className="flex flex-wrap items-center justify-between gap-2">
+ <RequestArchiveTabs
+ view={view}
+ activeCount={view === 'active' ? total : null}
+ archivedCount={view === 'archived' ? total : null}
+ onChange={onViewChange}
+ activeLabel="در انتظار"
+ archivedLabel="بایگانی (تأیید/رد)"
+ />
+ <span className="text-xs text-slate-500">
+ {view === 'active' ? 'درخواست‌های در انتظار تصمیم.' : 'درخواست‌های تأییدشده یا ردشده — برای سابقه و پیگیری.'}
+ </span>
+ </div>
+ <div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
  <label className="text-xs text-slate-500 space-y-1 md:col-span-2">
  <span className="block">جست‌وجو (نام/شماره دانشجو یا عنوان درس)</span>
  <input
@@ -200,17 +227,20 @@ export default function EnrollmentApprovalsClient() {
  placeholder="نام، شماره دانشجو یا نام درس…"
  />
  </label>
+ {view === 'archived' && (
  <label className="text-xs text-slate-500 space-y-1">
- <span className="block">وضعیت</span>
+ <span className="block">وضعیت بایگانی</span>
  <select
  value={filters.status}
- onChange={(e) => { setFilters({ ...filters, status: e.target.value }); startTransition(() => load({ ...filters, status: e.target.value }, 1)); }}
+ onChange={(e) => { const next = { ...filters, status: e.target.value }; setFilters(next); startTransition(() => load(next, 1)); }}
  className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm bg-white"
  >
- <option value="">همه</option>
- {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+ <option value="">همهٔ بایگانی</option>
+ <option value="APPROVED">تأییدشده</option>
+ <option value="REJECTED">ردشده</option>
  </select>
  </label>
+ )}
  <button
  onClick={applyFilters}
  disabled={busy}
@@ -218,6 +248,7 @@ export default function EnrollmentApprovalsClient() {
  >
  اعمال فیلتر
  </button>
+ </div>
  </div>
 
  {/* جدول */}
@@ -239,9 +270,9 @@ export default function EnrollmentApprovalsClient() {
  <tbody>
  {loading ? (
  <tr><td colSpan={9} className="p-6 text-center text-slate-400">در حال بارگذاری…</td></tr>
- ) : rows.length === 0 ? (
- <tr><td colSpan={9} className="p-6 text-center text-slate-400">درخواستی یافت نشد.</td></tr>
- ) : rows.map((r) => (
+ ) : displayedRows.length === 0 ? (
+ <tr><td colSpan={9} className="p-6 text-center text-slate-400">{view === 'active' ? 'درخواست در انتظاری یافت نشد.' : 'موردی در بایگانی یافت نشد.'}</td></tr>
+ ) : displayedRows.map((r) => (
  <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50">
  <td className="p-2 text-slate-500">{r.id}</td>
  <td className="p-2 font-medium">{r.studentName || '—'}</td>

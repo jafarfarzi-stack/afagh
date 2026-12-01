@@ -9,6 +9,7 @@ import {
 } from './actions';
 import { normalizeFa, faIncludes } from '@/lib/persian-search';
 import Modal from '@/components/ui/Modal';
+import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
 
 // ═══ میز کار فارغ‌التحصیلی و صدور مدارک ═══
 
@@ -603,62 +604,74 @@ function DeptsTab({ depts, onSave, onDelete, pending }: {
 // ───────────────── خدمات دانش‌آموختگان ─────────────────
 
 function AlumniTab({ rows, services, pending, onFilter, onResolve }: {
- rows: AlumniRow[]; services: Service[]; pending: boolean;
- onFilter: (s: string) => void;
- onResolve: (input: { requestId: number; status: 'IN_REVIEW' | 'DONE' | 'REJECTED'; note?: string }, okText?: string) => void;
+  rows: AlumniRow[]; services: Service[]; pending: boolean;
+  onFilter: (s: string) => void;
+  onResolve: (input: { requestId: number; status: 'IN_REVIEW' | 'DONE' | 'REJECTED'; note?: string }, okText?: string) => void;
 }) {
- const [note, setNote] = useState('');
- return (
- <div className="space-y-3">
- <div className="card p-3">
- <h3 className="text-xs font-black text-slate-800 mb-2">تعرفهٔ خدمات (از تنظیمات سامانه خوانده می‌شود)</h3>
- <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
- {services.map(s => (
- <div key={s.code} className="border border-slate-200 rounded-xl p-2 bg-white">
- <div className="text-2xs font-black text-slate-800">{s.title}</div>
- <div className="text-3xs text-slate-500">{s.hint}</div>
- <div className="text-2xs font-black text-emerald-700 mt-1">{s.fee > 0 ? money(s.fee) : 'رایگان'}</div>
- </div>
- ))}
- </div>
- </div>
+  const [note, setNote] = useState('');
+  const [view, setView] = useState<RequestListView>('active');
+  const TERMINAL = new Set(['DONE', 'REJECTED']);
+  const activeRows = rows.filter(r => !TERMINAL.has(r.status));
+  const archivedRows = rows.filter(r => TERMINAL.has(r.status));
+  const visible = view === 'active' ? activeRows : archivedRows;
+  return (
+    <div className="space-y-3">
+      <div className="card p-3">
+        <h3 className="text-xs font-black text-slate-800 mb-2">تعرفهٔ خدمات (از تنظیمات سامانه خوانده می‌شود)</h3>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          {services.map(s => (
+            <div key={s.code} className="border border-slate-200 rounded-xl p-2 bg-white">
+              <div className="text-2xs font-black text-slate-800">{s.title}</div>
+              <div className="text-3xs text-slate-500">{s.hint}</div>
+              <div className="text-2xs font-black text-emerald-700 mt-1">{s.fee > 0 ? money(s.fee) : 'رایگان'}</div>
+            </div>
+          ))}
+        </div>
+      </div>
 
- <div className="card p-3 overflow-x-auto">
- <div className="flex gap-2 mb-2 flex-wrap">
- {['ALL', 'AWAITING_PAYMENT', 'IN_REVIEW', 'DONE', 'REJECTED'].map(s => (
- <button key={s} onClick={() => onFilter(s)} className="px-2 py-1 rounded-lg bg-slate-100 text-3xs font-black">
- {s === 'ALL' ? 'همه' : ALUMNI_STATUS[s]}
- </button>
- ))}
- <input value={note} onChange={e => setNote(e.target.value)} placeholder="یادداشت کارشناس برای اقدام بعدی"
- className="border border-slate-200 rounded-lg px-2 py-1 text-3xs flex-1 min-w-48" />
- </div>
- <table className="w-full text-2xs rt rt--scroll">
- <thead className="bg-slate-50 text-slate-500"><tr>
- {['کد رهگیری', 'دانش‌آموخته', 'خدمت', 'مقصد', 'هزینه', 'وضعیت', 'تاریخ', 'اقدام'].map(h => <th scope="col" key={h} className="p-2 text-right font-black">{h}</th>)}
- </tr></thead>
- <tbody>
- {rows.map(r => (
- <tr key={r.id} className="border-t border-slate-100">
- <td className="p-2 font-mono">{r.trackingCode}</td>
- <td className="p-2 font-bold">{r.fullName}<div className="font-mono text-3xs text-slate-500">{faNum(r.studentCode)}</div></td>
- <td className="p-2">{services.find(s => s.code === r.requestType)?.title ?? r.requestType}</td>
- <td className="p-2">{r.destination ?? '—'}</td>
- <td className="p-2 font-mono">{r.fee ? money(r.fee) : 'رایگان'}</td>
- <td className="p-2 font-bold">{ALUMNI_STATUS[r.status] ?? r.status}</td>
- <td className="p-2 text-3xs">{dt(r.createdAt)}</td>
- <td className="p-2 flex gap-1">
- <button disabled={pending} onClick={() => onResolve({ requestId: r.id, status: 'DONE', note }, 'انجام شد.')}
- className="px-2 py-0.5 rounded bg-emerald-700 text-white font-black">انجام شد</button>
- <button disabled={pending} onClick={() => onResolve({ requestId: r.id, status: 'REJECTED', note }, 'رد شد.')}
- className="px-2 py-0.5 rounded bg-rose-600 text-white font-black">رد</button>
- </td>
- </tr>
- ))}
- {!rows.length && <tr><td colSpan={8} className="p-6 text-center text-slate-400 font-bold">درخواستی ثبت نشده است.</td></tr>}
- </tbody>
- </table>
- </div>
- </div>
- );
+      <div className="card p-3 overflow-x-auto">
+        <div className="flex gap-2 mb-2 flex-wrap items-center">
+          <RequestArchiveTabs
+            view={view}
+            activeCount={activeRows.length}
+            archivedCount={archivedRows.length}
+            onChange={(v) => { setView(v); onFilter('ALL'); }}
+            activeLabel="در جریان"
+            archivedLabel="بایگانی (انجام/رد)"
+          />
+          <input value={note} onChange={e => setNote(e.target.value)} placeholder="یادداشت کارشناس برای اقدام بعدی"
+            className="border border-slate-200 rounded-lg px-2 py-1 text-3xs flex-1 min-w-48" />
+        </div>
+        <table className="w-full text-2xs rt rt--scroll">
+          <thead className="bg-slate-50 text-slate-500"><tr>
+            {['کد رهگیری', 'دانش‌آموخته', 'خدمت', 'مقصد', 'هزینه', 'وضعیت', 'تاریخ', 'اقدام'].map(h => <th scope="col" key={h} className="p-2 text-right font-black">{h}</th>)}
+          </tr></thead>
+          <tbody>
+            {visible.map(r => (
+              <tr key={r.id} className="border-t border-slate-100">
+                <td className="p-2 font-mono">{r.trackingCode}</td>
+                <td className="p-2 font-bold">{r.fullName}<div className="font-mono text-3xs text-slate-500">{faNum(r.studentCode)}</div></td>
+                <td className="p-2">{services.find(s => s.code === r.requestType)?.title ?? r.requestType}</td>
+                <td className="p-2">{r.destination ?? '—'}</td>
+                <td className="p-2 font-mono">{r.fee ? money(r.fee) : 'رایگان'}</td>
+                <td className="p-2 font-bold">{ALUMNI_STATUS[r.status] ?? r.status}</td>
+                <td className="p-2 text-3xs">{dt(r.createdAt)}</td>
+                <td className="p-2 flex gap-1">
+                  {!TERMINAL.has(r.status) && (
+                    <>
+                      <button disabled={pending} onClick={() => onResolve({ requestId: r.id, status: 'DONE', note }, 'انجام شد.')}
+                        className="px-2 py-0.5 rounded bg-emerald-700 text-white font-black">انجام شد</button>
+                      <button disabled={pending} onClick={() => onResolve({ requestId: r.id, status: 'REJECTED', note }, 'رد شد.')}
+                        className="px-2 py-0.5 rounded bg-rose-600 text-white font-black">رد</button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {!visible.length && <tr><td colSpan={8} className="p-6 text-center text-slate-400 font-bold">{view === 'active' ? 'درخواست در جریانی وجود ندارد.' : 'موردی در بایگانی وجود ندارد.'}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
