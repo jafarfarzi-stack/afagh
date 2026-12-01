@@ -4,7 +4,7 @@
 //  SQLite→PG مستقیم باشد. لایهٔ سخت‌سازی (ایندکس/پارتیشن/RLS — سند §۲۰۹۳–۲۲۴۰)
 //  → src/db/pg-hardening.sql
 // ══════════════════════════════════════════════════════════════════════
-import { pgTable, serial, integer, bigint, smallint, varchar, text, timestamp, date, time, numeric, jsonb, boolean, unique, uniqueIndex, primaryKey, index, check, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { pgTable, serial, integer, bigint, smallint, varchar, text, timestamp, date, time, numeric, jsonb, boolean, unique, uniqueIndex, primaryKey, index, check, customType, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 export const roles = pgTable('roles', {
@@ -3258,7 +3258,54 @@ export const issued_degrees = pgTable('issued_degrees', {
   revokedAt: timestamp('revokedAt'),
   revokeReason: text('revokeReason'),
   universityId: integer('universityId').references((): AnyPgColumn => universities.id),
-}); /** پروفایل دانش‌آموخته (پورتال آلومنای) */
+});
+
+/** ستون باینری (bytea) برای نگه‌داری فایل ورد قالب در همان ردیف تعریف. */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() { return 'bytea'; },
+});
+
+/**
+ * «قالب اسناد» — تعریف سراسری قالبِ هر نوع سند رسمی (نه فقط مدرک پایانی).
+ *
+ * چرا سراسری: انواع سند (گواهی اشتغال به تحصیل، گواهی موقت، دانشنامه،
+ * ریزنمرات) هر یک قالب و چیدمان خودشان را دارند و مدیر باید بتواند بدون
+ * تغییر کد، قالب جدید طراحی/آپلود کند.
+ *
+ * دو نوع قالب: HTML (ویرایشگر داخلی) و DOCX (فایل ورد — mail merge).
+ * منبع QR: `qrSource` = AUTO | CUSTOM | NONE؛ در حالت CUSTOM نشانی از
+ * `qrUrlTemplate` (با placeholder) ساخته می‌شود و محل چاپ آن با `{{qr}}`
+ * در HTML یا `{%qr}` در Word تعیین می‌شود — کاملاً جابه‌جاشدنی.
+ *
+ * یکتایی: هر نوع سند در هر دانشگاه فقط یک تعریف (ردیف universityId تهی =
+ * سراسری). نبودِ ردیف = قالب پیش‌فرض کد (`DEFAULT_DOC_TEMPLATES`).
+ */
+export const doc_template_defs = pgTable('doc_template_defs', {
+  id: serial('id').primaryKey(),
+  code: varchar('code', { length: 40 }).notNull(),                 // نوع سند: ENROLLMENT_CERT | GRAD_DIPLOMA | ...
+  title: varchar('title', { length: 150 }).notNull(),
+  templateHtml: text('templateHtml').notNull(),
+  templateKind: varchar('templateKind', { length: 10 }).notNull().default('HTML'),
+  templateDocx: bytea('templateDocx'),
+  docxFileName: varchar('docxFileName', { length: 200 }),
+  docxSize: integer('docxSize'),
+  docxUpdatedAt: timestamp('docxUpdatedAt'),
+  /** منبع QR: AUTO (پیش‌فرض نوع سند) | CUSTOM (از qrUrlTemplate) | NONE */
+  qrSource: varchar('qrSource', { length: 10 }).notNull().default('AUTO'),
+  qrUrlTemplate: varchar('qrUrlTemplate', { length: 500 }),
+  orientation: varchar('orientation', { length: 10 }).notNull().default('portrait'),
+  paperSize: varchar('paperSize', { length: 10 }).notNull().default('A4'),
+  requiresMinistryCode: integer('requiresMinistryCode').notNull().default(0),
+  isActive: integer('isActive').notNull().default(1),
+  sortOrder: integer('sortOrder').notNull().default(100),
+  universityId: integer('universityId').references((): AnyPgColumn => universities.id),
+  updatedByUserId: integer('updatedByUserId'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+}, (t) => ({
+  uqUniCode: uniqueIndex('uq_doc_template_defs_uni_code').on(sql`COALESCE(${t.universityId}, 0)`, t.code),
+  codeIdx: index('idx_doc_template_defs_code').on(t.code),
+})); /** پروفایل دانش‌آموخته (پورتال آلومنای) */
 export const alumni_profiles = pgTable('alumni_profiles', {
   id: serial('id').primaryKey(),
   studentId: integer('studentId').notNull().references(() => students.id),

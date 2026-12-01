@@ -146,6 +146,12 @@ export default function GraduationClient({
  <span className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 text-2xs font-bold">
  مدارک صادرشده: {faNum(stats.issuedDocs)} — تحویل‌نشده: {faNum(stats.undelivered)}
  </span>
+ <a
+ href="/admin/documents/templates"
+ className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black"
+ >
+ 🧾 تعریف مدرک و قالب چاپی
+ </a>
  </div>
  </header>
 
@@ -447,7 +453,7 @@ function DossierDrawer({ d, steps, pending, onClose, run }: {
  {!!d.degrees.length && (
  <table className="w-full text-3xs mt-2 rt rt--scroll">
  <thead className="bg-slate-50 text-slate-500"><tr>
- {['نوع', 'سریال', 'کد استعلام', 'کد صحت', 'تاریخ', 'تحویل'].map(h => <th scope="col" key={h} className="p-1 text-right font-black">{h}</th>)}
+ {['نوع', 'سریال', 'کد استعلام', 'کد صحت', 'تاریخ', 'سند', 'تحویل'].map(h => <th scope="col" key={h} className="p-1 text-right font-black">{h}</th>)}
  </tr></thead>
  <tbody>
  {d.degrees.map(g => (
@@ -459,6 +465,17 @@ function DossierDrawer({ d, steps, pending, onClose, run }: {
  </td>
  <td className="p-1 font-mono">{g.ministryVerificationCode ?? '—'}</td>
  <td className="p-1">{dt(g.issuedAt)}</td>
+ <td className="p-1">
+ <a
+ className="text-indigo-700 underline font-black"
+ href={`/admin/graduation/degree-print/${g.id}`}
+ target="_blank"
+ rel="noreferrer"
+ title="چاپ سند با قالب تعریف‌شده"
+ >
+ چاپ
+ </a>
+ </td>
  <td className="p-1">
  {g.isDelivered ? '✅' : (
  <span className="flex gap-1">

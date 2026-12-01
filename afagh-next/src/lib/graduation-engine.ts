@@ -10,6 +10,8 @@ import {
   thesis_progress, thesis_progress_reports, defense_jury_pools, defense_sessions, irandoc_logs, staff, classrooms,
 } from '@/db/schema';
 import { getBool, getNumber, getSetting, isThesisDegreeCode, SETTING_BY_KEY } from '@/lib/settings';
+import { effectiveDocTemplate } from '@/lib/doc-template-server';
+import { degreeTypeToKind } from '@/lib/doc-template';
 import { ledgerBalance } from '@/lib/ledger-balance';
 import { executeIrandocCheck } from '@/lib/api-integrations';
 import { ssrfFetch } from '@/lib/ssrf-guard';
@@ -910,24 +912,33 @@ export async function issueDegree(input: {
   if (input.degreeType !== 'TRANSCRIPT' && a.workflowStatus !== 'READY_TO_ISSUE' && a.workflowStatus !== 'ISSUED') {
     throw new Error('پرونده هنوز آمادهٔ صدور نیست؛ مراحل تسویه و مدارک پایانی باید کامل شود.');
   }
-  if (input.degreeType === 'PERMANENT' && !input.ministryVerificationCode) {
-    const existingCode = (await db.select({ code: issued_degrees.ministryVerificationCode }).from(issued_degrees)
-      .where(and(eq(issued_degrees.studentId, a.studentId), sql`${issued_degrees.ministryVerificationCode} is not null`)).limit(1))[0]?.code;
-    if (!existingCode) throw new Error('برای دانشنامه، ابتدا «کد صحت» وزارت علوم (سجاد) باید دریافت شود.');
-    // استفادهٔ مجدد از کد صحت قبلی: مقدار خام هرگز لاگ نمی‌شود (فقط ۴ رقم آخر)
-    log.warn('degree_verification_code_reused', { studentId: a.studentId, codeSuffix: existingCode.slice(-4) });
-    input.ministryVerificationCode = existingCode;
-  }
-
   const [s] = await db.select({
     studentCode: students.studentCode, entryYear: students.entryYear,
     firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode,
     majorName: majors.name, degreeTitle: degree_level_configs.title,
+    universityId: students.universityId,
   }).from(students)
     .innerJoin(users, eq(users.id, students.userId))
     .leftJoin(majors, eq(majors.id, students.majorId))
     .leftJoin(degree_level_configs, eq(degree_level_configs.id, students.degreeLevelId))
     .where(eq(students.id, a.studentId)).limit(1);
+
+  /**
+   * الزام «کد صحت وزارت علوم» از «تعریف مدرک» خوانده می‌شود، نه از کد.
+   * پیش‌فرضِ تعریفِ نبوده = همان رفتار قبلی (فقط دانشنامه الزام دارد)؛ اما
+   * مدیر آموزش می‌تواند برای هر نوع مدرک این الزام را در `/admin/documents/templates`
+   * روشن/خاموش کند. شکست خواندن تعریف نباید صدور را بشکند → fail-safe به رفتار قبلی.
+   */
+  const degreeDef = await effectiveDocTemplate(degreeTypeToKind(input.degreeType), s?.universityId ?? null).catch(() => null);
+  const needsMinistryCode = degreeDef ? degreeDef.requiresMinistryCode : input.degreeType === 'PERMANENT';
+  if (needsMinistryCode && !input.ministryVerificationCode) {
+    const existingCode = (await db.select({ code: issued_degrees.ministryVerificationCode }).from(issued_degrees)
+      .where(and(eq(issued_degrees.studentId, a.studentId), sql`${issued_degrees.ministryVerificationCode} is not null`)).limit(1))[0]?.code;
+    if (!existingCode) throw new Error('برای این مدرک، ابتدا «کد صحت» وزارت علوم (سجاد) باید دریافت شود.');
+    // استفادهٔ مجدد از کد صحت قبلی: مقدار خام هرگز لاگ نمی‌شود (فقط ۴ رقم آخر)
+    log.warn('degree_verification_code_reused', { studentId: a.studentId, codeSuffix: existingCode.slice(-4) });
+    input.ministryVerificationCode = existingCode;
+  }
 
   const prefix = (await getSetting('GRAD_SERIAL_PREFIX')) || 'AF';
   const year = new Date().getFullYear();

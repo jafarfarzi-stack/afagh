@@ -1093,6 +1093,13 @@
       "when": 1797200000000,
       "tag": "0150_course_modes",
       "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1797300000000,
+      "tag": "0151_doc_template_defs",
+      "breakpoints": true
     }
   ]
 }
