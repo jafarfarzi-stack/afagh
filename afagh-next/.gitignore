@@ -30,3 +30,6 @@ scripts/sama-course-nature.tsv
 # خروجی اجرای بنچمارک (baseline.json و thresholds عمداً track می‌شوند، خروجی‌ها نه)
 benchmarks/out/
 benchmarks/*.local.json
+
+# آرشیو آرتیفکتهای قدیمی ایجنتها (غیرکد — track نمیشود)
+_archive/

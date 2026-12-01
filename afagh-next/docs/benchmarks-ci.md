@@ -330,29 +330,59 @@ docker run --rm --network afagh_dbnet --env-file /root/bench-infra.env \
 
 ### نتایج ثبتشده
 
-`benchmarks/baseline.server.json` شامل ۱۳ ردیف از همان اجرا است
-(`db:*` ۶ ردیف، `sql:*` ۲ ردیف، `infra:*` ۵ ردیف) با متادیتای:
-
-- git `85f20d5f` (branch `FINAL`) · Node v22.23.5 · PostgreSQL 16.15
-- اثر انگشت دیتاست `2732ce85f65bb902`
-  (۱۵۰۰ استاد · ۳۰۰۰ دانشجو · ۳۳۰۰ ارائه · ۳۳۰۰۰ ثبتنام · ۵۳۷۸۸ جلسه · ۳۰۰۰ سند)
+`benchmarks/baseline.server.json` شامل ۲۴ ردیف است:
+`db:*` ۶ · `sql:*` ۲ · `infra:*` ۵ · `http:*` ۳ · `scn:*` ۸.
+متادیتا: git `f787a4c5` (branch `FINAL`) · Node v22.23.5 · PostgreSQL 16.15 ·
+اثر انگشت دیتاست `2732ce85f65bb902` (همان ۱۵۰۰ استاد / ۳۳۰۰ ارائه / ۵۳۷۸۸ جلسه).
 
 شاخصهای کلیدی: `db:compute` ≈ ۱٫۷۶s (۱۵۰۰ فیش)، `db:midterm` ≈ ۲۵٫۹s (۵۰۰ استاد)،
 `db:settle` ≈ ۵٫۷s (همه مسدود — مسیر گلوگاه)، `sql:gate.sql` ≈ ۱۴ms،
-`sql:term_load.sql` ≈ ۴۴۷ms، `infra:pg-select1` ≈ ۰٫۹–۱٫۴ms.
+`sql:term_load.sql` ≈ ۴۴۷ms، `http:/login` ≈ ۲۲۲ms، `http:all` ≈ ۱۷۵ms،
+`scn:public` ≈ ۱۲۰ms، `scn:admin-readonly` ≈ ۳۰۶ms.
 
 دروازهٔ N+1 موفق شد: `loadTermPayrollData` در هر دو اجرا دقیقاً ۱۶ کوئری زد
 (`queryCountStable: true`)، مستقل از ۱۵۰۰ استاد.
 
-ساخت مجدد:
+### مرحله ۱ — baseline لایههای HTTP و scenario
+
+اپ bench در کانتینر جداگانهٔ `afagh_bench_app` (شبکهٔ `afagh_dbnet`) بالا میآید و
+فقط به `afagh_bench` وصل است؛ اپ پروداکشن دست نخورده میماند. اسکریپتها از داخل
+کانتینر موقتی اجرا میشوند تا `node_modules` کامل (شامل `tsx`) در دسترس باشد:
+
+```bash
+# HTTP: خروجی با LOAD_OUT (نه BENCH_OUT) مشخص میشود
+docker run --rm --network afagh_dbnet \
+  -e LOAD_URL=http://afagh_bench_app:8080 -e LOAD_PATHS=/login,/ \
+  -e LOAD_DURATION_SEC=20 -e LOAD_CONNECTIONS=10 -e LOAD_WARMUP=3 \
+  -e LOAD_OUT=/bench-out/http.json \
+  -v /root/bench-out:/bench-out -v /root/afagh/afagh-next:/repo -w /repo \
+  --entrypoint sh afagh-app:latest -c "./node_modules/.bin/tsx scripts/http-load-run.mts"
+
+# سناریوی عمومی
+docker run --rm --network afagh_dbnet -e LOAD_URL=http://afagh_bench_app:8080 \
+  -v /root/bench-out:/bench-out -v /root/afagh/afagh-next:/repo -w /repo \
+  --entrypoint sh afagh-app:latest -c \
+  "node scripts/bench-scenarios.mjs --scenario benchmarks/scenarios/public-pages.json --runs 5 --out /bench-out/scenario-public.json"
+```
+
+سناریوی `admin-readonly` به کوکی احراز هویت نیاز دارد. چون دیتاست bench فاقد نقش
+ADMIN است، برای مدت اجرا یک نقش ADMIN موقت به یک کاربر bench داده میشود، جلسهٔ
+`token=<hex>` (هش SHA256 در جدول `sessions`) ساخته میشود و بلافاصله بعد از اجرا
+هم جلسه و هم نقش اضافهشده حذف میشوند. مسیر `/dashboard` وجود نداشت و به `/admin`
+اصلاح شد.
+
+نکته: `/` برای کاربر مهمان `307` برمیگرداند؛ `non2xxRate` نزدیک ۰٫۵ در `http:all`
+طبیعی است و خطا محسوب نمیشود.
+
+ساخت مجدد baseline:
 
 ```bash
 node scripts/write-baseline.mjs \
-  --current benchmarks/out/db.json,benchmarks/out/sql.json,benchmarks/out/infra.json \
+  --current benchmarks/out/db.json,benchmarks/out/sql.json,benchmarks/out/infra.json,benchmarks/out/http.server.json,benchmarks/out/scenario.server.json \
   --out benchmarks/baseline.server.json --force
 node scripts/compare-baseline.mts \
   --baseline benchmarks/baseline.server.json \
-  --current benchmarks/out/db.json,benchmarks/out/sql.json,benchmarks/out/infra.json
+  --current benchmarks/out/db.json,benchmarks/out/sql.json,benchmarks/out/infra.json,benchmarks/out/http.server.json,benchmarks/out/scenario.server.json
 ```
 
 ---
@@ -368,15 +398,12 @@ node scripts/compare-baseline.mts \
 5. بنچمارک زیرساخت (Redis PING، MinIO put/get، PostgreSQL connect/SELECT 1).
 6. اجرای واقعی فازهای `db`/`sql`/`infra` روی `afagh_bench` و ساخت
    `benchmarks/baseline.server.json` (۱۳ ردیف، دروازهٔ N+1 موفق).
+7. مرحله ۱: baseline لایههای `http`/`scenario` روی همان دیتاست — ۲۴ ردیف در مجموع.
 
 باقی‌مانده (نیازمند ماشین bench واقعی):
 
-1. baseline لایه های `http`/`scenario` هنوز روی سرور گرفته نشده است — اپ باید با دیتاست
-   `afagh_bench` بالا بیاید تا ردیف ها قابل مقایسه با `db`/`sql`/`infra` باشند.
-   فعلاً `http.json` و `scenario.json` روی میزبان توسعه گرفته شده اند و نباید با
-   `baseline.server.json` مخلوط شوند.
-2. افزودن فازهای `scenario`/`infra` به job شبانهٔ CI (نیازمند بالا آمدن اپ و سرویس‌ها
+1. افزودن فازهای `scenario`/`infra` به job شبانهٔ CI (نیازمند بالا آمدن اپ و سرویس‌ها
    روی runner؛ فعلاً فقط `micro` در CI اجرا می‌شود).
-3. فشار همزمان pool اتصال (تعداد اتصال فعال، صف انتظار) — اکنون فقط latency پایه
+2. فشار همزمان pool اتصال (تعداد اتصال فعال، صف انتظار) — اکنون فقط latency پایه
    اندازه‌گیری می‌شود.
 

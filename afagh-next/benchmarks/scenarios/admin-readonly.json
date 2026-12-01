@@ -4,9 +4,9 @@
   "description": "مسیرهای پرمصرف مدیریت با کوکی نشست (نیازمند LOAD_COOKIE از diag-session.mjs)",
   "steps": [
     {
-      "name": "dashboard",
+      "name": "admin-home",
       "method": "GET",
-      "path": "/dashboard",
+      "path": "/admin",
       "expect": [200, 302, 307, 308]
     },
     {
