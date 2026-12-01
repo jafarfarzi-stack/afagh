@@ -34,6 +34,7 @@ npx tsx scripts/http-load-run.mts --help
 | `LOAD_WARMUP` | `3` | مدت گرمکردن پیش از اندازهگیری (ثانیه)؛ خارج از آمار |
 | `LOAD_PATHS` | `/login` | فهرست مسیرها جدا شده با کاما، مثال `/login,/api/terms` |
 | `LOAD_COOKIE` | — | مقدار خام هدر `Cookie`، مثال `token=<hex>` |
+| `LOAD_RUNS` | `1` | تعداد اجرای متوالی ناحیهٔ اندازه‌گیری؛ نمونه‌ها تجمیع می‌شوند |
 | `LOAD_OUT` | `benchmarks/http-load.json` | مسیر خروجی JSON |
 
 مسیرها بهترتیب round-robin میان workerها تقسیم میشوند. هریک از workerها با
@@ -55,6 +56,8 @@ npx tsx scripts/http-load-run.mts --help
 | `mean`, `sd` | میانگین و انحراف معیار تأخیر (ms) |
 | `p50`, `p90`, `p95`, `p99` | صدکهای تأخیر (ms) |
 | `capturedAt`, `nodeVersion` | زمان اجرا و نسخهٔ Node |
+| `runs` | تعداد اجرای متوالی (`LOAD_RUNS`) |
+| `rows` | ردیف‌های استاندارد برای `compare` — یکی برای هر مسیر (`http:/path`) و یکی `http:all` |
 
 تأخیر فقط برای درخواستهایی که پاسخ گرفتهاند محاسبه میشود؛ خطاهای شبکه در
 `errorRate` شمارش میشوند، نه در صدکها.

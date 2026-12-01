@@ -1,0 +1,152 @@
+name: Benchmark gate
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/**'
+      - 'tests/perf/**'
+      - 'benchmarks/**'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    branches: [main, FINAL]
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: 'Fail the job on a regression (recommended)'
+        type: boolean
+        default: true
+  schedule:
+    # Nightly, 02:30 UTC (06:00 Tehran)
+    - cron: '30 2 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  micro:
+    name: Micro benchmarks (always)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      # Pull requests are advisory (warn-only): a noisy shared runner must not block
+      # a merge. Pushes to main/FINAL, the nightly run and manual runs are strict.
+      - name: Run micro benchmarks and compare against baseline
+        env:
+          BENCH_MODE: smoke
+          BENCH_METRIC: mean
+          BENCH_MAX_REGRESSION: '10'
+          BENCH_STRICT: ${{ (github.event_name == 'pull_request' && '0') || '1' }}
+        run: node scripts/bench-all.mjs --mode=smoke
+
+      - name: Publish summary
+        if: always()
+        run: |
+          latest=$(ls -1t benchmarks/out/bench-all-*.json 2>/dev/null | head -1 || true)
+          if [ -z "$latest" ]; then
+            echo "No bench-all summary was produced." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "### Benchmark stages"
+            echo ""
+            echo "| stage | status | duration | reason |"
+            echo "|---|---|---|---|"
+            node -e '
+              const fs = require("fs");
+              const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              for (const r of data.results) {
+                const reason = (r.reason || "").replace(/\|/g, "\\|");
+                console.log(`| ${r.stage} | ${r.status} | ${(r.durationMs / 1000).toFixed(1)}s | ${reason} |`);
+              }
+            ' "$latest"
+            echo ""
+            echo "Baseline: \`benchmarks/baseline.json\` — strict gate compares \`mean\` with a 10% threshold."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-out
+          path: benchmarks/out/
+          retention-days: 14
+          if-no-files-found: warn
+
+  db:
+    name: DB benchmarks (opt-in)
+    # Heavy and environment-dependent: only on the nightly run or a manual dispatch,
+    # and only when the repository variable BENCH_ENABLE_DB is set to "true".
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: afagh
+          POSTGRES_PASSWORD: afagh
+          POSTGRES_DB: afagh_bench
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U afagh -d afagh_bench"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check opt-in variable
+        id: gate
+        run: echo "enabled=${{ vars.BENCH_ENABLE_DB == 'true' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Apply schema
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          DATABASE_URL: postgres://afagh:afagh@127.0.0.1:5432/afagh_bench
+        run: |
+          npm run db:migrate
+          npm run db:base
+
+      - name: Seed dataset and run full benchmark
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          DATABASE_URL: postgres://afagh:afagh@127.0.0.1:5432/afagh_bench
+          BENCH_MODE: full
+          BENCH_SEED_RESET: '1'
+          BENCH_STRICT: '1'
+        run: node scripts/bench-all.mjs --mode=full --strict
+
+      - name: Explain why the job did nothing
+        if: steps.gate.outputs.enabled != 'true'
+        run: |
+          echo "BENCH_ENABLE_DB is not 'true' — DB benchmarks skipped." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-out-db
+          path: benchmarks/out/
+          retention-days: 14
+          if-no-files-found: warn

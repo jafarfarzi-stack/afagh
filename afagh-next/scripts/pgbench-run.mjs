@@ -244,6 +244,22 @@ if (process.env.BENCH_SQL_OUT) {
     clients: CLIENTS, jobs: JOBS, duration: DURATION, scale: SCALE, mode: MODE,
     termId: TERM_ID, staffId: STAFF_ID,
     tps, latencyMs: latency, transactions, failedTransactions: failed,
+    // ردیف استاندارد برای compare/baseline. pgbench فقط میانگین تأخیر می دهد،
+    // پس صدک ها تقریبی و برابر میانگین اند (پرچم percentilesApproximate).
+    rows: latency === null ? [] : [{
+      label: `sql:${SCRIPT}`,
+      unit: 'ms',
+      samples: transactions ?? 1,
+      p50: latency, p95: latency, p99: latency, mean: latency,
+      sd: 0, cv: 0, rawCv: 0,
+      singleRun: true,
+      percentilesApproximate: true,
+      tps,
+      transactions,
+      failedTransactions: failed,
+      clients: CLIENTS, jobs: JOBS, durationSec: DURATION, mode: MODE,
+      note: 'pgbench فقط میانگین تأخیر می دهد؛ p50/p95/p99 تقریبی و برابر میانگین اند.',
+    }],
   }, null, 2) + '\n', 'utf8');
   console.log(`📄 خلاصه JSON در ${target} ذخیره شد.`);
 }

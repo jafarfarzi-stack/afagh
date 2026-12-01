@@ -19,6 +19,7 @@ import https from 'node:https';
 import { performance } from 'node:perf_hooks';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { summarize } from './lib/bench-stats.mjs';
 
 const HELP = `
 📊 هارنس بار HTTP — afagh-next
@@ -103,6 +104,8 @@ const PATHS = (process.env.LOAD_PATHS ?? '/login')
   .map((p) => (p.startsWith('/') ? p : `/${p}`));
 if (PATHS.length === 0) die('LOAD_PATHS حداقل باید یک مسیر داشته باشد.');
 const COOKIE = (process.env.LOAD_COOKIE ?? '').trim();
+// چند اجرای متوالی: نویز میزبان با میانه/توزیع بهتر دیده می شود؛ پیش فرض ۱ (سریع).
+const RUNS = Math.max(1, Math.floor(envNumber('LOAD_RUNS', 1, { min: 1 })));
 const OUT = (process.env.LOAD_OUT ?? 'benchmarks/http-load.json').trim();
 if (!OUT) die('LOAD_OUT نمیتواند خالی باشد.');
 
@@ -135,6 +138,8 @@ function requestOnce(target: string): Promise<Result> {
 
 type Acc = { count: number; errors: number; non2xx: number; samples: number[] };
 
+const emptyAcc = (): Acc => ({ count: 0, errors: 0, non2xx: 0, samples: [] });
+
 function record(acc: Acc, result: Result): void {
   acc.count++;
   if (result.error !== null) {
@@ -145,13 +150,22 @@ function record(acc: Acc, result: Result): void {
   if (result.status === null || result.status < 200 || result.status >= 300) acc.non2xx++;
 }
 
-async function phase(deadline: number, acc: Acc | null): Promise<void> {
+async function phase(deadline: number, acc: Acc | null, perPath: Map<string, Acc> | null): Promise<void> {
   let cursor = 0;
   const workers = Array.from({ length: CONNECTIONS }, async () => {
     while (Date.now() < deadline) {
       const path = PATHS[cursor++ % PATHS.length];
       const result = await requestOnce(buildUrl(path));
       if (acc) record(acc, result);
+      if (perPath) {
+        // هر مسیر سبد جدا دارد؛ بدون آن، میانگین یک مسیر کند در همه پنهان می شود.
+        let bucket = perPath.get(path);
+        if (!bucket) {
+          bucket = emptyAcc();
+          perPath.set(path, bucket);
+        }
+        record(bucket, result);
+      }
     }
   });
   await Promise.all(workers);
@@ -168,14 +182,18 @@ async function main(): Promise<void> {
   console.log(`🚀 بار HTTP: ${LOAD_URL} · مسیرها: ${PATHS.join(', ')}`);
   console.log(`   مدت=${DURATION_SEC}s · اتصالها=${CONNECTIONS} · گرمکردن=${WARMUP_SEC}s`);
 
-  const acc: Acc = { count: 0, errors: 0, non2xx: 0, samples: [] };
+  const acc = emptyAcc();
+  const perPath = new Map<string, Acc>();
   try {
     if (WARMUP_SEC > 0) {
       console.log('♨️  گرمکردن (خارج از ناحیهٔ اندازهگیری)...');
-      await phase(Date.now() + WARMUP_SEC * 1000, null);
+      await phase(Date.now() + WARMUP_SEC * 1000, null, null);
     }
     console.log('📏 اندازهگیری...');
-    await phase(Date.now() + DURATION_SEC * 1000, acc);
+    for (let run = 0; run < RUNS; run++) {
+      if (RUNS > 1) console.log(`📏 اجرای ${run + 1}/${RUNS}...`);
+      await phase(Date.now() + DURATION_SEC * 1000, acc, perPath);
+    }
   } finally {
     httpAgent.destroy();
     httpsAgent.destroy();
@@ -186,6 +204,35 @@ async function main(): Promise<void> {
   const sd = sorted.length > 1
     ? Math.sqrt(sorted.reduce((s, x) => s + (x - mean) ** 2, 0) / (sorted.length - 1))
     : 0;
+
+  const rate = (numerator: number, denominator: number): number =>
+    denominator ? roundRate(numerator / denominator) : 0;
+
+  // ردیف های استاندارد: یکی برای هر مسیر + یکی برای کل. بدون ردیف مسیر، یک مسیر کند
+  // در میانگین کل گم می شود.
+  const rows: ReturnType<typeof summarize>[] = [];
+  for (const path of PATHS) {
+    const bucket = perPath.get(path);
+    if (!bucket || bucket.samples.length === 0) continue;
+    rows.push(summarize(`http:${path}`, bucket.samples, {
+      path,
+      count: bucket.count,
+      runs: RUNS,
+      connections: CONNECTIONS,
+      errorRate: rate(bucket.errors, bucket.count),
+      non2xxRate: rate(bucket.non2xx, bucket.count),
+    }));
+  }
+  if (acc.samples.length > 0) {
+    rows.push(summarize('http:all', acc.samples, {
+      paths: PATHS,
+      count: acc.count,
+      runs: RUNS,
+      connections: CONNECTIONS,
+      errorRate: rate(acc.errors, acc.count),
+      non2xxRate: rate(acc.non2xx, acc.count),
+    }));
+  }
 
   const summary = {
     url: LOAD_URL,
@@ -204,6 +251,8 @@ async function main(): Promise<void> {
     p99: round(percentile(sorted, 0.99)),
     capturedAt: new Date().toISOString(),
     nodeVersion: process.version,
+    runs: RUNS,
+    rows,
   };
 
   mkdirSync(dirname(OUT), { recursive: true });
@@ -214,6 +263,10 @@ async function main(): Promise<void> {
   console.log(`   تأخیر (ms): mean=${summary.mean} · sd=${summary.sd} · p50=${summary.p50} · p90=${summary.p90} · p95=${summary.p95} · p99=${summary.p99}`);
   console.log(`   📄 خروجی JSON: ${OUT}`);
   console.log('⚠️ هشدار: تشخیص رگرسیون نیازمند مقایسه با baseline است؛ CV فقط کیفیت اندازهگیری را نشان میدهد و رگرسیون را تشخیص نمیدهد.');
+
+  for (const row of rows) {
+    console.log(`   ${row.label.padEnd(22)} p95=${row.p95.toFixed(1)}ms p99=${row.p99.toFixed(1)}ms n=${row.samples}`);
+  }
 
   if (summary.count === 0 || acc.errors === summary.count) {
     console.error('❌ هیچ پاسخی از سرور دریافت نشد (خطای اتصال). LOAD_URL و وضعیت سرور را بررسی کنید.');
