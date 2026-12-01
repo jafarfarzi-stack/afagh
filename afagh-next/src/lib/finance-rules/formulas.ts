@@ -14,6 +14,9 @@ export interface FormulaLike {
   majorId: number | null;
   entryYearFrom: number | null;
   entryYearTo: number | null;
+  /** بازهٔ اعتبار نیمسال (کد نیمسال مثل ۱۴۰۵۱) — تهی = همهٔ نیمسال‌ها */
+  termFrom?: string | null;
+  termTo?: string | null;
   fixedAmount: number | string | null;
   perUnitTheory: number | string | null;
   perUnitPractical: number | string | null;
@@ -26,6 +29,8 @@ export interface FormulaContext {
   degreeLevelId: number | null;
   majorId: number | null;
   entryYear: number | null;
+  /** کد نیمسالِ ترمِ در حال محاسبه — داده شود، قواعد خارج از بازهٔ termFrom/termTo کنار می‌روند */
+  termCode?: string | null;
 }
 
 /** آیا این فرمول با بافت دانشجو سازگار است؟ (فیلد تهی = بدون محدودیت) */
@@ -40,6 +45,18 @@ export function formulaMatches(f: FormulaLike, ctx: FormulaContext): boolean {
   }
   if (f.entryYearTo !== null && f.entryYearTo !== undefined) {
     if (year === null || year === undefined || year > f.entryYearTo) return false;
+  }
+
+  // بازهٔ نیمسال: فقط وقتی فراخوانده کد نیمسال داده باشد سنجیده می‌شود
+  // (فراخواندهٔ بدون نیمسال = جستجوی عمومی، محدودیت نیمسال نادیده).
+  if (ctx.termCode !== undefined) {
+    const code = ctx.termCode === null ? NaN : Number(ctx.termCode);
+    if (f.termFrom !== null && f.termFrom !== undefined && f.termFrom !== '') {
+      if (!Number.isFinite(code) || code < Number(f.termFrom)) return false;
+    }
+    if (f.termTo !== null && f.termTo !== undefined && f.termTo !== '') {
+      if (!Number.isFinite(code) || code > Number(f.termTo)) return false;
+    }
   }
   return true;
 }
@@ -57,7 +74,24 @@ export function pickFormula<T extends FormulaLike>(
   formulas: T[],
   ctx: FormulaContext
 ): T | null {
-  const canonical: TuitionRuleLike[] = (formulas || []).map((f) => ({
+  // وقتی کد نیمسال داده شده (محاسبهٔ واقعی شهریهٔ یک ترم):
+  //   ۱) ابتدا فقط قواعدِ دارای بازهٔ termFrom/termTo که نیمسال در بازه‌شان
+  //      می‌افتد کاندید می‌شوند — «تخصیص گروهی نیمسال-محدود» بر قاعدهٔ پایه
+  //      مقدم است (معنای فرم گروهی سیستم قدیمی آفاق).
+  //   ۲) اگر هیچ قاعدهٔ بازه‌داری نخواند، قواعد بدون بازه (پایه) لحاظ می‌شوند.
+  //   ۳) فراخواندهٔ بدون termCode (جستجوی عمومی UI) = رفتار قبلی، بدون فیلتر نیمسال.
+  let pool: T[] = formulas || [];
+  if (ctx.termCode !== undefined) {
+    const matched = pool.filter((f) => formulaMatches(f, ctx));
+    const rangedMatched = matched.filter(
+      (f) =>
+        (f.termFrom !== null && f.termFrom !== undefined && f.termFrom !== '') ||
+        (f.termTo !== null && f.termTo !== undefined && f.termTo !== ''),
+    );
+    pool = rangedMatched.length > 0 ? rangedMatched : matched;
+  }
+
+  const canonical: TuitionRuleLike[] = pool.map((f) => ({
     id: f.id,
     degreeLevelId: f.degreeLevelId,
     majorId: f.majorId,
@@ -79,7 +113,7 @@ export function pickFormula<T extends FormulaLike>(
     entryYear: ctx.entryYear,
   });
   if (!best) return null;
-  return (formulas || []).find((f) => f.id === best.id) ?? null;
+  return pool.find((f) => f.id === best.id) ?? null;
 }
 
 /** سطل‌های واحد یک درس */

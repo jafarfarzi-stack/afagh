@@ -26,6 +26,7 @@ type Formula = {
   id: number; code: string; title: string;
   degreeLevelId: number | null; majorId: number | null;
   entryYearFrom: number | null; entryYearTo: number | null;
+  termFrom: string | null; termTo: string | null;
   fixedAmount: number; perUnitTheory: number; perUnitPractical: number; perUnitGeneral: number;
   priority: number; isActive: boolean; note: string | null;
 };
@@ -323,6 +324,8 @@ export default function RulesClient(props: {
                 majorId: intOr(f.get('majorId')),
                 entryYearFrom: intOr(f.get('entryYearFrom')),
                 entryYearTo: intOr(f.get('entryYearTo')),
+                termFrom: String(f.get('termFrom') || ''),
+                termTo: String(f.get('termTo') || ''),
                 fixedAmount: Number(f.get('fixedAmount')) || 0,
                 perUnitTheory: Number(f.get('perUnitTheory')) || 0,
                 perUnitPractical: Number(f.get('perUnitPractical')) || 0,
@@ -358,6 +361,8 @@ export default function RulesClient(props: {
               <label className={labelCls}>اولویت (کوچک‌تر = بالاتر)<input name="priority" type="number" defaultValue={editingFormula?.priority ?? 100} className={inputCls} /></label>
               <label className={labelCls}>ورودی از<input name="entryYearFrom" type="number" defaultValue={editingFormula?.entryYearFrom ?? ''} className={inputCls} /></label>
               <label className={labelCls}>ورودی تا<input name="entryYearTo" type="number" defaultValue={editingFormula?.entryYearTo ?? ''} className={inputCls} /></label>
+              <label className={labelCls}>نیمسال از (کد، مثل ۱۴۰۵۱)<input name="termFrom" defaultValue={editingFormula?.termFrom ?? ''} placeholder="خالی = همهٔ نیمسال‌ها" className={inputCls} /></label>
+              <label className={labelCls}>نیمسال تا (کد)<input name="termTo" defaultValue={editingFormula?.termTo ?? ''} placeholder="خالی = بدون سقف" className={inputCls} /></label>
               <label className={labelCls}>شهریهٔ ثابت (ریال)<input name="fixedAmount" type="number" min={0} defaultValue={editingFormula?.fixedAmount ?? 0} className={inputCls} /></label>
               <label className={labelCls}>هر واحد نظری<input name="perUnitTheory" type="number" min={0} defaultValue={editingFormula?.perUnitTheory ?? 0} className={inputCls} /></label>
               <label className={labelCls}>هر واحد عملی<input name="perUnitPractical" type="number" min={0} defaultValue={editingFormula?.perUnitPractical ?? 0} className={inputCls} /></label>
@@ -382,7 +387,7 @@ export default function RulesClient(props: {
                 <thead>
                   <tr className="border-b border-slate-200 text-2xs text-slate-500">
                     <th scope="col" className="p-2">اولویت</th><th scope="col" className="p-2">عنوان</th><th scope="col" className="p-2">مقطع</th>
-                    <th scope="col" className="p-2">رشته</th><th scope="col" className="p-2">ورودی</th><th scope="col" className="p-2">ثابت</th>
+                    <th scope="col" className="p-2">رشته</th><th scope="col" className="p-2">ورودی</th><th scope="col" className="p-2">نیمسال</th><th scope="col" className="p-2">ثابت</th>
                     <th scope="col" className="p-2">نظری</th><th scope="col" className="p-2">عملی</th><th scope="col" className="p-2">عمومی</th>
                     <th scope="col" className="p-2">وضعیت</th><th scope="col" className="p-2">عملیات</th>
                   </tr>
@@ -397,6 +402,11 @@ export default function RulesClient(props: {
                       <td className="p-2 text-slate-600">
                         {f.entryYearFrom || f.entryYearTo
                           ? `${f.entryYearFrom ? faId(f.entryYearFrom) : '…'} تا ${f.entryYearTo ? faId(f.entryYearTo) : '…'}`
+                          : 'همه'}
+                      </td>
+                      <td className="p-2 text-slate-600">
+                        {f.termFrom || f.termTo
+                          ? `${f.termFrom || '…'} تا ${f.termTo || '…'}`
                           : 'همه'}
                       </td>
                       <td className="p-2">{fa(f.fixedAmount)}</td>

@@ -1079,6 +1079,13 @@
       "when": 1797000000000,
       "tag": "0148_thesis_supervision_quotas",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1796111157043,
+      "tag": "0149_tuition_rule_term_range",
+      "breakpoints": true
     }
   ]
 }

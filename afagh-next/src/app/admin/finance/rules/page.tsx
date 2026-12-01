@@ -91,6 +91,7 @@ export default async function FinanceRulesPage() {
           id: f.id, code: f.code ?? '', title: f.title ?? '',
           degreeLevelId: f.degreeLevelId, majorId: f.majorId,
           entryYearFrom: f.entryYearFrom, entryYearTo: f.entryYearTo,
+          termFrom: f.termFrom ?? null, termTo: f.termTo ?? null,
           fixedAmount: Number(f.fixedAmount), perUnitTheory: Number(f.perUnitTheory),
           perUnitPractical: Number(f.perUnitPractical), perUnitGeneral: Number(f.perUnitGeneral),
           priority: f.priority, isActive: f.isActive === 1, note: f.note,

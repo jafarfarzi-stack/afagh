@@ -3763,6 +3763,9 @@ export const tuition_rules = pgTable('tuition_rules', {
   offeringType: varchar('offeringType', { length: 30 }),
   entryYearFrom: integer('entryYearFrom'),
   entryYearTo: integer('entryYearTo'),
+  /** بازهٔ اعتبار نیمسال قاعده (کد نیمسال مثل ۱۴۰۵۱) — تهی = همهٔ نیمسال‌ها (فرم گروهی قدیمی «از نیمسال / تا نیمسال») */
+  termFrom: varchar('termFrom', { length: 10 }),
+  termTo: varchar('termTo', { length: 10 }),
   entryTermId: integer('entryTermId').references(() => financial_terms.id),
   currentTermId: integer('currentTermId').references(() => financial_terms.id),
   clinicalPhase: varchar('clinicalPhase', { length: 20 }).default('NORMAL'), // NORMAL | CLINICAL | INTERNSHIP
