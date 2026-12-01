@@ -76,7 +76,7 @@ const HELP = `
   http     بارسنجی HTTP (نیازمند LOAD_URL)
   scenario سناریوهای چندمرحله‌ای HTTP (نیازمند LOAD_URL)
   sql      pgbench سطح پروتکل (نیازمند pgbench)
-  concurrency  آزمون همزمانی دروازه‌ها (نیازمند DATABASE_URL)
+  concurrency  فشار pool + آزمون همزمانی دروازه‌ها (نیازمند DATABASE_URL)
   infra    Redis / MinIO / PostgreSQL (هر کدام تنظیم نشده باشد skip)
   compare  مقایسه با benchmarks/baseline.json
 
@@ -341,7 +341,29 @@ function stageScenario() {
 function stageConcurrency() {
   if (!DATABASE_URL) return skip('DATABASE_URL تنظیم نشده است');
   if (state.guardOk === false) return skip('فاز guard ناموفق بود — آزمون همزمانی اجرا نمی‌شود');
-  return exec(process.execPath, ['scripts/concurrency-test.mjs'], { timeout: TIMEOUTS.concurrency });
+
+  // ۱) فشار pool: اندازهگیری اتصالات فعال و صف انتظار + ردیفهای استاندارد.
+  const rawName = join(OUT_DIR, 'concurrency.raw.json');
+  rmSync(join(ROOT, rawName), { force: true });
+  const res = exec(process.execPath, ['scripts/bench-pool.mjs'], {
+    env: { BENCH_OUT: rawName },
+    timeout: TIMEOUTS.concurrency,
+  });
+  if (res.status !== 'pass') return res;
+
+  const wrap = wrapOutput(rawName, join(OUT_DIR, 'concurrency.json'));
+  if (wrap.status === 'fail') return { ...wrap, durationMs: res.durationMs };
+  if (wrap.status === 'pass') produced.add('concurrency.json');
+
+  // ۲) آزمون صحت race (اختیاری): ردیف benchmark نمیدهد ولی جلوی دوبار Barrier را میگیرد.
+  if (process.env.BENCH_CONCURRENCY_CORRECTNESS === '0') {
+    return { ...res, rows: wrap.rows ?? 0, reason: 'correctness race test skipped by env' };
+  }
+  const check = exec(process.execPath, ['scripts/concurrency-test.mjs'], {
+    timeout: TIMEOUTS.concurrency,
+  });
+  if (check.status !== 'pass') return check;
+  return { ...res, rows: wrap.rows ?? 0 };
 }
 
 function stageInfra() {

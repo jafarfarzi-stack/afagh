@@ -2,21 +2,21 @@
   "schemaVersion": 2,
   "meta": {
     "schemaVersion": 2,
-    "capturedAt": "2026-12-01T07:25:33.873Z",
+    "capturedAt": "2026-12-01T07:47:38.374Z",
     "git": {
-      "sha": "f787a4c52e327ff9f8d08a6a8c206aa323ca8ad2",
-      "shortSha": "f787a4c5",
+      "sha": "98658e16",
+      "shortSha": "98658e16",
       "branch": "FINAL",
       "dirty": true
     },
     "host": {
-      "hostname": "4123f8da4914",
+      "hostname": "08f4281626f7",
       "platform": "linux",
       "arch": "x64",
       "cpuModel": "Intel(R) Xeon(R) CPU E5-2620 v2 @ 2.10GHz",
       "cpuCount": 8,
       "totalMemMB": 5788,
-      "loadAvg1m": 1
+      "loadAvg1m": 1.57
     },
     "runtime": {
       "node": "v22.23.5",
@@ -503,6 +503,86 @@
       "steps": 3,
       "runs": 5,
       "note": "زمان کل یک دور کامل سناریو (همهٔ مراحل پشت سر هم)."
+    },
+    {
+      "label": "pool:latency",
+      "unit": "ms",
+      "samples": 75000,
+      "p50": 1.8148690000007264,
+      "p95": 3.7961690000011004,
+      "p99": 5.436055000000124,
+      "mean": 1.9833303497200032,
+      "sd": 1.0109415169647293,
+      "cv": 0.2629807588319739,
+      "rawCv": 0.5097191787073944,
+      "singleRun": false,
+      "clients": [
+        5,
+        10,
+        20,
+        40
+      ],
+      "iterations": 1000,
+      "poolMax": 20,
+      "ladder": [
+        {
+          "clients": 5,
+          "elapsedMs": 1182.067335,
+          "queries": 5000,
+          "p95Ms": 2.2441390000000183
+        },
+        {
+          "clients": 10,
+          "elapsedMs": 1360.7425589999998,
+          "queries": 10000,
+          "p95Ms": 2.3842650000000276
+        },
+        {
+          "clients": 20,
+          "elapsedMs": 2475.1342399999994,
+          "queries": 20000,
+          "p95Ms": 3.7649160000000848
+        },
+        {
+          "clients": 40,
+          "elapsedMs": 4490.192148000001,
+          "queries": 40000,
+          "p95Ms": 3.7961690000011004
+        }
+      ],
+      "note": "تأخیر SELECT 1 در نردبان concurrency؛ ردیف واحد نمایندهٔ تمام سطوح است."
+    },
+    {
+      "label": "pool:active",
+      "unit": "count",
+      "samples": 540,
+      "p50": 1,
+      "p95": 2,
+      "p99": 2,
+      "mean": 0.6074074074074074,
+      "sd": 0.6820932128129068,
+      "cv": 1.4826,
+      "rawCv": 1.1229583381675905,
+      "singleRun": false,
+      "service": "postgres",
+      "source": "pg_stat_activity",
+      "note": "تعداد backends active روی دیتابیس bench هنگام فشار pool."
+    },
+    {
+      "label": "pool:waits",
+      "unit": "count",
+      "samples": 540,
+      "p50": 0,
+      "p95": 2,
+      "p99": 2,
+      "mean": 0.5296296296296297,
+      "sd": 0.6338121637052383,
+      "cv": 0,
+      "rawCv": 1.1967082811217784,
+      "singleRun": false,
+      "service": "postgres",
+      "source": "pg_stat_activity",
+      "note": "تعداد جلسات دارای wait_event — صف انتظار/قفل."
     }
   ]
 }

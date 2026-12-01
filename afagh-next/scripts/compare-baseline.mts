@@ -241,7 +241,9 @@ for (const row of currentRows) {
     continue;
   }
   // کندی = مثبت؛ بهبود (منفی) مشکلی نیست.
-  const change = ((row.value - base) / base) * 100;
+  // baseline صفر (مثلاً pool:waits=0) نمیتواند مخرج تقسیم شود؛ هر مقدار مثبت
+  // در مقابل صفر، ۱۰۰٪ رگرسیون محسوب میشود و صفر در برابر صفر تغییری ندارد.
+  const change = base === 0 ? (row.value === 0 ? 0 : 100) : ((row.value - base) / base) * 100;
   const over = change > maxRegression;
   // اگر خود اندازه‌گیری پرنویز باشد، «رگرسیون» گفتن از داده فراتر رفتن است.
   const noisy = row.rawCv !== undefined && row.rawCv > NOISE_LIMIT;

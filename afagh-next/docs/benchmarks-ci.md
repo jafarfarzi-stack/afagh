@@ -37,7 +37,7 @@ node scripts/bench-all.mjs --list
 | `http` | بارسنجی HTTP | `LOAD_URL` | skip |
 | `sql` | pgbench سطح پروتکل | `pgbench` نصب‌شده | skip |
 | `scenario` | سناریوهای چندمرحله‌ای HTTP (کوکی، capture) | `LOAD_URL` | skip |
-| `concurrency` | آزمون همزمانی دروازه‌ها (صحت، نه سرعت) | `DATABASE_URL` + guard | skip |
+| `concurrency` | فشار pool اتصال + آزمون صحت race | `DATABASE_URL` + guard | skip |
 | `infra` | Redis / MinIO / PostgreSQL (اتصال و عملیات پایه) | هر سرویس تنظیم نشده باشد | skip |
 | `compare` | مقایسه با baseline | خروجی فازهای اجراشده | skip |
 
@@ -59,11 +59,15 @@ node scripts/bench-all.mjs --list
 | `BENCH_PHASE` | `all` | فازهای `load-test-run.mts` |
 | `BENCH_METRIC` | `mean` | متریک مقایسه (`mean`/`p50`/`p95`) |
 | `BENCH_MAX_REGRESSION` | `10` | آستانهٔ رگرسیون (درصد) |
-| `BENCH_DB_RUNS` | `1` | تکرار فازهای **خواندنی** دیتابیس (`load`/`overview`/`report`) |
+| `BENCH_RUNS` | `1` | تکرار فازهای **خواندنی** دیتابیس (`load`/`overview`/`report`) |
 | `BENCH_SCENARIO` | `benchmarks/scenarios` | مسیر فایل/پوشهٔ سناریو |
 | `BENCH_SCENARIO_RUNS` | `1` | تکرار هر سناریو |
 | `BENCH_ALLOW_WRITE` | `0` | `1` = اجازهٔ POST در سناریوها |
 | `BENCH_NOISE_LIMIT` | `0.10` | آستانهٔ پرنویزی برای حذف از gate |
+| `BENCH_POOL_CLIENTS` | `5,10,20,40` | نردبان همزمانی در فاز pool |
+| `BENCH_POOL_ITERATIONS` | `200` | کوئری بهازای هر کلاینت |
+| `BENCH_POOL_MAX` | `20` | حداکثر اتصال pool |
+| `BENCH_CONCURRENCY_CORRECTNESS` | `1` | `0` = فقط فشار pool، بدون race test |
 
 ---
 
@@ -279,6 +283,41 @@ the SDK as an invalid hostname.
 
 ---
 
+### فشار pool اتصال
+
+`scripts/bench-pool.mjs` یک نردبان concurrency (`5,10,20,40`) اجرا میکند و در
+همان حال با یک اتصال ناظر، `pg_stat_activity` را نمونهگیری میکند. برخلاف pgbench
+که فقط میانگین تأخیر میدهد، اینجا تعداد اتصالات active و صف انتظار هم دیده میشود.
+
+ردیفها:
+
+| ردیف | واحد | معنا |
+|---|---|---|
+| `pool:latency` | ms | تأخیر `SELECT 1` در تمام سطوح نردبان |
+| `pool:active` | count | backends active روی دیتابیس bench |
+| `pool:waits` | count | جلسات دارای `wait_event` (فقط وقتی مشاهده شود) |
+
+`pool:waits` وقتی صفر است حذف میشود، چون صفر نمیتواند مبنای مقایسهٔ درصدی قرار
+گیرد. محافظ production دقیقاً همان `afagh_db` / `100.70.187.120` را مسدود میکند.
+آزمون صحت race (`concurrency-test.mjs`) بعد از فشار pool اجرا میشود؛ با
+`BENCH_CONCURRENCY_CORRECTNESS=0` فقط فشار pool اجرا میشود (برای نمونهگیریهایی که
+نباید دیتاست را تغییر دهند).
+
+### jobهایCI
+
+| job | زمان اجرا | شرط |
+|---|---|---|
+| `micro` | هر PR، push، nightly و دستی | همیشه؛ PR warn-only |
+| `db` | nightly / دستی | `BENCH_ENABLE_DB=true` |
+| `infra` | nightly / دستی | همیشه (service containers: postgres, redis, minio) |
+| `scenario` | nightly / دستی | `BENCH_ENABLE_APP=true` (اپ dev + سناریوی عمومی) |
+| `scenario-notice` | nightly / دستی | وقتی `BENCH_ENABLE_APP` true نیست، دلیل را مینویسد |
+
+job سناریو فقط مسیرهای عمومی را میزند؛ سناریوی `admin-readonly` به جلسهٔ احراز
+هویت نیاز دارد و فعلاً فقط روی سرور bench اجرا میشود.
+
+---
+
 ## ۶) اجرای واقعی روی سرور (afagh_bench)
 
 ### پیششرطها
@@ -330,15 +369,15 @@ docker run --rm --network afagh_dbnet --env-file /root/bench-infra.env \
 
 ### نتایج ثبتشده
 
-`benchmarks/baseline.server.json` شامل ۲۴ ردیف است:
-`db:*` ۶ · `sql:*` ۲ · `infra:*` ۵ · `http:*` ۳ · `scn:*` ۸.
+`benchmarks/baseline.server.json` شامل ۲۷ ردیف است:
+`db:*` ۶ · `sql:*` ۲ · `infra:*` ۵ · `http:*` ۳ · `scn:*` ۸ · `pool:*` ۳.
 متادیتا: git `f787a4c5` (branch `FINAL`) · Node v22.23.5 · PostgreSQL 16.15 ·
 اثر انگشت دیتاست `2732ce85f65bb902` (همان ۱۵۰۰ استاد / ۳۳۰۰ ارائه / ۵۳۷۸۸ جلسه).
 
 شاخصهای کلیدی: `db:compute` ≈ ۱٫۷۶s (۱۵۰۰ فیش)، `db:midterm` ≈ ۲۵٫۹s (۵۰۰ استاد)،
 `db:settle` ≈ ۵٫۷s (همه مسدود — مسیر گلوگاه)، `sql:gate.sql` ≈ ۱۴ms،
 `sql:term_load.sql` ≈ ۴۴۷ms، `http:/login` ≈ ۲۲۲ms، `http:all` ≈ ۱۷۵ms،
-`scn:public` ≈ ۱۲۰ms، `scn:admin-readonly` ≈ ۳۰۶ms.
+`scn:public` ≈ ۱۲۰ms، `scn:admin-readonly` ≈ ۳۰۶ms · `pool:latency` ≈ ۲ms · `pool:active` ≈ ۰٫۶.
 
 دروازهٔ N+1 موفق شد: `loadTermPayrollData` در هر دو اجرا دقیقاً ۱۶ کوئری زد
 (`queryCountStable: true`)، مستقل از ۱۵۰۰ استاد.
@@ -398,12 +437,12 @@ node scripts/compare-baseline.mts \
 5. بنچمارک زیرساخت (Redis PING، MinIO put/get، PostgreSQL connect/SELECT 1).
 6. اجرای واقعی فازهای `db`/`sql`/`infra` روی `afagh_bench` و ساخت
    `benchmarks/baseline.server.json` (۱۳ ردیف، دروازهٔ N+1 موفق).
-7. مرحله ۱: baseline لایههای `http`/`scenario` روی همان دیتاست — ۲۴ ردیف در مجموع.
+7. مرحله ۱: baseline لایههای `http`/`scenario` روی همان دیتاست — ۲۴ ردیف.
+8. jobهای شبانهٔ `infra` و `scenario` (opt-in) در CI.
+9. فشار pool اتصال + ردیفهای `pool:*` — ۲۷ ردیف در مجموع.
 
-باقی‌مانده (نیازمند ماشین bench واقعی):
+وضعیت فعلی: تمام موارد برنامهٔ اعلامشده اجرا شدند. کارهای اختیاری بعدی:
 
-1. افزودن فازهای `scenario`/`infra` به job شبانهٔ CI (نیازمند بالا آمدن اپ و سرویس‌ها
-   روی runner؛ فعلاً فقط `micro` در CI اجرا می‌شود).
-2. فشار همزمان pool اتصال (تعداد اتصال فعال، صف انتظار) — اکنون فقط latency پایه
-   اندازه‌گیری می‌شود.
+1. اجرای سناریوی `admin-readonly` در CI (نیازمند ساخت جلسهٔ موقت).
+2. جدا کردن baseline مخصوص RUM/CWV.
 

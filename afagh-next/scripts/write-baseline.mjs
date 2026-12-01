@@ -131,9 +131,12 @@ for (const [index, row] of rows.entries()) {
   }
   seen.add(row.label);
 
+  // ردیفهای شمارشی (مثلاً pool:waits) میتوانند صفر باشند؛ صفر یک اندازهگیری
+  // معتبر است و نباید مانع ثبت baseline شود. compare هم صفر را جداگانه در نظر میگیرد.
+  const allowZero = row.unit === 'count';
   for (const metric of ['mean', 'p50']) {
     const value = row[metric];
-    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || (!allowZero && value === 0)) {
       console.error(`❌ مقدار ${metric} برای «${row.label}» نامعتبر است: ${String(value)}`);
       process.exit(1);
     }
