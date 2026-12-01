@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Button from '@/components/ui/Button';
-import { askConfirm, notify } from '@/lib/ui-feedback';
+import Modal from '@/components/ui/Modal';
+import { notify } from '@/lib/ui-feedback';
 
 type Quota = {
   id: number; academicYear: number; majorId: number; majorName: string | null;
@@ -31,6 +32,33 @@ const STATUS: Record<string, string> = {
   CONFIRMED: 'قطعی‌شده', CANCELLED: 'لغوشده', EXPIRED: 'منقضی', SUPERSEDED: 'جایگزین‌شده',
 };
 
+/** نشانهٔ «عملیات در جریان» — اگر صفحه وسط کار بازخوانی/ناوبری شود، در بار بعدی گزارش می‌شود. */
+const INFLIGHT_KEY = 'thesis-quota-inflight';
+
+function markInflight(label: string) {
+  try { sessionStorage.setItem(INFLIGHT_KEY, JSON.stringify({ label, at: Date.now(), url: location.href })); } catch { /* ignore */ }
+}
+function clearInflight() {
+  try { sessionStorage.removeItem(INFLIGHT_KEY); } catch { /* ignore */ }
+}
+function reportClientError(where: string, err: unknown, extra?: Record<string, unknown>) {
+  const e = err instanceof Error ? err : new Error(typeof err === 'string' ? err : String(err));
+  console.error('[thesis-quotas]', where, e);
+  try {
+    void fetch('/api/client-error', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        where: `thesis-quotas:${where}`,
+        url: typeof location !== 'undefined' ? location.href : '',
+        message: e.message,
+        stack: e.stack,
+        ...extra,
+      }),
+    }).catch(() => {});
+  } catch { /* ignore */ }
+}
+
 export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdjustCapacity, onConfirmRequest, onRefresh }: {
   initial: Board;
   onPropose: (input: { majorId: number; supervisorStaffId: number; proposedCapacity: number; note?: string }) => Promise<ActionResult<{ quotaId: number }>>;
@@ -50,13 +78,49 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
   const [capacity, setCapacity] = useState(String(initial.defaultCapacity));
   const [note, setNote] = useState('');
 
+  const [reviewTarget, setReviewTarget] = useState<{ q: Quota; decision: 'APPROVE' | 'REJECT' } | null>(null);
+  const [reviewCap, setReviewCap] = useState('');
+  const [reviewNote, setReviewNote] = useState('');
+  const [adjustTarget, setAdjustTarget] = useState<Quota | null>(null);
+  const [adjustCap, setAdjustCap] = useState('');
+  const [adjustNote, setAdjustNote] = useState('');
+  const [confirmTarget, setConfirmTarget] = useState<RequestRow | null>(null);
+  const [confirmNote, setConfirmNote] = useState('');
+  const mountedRef = useRef(false);
+
   const canPropose = ['ADMIN', 'DEP_HEAD'].includes(board.role);
   const canReview = ['ADMIN', 'VICE_EDU'].includes(board.role);
   const canConfirm = ['ADMIN', 'EDU_EXPERT', 'VICE_EDU'].includes(board.role);
 
-  const refresh = (year = selectedYear) => start(async () => {
+  /* اگر صفحه وسط یک عملیات (تأیید/رد/اصلاح ظرفیت) بازخوانی یا ناوبری شود،
+     علت «صفحهٔ سفید/بی‌نتیجه» همین است؛ بار بعد به سرور گزارش می‌دهیم. */
+  useEffect(() => {
+    if (mountedRef.current) return;
+    mountedRef.current = true;
+    try {
+      const raw = sessionStorage.getItem(INFLIGHT_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(INFLIGHT_KEY);
+      const data = JSON.parse(raw) as { at?: number; label?: string };
+      if (typeof data.at === 'number' && Date.now() - data.at < 120_000) {
+        reportClientError('interrupted', new Error('page reloaded/navigated during in-flight action'), data as Record<string, unknown>);
+        notify('عملیات قبلی نیمه‌کاره ماند و صفحه بازخوانی شد؛ لطفاً دوباره تلاش کنید.', 'error');
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  const loadBoard = async (year = selectedYear) => {
     const res = await onRefresh({ academicYear: year });
     if (res.ok) setBoard(res.board); else notify(res.error, 'error');
+  };
+
+  const refresh = (year = selectedYear) => start(async () => {
+    try {
+      await loadBoard(year);
+    } catch (e) {
+      reportClientError('refresh', e);
+      notify('خطا در بازخوانی کارتابل سهمیه.', 'error');
+    }
   });
 
   const filteredMajors = useMemo(() => {
@@ -110,51 +174,99 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
     if (!majorId || !supervisorStaffId) return notify('رشته و استاد را انتخاب کنید.', 'error');
     const cap = Number(capacity);
     if (!Number.isFinite(cap) || cap < 0) return notify('ظرفیت نامعتبر است.', 'error');
-    const res = await onPropose({ majorId: Number(majorId), supervisorStaffId: Number(supervisorStaffId), proposedCapacity: cap, note: note || undefined });
-    if (!res.ok) return notify(res.error, 'error');
-    notify('سهمیه ثبت شد.', 'success');
-    setNote('');
-    refresh();
-  });
-
-  const review = (q: Quota, decision: 'APPROVE' | 'REJECT') => start(async () => {
-    const label = decision === 'APPROVE' ? 'تأیید' : 'رد';
-    const ok = await askConfirm({ title: `${label} سهمیهٔ ${q.supervisorName ?? ''} در ${q.majorName ?? ''}؟` });
-    if (!ok) return;
-    let approvedCapacity: number | null | undefined = undefined;
-    if (decision === 'APPROVE') {
-      const raw = window.prompt('ظرفیت تأییدشده (خالی = همان ظرفیت پیشنهادی):', String(q.proposedCapacity));
-      if (raw === null) return;
-      approvedCapacity = raw.trim() === '' ? q.proposedCapacity : Number(raw);
-      if (!Number.isFinite(approvedCapacity) || approvedCapacity < 0) return notify('ظرفیت تأییدشده نامعتبر است.', 'error');
+    try {
+      markInflight(`propose:${majorId}:${supervisorStaffId}`);
+      const res = await onPropose({ majorId: Number(majorId), supervisorStaffId: Number(supervisorStaffId), proposedCapacity: cap, note: note || undefined });
+      clearInflight();
+      if (!res.ok) return notify(res.error, 'error');
+      notify('سهمیه ثبت شد.', 'success');
+      setNote('');
+      await loadBoard();
+    } catch (e) {
+      clearInflight();
+      reportClientError('propose', e);
+      notify('خطای غیرمنتظره در ثبت سهمیه؛ صفحه را بازخوانی کنید.', 'error');
     }
-    const res = await onReview({ quotaId: q.id, decision, approvedCapacity, note: note || undefined });
-    if (!res.ok) return notify(res.error, 'error');
-    notify(decision === 'APPROVE' ? 'سهمیه تأیید شد.' : 'سهمیه رد شد.', 'success');
-    refresh();
   });
 
-  const adjustCapacity = (q: Quota) => start(async () => {
-    const raw = window.prompt(`ظرفیت تأییدشدهٔ جدید برای ${q.supervisorName ?? ''} (${q.majorName ?? ''}):`, String(q.approvedCapacity ?? q.proposedCapacity));
-    if (raw === null) return;
-    const nextCap = Number(raw);
+  const openReview = (q: Quota, decision: 'APPROVE' | 'REJECT') => {
+    setReviewTarget({ q, decision });
+    setReviewCap(String(q.proposedCapacity));
+    setReviewNote('');
+  };
+
+  const submitReview = () => start(async () => {
+    const t = reviewTarget;
+    if (!t) return;
+    let approvedCapacity: number | null = null;
+    if (t.decision === 'APPROVE') {
+      const cap = Number(reviewCap);
+      if (!Number.isFinite(cap) || cap < 0) return notify('ظرفیت تأییدشده نامعتبر است.', 'error');
+      approvedCapacity = Math.trunc(cap);
+    }
+    try {
+      markInflight(`review:${t.decision}:${t.q.id}`);
+      const res = await onReview({ quotaId: t.q.id, decision: t.decision, approvedCapacity, note: reviewNote.trim() || undefined });
+      clearInflight();
+      if (!res.ok) return notify(res.error, 'error');
+      setReviewTarget(null);
+      notify(t.decision === 'APPROVE' ? 'سهمیه تأیید شد.' : 'سهمیه رد شد.', 'success');
+      await loadBoard();
+    } catch (e) {
+      clearInflight();
+      reportClientError('review', e, { quotaId: t.q.id, decision: t.decision });
+      notify('خطای غیرمنتظره در بررسی سهمیه؛ صفحه را بازخوانی کنید.', 'error');
+    }
+  });
+
+  const openAdjust = (q: Quota) => {
+    setAdjustTarget(q);
+    setAdjustCap(String(q.approvedCapacity ?? q.proposedCapacity));
+    setAdjustNote('');
+  };
+
+  const submitAdjust = () => start(async () => {
+    const q = adjustTarget;
+    if (!q) return;
+    const nextCap = Number(adjustCap);
     if (!Number.isFinite(nextCap) || nextCap < 0) return notify('ظرفیت نامعتبر است.', 'error');
-    const reason = window.prompt('علت/یادداشت تغییر ظرفیت (الزامی):', '');
-    if (reason === null) return;
-    if (!reason.trim()) return notify('ثبت یادداشت تغییر ظرفیت الزامی است.', 'error');
-    const res = await onAdjustCapacity({ quotaId: q.id, approvedCapacity: nextCap, note: reason.trim() });
-    if (!res.ok) return notify(res.error, 'error');
-    notify('ظرفیت سهمیه اصلاح شد.', 'success');
-    refresh();
+    if (!adjustNote.trim()) return notify('ثبت یادداشت تغییر ظرفیت الزامی است.', 'error');
+    try {
+      markInflight(`adjust:${q.id}`);
+      const res = await onAdjustCapacity({ quotaId: q.id, approvedCapacity: Math.trunc(nextCap), note: adjustNote.trim() });
+      clearInflight();
+      if (!res.ok) return notify(res.error, 'error');
+      setAdjustTarget(null);
+      notify('ظرفیت سهمیه اصلاح شد.', 'success');
+      await loadBoard();
+    } catch (e) {
+      clearInflight();
+      reportClientError('adjust', e, { quotaId: q.id });
+      notify('خطای غیرمنتظره در اصلاح ظرفیت؛ صفحه را بازخوانی کنید.', 'error');
+    }
   });
 
-  const confirmReq = (r: RequestRow) => start(async () => {
-    const ok = await askConfirm({ title: `نهایی‌سازی درخواست ${r.studentName} برای راهنمایی ${r.supervisorName ?? ''}؟` });
-    if (!ok) return;
-    const res = await onConfirmRequest({ requestId: r.id });
-    if (!res.ok) return notify(res.error, 'error');
-    notify('درخواست نهایی شد.', 'success');
-    refresh();
+  const openConfirm = (r: RequestRow) => {
+    setConfirmTarget(r);
+    setConfirmNote('');
+  };
+
+  const submitConfirm = () => start(async () => {
+    const r = confirmTarget;
+    if (!r) return;
+    try {
+      markInflight(`confirm:${r.id}`);
+      const res = await onConfirmRequest({ requestId: r.id, note: confirmNote.trim() || undefined });
+      clearInflight();
+      if (!res.ok) return notify(res.error, 'error');
+      setConfirmTarget(null);
+      notify('درخواست نهایی شد.', 'success');
+      await loadBoard();
+    } catch (e) {
+      clearInflight();
+      reportClientError('confirm', e, { requestId: r.id });
+      notify('خطای غیرمنتظره در نهایی‌سازی درخواست؛ صفحه را بازخوانی کنید.', 'error');
+    }
   });
 
   const fmtDate = (v: string | null) => v ? new Date(v).toLocaleDateString('fa-IR') : '—';
@@ -258,18 +370,18 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
                       <div className="flex gap-2 justify-center flex-wrap">
                         {canReview && q.status === 'PROPOSED' && (
                           <>
-                            <Button size="sm" onClick={() => review(q, 'APPROVE')} disabled={pending}>تأیید</Button>
-                            <Button size="sm" variant="danger" onClick={() => review(q, 'REJECT')} disabled={pending}>رد</Button>
+                            <Button size="sm" onClick={() => openReview(q, 'APPROVE')} disabled={pending}>تأیید</Button>
+                            <Button size="sm" variant="danger" onClick={() => openReview(q, 'REJECT')} disabled={pending}>رد</Button>
                           </>
                         )}
                         {canReview && q.status === 'APPROVED' && (
-                          <Button size="sm" variant="secondary" onClick={() => adjustCapacity(q)} disabled={pending}>اصلاح ظرفیت</Button>
+                          <Button size="sm" variant="secondary" onClick={() => openAdjust(q)} disabled={pending}>اصلاح ظرفیت</Button>
                         )}
                       </div>
                     </td>
                   </tr>
                 ))}
-                {board.quotas.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-500">سهمیه‌ای ثبت نشده است.</td></tr>}
+                {filteredQuotas.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-500">سهمیه‌ای با این فیلتر یافت نشد.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -299,7 +411,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
                   <td className="p-3 text-center">{fmtDate(r.createdAt)}</td>
                   <td className="p-3 text-center">
                     {canConfirm && r.status === 'SUPERVISOR_APPROVED' && (
-                      <Button size="sm" onClick={() => confirmReq(r)} disabled={pending}>نهایی‌سازی</Button>
+                      <Button size="sm" onClick={() => openConfirm(r)} disabled={pending}>نهایی‌سازی</Button>
                     )}
                   </td>
                 </tr>
@@ -309,6 +421,101 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
           </table>
         </div>
       )}
+
+      <Modal
+        open={!!reviewTarget}
+        onClose={() => { if (!pending) setReviewTarget(null); }}
+        title={reviewTarget ? `${reviewTarget.decision === 'APPROVE' ? 'تأیید' : 'رد'} سهمیه` : ''}
+        size="sm"
+        footer={
+          <>
+            <Button type="button" variant="secondary" full onClick={() => setReviewTarget(null)} disabled={pending}>انصراف</Button>
+            <Button type="button" variant={reviewTarget?.decision === 'REJECT' ? 'danger' : 'primary'} full onClick={submitReview} disabled={pending}>
+              {reviewTarget?.decision === 'APPROVE' ? 'تأیید سهمیه' : 'رد سهمیه'}
+            </Button>
+          </>
+        }
+      >
+        {reviewTarget && (
+          <div className="space-y-3 text-sm">
+            <p className="text-xs leading-6 text-slate-600">
+              {reviewTarget.q.supervisorName ?? '—'} — {reviewTarget.q.majorName ?? '—'} (سال {reviewTarget.q.academicYear})
+            </p>
+            {reviewTarget.decision === 'APPROVE' ? (
+              <label className="block space-y-1">
+                <span className="text-xs text-slate-600">ظرفیت تأییدشده</span>
+                <input className="input w-full" type="number" min={0} value={reviewCap} onChange={(e) => setReviewCap(e.target.value)} />
+              </label>
+            ) : (
+              <p className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs font-bold text-rose-800">
+                این سهمیه رد می‌شود و قابل استفاده نخواهد بود.
+              </p>
+            )}
+            <label className="block space-y-1">
+              <span className="text-xs text-slate-600">یادداشت (اختیاری)</span>
+              <input className="input w-full" value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} placeholder="برای ثبت در سابقه" />
+            </label>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={!!adjustTarget}
+        onClose={() => { if (!pending) setAdjustTarget(null); }}
+        title="اصلاح ظرفیت سهمیه"
+        size="sm"
+        footer={
+          <>
+            <Button type="button" variant="secondary" full onClick={() => setAdjustTarget(null)} disabled={pending}>انصراف</Button>
+            <Button type="button" variant="primary" full onClick={submitAdjust} disabled={pending}>ثبت اصلاح ظرفیت</Button>
+          </>
+        }
+      >
+        {adjustTarget && (
+          <div className="space-y-3 text-sm">
+            <p className="text-xs leading-6 text-slate-600">
+              {adjustTarget.supervisorName ?? '—'} — {adjustTarget.majorName ?? '—'}
+            </p>
+            <p className="text-xs text-slate-500">
+              ظرفیت فعلی: {adjustTarget.approvedCapacity?.toLocaleString('fa-IR') ?? '—'} • مصرف‌شده: {adjustTarget.used.toLocaleString('fa-IR')}
+            </p>
+            <label className="block space-y-1">
+              <span className="text-xs text-slate-600">ظرفیت جدید</span>
+              <input className="input w-full" type="number" min={0} value={adjustCap} onChange={(e) => setAdjustCap(e.target.value)} />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-slate-600">علت تغییر (الزامی)</span>
+              <input className="input w-full" value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} placeholder="در سابقهٔ سهمیه ثبت می‌شود" />
+            </label>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={!!confirmTarget}
+        onClose={() => { if (!pending) setConfirmTarget(null); }}
+        title="نهایی‌سازی درخواست راهنمایی"
+        size="sm"
+        footer={
+          <>
+            <Button type="button" variant="secondary" full onClick={() => setConfirmTarget(null)} disabled={pending}>انصراف</Button>
+            <Button type="button" variant="primary" full onClick={submitConfirm} disabled={pending}>نهایی‌سازی</Button>
+          </>
+        }
+      >
+        {confirmTarget && (
+          <div className="space-y-3 text-sm">
+            <p className="text-xs leading-6 text-slate-600">
+              {confirmTarget.studentName} برای راهنمایی {confirmTarget.supervisorName ?? '—'}
+              {confirmTarget.titleFa ? ` — «${confirmTarget.titleFa}»` : ''}
+            </p>
+            <label className="block space-y-1">
+              <span className="text-xs text-slate-600">یادداشت (اختیاری)</span>
+              <input className="input w-full" value={confirmNote} onChange={(e) => setConfirmNote(e.target.value)} />
+            </label>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

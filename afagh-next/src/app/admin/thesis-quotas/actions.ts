@@ -17,6 +17,13 @@ const PATH = '/admin/thesis-quotas';
 const ROLES = ['ADMIN', 'DEP_HEAD', 'VICE_EDU', 'EDU_EXPERT'];
 const fail = (e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : 'خطای نامشخص' });
 
+/** لاگ ساخت‌یافته برای عیب‌یابی «صفحهٔ سفید» — در `docker logs` دیده می‌شود. */
+function logAction(action: string, phase: 'start' | 'done', data: Record<string, unknown>) {
+  try {
+    console.log(JSON.stringify({ level: 'info', app: 'afagh', msg: 'thesis_quota_action', mod: 'thesis-quotas', action, phase, ...data }));
+  } catch { /* ignore */ }
+}
+
 async function uni() {
   const u = await getCurrentUniversity().catch(() => null);
   if (!u || !isRealUniversityId(u.id)) throw new Error('دانشگاه فعال نامشخص است.');
@@ -57,6 +64,7 @@ export async function proposeQuotaAction(input: {
 export async function reviewQuotaAction(input: {
   quotaId: number; decision: 'APPROVE' | 'REJECT'; approvedCapacity?: number | null; note?: string;
 }) {
+  logAction('review', 'start', { quotaId: Number(input.quotaId), decision: input.decision, approvedCapacity: input.approvedCapacity ?? null });
   try {
     const { user, u } = await scope();
     if (!user.roles.some((r) => ['ADMIN', 'VICE_EDU'].includes(r))) return { ok: false as const, error: 'فقط معاون آموزش یا مدیر سامانه می‌تواند سهمیه را بررسی کند.' };
@@ -68,12 +76,17 @@ export async function reviewQuotaAction(input: {
       actorUserId: user.id,
       note: input.note,
     });
+    logAction('review', 'done', { quotaId: Number(input.quotaId), ok: res.ok, error: res.ok ? null : res.error });
     if (res.ok) revalidatePath(PATH);
     return res;
-  } catch (e) { return fail(e); }
+  } catch (e) {
+    logAction('review', 'done', { quotaId: Number(input.quotaId), ok: false, error: e instanceof Error ? e.message : String(e) });
+    return fail(e);
+  }
 }
 
 export async function confirmRequestAction(input: { requestId: number; note?: string }) {
+  logAction('confirm', 'start', { requestId: Number(input.requestId) });
   try {
     const { user, u } = await scope();
     if (!user.roles.some((r) => ['ADMIN', 'EDU_EXPERT', 'VICE_EDU'].includes(r))) return { ok: false as const, error: 'فقط کارشناس/معاون آموزش می‌تواند درخواست را نهایی کند.' };
@@ -83,9 +96,13 @@ export async function confirmRequestAction(input: { requestId: number; note?: st
       actorUserId: user.id,
       note: input.note,
     });
+    logAction('confirm', 'done', { requestId: Number(input.requestId), ok: res.ok, error: res.ok ? null : res.error });
     if (res.ok) revalidatePath(PATH);
     return res;
-  } catch (e) { return fail(e); }
+  } catch (e) {
+    logAction('confirm', 'done', { requestId: Number(input.requestId), ok: false, error: e instanceof Error ? e.message : String(e) });
+    return fail(e);
+  }
 }
 
 export async function loadBoardAction(input?: { academicYear?: number }) {
@@ -171,6 +188,7 @@ export async function loadBoardAction(input?: { academicYear?: number }) {
 
 
 export async function adjustQuotaCapacityAction(input: { quotaId: number; approvedCapacity: number; note: string }) {
+  logAction('adjust', 'start', { quotaId: Number(input.quotaId), approvedCapacity: Number(input.approvedCapacity) });
   try {
     const { user, u } = await scope();
     if (!user.roles.some((r) => ['ADMIN', 'VICE_EDU'].includes(r))) return { ok: false as const, error: 'فقط معاون آموزش یا مدیر سامانه می‌تواند ظرفیت را اصلاح کند.' };
@@ -181,7 +199,11 @@ export async function adjustQuotaCapacityAction(input: { quotaId: number; approv
       actorUserId: user.id,
       note: String(input.note ?? ''),
     });
+    logAction('adjust', 'done', { quotaId: Number(input.quotaId), ok: res.ok, error: res.ok ? null : res.error });
     if (res.ok) revalidatePath(PATH);
     return res;
-  } catch (e) { return fail(e); }
+  } catch (e) {
+    logAction('adjust', 'done', { quotaId: Number(input.quotaId), ok: false, error: e instanceof Error ? e.message : String(e) });
+    return fail(e);
+  }
 }
