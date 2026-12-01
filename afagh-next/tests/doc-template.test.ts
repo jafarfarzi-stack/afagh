@@ -139,6 +139,14 @@ async function main(): Promise<void> {
   const engine = read('src/lib/graduation-engine.ts');
   ok(/effectiveDocTemplate\(degreeTypeToKind/.test(engine), 'الزام کد صحت از «قالب اسناد» خوانده می‌شود');
 
+  const modules = read('src/lib/admin-modules.tsx');
+  ok(/href: '\/admin\/documents\/templates'/.test(modules), 'مدخل منوی ادمین برای «قالب اسناد» ثبت شده است');
+  const navIdx = modules.indexOf("href: '/admin/documents/templates'");
+  const navBlock = modules.slice(Math.max(0, navIdx - 80), navIdx + 500);
+  ok(/inNav: true/.test(navBlock) && /inGrid: true/.test(navBlock), 'مدخل در منو و شبکهٔ ابزارهای ادمین دیده می‌شود');
+  ok(/GRADUATEAFFAIRS/.test(navBlock), 'نقش کارشناس فارغ‌التحصیلی هم دسترسی دارد');
+  ok(/documents\/print\/ENROLLMENT_CERT/.test(client), 'لینک «چاپ گواهی اشتغال به تحصیل» در صفحهٔ قالب اسناد هست');
+
   const grad = read('src/app/admin/graduation/GraduationClient.tsx');
   ok(/\/admin\/documents\/templates/.test(grad), 'میز فارغ‌التحصیلی به صفحهٔ قالب اسناد لینک دارد');
   ok(/\/admin\/graduation\/degree-print\/\$\{g\.id\}/.test(grad), 'هر مدرک صادرشده دکمهٔ چاپ سند دارد');

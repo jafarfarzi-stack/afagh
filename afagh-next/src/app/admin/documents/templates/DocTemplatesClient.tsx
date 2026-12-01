@@ -178,9 +178,14 @@ export default function DocTemplatesClient({
               {universityId ? ` تعریف فعلی مخصوص «${universityName}» است.` : ' در حالت سراسری، تعریف برای همهٔ دانشگاه‌ها اعمال می‌شود.'}
             </p>
           </div>
-          <Link prefetch={false} href="/admin/graduation" className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black">
-            ← میز فارغ‌التحصیلی
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link prefetch={false} href="/admin/documents/print/ENROLLMENT_CERT" className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black">
+              🖨️ چاپ گواهی اشتغال به تحصیل
+            </Link>
+            <Link prefetch={false} href="/admin/graduation" className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black">
+              ← میز فارغ‌التحصیلی
+            </Link>
+          </div>
         </div>
       </header>
 

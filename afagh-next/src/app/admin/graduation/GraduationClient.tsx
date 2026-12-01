@@ -152,6 +152,12 @@ export default function GraduationClient({
  >
  🧾 تعریف مدرک و قالب چاپی
  </a>
+ <a
+ href="/admin/documents/print/ENROLLMENT_CERT"
+ className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black"
+ >
+ 🖨️ چاپ گواهی اشتغال به تحصیل
+ </a>
  </div>
  </header>
 
