@@ -292,6 +292,13 @@ export async function chargeByFormulaAction(input: {
   const su = await requireStudentUni(input.studentId);
   if (!su.ok) return { ok: false, error: su.error };
 
+  // 🎓 گیت شمول شهریه (ماتریس ۱): کد دورهٔ معاف شارژ فرمولی نمیگیرد
+  const { tuitionAppliesForStudent } = await import('@/lib/course-modes');
+  const ap = await tuitionAppliesForStudent(input.studentId, su.uniId);
+  if (!ap.applies) {
+    return { ok: false, error: `کد دوره «${ap.modeCode ?? '—'}» معاف از سیستم شهریه است؛ شارژ فرمولی انجام نشد.` };
+  }
+
   const calc = await computeFormulaTuition(input.studentId, input.termId);
   if (!calc.formula) return { ok: false, error: 'هیچ فرمول تخصیصی با مقطع/رشته/ورودی این دانشجو نمی‌خواند' };
   const formula = calc.formula; // برای انتقال غیر-null به بسته‌های (closure) تراکنش

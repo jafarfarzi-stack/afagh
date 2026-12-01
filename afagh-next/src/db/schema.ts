@@ -1753,6 +1753,24 @@ export const TransactionType = {
   LOAN: 'LOAN',                         // وام
 } as const;
 
+/**
+ * کدهای دوره (studyingMode سما) + پرچم «شهریهپرداز» — ماتریس ۱ سند
+ * docs/design/TUITION-APPLY-MATRIX-DESIGN-V1.md: کد دورهٔ معاف اقلام TUITION_*
+ * نمیگیرد (مثال کاربر: «روزانه» در حالت عادی شهریه نمیدهد).
+ * رکورد نبودن کد دوره یا تهی بودن studyingMode دانشجو = مشمول (fail-closed
+ * به رفتار فعلی — هیچ تغییر مالی پنهانی رخ نمیدهد).
+ */
+export const course_modes = pgTable('course_modes', {
+  id: serial('id').primaryKey(),
+  code: varchar('code', { length: 20 }).notNull(),
+  title: varchar('title', { length: 60 }).notNull(),
+  appliesTuition: integer('appliesTuition').notNull().default(1), // ۱ = مشمول، ۰ = معاف
+  note: text('note'),
+  universityId: integer('universityId').references((): AnyPgColumn => universities.id),
+}, (t) => [
+  unique('uq_course_modes_code_uni').on(t.code, t.universityId),
+]);
+
 export const student_ledger = pgTable('student_ledger', {
   id: serial('id').primaryKey(),
   studentId: integer('studentId').notNull().references(() => students.id),

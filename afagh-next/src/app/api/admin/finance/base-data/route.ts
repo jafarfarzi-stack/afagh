@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import {
+import { course_modes,
   academic_terms,
   financial_budgets,
   financial_contract_invoices,
@@ -60,6 +60,7 @@ const TABLES: Record<
   },
   'inventory-movements': { table: inventory_movements },
   'legal-cases': { table: legal_cases },
+  'course-modes': { table: course_modes },
 };
 
 /** فقط ADMIN می‌تواند حذف کند (هم‌راستا با الگوی welfare) */

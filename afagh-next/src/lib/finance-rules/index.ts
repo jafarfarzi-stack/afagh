@@ -30,3 +30,4 @@ export * from './formulas';
 export * from './statement';
 export * from './term-summary';
 export * from './cheque-reminders';
+export * from './course-modes';

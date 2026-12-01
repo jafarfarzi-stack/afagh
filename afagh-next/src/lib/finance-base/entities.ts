@@ -251,6 +251,24 @@ export const ENTITIES: readonly EntitySpec[] = [
     ],
   },
   {
+    key: 'course-modes',
+    table: 'course_modes',
+    title: 'کدهای دوره و شهریهپردازی',
+    icon: '🎓',
+    feeds: ['tuition-charging', 'finance-desk'],
+    orderBy: 'code',
+    list: ['code', 'title', 'appliesTuition'],
+    fields: [
+      { name: 'code', label: 'کد دوره', kind: 'text', required: true, maxLength: 20, hint: 'همان مقدار studyingMode در پروندهٔ دانشجو (مثل روزانه، DAILY، شبانه)' },
+      { name: 'title', label: 'عنوان دوره', kind: 'text', required: true, maxLength: 60 },
+      { name: 'appliesTuition', label: 'شهریهپرداز', kind: 'select', required: true, options: [
+        { value: '1', label: 'مشمول شهریه' },
+        { value: '0', label: 'معاف از شهریه' },
+      ], hint: 'کد معاف اقلام شارژ شهریه در دفتر مالی نمیگیرد' },
+      { name: 'note', label: 'یادداشت', kind: 'textarea', maxLength: 400 },
+    ],
+  },
+  {
     key: 'legal-cases',
     table: 'legal_cases',
     title: 'پرونده‌های حقوقی',

@@ -1,8 +1,8 @@
 import 'server-only';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, or } from 'drizzle-orm';
 import { db } from '@/db';
 import {
-  academic_terms, course_offerings, courses, enrollments, student_ledger,
+  academic_terms, course_modes, course_offerings, courses, enrollments, student_ledger,
   students, tuition_rules, tuition_coefficients, subject_fee_types, student_subject_fees,
 } from '@/db/schema';
 import { student_course_tuition_overrides, student_tuition_overrides } from '@/db/schema-welfare';
@@ -30,7 +30,7 @@ export type { TermType, ResolvedRule, FeeRuleParams, FeeRuleLike } from './tuiti
 import { normalizeEquivFixedMode, termTypeOf, toNum,
   type EquivFixedMode, type FeeRuleParams, type ResolvedRule, type TermType } from './tuition-rules';
 import { resolveTuitionRule } from './tuition-resolver';
-import { bucketCourseUnits } from './finance-rules';
+import { bucketCourseUnits, tuitionAppliesForMode } from './finance-rules';
 import { getSetting } from './settings';
 import { createLogger } from './logger';
 
@@ -425,11 +425,12 @@ export async function chargeTermTuition(
   // شارژ همزمانِ یک ترم دو ردیف نسازد (بک‌استاپ: ایندکس یکتای جزئی
   // uq_student_ledger_tuition_charge). universityId همیشه ست می‌شود.
   return db.transaction(async (tx) => {
-    const [stu] = await tx.select({ universityId: students.universityId })
+    const [stu] = await tx.select({ universityId: students.universityId, studyingMode: students.studyingMode })
       .from(students).where(eq(students.id, studentId)).limit(1);
     if (!stu) throw new Error('دانشجو یافت نشد');
     if (stu.universityId === null) throw new Error('دانشگاه دانشجو نامشخص است؛ شارژ ممکن نیست');
 
+    // 🔒 قفل ردیف شارژ پیش از گیت — تا دو فراخوانی همزمان سریال شوند
     const [existing] = await tx
       .select({ id: student_ledger.id })
       .from(student_ledger)
@@ -440,6 +441,23 @@ export async function chargeTermTuition(
       ))
       .limit(1)
       .for('update');
+
+    // 🎓 گیت شمول شهریه (ماتریس ۱): کد دورهٔ معاف اقلام TUITION_* نمیگیرد.
+    // fail-closed مشمول: کد تهی یا بدون رکورد در course_modes → رفتار فعلی.
+    const cmRows = await tx
+      .select({ code: course_modes.code, appliesTuition: course_modes.appliesTuition })
+      .from(course_modes)
+      .where(or(eq(course_modes.universityId, stu.universityId), isNull(course_modes.universityId)));
+    if (!tuitionAppliesForMode(stu.studyingMode, cmRows)) {
+      const descExempt = `معاف از سیستم شهریه — کد دوره «${stu.studyingMode ?? '—'}»`;
+      if (existing) {
+        // شارژ قبلی صفر می‌شود (معافیتِ بعد از شارژ = بازگشت مالی)
+        await tx.update(student_ledger)
+          .set({ amount: '0', description: descExempt })
+          .where(eq(student_ledger.id, existing.id));
+      }
+      return { charged: 0, totalTuition: 0 };
+    }
 
     // چیزی برای شارژ نیست و پیش‌تر هم شارژی ثبت نشده → هیچ کاری لازم نیست
     if (amount === 0 && !existing) return { charged: 0, totalTuition: t.totalTuition };

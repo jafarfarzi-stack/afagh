@@ -66,6 +66,7 @@ const SETTINGS_TILES: { href: string; icon: string; title: string }[] = [
   { href: '/admin/finance/time-control', icon: '⏱️', title: 'کنترل زمانی و وضعیت مالی نیمسال' },
   { href: '/admin/finance/reconciliation', icon: '✅', title: 'تطبیق بانکی' },
   { href: '/admin/finance/base-data', icon: '🏛️', title: 'کدهای مبنا و انواع تخفیف/بنیادها' },
+  { href: '/admin/finance/base-data?entity=course-modes', icon: '🎓', title: 'کدهای دوره و شهریهپردازی (معافیت)' },
   { href: '/admin/finance/pos', icon: '💳', title: 'کارتخوان (POS)' },
   { href: '/admin/finance/reports', icon: '📊', title: 'گزارشهای مالی' },
 ];
