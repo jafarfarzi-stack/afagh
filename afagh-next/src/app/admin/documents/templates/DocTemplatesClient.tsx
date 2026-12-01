@@ -3,8 +3,10 @@
 import React, { useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
-  DOC_KIND_BY_CODE, placeholdersFor, renderDocTemplate, sampleDocVars,
-  type DocKindCode, type DocTemplateView, type QrSource,
+  DOC_KIND_BY_CODE, DOC_PLACEHOLDER_GROUPS, groupedPlaceholders,
+  placeholderToken, renderDocTemplate, sampleDocVars,
+  type DocKindCode, type DocPlaceholder, type DocPlaceholderGroup,
+  type DocTemplateView, type QrSource,
 } from '@/lib/doc-template';
 import { resetDocTemplateAction, saveDocTemplateAction, toggleDocTemplateAction } from './actions';
 
@@ -42,6 +44,8 @@ export default function DocTemplatesClient({
   const [qrSource, setQrSource] = useState<QrSource>(current?.qrSource ?? 'AUTO');
   const [qrUrlTemplate, setQrUrlTemplate] = useState(current?.qrUrlTemplate ?? '');
   const [showPreview, setShowPreview] = useState(true);
+  const [fieldGroup, setFieldGroup] = useState<DocPlaceholderGroup | 'ALL'>('ALL');
+  const [fieldQuery, setFieldQuery] = useState('');
   const [docxInfo, setDocxInfo] = useState<{ name: string | null; size: number | null }>({
     name: current?.def?.docxFileName ?? null,
     size: current?.def?.docxSize ?? null,
@@ -66,16 +70,45 @@ export default function DocTemplatesClient({
     setMsg(null);
   };
 
-  const placeholders = useMemo(() => placeholdersFor(meta?.dataSource ?? 'DEGREE'), [meta]);
+  const grouped = useMemo(() => groupedPlaceholders(meta?.dataSource ?? 'DEGREE'), [meta]);
 
-  const insertPlaceholder = (key: string) => {
+  const visibleGroups = useMemo(() => {
+    const q = fieldQuery.trim().toLowerCase();
+    return grouped
+      .map((g) => ({
+        ...g,
+        items: g.items.filter((p) =>
+          !q ||
+          p.label.toLowerCase().includes(q) ||
+          p.key.toLowerCase().includes(q) ||
+          (p.note ?? '').toLowerCase().includes(q),
+        ),
+      }))
+      .filter((g) => (fieldGroup === 'ALL' || g.group === fieldGroup) && g.items.length > 0);
+  }, [grouped, fieldGroup, fieldQuery]);
+
+  const insertField = async (p: DocPlaceholder) => {
+    const token = placeholderToken(p.key, kind);
+
+    // در قالب ورد متن سند در مرورگر نیست؛ فیلد را کپی میکنیم تا در Word همانجا Paste شود.
+    if (kind === 'DOCX') {
+      try {
+        if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+          throw new Error('clipboard unavailable');
+        }
+        await navigator.clipboard.writeText(token);
+        setMsg({ kind: 'ok', text: `فیلد «${p.label}» کپی شد. در Word محل دلخواه را انتخاب و Paste کنید: ${token}` });
+      } catch {
+        setMsg({ kind: 'err', text: `کپی خودکار ممکن نیست؛ ${token} را دستی در Word بگذارید.` });
+      }
+      return;
+    }
+
     const ta = taRef.current;
-    const token = `{{${key}}}`;
     if (!ta) { setTemplate((t) => t + token); return; }
     const s = ta.selectionStart ?? template.length;
     const e = ta.selectionEnd ?? template.length;
-    const next = template.slice(0, s) + token + template.slice(e);
-    setTemplate(next);
+    setTemplate(template.slice(0, s) + token + template.slice(e));
     requestAnimationFrame(() => { ta.focus(); ta.selectionStart = ta.selectionEnd = s + token.length; });
   };
 
@@ -319,19 +352,57 @@ export default function DocTemplatesClient({
             </div>
           )}
 
-          {kind === 'HTML' && (
-            <div>
-              <div className="text-2xs font-black text-slate-700 mb-1">درج placeholder (کلیک = افزودن در محل نشانگر)</div>
-              <div className="flex flex-wrap gap-1">
-                {placeholders.map((p) => (
-                  <button key={p.key} onClick={() => insertPlaceholder(p.key)} title={p.note ?? p.label}
-                    className="px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-3xs font-bold text-slate-700 hover:bg-indigo-50">
-                    {`{{${p.key}}}`}
-                  </button>
-                ))}
+          <div className="border border-slate-200 rounded-lg p-2 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-2xs font-black text-slate-700">کتابخانهٔ فیلدها — دسته به دسته</div>
+              <div className="text-3xs text-slate-500 font-bold">
+                {kind === 'HTML' ? 'کلیک = درج در محل نشانگر' : 'کلیک = کپی برای Paste در Word'}
               </div>
             </div>
-          )}
+
+            <div className="flex flex-wrap gap-1">
+              <button onClick={() => setFieldGroup('ALL')}
+                className={`px-2 py-1 rounded-lg text-3xs font-black border ${fieldGroup === 'ALL' ? 'bg-indigo-800 text-white border-indigo-900' : 'bg-white text-slate-600 border-slate-200'}`}>
+                همه
+              </button>
+              {DOC_PLACEHOLDER_GROUPS.map((g) => (
+                <button key={g} onClick={() => setFieldGroup(g)}
+                  className={`px-2 py-1 rounded-lg text-3xs font-black border ${fieldGroup === g ? 'bg-indigo-800 text-white border-indigo-900' : 'bg-white text-slate-600 border-slate-200'}`}>
+                  {g}
+                </button>
+              ))}
+            </div>
+
+            <input value={fieldQuery} onChange={(e) => setFieldQuery(e.target.value)}
+              placeholder="جستجوی فیلد (نام فارسی یا کلید…)"
+              className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-2xs" />
+
+            <div className="max-h-56 overflow-y-auto space-y-2 pl-1">
+              {visibleGroups.map((g) => (
+                <div key={g.group}>
+                  <div className="text-3xs font-black text-indigo-800 mb-1">{g.group}</div>
+                  <div className="flex flex-wrap gap-1">
+                    {g.items.map((p) => (
+                      <button key={p.key} onClick={() => void insertField(p)} title={p.note ?? p.label}
+                        className="px-2 py-1 rounded border border-slate-200 bg-slate-50 text-3xs font-bold text-slate-700 hover:bg-indigo-50 hover:border-indigo-300">
+                        <span>{p.label}</span>
+                        <span dir="ltr" className="mr-1 font-mono text-slate-400">{placeholderToken(p.key, kind)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {!visibleGroups.length && (
+                <p className="text-3xs text-slate-400 font-bold">هیچ فیلدی با این دسته/جستجو مطابقت ندارد.</p>
+              )}
+            </div>
+
+            <p className="text-3xs text-slate-500 leading-5">
+              {kind === 'HTML'
+                ? 'فیلد در محل نشانگر متن درج میشود؛ نشانگر را اول داخل بدنهٔ قالب بگذارید.'
+                : 'در قالب ورد فیلد کپی میشود؛ در Word محل دلخواه را انتخاب و Paste کنید. QR را با {%qr} هرجا بگذارید همانجا چاپ میشود.'}
+            </p>
+          </div>
 
           <div className="flex flex-wrap gap-2 pt-1">
             <button disabled={pending} onClick={save}

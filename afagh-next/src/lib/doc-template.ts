@@ -113,6 +113,56 @@ export type DocTemplateView = {
   isDefault: boolean;
 };
 
+/** دستهبندی فیلدها برای «کتابخانهٔ فیلد» در صفحهٔ طراحی قالب. */
+export const DOC_PLACEHOLDER_GROUPS = [
+  'عمومی و سربرگ',
+  'هویت و ارتباط',
+  'اطلاعات تحصیلی',
+  'شماره و استعلام',
+  'QR و نشانی',
+  'تاریخ و امضا',
+] as const;
+
+export type DocPlaceholderGroup = (typeof DOC_PLACEHOLDER_GROUPS)[number];
+
+/** فیلد همراه با دستهٔ نمایشیاش در صفحهٔ طراحی قالب. */
+export type DocPlaceholder = {
+  key: string;
+  label: string;
+  note?: string;
+  only?: 'STUDENT' | 'DEGREE';
+  group: DocPlaceholderGroup;
+};
+
+/** نگاشت کلید فیلد به دستهٔ نمایشیاش در صفحهٔ قالب. */
+export const DOC_PLACEHOLDER_GROUP_BY_KEY: Record<string, DocPlaceholderGroup> = {
+  universityName: 'عمومی و سربرگ',
+  universityLogo: 'عمومی و سربرگ',
+  docTitle: 'عمومی و سربرگ',
+  fullName: 'هویت و ارتباط',
+  nationalCodeMasked: 'هویت و ارتباط',
+  studentCode: 'هویت و ارتباط',
+  major: 'اطلاعات تحصیلی',
+  degree: 'اطلاعات تحصیلی',
+  entryYear: 'اطلاعات تحصیلی',
+  gpa: 'اطلاعات تحصیلی',
+  passedUnits: 'اطلاعات تحصیلی',
+  termTitle: 'اطلاعات تحصیلی',
+  statusTitle: 'اطلاعات تحصیلی',
+  certificateNumber: 'شماره و استعلام',
+  serialNo: 'شماره و استعلام',
+  verifyCode: 'شماره و استعلام',
+  ministryCode: 'شماره و استعلام',
+  qr: 'QR و نشانی',
+  qrUrl: 'QR و نشانی',
+  verifyUrl: 'QR و نشانی',
+  issuedAtJalali: 'تاریخ و امضا',
+  todayJalali: 'تاریخ و امضا',
+  signer1: 'تاریخ و امضا',
+  signer2: 'تاریخ و امضا',
+  signer3: 'تاریخ و امضا',
+};
+
 /** placeholder های مشترک + اختصاصی هر منبع داده. */
 export const DOC_PLACEHOLDERS: readonly { key: string; label: string; note?: string; only?: 'STUDENT' | 'DEGREE' }[] = [
   { key: 'universityName', label: 'نام دانشگاه' },
@@ -143,7 +193,25 @@ export const DOC_PLACEHOLDERS: readonly { key: string; label: string; note?: str
 ] as const;
 
 export function placeholdersFor(dataSource: 'STUDENT' | 'DEGREE') {
-  return DOC_PLACEHOLDERS.filter((p) => !p.only || p.only === dataSource);
+  return DOC_PLACEHOLDERS
+    .filter((p) => !p.only || p.only === dataSource)
+    .map((p) => ({
+      ...p,
+      group: DOC_PLACEHOLDER_GROUP_BY_KEY[p.key] ?? 'عمومی و سربرگ',
+    }));
+}
+
+/** فیلدهای منبع دادهٔ فعلی، دستهبه دسته و به ترتیب تعریفشده. */
+export function groupedPlaceholders(dataSource: 'STUDENT' | 'DEGREE') {
+  const items = placeholdersFor(dataSource);
+  return DOC_PLACEHOLDER_GROUPS
+    .map((group) => ({ group, items: items.filter((p) => p.group === group) }))
+    .filter((entry) => entry.items.length > 0);
+}
+
+/** تگ درج فیلد بسته به نوع قالب؛ QR در ورد `{%qr}` و در HTML `{{qr}}` است. */
+export function placeholderToken(key: string, templateKind: 'HTML' | 'DOCX'): string {
+  return key === 'qr' && templateKind === 'DOCX' ? '{%qr}' : `{{${key}}}`;
 }
 
 const PLACEHOLDER_RE = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;

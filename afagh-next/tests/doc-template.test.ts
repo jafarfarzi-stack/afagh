@@ -23,6 +23,7 @@ async function main(): Promise<void> {
   const {
     renderDocTemplate, escapeHtml, missingPlaceholders, sampleDocVars, DOC_KINDS,
     DOC_KIND_BY_CODE, DEFAULT_DOC_TEMPLATES, placeholdersFor, degreeTypeToKind, isDocKind,
+    DOC_PLACEHOLDER_GROUPS, groupedPlaceholders, placeholderToken,
   } = tpl;
 
   eq(renderDocTemplate('سلام {{fullName}}', { fullName: 'علی رضایی' }), 'سلام علی رضایی', 'placeholder ساده جای‌گذاری می‌شود');
@@ -65,6 +66,18 @@ async function main(): Promise<void> {
   ok(DEFAULT_DOC_TEMPLATES.GRAD_DIPLOMA.includes('ministryCode'), 'قالب دانشنامه کد صحت وزارت را دارد');
   ok(placeholdersFor('STUDENT').some((p) => p.key === 'termTitle'), 'placeholder های دانشجویی شامل نیمسال است');
   ok(!placeholdersFor('DEGREE').some((p) => p.key === 'termTitle'), 'placeholder های مدرک، فیلد دانشجویی ندارند');
+  ok(DOC_PLACEHOLDER_GROUPS.length >= 5, 'کتابخانهٔ فیلدها چند دسته دارد');
+  const studentGroups = groupedPlaceholders('STUDENT');
+  const degreeGroups = groupedPlaceholders('DEGREE');
+  ok(studentGroups.some((g) => g.group === 'اطلاعات تحصیلی' && g.items.some((p) => p.key === 'termTitle')),
+    'دستهٔ تحصیلی، فیلد نیمسال دانشجو را دارد');
+  ok(degreeGroups.some((g) => g.group === 'شماره و استعلام' && g.items.some((p) => p.key === 'ministryCode')),
+    'دستهٔ استعلام، فیلد وزارت علوم مدرک را دارد');
+  ok(!studentGroups.some((g) => g.items.some((p) => p.key === 'ministryCode')),
+    'فیلد مخصوص مدرک در سند دانشجویی پیشنهاد نمیشود');
+  eq(placeholderToken('qr', 'HTML'), '{{qr}}', 'تگ QR در HTML {{qr}} است');
+  eq(placeholderToken('qr', 'DOCX'), '{%qr}', 'تگ QR در Word {%qr} است');
+  eq(placeholderToken('fullName', 'DOCX'), '{{fullName}}', 'فیلد معمولی در Word همان تگ {{...}} است');
 
   console.log('\n— ۳) موتور ورد (mail merge) —');
   const docxPath = path.join(here, '..', 'src/lib/doc-docx.ts');
@@ -123,6 +136,12 @@ async function main(): Promise<void> {
   const client = read('src/app/admin/documents/templates/DocTemplatesClient.tsx');
   ok(/qrSource/.test(client) && /qrUrlTemplate/.test(client), 'فرم، منبع QR و الگوی نشانی را دارد');
   ok(/\{%qr\}/.test(client), 'راهنمای جابه‌جایی QR در Word ارائه می‌شود');
+
+  ok(/DOC_PLACEHOLDER_GROUPS/.test(client) && /groupedPlaceholders/.test(client),
+    'صفحهٔ قالب، کتابخانهٔ فیلدهای دستهبندیاشته است');
+  ok(/insertField/.test(client) && /placeholderToken\(p\.key, kind\)/.test(client),
+    'کلیک فیلد در HTML درج و در Word کپی میشود');
+  ok(/fieldQuery/.test(client), 'جستجوی فیلد در کتابخانه هست');
 
   const api = read('src/app/api/admin/doc-template/route.ts');
   ok(/requireRole\(ALLOWED\)/.test(api) && /'ADMIN', 'GRADUATEAFFAIRS'/.test(api), 'مسیر بارگذاری گارد نقش دارد');
