@@ -203,6 +203,7 @@ export default async function FinanceWorklistPage(props: {
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="px-1 text-2xs font-black text-slate-500">دسترسی سریع:</span>
           {[
+            { href: '/admin/finance/desk', icon: '🎯', label: 'میز کار مالی' },
             { href: '/admin/student-finance', icon: '📒', label: 'دفتر مالی دانشجویان' },
             { href: '/admin/tuition', icon: '⚙️', label: 'موتور شهریه' },
             { href: '/admin/course-finance', icon: '📚', label: 'نوع درس مالی' },
