@@ -191,7 +191,7 @@ export default async function AdminHome({
  </span>
  <span className="min-w-0">
  <span className="line-clamp-2 text-[13px] font-extrabold leading-snug text-slate-800 sm:text-sm">{g.group.title}</span>
- <span className="mt-1 hidden line-clamp-2 text-2xs font-medium leading-[1.45] text-slate-500 sm:block">{g.group.desc}</span>
+ {/* توضیح در hover از طریق title */}
  </span>
  </span>
  <span>

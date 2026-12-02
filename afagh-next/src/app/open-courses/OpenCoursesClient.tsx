@@ -254,7 +254,7 @@ export default function OpenCoursesClient({
                     </p>
                   </div>
 
-                  <p className="text-xs text-slate-300 line-clamp-2 leading-5">{course.description}</p>
+                  {/* توضیح در hover از طریق title */}
 
                   {/* Course Metadata */}
                   <div className="bg-slate-900/80 rounded-2xl p-3 border border-slate-800/80 space-y-2 text-xs">

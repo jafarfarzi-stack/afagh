@@ -222,7 +222,7 @@ export function DemoDashboard({
                   </div>
                   <div className="mt-3">
                     <h3 className="font-black text-slate-900 text-xs sm:text-sm">{a.title}</h3>
-                    <p className="text-2xs text-slate-500 mt-0.5 line-clamp-1">{a.subtitle}</p>
+                    {/* توضیح در hover از طریق title */}
                   </div>
                 </Link>
               ))}

@@ -534,7 +534,7 @@ export default function StudentRequestsClient({
                     )}
                   </div>
                   <h3 className="font-extrabold text-sm text-slate-900">{proc.title}</h3>
-                  <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{proc.description}</p>
+                  {/* توضیح در hover از طریق title */}
                   
                   <div className="pt-1 flex items-center justify-between text-2xs text-slate-400 border-t border-slate-100">
                     <span>تعداد مراحل: {proc.steps?.length || 2} گام</span>

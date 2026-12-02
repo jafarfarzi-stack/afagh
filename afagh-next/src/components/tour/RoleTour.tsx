@@ -18,11 +18,9 @@ import { HOME_PATH, TOUR_STEPS, readTourState, writeTourState, type Surface } fr
  *  • حساب دمو: تابع آمادهٔ سمت‌کلاینت وجود ندارد (`demo-accounts` سروری است)؛
  *    اگر روزی نشانهٔ `data-demo` روی <html> گذاشته شود، همین‌جا رد می‌شود.
  *
- * کارایی: تا پایان ۶ ثانیه هیچ رندر/لیسنری وجود ندارد — فقط یک `setTimeout`.
- * هیچ polling نیست و لیسنرهای اسکرول/تغییر اندازه تنها هنگام فعال بودن تور در
- * `TourOverlay` نصب و در unmount حذف می‌شوند.
+ * کارایی: تا پایان تأخیر اولیه هیچ رندر/لیسنری اضافه وجود ندارد — فقط یک `setTimeout`.
+ * در بازپخش اجباری (`?tour=1` یا رویداد `afagh:tour-replay`) بدون تأخیر شروع می‌شود.
  */
-
 const START_DELAY_MS = 6000;
 
 const hasStaleBanner = () => !!document.querySelector('[data-version-stale]');
@@ -33,6 +31,20 @@ export default function RoleTour({ surface }: { surface: Surface }) {
   const [index, setIndex] = useState(0);
   const steps = TOUR_STEPS[surface];
   const total = steps.length;
+
+  const startNow = useCallback((forced: boolean) => {
+    if (hasStaleBanner()) return;
+    if (!forced && readTourState(surface)) return;
+    if (forced) {
+      try {
+        window.history.replaceState(null, '', window.location.pathname);
+      } catch {
+        /* بی‌اثر */
+      }
+    }
+    setIndex(0);
+    setActive(true);
+  }, [surface]);
 
   useEffect(() => {
     if (pathname !== HOME_PATH[surface]) return;
@@ -45,28 +57,29 @@ export default function RoleTour({ surface }: { surface: Surface }) {
     if (document.documentElement.dataset.demo === '1') return;
 
     let cancelled = false;
+    const delay = forced ? 0 : START_DELAY_MS;
     const timer = window.setTimeout(() => {
       if (cancelled) return;
-      // مقصد و شرایط ممکن است در این ۶ ثانیه عوض شده باشند.
-      if (hasStaleBanner()) return;
-      if (!forced && readTourState(surface)) return;
-      if (forced) {
-        // پارامتر موقت است؛ آدرس تمیز بماند تا رفرش دوباره تور را باز نکند.
-        try {
-          window.history.replaceState(null, '', window.location.pathname);
-        } catch {
-          /* بی‌اثر */
-        }
-      }
-      setIndex(0);
-      setActive(true);
-    }, START_DELAY_MS);
+      startNow(forced);
+    }, delay);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [pathname, surface]);
+  }, [pathname, surface, startNow]);
+
+  // بازپخش دستی از منوی راهنما: اگر همین حالا در صفحهٔ خانه هستیم، فوراً شروع کن.
+  useEffect(() => {
+    const onReplay = (e: Event) => {
+      const detail = (e as CustomEvent<{ surface?: Surface }>).detail;
+      if (detail?.surface !== surface) return;
+      if (window.location.pathname !== HOME_PATH[surface]) return;
+      startNow(true);
+    };
+    window.addEventListener('afagh:tour-replay', onReplay as EventListener);
+    return () => window.removeEventListener('afagh:tour-replay', onReplay as EventListener);
+  }, [surface, startNow]);
 
   const next = useCallback(() => {
     if (index + 1 >= total) {

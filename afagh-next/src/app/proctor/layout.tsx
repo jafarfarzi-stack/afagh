@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireRole, endCurrentSession } from '@/lib/auth';
 import { getSiblingAccounts } from '@/lib/account-switch';
 import { getCurrentUniversity } from '@/lib/university-scope';
+import { getSetting } from '@/lib/settings';
 import PanelSwitcher from '@/components/PanelSwitcher';
 import SessionLock from '@/components/SessionLock';
 import { logoutAction } from '../login/actions';
@@ -26,7 +27,8 @@ export default async function ProctorLayout({ children }: { children: React.Reac
   }
   const lockOn = await evaluateIdleLock(user.id, lockMin).catch(() => false);
   // نقش‌های دیگر همین کاربر (استاد/ستادی) و حساب‌های هم‌کدملی در سوییچر بالای صفحه
-  const [siblings, curUni] = await Promise.all([getSiblingAccounts().catch(() => []), getCurrentUniversity().catch(() => null)]);
+  const [siblings, curUni, globalLogo] = await Promise.all([getSiblingAccounts().catch(() => []), getCurrentUniversity().catch(() => null), getSetting('UNIVERSITY_LOGO').catch(() => '')]);
+  const uniLogoUrl = curUni?.logoUrl || globalLogo || null;
   const hasAdminRole = user.roles.some(r => ['ADMIN', 'EDU_EXPERT', 'VAULT_MANAGER'].includes(r));
 
   return (
@@ -34,9 +36,9 @@ export default async function ProctorLayout({ children }: { children: React.Reac
       <header className="bg-slate-900 text-white shadow-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between p-3.5 px-4">
           <div className="flex items-center gap-3">
-            {curUni?.logoUrl ? (
+            {uniLogoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={curUni.logoUrl} alt="نشان دانشگاه" className="w-9 h-9 rounded-xl bg-white object-contain p-0.5 shadow-inner shrink-0" />
+              <img src={uniLogoUrl} alt="نشان دانشگاه" className="w-9 h-9 rounded-xl bg-white object-contain p-0.5 shadow-inner shrink-0" />
             ) : (
               <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-base shadow-inner" title={curUni?.title ?? 'دانشگاه'}>
                 🏛️

@@ -83,11 +83,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ group
  {m.title}
  </span>
  </span>
- {m.desc ? (
- <span className="hidden sm:line-clamp-2 text-2xs font-medium leading-[1.45] text-slate-500">
- {m.desc}
- </span>
- ) : null}
+ {/* توضیح در hover از طریق title */}
  </Link>
  );
 

@@ -14,6 +14,7 @@ import { ROLE_LABELS } from '@/lib/panel-links';
 import UniversitySwitcher from './UniversitySwitcher';
 import TermSwitcher from '@/components/TermSwitcher';
 import { getCurrentUniversity, listUniversities } from '@/lib/university-scope';
+import { getSetting } from '@/lib/settings';
 import { uniThemeResolved } from '@/lib/university-theme-db';
 import { getTermScope } from '@/lib/term-scope';
 import UserAvatar from '@/components/UserAvatar';
@@ -76,6 +77,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  photoRows,
  lockMin,
  siblings,
+ globalLogo,
  ] = await Promise.all([
  // بارگذاری مجوزهای کاربر (بدون نقش سیستمی هم کار می‌کند) برای منوی مبتنی بر RBAC
  getUserPermissionCodes(user.id).catch(() => [] as string[]),
@@ -90,9 +92,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  resolveIdleTimeoutMinutes(user.roles).catch(() => 15),
  // حساب‌های هم‌شخصِ همین کدملی — برای سوییچر واحد بالای صفحه
  getSiblingAccounts().catch(() => []),
+ getSetting('UNIVERSITY_LOGO').catch(() => ''),
  ]);
  const customPermissionCount = customPermissionCodes.length;
  const [photoRow] = photoRows;
+ const uniLogoUrl = curUni.logoUrl || globalLogo || null;
  // انتخاب دانشگاه فعال، ابزار مدیریتی است؛ به دو نقش محدود بالا نشان داده نمی‌شود
  // (کنشِ `setUniversityCookie` خودش گارد ندارد — گزارش شود).
  const canSwitchUniversity = user.roles.some(r => AREA_ROLES.includes(r));
@@ -196,9 +200,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  />
  </div>
  )}
- {curUni.logoUrl ? (
+ {uniLogoUrl ? (
  // eslint-disable-next-line @next/next/no-img-element
- <img src={curUni.logoUrl} alt="نشان دانشگاه" className="w-9 h-9 rounded-xl bg-white object-contain p-0.5 shadow-inner shrink-0" />
+ <img src={uniLogoUrl} alt="نشان دانشگاه" className="w-9 h-9 rounded-xl bg-white object-contain p-0.5 shadow-inner shrink-0" />
  ) : (
  <div className={`w-9 h-9 shrink-0 rounded-xl ${th.badge} flex items-center justify-center text-base shadow-inner`} title={curUni.title} aria-label={curUni.title}>
  🏛️

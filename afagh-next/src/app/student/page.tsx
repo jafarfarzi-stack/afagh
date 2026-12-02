@@ -158,9 +158,7 @@ export default async function StudentDashboardPage() {
               <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-emerald-900 transition">
                 انتخاب واحد
               </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 line-clamp-1">
-                کنترل هم‌نیازی، پیش‌نیازی و تداخل
-              </p>
+              {/* توضیح در hover از طریق title */}
             </div>
           </Link>
 
@@ -177,9 +175,7 @@ export default async function StudentDashboardPage() {
               <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-teal-900 transition">
                 کارت آزمون
               </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 line-clamp-1">
-                ارزشیابی استاد و چاپ برگه A4
-              </p>
+              {/* توضیح در hover از طریق title */}
             </div>
           </Link>
 
@@ -196,9 +192,7 @@ export default async function StudentDashboardPage() {
               <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-lime-900 transition">
                 تأییدیه
               </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 line-clamp-1">
-                چاپ برگه با QR استعلام اصالت
-              </p>
+              {/* توضیح در hover از طریق title */}
             </div>
           </Link>
 
@@ -218,9 +212,7 @@ export default async function StudentDashboardPage() {
               <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-indigo-900 transition">
                 کارنامه
               </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 line-clamp-1">
-                محاسبه آیین‌نامه‌ای و حذف مردودی
-              </p>
+              {/* توضیح در hover از طریق title */}
             </div>
           </Link>
 
@@ -240,9 +232,7 @@ export default async function StudentDashboardPage() {
               <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-sky-900 transition">
                 کلاس آنلاین
               </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 line-clamp-1">
-                ورود مستقیم به جلسات مجازی LMS
-              </p>
+              {/* توضیح در hover از طریق title */}
             </div>
           </Link>
 
@@ -262,9 +252,7 @@ export default async function StudentDashboardPage() {
               <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-amber-900 transition">
                 برنامه و آزمون
               </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 line-clamp-1">
-                شماره کلاس، ساختمان و ساعت آزمون
-              </p>
+              {/* توضیح در hover از طریق title */}
             </div>
           </Link>
 
@@ -284,9 +272,7 @@ export default async function StudentDashboardPage() {
               <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-purple-900 transition">
                 میز خدمات
               </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 line-clamp-1">
-                درخواست مرخصی، حذف ترم و کمیسیون
-              </p>
+              {/* توضیح در hover از طریق title */}
             </div>
           </Link>
 
@@ -306,9 +292,7 @@ export default async function StudentDashboardPage() {
               <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-rose-900 transition">
                 چارت درسی
               </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 line-clamp-1">
-                دروس پایه، اصلی، تخصصی و عمومی
-              </p>
+              {/* توضیح در hover از طریق title */}
             </div>
           </Link>
 
@@ -328,9 +312,7 @@ export default async function StudentDashboardPage() {
               <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-slate-900 transition">
                 مدارک
               </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 line-clamp-1">
-                مدرک دیپلم، کارت ملی و تعهدنامه
-              </p>
+              {/* توضیح در hover از طریق title */}
             </div>
           </Link>
         </div>
