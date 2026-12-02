@@ -23,17 +23,13 @@ import type { ProfileDraft } from './profile-draft';
 import { entryTermFromMonth, formatJalaliDateInput } from './profile-draft';
 import type { RegulationPick, StudentItem } from '../types';
 import Link from 'next/link';
-import { SAMA_STATUS_TITLE, QUOTA_FA, STUDENT_STATUS_FA, studentStatusChip, studentStatusFa } from '@/lib/student-labels';
+import { COURSE_TYPE_FA, SAMA_STATUS_TITLE, QUOTA_FA, STUDENT_STATUS_FA, studentStatusChip, studentStatusFa } from '@/lib/student-labels';
 import { dateToJalali, faNum } from '../transcript-utils';
 import { faId } from '@/lib/calendar';
 import { normalizeFa, toEnDigits } from '@/lib/persian-search';
 
-// ── لوک‌آپ‌های سما: کد خام ← عنوان فارسی (فایل‌های «دوره.txt»، «شيوه آموزش.txt»، «نحوه ورود به دانشگاه.txt») ──
-const COURSE_TYPE_FA: Record<string, string> = {
- '0': 'نامشخص', '1': 'روزانه', '2': 'شبانه', '3': 'نیمه حضوری', '4': 'غیرانتفاعی',
- '5': 'دانشجویان خارجی', '6': 'روزانه - موارد خاص', '7': 'پیام نور',
- '8': 'دوره‌های آموزش عالی آزاد', '10': 'مجازی', '202': 'مهمانی',
-};
+// ── لوک‌آپ دورهٔ سما (COURSTYPE) از واژهنامهٔ واحد student-labels (فایل «دوره.txt» سما —
+//    همان منبع پذیرش/آموزش و ماتریس شهریهپردازی مالی؛ کپی محلی ممنوع) ──
 const TRAINING_METHOD_FA: Record<string, string> = {
  '0': 'نامشخص', '1': 'آموزشی', '2': 'آموزشی - تغییر رشته دارای مغایرت', '3': 'آموزشی و پژوهشی',
  '4': 'آموزشی پژوهشی', '8': 'آموزشی - تغییر رشته', '11': 'پژوهش محور',
