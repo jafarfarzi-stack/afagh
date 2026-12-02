@@ -57,8 +57,10 @@ function cellText(spec: EntitySpec, field: string, row: Row, refs: Record<string
   return String(v);
 }
 
-export default function BaseDataClient() {
-  const [active, setActive] = useState<string>(ENTITIES[0].key);
+export default function BaseDataClient({ initialEntity }: { initialEntity?: string }) {
+  const [active, setActive] = useState<string>(
+    initialEntity && ENTITIES.some((e) => e.key === initialEntity) ? initialEntity : ENTITIES[0].key,
+  );
   const [payload, setPayload] = useState<Payload | null>(null);
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Row | null>(null);
