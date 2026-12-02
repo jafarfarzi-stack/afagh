@@ -10,6 +10,8 @@ import {
  toggleEvaluationPeriodAction,
 } from './actions';
 import DeletePeriodButton from './DeletePeriodButton';
+import JalaliDateTimeField from '@/components/JalaliDateTimeField';
+import { toJalali, faDigits } from '@/lib/calendar';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,16 +19,18 @@ export const dynamic = 'force-dynamic';
 const toLocalInput = (d: Date): string =>
  new Date(d.getTime() + 3.5 * 3600 * 1000).toISOString().slice(0, 16);
 
+/** تاریخ/ساعت → نمایش شمسی به وقت تهران (بدون وابستگی به ICU). */
 const fmt = (d: Date | null): string => {
- if (!d) return '—';
- try {
- return new Intl.DateTimeFormat('fa-IR', {
- year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
- timeZone: 'Asia/Tehran',
- }).format(d);
- } catch {
- return d.toISOString();
- }
+  if (!d) return '—';
+  try {
+    const t = new Date(d.getTime() + 3.5 * 3600 * 1000); // تهران = UTC+3:30
+    const { jy, jm, jd } = toJalali(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+    const hh = String(t.getUTCHours()).padStart(2, '0');
+    const mi = String(t.getUTCMinutes()).padStart(2, '0');
+    return faDigits(`${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')} - ${hh}:${mi}`);
+  } catch {
+    return d.toISOString();
+  }
 };
 
 export default async function AdminEvaluationsPage({
@@ -81,12 +85,12 @@ export default async function AdminEvaluationsPage({
  </select>
  </label>
  <label className="space-y-1 text-xs font-bold text-slate-700">
- <span className="block">شروع (به وقت تهران)</span>
- <input name="start" type="datetime-local" required defaultValue={defaultStart} className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+ <span className="block">شروع (شمسی، به وقت تهران)</span>
+ <JalaliDateTimeField name="start" defaultValue={defaultStart} />
  </label>
  <label className="space-y-1 text-xs font-bold text-slate-700">
- <span className="block">پایان (به وقت تهران)</span>
- <input name="end" type="datetime-local" required defaultValue={defaultEnd} className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+ <span className="block">پایان (شمسی، به وقت تهران)</span>
+ <JalaliDateTimeField name="end" defaultValue={defaultEnd} />
  </label>
  <div className="flex items-end gap-2">
  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">

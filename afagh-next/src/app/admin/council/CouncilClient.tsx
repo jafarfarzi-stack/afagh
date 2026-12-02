@@ -8,6 +8,7 @@ import {
 } from '@/lib/council';
 import { askConfirm } from '@/lib/ui-feedback';
 import Modal from '@/components/ui/Modal';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 
 type Msg = { text: string; kind: 'ok' | 'error' } | null;
 
@@ -370,8 +371,7 @@ function MeetingForm({ meeting, onClose, onSaved }: {
 
  <label className="block text-xs text-slate-500 space-y-1">
  <span className="block">تاریخ و ساعت برگزاری</span>
- <input type="datetime-local" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)}
- className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+ <JalaliDateTimeInput value={meetingDate} onChange={setMeetingDate} showPicker={false} className="w-full" />
  </label>
 
  <label className="block text-xs text-slate-500 space-y-1">

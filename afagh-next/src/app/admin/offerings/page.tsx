@@ -7,6 +7,7 @@ import { windowStatus } from '@/lib/enrollment-window';
 import { faSearchConds } from '@/lib/fa-list-query';
 import { targetingLabel } from '@/lib/offering-targeting';
 import OfferingsClient from './OfferingsClient';
+import JalaliDateTimeField from '@/components/JalaliDateTimeField';
 
 export const dynamic = 'force-dynamic';
 
@@ -162,11 +163,11 @@ export default async function OfferingsPage({ searchParams }: { searchParams: Pr
  <label className="text-xs text-slate-500">پنجره باز باشد
  <input type="checkbox" name="isOpen" defaultChecked={!!term?.isEnrollmentOpen} className="ms-2 size-4 align-middle" />
  </label>
- <label className="text-xs text-slate-500">شروع
- <input type="datetime-local" name="start" defaultValue={toLocalInput(win.start)} className="input mt-1" dir="ltr" />
+ <label className="text-xs text-slate-500">شروع (شمسی)
+ <JalaliDateTimeField name="start" defaultValue={toLocalInput(win.start)} className="mt-1" />
  </label>
- <label className="text-xs text-slate-500">پایان
- <input type="datetime-local" name="end" defaultValue={toLocalInput(win.end)} className="input mt-1" dir="ltr" />
+ <label className="text-xs text-slate-500">پایان (شمسی)
+ <JalaliDateTimeField name="end" defaultValue={toLocalInput(win.end)} className="mt-1" />
  </label>
  <button className="btn-primary">ذخیرهٔ بازه</button>
  </form>

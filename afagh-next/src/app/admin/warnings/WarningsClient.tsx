@@ -7,6 +7,7 @@ import {
  statusBadgeClass, warningTypeLabel,
 } from '@/lib/scheduled-warnings-shared';
 import { askConfirm } from '@/lib/ui-feedback';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 
 type Msg = { text: string; kind: 'ok' | 'error' } | null;
 
@@ -429,8 +430,7 @@ function WarnForm({ editing, onClose, onSaved }: {
  </label>
  <label className="block text-xs text-slate-500 space-y-1">
  <span className="block">موعد ارسال</span>
- <input type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)}
- className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+ <JalaliDateTimeInput value={sendAt} onChange={setSendAt} showPicker={false} className="w-full" />
  </label>
  </div>
 

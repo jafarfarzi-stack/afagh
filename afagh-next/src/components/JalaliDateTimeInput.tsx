@@ -16,12 +16,15 @@ export default function JalaliDateTimeInput({
   withTime = true,
   placeholder,
   className,
+  showPicker = true,
 }: {
   value: string;
   onChange: (v: string) => void;
   withTime?: boolean;
   placeholder?: string;
   className?: string;
+  /** تقویم بومی مرورگر (میلادی) را نشان بده؟ برای فرم‌هایی که فقط ورودی شمسی می‌خواهند خاموش کنید. */
+  showPicker?: boolean;
 }) {
   // متن در حال ویرایش کاربر (اجازه می‌دهد کاربر ناقص تایپ کند)
   const [text, setText] = useState<string | null>(null);
@@ -78,22 +81,24 @@ export default function JalaliDateTimeInput({
         }}
         className="w-full rounded-lg border border-slate-300 bg-white p-1.5 text-center font-mono text-xs"
       />
-      <input
-        type="date"
-        aria-hidden
-        tabIndex={-1}
-        value={value ? value.slice(0, 10) : ''}
-        onChange={e => {
-          if (!e.target.value) {
-            onChange('');
-            return;
-          }
-          const time = value.includes('T') ? value.slice(11, 16) : '00:00';
-          onChange(`${e.target.value}T${time}`);
-        }}
-        className="absolute left-1 top-1/2 h-6 w-6 -translate-y-1/2 cursor-pointer opacity-0"
-        title="انتخاب از تقویم"
-      />
+      {showPicker && (
+        <input
+          type="date"
+          aria-hidden
+          tabIndex={-1}
+          value={value ? value.slice(0, 10) : ''}
+          onChange={e => {
+            if (!e.target.value) {
+              onChange('');
+              return;
+            }
+            const time = value.includes('T') ? value.slice(11, 16) : '00:00';
+            onChange(`${e.target.value}T${time}`);
+          }}
+          className="absolute left-1 top-1/2 h-6 w-6 -translate-y-1/2 cursor-pointer opacity-0"
+          title="انتخاب از تقویم"
+        />
+      )}
     </div>
   );
 }

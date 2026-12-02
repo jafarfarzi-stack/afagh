@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { LockState } from '@/lib/finance-time-control';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 
 const inputCls =
   'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500';
@@ -113,12 +114,12 @@ export default function TimeControlClient({ initial }: { initial: LockState }) {
 
           <label className={labelCls}>
             <span>آغاز دوره (تاریخ و ساعت)</span>
-            <input type="datetime-local" className={inputCls} value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
+            <JalaliDateTimeInput className="w-full" value={opensAt} onChange={setOpensAt} showPicker={false} />
           </label>
 
           <label className={labelCls}>
             <span>پایان دوره (تاریخ و ساعت)</span>
-            <input type="datetime-local" className={inputCls} value={closesAt} onChange={(e) => setClosesAt(e.target.value)} />
+            <JalaliDateTimeInput className="w-full" value={closesAt} onChange={setClosesAt} showPicker={false} />
           </label>
         </div>
 

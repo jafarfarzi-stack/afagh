@@ -178,6 +178,39 @@ const roleFa: Record<string, string> = {
  MULTI_CHECKPOINT: 'تسویه حساب موازی',
  SYSTEM_BOT: 'موتور هوشمند سیستمی',
  PROFESSOR: 'استاد درس',
+  STUDENT: 'دانشجو',
+  DEP_HEAD: 'مدیر گروه آموزشی',
+  BYPASS: 'بدون نیاز به ارجاع',
+};
+
+const stepTypeFa: Record<string, string> = {
+  USER: 'کاربر',
+  USER_TASK: 'کاربر',
+  APPROVAL: 'تأیید',
+  AUTO_INTEGRATION: 'یکپارچه‌سازی خودکار',
+  PARALLEL_GATEWAY: 'دروازهٔ موازی',
+};
+
+const timeoutActionFa: Record<string, string> = {
+  ESCALATE: 'ارجاع به مقام بالاتر',
+  AUTO_APPROVE: 'تأیید خودکار',
+  AUTO_REJECT: 'رد خودکار',
+  NOTIFY: 'فقط اطلاع‌رسانی',
+};
+
+const fieldTypeFa: Record<string, string> = {
+  text: 'متن',
+  textarea: 'متن بلند',
+  select: 'انتخابی',
+  number: 'عدد',
+  date: 'تاریخ',
+  file: 'فایل',
+};
+
+const roleLabel = (code?: string | null, fallback = '—'): string => {
+  if (!code) return fallback;
+  const key = code.trim();
+  return roleFa[key] ?? roleFa[key.toUpperCase()] ?? fallback;
 };
 
 export default function AdminWorkflowsClient({
@@ -222,7 +255,7 @@ export default function AdminWorkflowsClient({
  setIsProcessing(false);
  if (res.ok) {
  setFeedbackMsg({
- text: `بررسی SLA با موفقیت انجام شد: ${res.count} پرونده بر اساس قوانین ضرب‌الاجل اقدام خودکار شدند.`,
+ text: `بررسی مهلت‌ها با موفقیت انجام شد: ${res.count} پرونده بر اساس قوانین ضرب‌الاجل اقدام خودکار شدند.`,
  type: 'success',
  });
  setTimeout(() => setFeedbackMsg(null), 6000);
@@ -468,11 +501,11 @@ export default function AdminWorkflowsClient({
  </div>
  <div className="card text-center !p-3">
  <p className="text-xl font-bold text-purple-700">{analytics.summary.bounceRatePercent}%</p>
- <p className="text-xs text-slate-500">نرخ اصلاح (Bounce)</p>
+ <p className="text-xs text-slate-500">نرخ اصلاح پرونده</p>
  </div>
  <div className="card text-center !p-3">
  <p className="text-xl font-bold text-amber-500">★ {analytics.summary.avgSatisfaction}</p>
- <p className="text-xs text-slate-500">رضایت دانشجو (CSAT)</p>
+ <p className="text-xs text-slate-500">رضایت دانشجو</p>
  </div>
  </div>
 
@@ -485,7 +518,7 @@ export default function AdminWorkflowsClient({
  📥 فهرست پرونده‌های در انتظار رسیدگی
  </h2>
  <p className="text-xs text-slate-500">
- بررسی مستندات، تایید مراحل، ارجاع مدیریتی و کنترل مهلت قانونی SLA
+ بررسی مستندات، تایید مراحل، ارجاع مدیریتی و کنترل مهلت قانونی
  </p>
  </div>
 
@@ -523,7 +556,7 @@ export default function AdminWorkflowsClient({
  <th scope="col" className="p-3">دانشجو</th>
  <th scope="col" className="p-3">عنوان خدمت</th>
  <th scope="col" className="p-3">مرحله فعلی و متولی</th>
- <th scope="col" className="p-3">وضعیت SLA</th>
+ <th scope="col" className="p-3">وضعیت مهلت</th>
  <th scope="col" className="p-3">وضعیت پرونده</th>
  <th scope="col" className="p-3 text-left">اقدامات مدیریتی</th>
  </tr>
@@ -567,7 +600,7 @@ export default function AdminWorkflowsClient({
  <td className="p-3">
  <p className="font-bold text-slate-800">{req.currentStepTitle || 'مرحله اول'}</p>
  <span className="text-3xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
- نقش: {roleFa[req.currentRoleCode || ''] || req.currentRoleCode || 'کارشناس'}
+ نقش: {roleLabel(req.currentRoleCode, 'کارشناس')}
  </span>
  </td>
  <td className="p-3">
@@ -579,7 +612,7 @@ export default function AdminWorkflowsClient({
  : 'bg-emerald-100 text-emerald-900 border border-emerald-300 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
  }`}
  >
- {req.isBreached ? '⚠️ تاخیر از SLA' : '✓ در مهلت مجاز'}
+ {req.isBreached ? '⚠️ تأخیر از مهلت' : '✓ در مهلت مجاز'}
  </span>
  <p className="text-3xs text-slate-400 font-mono">
  {req.hoursElapsed} ساعت از {req.slaHours || 48} ساعت
@@ -712,6 +745,7 @@ export default function AdminWorkflowsClient({
  <div
  key={proc.id}
  onClick={() => setSelectedProcessId(proc.id)}
+ title={proc.code}
  className={`p-3 rounded-2xl border transition cursor-pointer text-xs space-y-1 ${
  selectedProcessId === proc.id
  ? 'bg-indigo-900 text-white border-indigo-700 shadow-md'
@@ -724,9 +758,6 @@ export default function AdminWorkflowsClient({
  {proc.steps?.length || 0} گام
  </span>
  </div>
- <p className={`text-2xs truncate ${selectedProcessId === proc.id ? 'text-indigo-200' : 'text-slate-400'}`}>
- کد: {proc.code}
- </p>
  </div>
  ))}
  </div>
@@ -761,7 +792,7 @@ export default function AdminWorkflowsClient({
 
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
  <label className="space-y-1">
- <span className="font-bold text-slate-700">کد یکتا *</span>
+ <span className="font-bold text-slate-700">شناسهٔ فنی (انگلیسی) *</span>
  <input
  value={draft.code}
  disabled={!!draft.id}
@@ -770,7 +801,7 @@ export default function AdminWorkflowsClient({
  className="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-mono disabled:bg-slate-100"
  dir="ltr"
  />
- {draft.id && <span className="block text-3xs text-slate-500">کد پس از ساخت تغییر نمی‌کند.</span>}
+ {draft.id && <span className="block text-3xs text-slate-500">شناسه پس از ساخت تغییر نمی‌کند.</span>}
  </label>
  <label className="space-y-1">
  <span className="font-bold text-slate-700">عنوان فرآیند *</span>
@@ -835,7 +866,7 @@ export default function AdminWorkflowsClient({
  <label className="space-y-1">
  <span className="text-slate-600">نوع گام</span>
  <select value={s.stepType} onChange={e => patchStep(i, { stepType: e.target.value as ProcessStepDef['stepType'] })} className="w-full rounded-lg border border-slate-300 px-2 py-1.5">
- <option value="USER">کاربر (USER)</option>
+ <option value="USER">کاربر</option>
  <option value="AUTO_INTEGRATION">یکپارچه‌سازی خودکار</option>
  <option value="PARALLEL_GATEWAY">دروازه موازی</option>
  </select>
@@ -844,12 +875,12 @@ export default function AdminWorkflowsClient({
  <span className="text-slate-600">نقش متولی</span>
  <select value={s.roleCode} onChange={e => patchStep(i, { roleCode: e.target.value })} className="w-full rounded-lg border border-slate-300 px-2 py-1.5">
  {Object.entries(roleFa).map(([code, label]) => (
- <option key={code} value={code}>{label} ({code})</option>
+ <option key={code} value={code}>{label}</option>
  ))}
  </select>
  </label>
  <label className="space-y-1">
- <span className="text-slate-600">مهلت SLA (ساعت) *</span>
+ <span className="text-slate-600">مهلت مجاز (ساعت) *</span>
  <input type="number" min={1} value={s.slaHours} onChange={e => patchStep(i, { slaHours: Number(e.target.value) })} className="w-full rounded-lg border border-slate-300 px-2 py-1.5 font-mono" dir="ltr" />
  </label>
  <label className="space-y-1">
@@ -923,13 +954,10 @@ export default function AdminWorkflowsClient({
  ⚙️ پیکربندی مراحل و قوانین زمان‌بندی: {selectedProcess.title}
  </h2>
  <p className="text-xs text-slate-500 mt-0.5">
- تعیین نقش‌های تاییدکننده، مهلت قانونی هر گام (SLA) و اقدام در صورت انقضا (Timeout Action)
+ تعیین نقش‌های تأییدکننده، مهلت مجاز هر گام و اقدام در صورت انقضا
  </p>
  </div>
  <div className="flex items-center gap-2">
- <span className="text-xs font-bold px-3 py-1 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200">
- کد یکتا: {selectedProcess.code}
- </span>
  <button
  type="button"
  onClick={() => startEdit(selectedProcess)}
@@ -942,7 +970,7 @@ export default function AdminWorkflowsClient({
 
  {/* نمایش خطی و بصری گام‌های گردش کار (Visual Flowchart) */}
  <div className="space-y-3">
- <h3 className="text-xs font-bold text-slate-700">زنجیره مراحل فرآیند (Workflow Steps Chain):</h3>
+ <h3 className="text-xs font-bold text-slate-700">زنجیرهٔ مراحل فرآیند:</h3>
  
  <div className="space-y-3">
  {selectedProcess.steps?.map((step, idx) => (
@@ -957,13 +985,13 @@ export default function AdminWorkflowsClient({
  </span>
  <span className="font-extrabold text-sm text-slate-900">{step.title}</span>
  <span className="text-2xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
- نوع گام: {step.stepType}
+ نوع گام: {stepTypeFa[step.stepType] ?? 'نامشخص'}
  </span>
  </div>
 
  <div className="flex items-center gap-2">
  <span className="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-lg border border-amber-300">
- ⏱️ مهلت (SLA): {step.slaHours} ساعت
+ ⏱️ مهلت مجاز: {step.slaHours} ساعت
  </span>
  </div>
  </div>
@@ -973,21 +1001,21 @@ export default function AdminWorkflowsClient({
  <div>
  <span className="text-slate-500 block mb-1">نقش متولی اقدام:</span>
  <span className="font-bold text-indigo-950 bg-white p-2 rounded-xl border border-slate-200 block">
- 👤 {roleFa[step.roleCode] || step.roleCode}
+ 👤 {roleLabel(step.roleCode)}
  </span>
  </div>
 
  <div>
- <span className="text-slate-500 block mb-1">اقدام در صورت انقضای مهلت (Timeout):</span>
+ <span className="text-slate-500 block mb-1">اقدام در صورت انقضا:</span>
  <span className="font-bold text-red-900 bg-red-50 p-2 rounded-xl border border-red-200 block dark:border-red-800 dark:bg-red-950 dark:text-red-200">
- ⚡ {step.timeoutAction === 'ESCALATE' ? 'ارجاع خودکار به مقام بالاتر (Escalation)' : step.timeoutAction === 'AUTO_APPROVE' ? 'تأیید خودکار سیستمی (Auto-Approve)' : 'بستن خودکار پرونده'}
+ ⚡ {timeoutActionFa[step.timeoutAction] ?? 'بستن خودکار پرونده'}
  </span>
  </div>
 
  <div>
  <span className="text-slate-500 block mb-1">مقصد ارجاع خودکار:</span>
  <span className="font-bold text-slate-800 bg-white p-2 rounded-xl border border-slate-200 block">
- {step.timeoutEscalateToRole ? roleFa[step.timeoutEscalateToRole] || step.timeoutEscalateToRole : 'معاونت آموزشی'}
+ {step.timeoutEscalateToRole ? roleLabel(step.timeoutEscalateToRole) : 'معاونت آموزشی'}
  </span>
  </div>
  </div>
@@ -998,12 +1026,12 @@ export default function AdminWorkflowsClient({
 
  {/* ساختار فیلدهای فرم‌ساز پویا */}
  <div className="space-y-2 pt-4 border-t border-slate-200">
- <h3 className="text-xs font-bold text-slate-700">فیلدهای فرم پویا (JSON Form Schema):</h3>
+ <h3 className="text-xs font-bold text-slate-700">فیلدهای فرم پویا:</h3>
  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
  {selectedProcess.formSchema?.map((f: any, i: number) => (
  <div key={i} className="p-2.5 rounded-xl bg-white border border-slate-200 text-xs">
  <p className="font-extrabold text-slate-800">{f.label}</p>
- <p className="text-3xs text-slate-400 mt-0.5">کلید داده: {f.key} · نوع: {f.type}</p>
+ <p className="text-3xs text-slate-400 mt-0.5" title={f.key}>نوع: {fieldTypeFa[f.type] ?? 'متن'}</p>
  </div>
  ))}
  </div>
@@ -1025,7 +1053,7 @@ export default function AdminWorkflowsClient({
  <div className="flex items-center gap-2">
  <span className="w-3 h-3 rounded-full bg-red-500 animate-ping" />
  <h2 className="text-sm font-black text-white">
- 🚨 پایش زنده پرونده‌های بحرانی و در آستانه انقضای SLA (Urgent Operations Monitor)
+ 🚨 پایش زنده پرونده‌های بحرانی و در آستانهٔ انقضا
  </h2>
  </div>
  <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-red-600/80 text-white">
@@ -1045,7 +1073,7 @@ export default function AdminWorkflowsClient({
  <span className="font-bold text-white">{uc.studentName}</span>
  </div>
  <p className="text-2xs text-slate-300">
- {uc.processTitle} · {uc.currentStepTitle} ({roleFa[uc.roleCode] || uc.roleCode})
+ {uc.processTitle} · {uc.currentStepTitle} ({roleLabel(uc.roleCode, 'کارشناس')})
  </p>
  </div>
 
@@ -1057,7 +1085,7 @@ export default function AdminWorkflowsClient({
  : 'bg-amber-400 text-slate-950'
  }`}
  >
- {uc.isBreached ? '⚠️ نقض مهلت SLA' : `⏳ ${uc.hoursRemaining} ساعت باقی‌مانده`}
+ {uc.isBreached ? '⚠️ نقض مهلت' : `⏳ ${uc.hoursRemaining} ساعت باقی‌مانده`}
  </span>
  <span className="text-3xs text-slate-300 font-mono">
  سپری‌شده: {uc.hoursElapsed}h / {uc.slaHours}h
@@ -1075,10 +1103,10 @@ export default function AdminWorkflowsClient({
  <div className="border-b pb-3 flex items-center justify-between">
  <div>
  <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
- <span>🏛️ گزارش مقایسه‌ای عملکرد دانشکده‌ها (Comparative Faculty Reports)</span>
+ <span>🏛️ گزارش مقایسه‌ای عملکرد دانشکده‌ها</span>
  </h2>
  <p className="text-xs text-slate-500 mt-0.5">
- مقایسه سرعت پاسخگویی، پایبندی به SLA و رضایت دانشجویی بین دانشکده‌های دانشگاه آفاق
+ مقایسه سرعت پاسخگویی، پایبندی به مهلت و رضایت دانشجویی بین دانشکده‌های دانشگاه آفاق
  </p>
  </div>
  <span className="text-xs font-bold px-3 py-1 rounded-xl bg-indigo-50 text-indigo-900 border">
@@ -1105,15 +1133,15 @@ export default function AdminWorkflowsClient({
  <b className="font-mono text-slate-900">{fac.totalRequests} پرونده</b>
  </div>
  <div className="flex justify-between">
- <span>سرعت اقدام (MTTR):</span>
+ <span>سرعت اقدام:</span>
  <b className="font-mono text-indigo-950">{fac.avgMttrHours} ساعت</b>
  </div>
  <div className="flex justify-between">
- <span>پایبندی به ضرب‌الاجل (SLA %):</span>
+ <span>پایبندی به مهلت:</span>
  <b className="font-mono text-emerald-800 font-black">{fac.slaCompliancePercent}٪</b>
  </div>
  <div className="flex justify-between">
- <span>رضایت دانشجو (CSAT):</span>
+ <span>رضایت دانشجو:</span>
  <b className="font-mono text-amber-600 font-black">★ {fac.csatScore}</b>
  </div>
  </div>
@@ -1130,7 +1158,7 @@ export default function AdminWorkflowsClient({
  <span>🔥 نقشه حرارتی مراحل و شناسایی گلوگاه‌ها (Process Step Heatmap)</span>
  </h2>
  <p className="text-xs text-slate-500 mt-0.5">
- مقایسه میانگین زمان توقف واقعی در هر گام اداری در مقایسه با استاندارد مجاز (SLA)
+ مقایسه میانگین زمان توقف واقعی در هر گام اداری در مقایسه با استاندارد مجاز
  </p>
  </div>
 
@@ -1141,7 +1169,7 @@ export default function AdminWorkflowsClient({
  <th scope="col" className="p-2.5">فرآیند</th>
  <th scope="col" className="p-2.5">گام اجرایی</th>
  <th scope="col" className="p-2.5">نقش متولی</th>
- <th scope="col" className="p-2.5">مهلت هدف (SLA)</th>
+ <th scope="col" className="p-2.5">مهلت هدف</th>
  <th scope="col" className="p-2.5">میانگین زمان واقعی</th>
  <th scope="col" className="p-2.5">تعداد در صف</th>
  <th scope="col" className="p-2.5">وضعیت گلوگاه</th>
@@ -1152,7 +1180,7 @@ export default function AdminWorkflowsClient({
  <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50">
  <td className="p-2.5 font-bold text-slate-800">{item.processTitle}</td>
  <td className="p-2.5">{item.stepTitle}</td>
- <td className="p-2.5 font-medium">{roleFa[item.roleCode] || item.roleCode}</td>
+ <td className="p-2.5 font-medium">{roleLabel(item.roleCode)}</td>
  <td className="p-2.5 font-mono">{item.targetSlaHours} ساعت</td>
  <td className="p-2.5 font-mono font-bold text-indigo-950">{item.avgDurationHours} ساعت</td>
  <td className="p-2.5 font-mono font-bold text-amber-700">{item.pendingCount} پرونده</td>
@@ -1212,7 +1240,7 @@ export default function AdminWorkflowsClient({
  🏆 ماتریس ارزیابی شاخص‌های عملکرد کلیدی کارکنان و اساتید (Staff KPI Matrix)
  </h2>
  <p className="text-xs text-slate-500 mt-0.5">
- سنجش سرعت اقدام (MTTR)، نرخ پایبندی به مهلت‌ها (SLA %)، حجم خروجی، نرخ ارجاع خودکار و رضایت دانشجویان (CSAT)
+ سنجش سرعت اقدام، نرخ پایبندی به مهلت‌ها، حجم خروجی، نرخ ارجاع خودکار و رضایت دانشجویان
  </p>
  </div>
 
@@ -1222,10 +1250,10 @@ export default function AdminWorkflowsClient({
  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold">
  <th scope="col" className="p-3">نام و مسئولیت</th>
  <th scope="col" className="p-3 text-center">حجم خروجی (Throughput)</th>
- <th scope="col" className="p-3 text-center">سرعت اقدام (MTTR)</th>
- <th scope="col" className="p-3 text-center">پایبندی به مهلت (SLA %)</th>
- <th scope="col" className="p-3 text-center">ارجاع خودکار (Escalations)</th>
- <th scope="col" className="p-3 text-center">رضایت دانشجو (CSAT)</th>
+ <th scope="col" className="p-3 text-center">سرعت اقدام</th>
+ <th scope="col" className="p-3 text-center">پایبندی به مهلت</th>
+ <th scope="col" className="p-3 text-center">ارجاع خودکار</th>
+ <th scope="col" className="p-3 text-center">رضایت دانشجو</th>
  <th scope="col" className="p-3 text-center">امتیاز بهره‌وری</th>
  </tr>
  </thead>
@@ -1234,7 +1262,7 @@ export default function AdminWorkflowsClient({
  <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50">
  <td className="p-3">
  <p className="font-extrabold text-slate-900">{st.fullName}</p>
- <span className="text-3xs text-slate-400">{roleFa[st.actorRole] || st.actorRole}</span>
+ <span className="text-3xs text-slate-400">{roleLabel(st.actorRole)}</span>
  </td>
  <td className="p-3 text-center font-mono font-bold text-indigo-950">
  {st.totalResolved} پرونده
@@ -1318,7 +1346,7 @@ export default function AdminWorkflowsClient({
  <div key={l.id} className="rounded-xl border border-slate-200 p-2.5">
  <div className="flex flex-wrap items-center gap-2">
  <b className="text-slate-800">{l.stepTitle}</b>
- <span className="text-2xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{roleFa[l.actorRole] || l.actorRole || '—'}</span>
+ <span className="text-2xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{roleLabel(l.actorRole)}</span>
  <span className="text-2xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{l.action || '—'}</span>
  </div>
  {l.notes && <p className="mt-1 text-slate-600 whitespace-pre-wrap">{l.notes}</p>}
@@ -1403,7 +1431,7 @@ export default function AdminWorkflowsClient({
  ? '✗ رد قطعی درخواست'
  : decisionModal.actionType === 'RETURN'
  ? 'نیازمند بازبینی و اصلاح دانشجو'
- : 'ارجاع مدیریتی پرونده (Escalate)'
+ : 'ارجاع مدیریتی پرونده'
  }
  footer={(
  <div className="ms-auto flex items-center gap-2">
