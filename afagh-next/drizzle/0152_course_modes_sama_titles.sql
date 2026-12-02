@@ -14,7 +14,7 @@ UPDATE course_modes SET title = 'مجازی'                    WHERE code = '10
 UPDATE course_modes SET title = 'مهمانی'                   WHERE code = '202';
 
 -- کدهای واژهنامه که هنوز رکورد ندارند (کل دورههای تعریفشدهٔ سما در UI باشند)
-INSERT INTO course_modes (code, title, appliesTuition)
+INSERT INTO course_modes ("code", "title", "appliesTuition")
 SELECT v.code, v.title, 1
 FROM (VALUES
   ('0',  'نامشخص'),
@@ -34,4 +34,4 @@ WHERE NOT EXISTS (
 );
 
 -- تصمیم کاربر (۱۴۰۵/۰۹/۱۰): کد ۱ = روزانه، در حالت عادی شهریه نمیدهد → معاف
-UPDATE course_modes SET appliesTuition = 0 WHERE code = '1';
+UPDATE course_modes SET "appliesTuition" = 0 WHERE "code" = '1';
