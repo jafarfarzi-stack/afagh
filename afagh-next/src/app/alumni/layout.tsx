@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { requireRole } from '@/lib/auth';
 import { alumniOf } from '@/lib/alumni';
+import { getCurrentUniversity } from '@/lib/university-scope';
 import MessengerOnboardBanner from '@/components/MessengerOnboardBanner';
 import { logoutAction } from '../login/actions';
 
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
 // پورتال دانش‌آموختگان — ناحیهٔ ایزولهٔ چهارم سامانه
 export default async function AlumniLayout({ children }: { children: React.ReactNode }) {
   const user = await requireRole(['STUDENT']);
-  const me = await alumniOf(user.id);
+  const [me, curUni] = await Promise.all([alumniOf(user.id), getCurrentUniversity().catch(() => null)]);
   if (!me) redirect('/student');
 
   return (
@@ -17,7 +18,12 @@ export default async function AlumniLayout({ children }: { children: React.React
       <header className="bg-indigo-900 text-white shadow-md sticky top-0 z-40 print:hidden">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 p-3.5 px-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-indigo-700 flex items-center justify-center font-bold text-base shadow-inner">آ</div>
+            {curUni?.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={curUni.logoUrl} alt="نشان دانشگاه" className="w-8 h-8 rounded-lg bg-white object-contain p-0.5 shadow-inner shrink-0" />
+            ) : (
+              <div className="w-8 h-8 rounded-lg bg-indigo-700 flex items-center justify-center text-base shadow-inner" title={curUni?.title ?? 'دانشگاه'}>🏛️</div>
+            )}
             <div>
               <p className="text-sm font-extrabold tracking-wide">پورتال دانش‌آموختگان دانشگاه آفاق</p>
               <p className="text-xs text-indigo-200">{me.fullName} — {me.majorName ?? '—'} / {me.degreeTitle ?? '—'}</p>

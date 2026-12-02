@@ -12,6 +12,7 @@ import GroupManagerNav from './GroupManagerNav';
 import PortalNav from '@/components/portal/PortalNav';
 import { GM_GROUPS } from '@/lib/portal-nav';
 import BackToDashboard from '@/components/BackToDashboard';
+import { getCurrentUniversity } from '@/lib/university-scope';
 
 export default async function GroupManagerLayout({ children }: { children: React.ReactNode }) {
   const user = await requireRole(['DEP_HEAD']);
@@ -34,6 +35,7 @@ export default async function GroupManagerLayout({ children }: { children: React
     cookies(),
   ]);
   const permissionCount = customCodes.length;
+  const curUni = await getCurrentUniversity().catch(() => null);
 
   // غیبت طولانی → نشست همین دستگاه بسته و صفحهٔ ورود (نه قفل روی دادهٔ کهنه)
   if (lockMin > 0) {
@@ -58,12 +60,18 @@ export default async function GroupManagerLayout({ children }: { children: React
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
           {/* هویت: نشانِ کارتابل + عنوان + نام/نقش — هم‌الگو با کارتابل استاد */}
           <div className="flex min-w-0 items-center gap-2.5">
-            <div
-              aria-hidden
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700/70 text-base font-black ring-1 ring-white/15 shadow-inner"
-            >
-              گ
-            </div>
+            {curUni?.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={curUni.logoUrl} alt="نشان دانشگاه" className="h-9 w-9 shrink-0 rounded-xl bg-white object-contain p-0.5 ring-1 ring-white/15 shadow-inner" />
+            ) : (
+              <div
+                aria-hidden
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700/70 text-base ring-1 ring-white/15 shadow-inner"
+                title={curUni?.title ?? 'دانشگاه'}
+              >
+                🏛️
+              </div>
+            )}
             <div className="min-w-0">
               <p className="truncate text-sm font-extrabold leading-tight">
                 پنل مدیر گروه

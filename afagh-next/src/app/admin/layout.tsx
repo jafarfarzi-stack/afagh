@@ -190,7 +190,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  {canSwitchUniversity && (
  <div className="shrink-0">
  <UniversitySwitcher
- universities={unis.map(u => ({ code: u.code, title: u.title, kind: u.kind }))}
+ universities={unis.map(u => ({ code: u.code, title: u.title, kind: (u as any).kind, logoUrl: (u as any).logoUrl ?? null }))}
  currentCode={curUni.code}
  buttonClass={th.badge}
  />
@@ -200,8 +200,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  // eslint-disable-next-line @next/next/no-img-element
  <img src={curUni.logoUrl} alt="نشان دانشگاه" className="w-9 h-9 rounded-xl bg-white object-contain p-0.5 shadow-inner shrink-0" />
  ) : (
- <div className={`w-9 h-9 shrink-0 rounded-xl ${th.badge} flex items-center justify-center font-bold text-sm shadow-inner`}>
- {curUni.title.slice(0, 1)}
+ <div className={`w-9 h-9 shrink-0 rounded-xl ${th.badge} flex items-center justify-center text-base shadow-inner`} title={curUni.title} aria-label={curUni.title}>
+ 🏛️
  </div>
  )}
  <UserAvatar userId={user.id} hasPhoto={!!photoRow?.photoKey} name={user.name} className="w-9 h-9 shrink-0" fallbackClass="bg-indigo-600" />

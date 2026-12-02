@@ -183,11 +183,7 @@ export default function CardTile({
       </span>
 
       <span className="min-w-0">
-        {desc && (
-          <span className="line-clamp-2 min-h-[2.7em] text-2xs font-medium leading-[1.45] text-slate-600">
-            {desc}
-          </span>
-        )}
+        {/* توضیح روی hover از طریق title نمایش داده می‌شود */}
         {badge && (
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-3xs font-bold text-slate-700 ring-1 ring-inset ring-slate-200/70">
             {badge}

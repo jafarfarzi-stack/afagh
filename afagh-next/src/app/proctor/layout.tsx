@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireRole, endCurrentSession } from '@/lib/auth';
 import { getSiblingAccounts } from '@/lib/account-switch';
+import { getCurrentUniversity } from '@/lib/university-scope';
 import PanelSwitcher from '@/components/PanelSwitcher';
 import SessionLock from '@/components/SessionLock';
 import { logoutAction } from '../login/actions';
@@ -25,7 +26,7 @@ export default async function ProctorLayout({ children }: { children: React.Reac
   }
   const lockOn = await evaluateIdleLock(user.id, lockMin).catch(() => false);
   // نقش‌های دیگر همین کاربر (استاد/ستادی) و حساب‌های هم‌کدملی در سوییچر بالای صفحه
-  const siblings = await getSiblingAccounts().catch(() => []);
+  const [siblings, curUni] = await Promise.all([getSiblingAccounts().catch(() => []), getCurrentUniversity().catch(() => null)]);
   const hasAdminRole = user.roles.some(r => ['ADMIN', 'EDU_EXPERT', 'VAULT_MANAGER'].includes(r));
 
   return (
@@ -33,9 +34,14 @@ export default async function ProctorLayout({ children }: { children: React.Reac
       <header className="bg-slate-900 text-white shadow-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between p-3.5 px-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-sm shadow-inner">
-              آ
-            </div>
+            {curUni?.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={curUni.logoUrl} alt="نشان دانشگاه" className="w-9 h-9 rounded-xl bg-white object-contain p-0.5 shadow-inner shrink-0" />
+            ) : (
+              <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-base shadow-inner" title={curUni?.title ?? 'دانشگاه'}>
+                🏛️
+              </div>
+            )}
             <div>
               <div className="flex items-center gap-2">
                 <p className="font-extrabold text-sm tracking-wide">سامانه هوشمند مراقبین آزمون دانشگاه آفاق</p>

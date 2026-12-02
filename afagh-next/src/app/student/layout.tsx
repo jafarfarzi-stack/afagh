@@ -145,8 +145,8 @@ export default async function StudentLayout({ children }: { children: React.Reac
                 className="w-8 h-8 rounded-lg bg-white object-contain p-0.5 shadow-inner shrink-0"
               />
             ) : (
-              <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center font-bold text-base shadow-inner shrink-0">
-                آ
+              <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-base shadow-inner shrink-0" title="دانشگاه">
+                🏛️
               </div>
             )}
             <UserAvatar userId={user.id} hasPhoto={!!userRow?.photoKey} name={user.name} className="w-8 h-8 shrink-0" fallbackClass="bg-emerald-700" />

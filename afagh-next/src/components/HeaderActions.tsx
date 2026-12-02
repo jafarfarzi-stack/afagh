@@ -2,20 +2,20 @@ import Link from 'next/link';
 import ThemeToggle from '@/components/ThemeToggle';
 import Icon from '@/components/ui/Icon';
 import { logoutAction } from '@/app/login/actions';
+import TourMenuItem from '@/components/tour/TourMenuItem';
+import type { Surface } from '@/components/tour/tour-steps';
 import type { UniTheme } from '@/lib/university-theme';
 
+function surfaceFromHelpHref(helpHref: string): Surface | null {
+  if (helpHref.includes('/help/admin')) return 'admin';
+  if (helpHref.includes('/help/student')) return 'student';
+  if (helpHref.includes('/help/professor')) return 'professor';
+  return null;
+}
+
 /**
- * خوشهٔ ابزارهای هدر — «راهنما / PDF / تم / خروج» در **یک** کامپوننت.
- *
- * چرا: سه کارتابل (مدیریت/استاد/دانشجو) هرکدام این چهار دکمه را با اندازه،
- * رنگ، آیکون (اموجی) و برچسب متفاوت دستی نوشته بودند؛ کاربری که بین کارتابل‌ها
- * جابه‌جا می‌شود با سه زبان بصری روبه‌رو می‌شد. اینجا یک منبع حقیقت است:
- *  • ارتفاع/شعاع/فونت یکسان (`h-8`, `rounded-lg`, `text-xs`)
- *  • آیکون SVG به‌جای اموجی (هم‌تراز با متن فارسی)
- *  • دکمهٔ «خروج» با متن کوتاه در موبایل و کامل در دسکتاپ
- *
- * Server Component است (فقط `ThemeToggle` کلاینتی است) تا `logoutAction`
- * بدون لایهٔ اضافه اجرا شود.
+ * خوشهٔ ابزارهای هدر — «راهنما / تم / خروج».
+ * راهنما و PDF و تور در یک منوی واحد ادغام شده‌اند.
  */
 export default function HeaderActions({
   helpHref,
@@ -30,21 +30,34 @@ export default function HeaderActions({
   const ghost = `text-xs font-medium border px-3 min-h-[44px] sm:min-h-0 sm:h-8 inline-flex items-center gap-1.5 rounded-lg transition-colors ${
     theme ? `${theme.soft} ${theme.ring} hover:opacity-90` : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200'
   }`;
+  const menuBox = 'absolute left-0 top-full z-50 mt-1 min-w-44 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800';
+  const menuItem = `flex w-full items-center gap-2 px-3 py-2 text-right text-xs transition-colors hover:bg-slate-100 dark:hover:bg-slate-700 ${theme ? 'text-slate-700 dark:text-slate-200' : 'text-slate-700 dark:text-slate-200'}`;
+  const surface = surfaceFromHelpHref(helpHref);
 
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      <div className={`hidden sm:inline-flex items-center h-8 rounded-lg border overflow-hidden ${theme ? `${theme.soft} ${theme.ring}` : 'bg-slate-100 border-slate-200 dark:bg-slate-800 dark:border-slate-700'}`}>
-        <Link prefetch={false} href={helpHref} className={`inline-flex h-full items-center gap-1.5 px-3 text-xs font-medium transition-colors hover:opacity-90 ${theme ? 'text-inherit' : 'text-slate-700 dark:text-slate-200'}`}>
+      <details className="relative hidden sm:block">
+        <summary className={`${ghost} cursor-pointer list-none [&::-webkit-details-marker]:hidden select-none`}>
           <Icon emoji="📖" className="h-3.5 w-3.5" />
-          راهنما
-        </Link>
-        {pdfHref ? (
-          <a href={pdfHref} download title="دانلود PDF راهنما" className={`inline-flex h-full items-center gap-1 border-r px-2.5 text-xs font-medium transition-colors hover:opacity-90 ${theme ? `${theme.ring} text-inherit` : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200'}`}>
-            <Icon emoji="📕" className="h-3.5 w-3.5" />
-            PDF
-          </a>
-        ) : null}
-      </div>
+          <span>راهنما</span>
+          <span className="text-3xs opacity-70">▾</span>
+        </summary>
+        <div className={menuBox}>
+          <Link prefetch={false} href={helpHref} className={menuItem}>
+            <span aria-hidden>📚</span>
+            <span>راهنمای کارتابل</span>
+          </Link>
+          {pdfHref ? (
+            <a href={pdfHref} download className={menuItem}>
+              <span aria-hidden>📕</span>
+              <span>دانلود PDF</span>
+            </a>
+          ) : null}
+          {surface ? (
+            <TourMenuItem surface={surface} className={menuItem} />
+          ) : null}
+        </div>
+      </details>
       <ThemeToggle />
       <form action={logoutAction} className="shrink-0">
         <button
