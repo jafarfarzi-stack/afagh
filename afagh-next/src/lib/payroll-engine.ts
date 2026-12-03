@@ -259,6 +259,10 @@ export type CoverageRow = {
   enrolled: number; hasClass: boolean; nth: number; merged: boolean; memberCount: number;
   ruleId: number | null; ruleTitle: string | null; expression: string | null;
   missDim: string | null; missReason: string | null;
+  /** نرخ پایهٔ هر واحد برای این استاد (ریال) — مسیر استاندارد بدون قانون سفارشی */
+  rate: number;
+  /** RULE = قانون سفارشی؛ STANDARD = ضرایب استاندارد؛ NO_RATE = بدون نرخ */
+  calcPath: 'RULE' | 'STANDARD' | 'NO_RATE';
   /** نقش دستی ثبت‌شده برای این ارائه-استاد (offering_payroll_extras.payRoleOverride) */
   overrideCode: string | null; overrideTitle: string | null;
 };
@@ -334,6 +338,7 @@ export async function computeRuleCoverage(termId: number, universityId?: number)
       continue;
     }
     const collapsed = collapseMergedOfferings(list, id => data.slotsByOffering.get(id) ?? null);
+    const rate = data.rateByStaff.get(staffId) ?? 0;
     for (const o of collapsed) {
       const memberIds = o.mergedMemberIds ?? [o.offeringId];
       const hasClass = memberIds.some(id => data.slotsByOffering.has(id));
@@ -354,6 +359,8 @@ export async function computeRuleCoverage(termId: number, universityId?: number)
         merged: (o.mergedMemberIds?.length ?? 1) > 1, memberCount: memberIds.length,
         ruleId: rule?.id ?? null, ruleTitle: rule?.title ?? null, expression: rule?.expression ?? null,
         missDim: miss?.dim ?? null, missReason: miss?.reason ?? null,
+        rate,
+        calcPath: rule ? 'RULE' : rate > 0 ? 'STANDARD' : 'NO_RATE',
         overrideCode: data.payRoleOverride.get(`${o.offeringId}:${staffId}`) ?? null,
         overrideTitle: (() => {
           const c = data.payRoleOverride.get(`${o.offeringId}:${staffId}`);

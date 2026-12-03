@@ -9,8 +9,11 @@ type Row = {
  enrolled: number; hasClass: boolean; nth: number; merged: boolean; memberCount: number;
  ruleId: number | null; ruleTitle: string | null; expression: string | null;
  missDim: string | null; missReason: string | null;
+ rate: number; calcPath: 'RULE' | 'STANDARD' | 'NO_RATE';
  overrideCode: string | null; overrideTitle: string | null;
 };
+
+const faNum = (n: number) => Math.round(Number(n) || 0).toLocaleString('fa-IR');
 
 const MISS_DIM_FA: Record<string, string> = {
  none: 'بدون قانون', offeringType: 'نوع درس', professorRole: 'نقش',
@@ -67,9 +70,11 @@ export default function CoverageClient() {
  setErr(null);
  };
 
- const missing = useMemo(() => rows.filter(r => r.ruleId == null), [rows]);
+ const customMissing = useMemo(() => rows.filter(r => r.ruleId == null), [rows]);
+ const noPath = useMemo(() => rows.filter(r => r.calcPath === 'NO_RATE'), [rows]);
+ const standardCount = useMemo(() => rows.filter(r => r.calcPath === 'STANDARD').length, [rows]);
  const shown = useMemo(() => {
- let list = onlyMissing ? missing : rows;
+ let list = onlyMissing ? customMissing : rows;
  const needle = q.trim();
  if (needle) {
  list = list.filter(r =>
@@ -77,20 +82,20 @@ export default function CoverageClient() {
  || r.staffName.includes(needle) || (r.ruleTitle ?? '').includes(needle));
  }
  return list;
- }, [rows, missing, onlyMissing, q]);
+ }, [rows, customMissing, onlyMissing, q]);
 
- // پرتکرارترین علت‌ها — راهنمای «اول چی را درست کنم»
+ // پرتکرارترین علت‌ها — راهنمای «اول چی را درست کنم» (فقط ارائه‌هایی که هیچ مسیر محاسبه‌ای ندارند)
  const topDims = useMemo(() => {
  const m = new Map<string, number>();
- for (const r of missing) m.set(r.missDim ?? 'unknown', (m.get(r.missDim ?? 'unknown') ?? 0) + 1);
+ for (const r of noPath) m.set(r.missDim ?? 'unknown', (m.get(r.missDim ?? 'unknown') ?? 0) + 1);
  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
- }, [missing]);
+ }, [noPath]);
 
  return (
  <div dir="rtl" className="p-6 max-w-7xl mx-auto space-y-5">
  <div className="flex flex-wrap items-center gap-3">
  <h1 className="text-xl font-bold">پوشش فرمول‌ها</h1>
- <span className="text-sm text-gray-500">کدام درس‌ها فرمول دارند، کدام ندارند و چرا</span>
+ <span className="text-sm text-gray-500">کدام درس‌ها قانون سفارشی دارند و کدام از مسیر ضرایب استاندارد محاسبه می‌شوند</span>
  <div className="ms-auto flex items-center gap-2">
  <label className="text-sm text-gray-600">ترم:</label>
  <select
@@ -111,22 +116,23 @@ export default function CoverageClient() {
  برای جلوگیری از محاسبهٔ سنگین، پوشش فقط با دکمهٔ «بررسی پوشش» محاسبه می‌شود؛ تغییر ترم یا فیلترها به‌تنهایی کوئری نمی‌زند.
  </p>
  <p className="text-xs text-gray-500">
- «بدون فرمول» یعنی قانون فرمول‌ساز سفارشی ندارد؛ نه اینکه حقوق صفر شود. در این حالت موتور از مسیر ضرایب استاندارد استفاده می‌کند.
+ «بدون قانون سفارشی» یعنی فرمول اختصاصی برای آن ارائه تعریف نشده؛ نه اینکه حقوق صفر شود. در این حالت موتور از مسیر ضرایب استاندارد استفاده می‌کند.
  </p>
 
  {err && <div className="border border-red-300 bg-red-50 text-red-800 rounded p-3 text-sm">{err}</div>}
 
  {loaded && ruleCount === 0 && (
  <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
- <b>هیچ قانون محاسبهٔ فعالی تعریف نشده است.</b> تا وقتی در زبانهٔ «ضرایب و قوانین محاسبه» دست‌کم یک قانون نسازید،
- همهٔ ارائه‌ها «بدون فرمول» می‌مانند. <a href="/admin/payroll" className="font-bold underline">رفتن به قوانین</a>
+ <b>هیچ قانون سفارشیِ فعالی تعریف نشده است.</b> در این حالت ارائه‌ها از «مسیر ضرایب استاندارد» محاسبه می‌شوند
+ (پس مبلغ حق‌التدریس صفر نمی‌شود). اگر فرمول اختصاصی می‌خواهید، در زبانهٔ «ضرایب و قوانین محاسبه» قانون بسازید.
+ <a href="/admin/payroll" className="font-bold underline">رفتن به قوانین</a>
  </div>
  )}
 
  {/* نوار خلاصه */}
  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
  <div className="border rounded-lg p-3 bg-white">
- <div className="text-xs text-gray-500">قانون فعال</div>
+ <div className="text-xs text-gray-500">قانون سفارشی فعال</div>
  <div className="text-2xl font-bold">{loaded ? ruleCount : '—'}</div>
  </div>
  <div className="border rounded-lg p-3 bg-white">
@@ -134,14 +140,20 @@ export default function CoverageClient() {
  <div className="text-2xl font-bold">{loaded ? rows.length : '—'}</div>
  </div>
  <div className="border rounded-lg p-3 bg-emerald-50 border-emerald-200">
- <div className="text-xs text-emerald-700">فرمول‌دار ✅</div>
- <div className="text-2xl font-bold text-emerald-800">{loaded ? rows.length - missing.length : '—'}</div>
+ <div className="text-xs text-emerald-700">با فرمول سفارشی ✅</div>
+ <div className="text-2xl font-bold text-emerald-800">{loaded ? rows.length - customMissing.length : '—'}</div>
  </div>
- <div className="border rounded-lg p-3 bg-rose-50 border-rose-200">
- <div className="text-xs text-rose-700">بدون فرمول ❌</div>
- <div className="text-2xl font-bold text-rose-800">{loaded ? missing.length : '—'}</div>
+ <div className="border rounded-lg p-3 bg-sky-50 border-sky-200">
+ <div className="text-xs text-sky-700">مسیر ضرایب استاندارد</div>
+ <div className="text-2xl font-bold text-sky-800">{loaded ? standardCount : '—'}</div>
  </div>
  </div>
+
+ {loaded && noPath.length > 0 && (
+ <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800">
+ <b>{noPath.length} ارائه هیچ مسیر محاسبه‌ای ندارد</b> (نه قانون سفارشی، نه نرخ پایه)؛ برای این اساتید نرخ پایه یا قانون تعریف کنید.
+ </div>
+ )}
 
  {loaded && topDims.length > 0 && (
  <div className="border rounded-lg p-3 bg-amber-50 border-amber-200 text-sm">
@@ -158,7 +170,7 @@ export default function CoverageClient() {
  <div className="flex flex-wrap items-center gap-3 text-sm">
  <label className={`flex items-center gap-1.5 ${loaded ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
  <input type="checkbox" checked={onlyMissing} disabled={!loaded} onChange={e => setOnlyMissing(e.target.checked)} />
- فقط بدون‌فرمول‌ها
+ فقط بدون قانون سفارشی
  </label>
  <input
  className="border rounded px-2 py-1.5 w-64 disabled:bg-gray-50 disabled:text-gray-400" placeholder="جستجو: درس، کد، استاد، قانون…"
@@ -177,7 +189,7 @@ export default function CoverageClient() {
  <th scope="col" className="p-2 text-right">نوع / نقش</th>
  <th scope="col" className="p-2 text-center">دانشجو</th>
  <th scope="col" className="p-2 text-center">کلاس</th>
- <th scope="col" className="p-2 text-right">فرمول / علت نبود</th>
+ <th scope="col" className="p-2 text-right">مسیر محاسبه / فرمول</th>
  </tr>
  </thead>
  <tbody>
@@ -220,10 +232,19 @@ export default function CoverageClient() {
  <div dir="ltr" className="text-left font-mono text-xs text-gray-600 mt-1">{r.expression}</div>
  )}
  </div>
+ ) : r.calcPath === 'STANDARD' ? (
+ <div>
+ <span className="inline-block bg-sky-100 text-sky-800 rounded px-2 py-0.5 text-xs font-medium">
+ مسیر ضرایب استاندارد
+ </span>
+ <div className="text-xs text-gray-600 mt-1">
+ نرخ پایهٔ هر واحد: {faNum(r.rate)} ریال — بدون قانون سفارشی
+ </div>
+ </div>
  ) : (
  <div>
  <span className="inline-block bg-rose-100 text-rose-800 rounded px-2 py-0.5 text-xs font-medium">
- بدون فرمول · {MISS_DIM_FA[r.missDim ?? 'unknown'] ?? r.missDim}
+ بدون مسیر محاسبه · {MISS_DIM_FA[r.missDim ?? 'unknown'] ?? r.missDim}
  </span>
  <div className="text-xs text-gray-600 mt-1">{r.missReason}</div>
  </div>
@@ -238,7 +259,7 @@ export default function CoverageClient() {
  : rows.length === 0
  ? 'برای این ترم هیچ ارائه‌ای ثبت نشده است.'
  : onlyMissing
- ? 'همهٔ ارائه‌های این ترم فرمول دارند ✅'
+ ? 'همهٔ ارائه‌های این ترم قانون سفارشی دارند ✅'
  : 'موردی با این فیلتر پیدا نشد.'}
  </td></tr>
  )}

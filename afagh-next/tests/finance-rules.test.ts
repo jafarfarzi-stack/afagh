@@ -488,6 +488,10 @@ eq('قاعدهٔ عمومی حقوق به‌عنوان fallback حفظ می‌ش
 eq('فیلتر قدیمی که قواعد عمومی را حذف می‌کرد باقی نمانده است',
   /\.filter\(r => r\.offeringType/.test(payrollEngine), false);
 eq('قواعد حقوق به دانشگاه فعال محدود می‌شوند', /loadPayRules\(universityId\)/.test(payrollEngine), true);
+eq('موتور مسیر محاسبه (سفارشی/استاندارد) را برمی‌گرداند',
+  /calcPath: rule \? 'RULE' : rate > 0 \? 'STANDARD' : 'NO_RATE'/.test(payrollEngine), true);
+eq('پوشش، مسیر ضرایب استاندارد را جدا از «بدون فرمول» نشان می‌دهد',
+  /مسیر ضرایب استاندارد/.test(coverageClient) && /مسیر محاسبه \/ فرمول/.test(coverageClient), true);
 
 console.log(`\nنتیجه: ${pass} موفق، ${fail} ناموفق`);
 process.exit(fail === 0 ? 0 : 1);
