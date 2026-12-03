@@ -49,18 +49,22 @@ export async function saveFeeRuleAction(input: FeeRuleInput): Promise<{ ok: bool
     return { ok: false, error: 'دست‌کم یکی از مقادیر «شهریهٔ ثابت» یا «شهریهٔ هر واحد» باید بزرگ‌تر از صفر باشد.' };
   }
 
+  const degreeLevelId = input.degreeLevelId ? Number(input.degreeLevelId) : null;
   const majorId = input.majorId ? Number(input.majorId) : null;
   if (majorId) {
-    const [major] = await db.select({ id: majors.id }).from(majors)
+    const [major] = await db.select({ id: majors.id, degreeLevelId: majors.degreeLevelId }).from(majors)
       .where(and(
         eq(majors.id, majorId),
         or(eq(majors.universityId, uni.id), isNull(majors.universityId)),
       )).limit(1);
     if (!major) return { ok: false, error: 'رشتهٔ انتخاب‌شده در این دانشگاه تعریف نشده است.' };
+    if (degreeLevelId && major.degreeLevelId !== degreeLevelId) {
+      return { ok: false, error: 'رشتهٔ انتخاب‌شده با مقطع انتخابی هم‌خوانی ندارد.' };
+    }
   }
 
   const row = {
-    degreeLevelId: input.degreeLevelId ? Number(input.degreeLevelId) : null,
+    degreeLevelId,
     majorId,
     termType: clean(input.termType),
     offeringType: clean(input.offeringType),

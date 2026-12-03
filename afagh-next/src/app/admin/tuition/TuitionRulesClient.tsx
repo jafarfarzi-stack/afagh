@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { saveFeeRuleAction, deleteFeeRuleAction, importLegacyFeeRulesAction, setEquivFixedModeAction, type FeeRuleInput } from './actions';
 import type { EquivFixedMode } from '@/lib/tuition-rules';
 import { askConfirm } from '@/lib/ui-feedback';
@@ -20,6 +20,8 @@ type Rule = {
 };
 type Degree = { id: number; title: string };
 type Major = { id: number; title: string; degreeLevelId: number };
+
+const PAGE_SIZE = 50;
 
 const TERM_TYPES = [
  { value: '', label: 'همهٔ ترم‌ها' },
@@ -58,6 +60,7 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  const [filterMajor, setFilterMajor] = useState<number | 'ALL' | 'GLOBAL'>('ALL');
  const [filterStatus, setFilterStatus] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
  const [query, setQuery] = useState('');
+ const [page, setPage] = useState(1);
 
  const set = (patch: Partial<FeeRuleInput>) => setForm(f => ({ ...f, ...patch }));
 
@@ -86,6 +89,15 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  r.note ?? '', String(r.effectiveFromYear ?? ''),
  ].join(' '), query);
  }), [rules, filterDegree, filterMajor, filterStatus, query, degrees, majors]);
+
+ useEffect(() => { setPage(1); }, [filterDegree, filterMajor, filterStatus, query]);
+
+ const pageCount = Math.max(1, Math.ceil(filteredRules.length / PAGE_SIZE));
+ const safePage = Math.min(page, pageCount);
+ const pagedRules = useMemo(
+ () => filteredRules.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+ [filteredRules, safePage],
+ );
 
  const setDegree = (raw: string) => {
  const degreeLevelId = raw ? Number(raw) : null;
@@ -316,7 +328,7 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  </p>
  </div>
  <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
- {fa(filteredRules.length)} از {fa(rules.length)} قاعده
+ نمایش {fa(pagedRules.length)} از {fa(filteredRules.length)} قاعده (کل {fa(rules.length)})
  </span>
  </div>
 
@@ -389,7 +401,7 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  {rules.length > 0 && filteredRules.length === 0 && (
  <tr><td colSpan={10} className="p-6 text-center text-slate-400">هیچ قاعده‌ای با این فیلتر پیدا نشد.</td></tr>
  )}
- {filteredRules.map(r => {
+ {pagedRules.map(r => {
  const deg = degreeTitle(r.degreeLevelId);
  const maj = majorTitle(r.majorId);
  return (
@@ -421,6 +433,28 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  </tbody>
  </table>
  </div>
+
+ {filteredRules.length > PAGE_SIZE && (
+ <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 p-3 text-xs">
+ <span className="font-bold text-slate-600">صفحه {fa(safePage)} از {fa(pageCount)}</span>
+ <div className="flex gap-2">
+ <button
+ disabled={safePage <= 1}
+ onClick={() => setPage(p => Math.max(1, p - 1))}
+ className="rounded-lg border border-slate-300 px-3 py-1 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+ >
+ قبلی
+ </button>
+ <button
+ disabled={safePage >= pageCount}
+ onClick={() => setPage(p => Math.min(pageCount, p + 1))}
+ className="rounded-lg border border-slate-300 px-3 py-1 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+ >
+ بعدی
+ </button>
+ </div>
+ </div>
+ )}
  </div>
  </div>
  );

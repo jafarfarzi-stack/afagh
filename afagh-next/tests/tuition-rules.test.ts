@@ -228,12 +228,14 @@ eq('ستون رشته در جدول قواعد هست', /'رشته'/.test(tuitio
 eq('فرم، majorId را به اکشن می‌فرستد', /majorId/.test(tuitionClient), true);
 eq('فیلتر رشته در صفحه هست', /filterMajor/.test(tuitionClient), true);
 eq('جدول در عرض کم اسکرول افقی دارد', /overflow-x-auto/.test(tuitionClient), true);
+eq('جدول برای حجم زیاد صفحه‌بندی دارد', /PAGE_SIZE/.test(tuitionClient) && /pagedRules/.test(tuitionClient), true);
 const tuitionPage = fs.readFileSync(new URL('../src/app/admin/tuition/page.tsx', import.meta.url), 'utf8');
 eq('صفحه، رشته‌ها را از دیتابیس می‌خواند', /from\(majors\)/.test(tuitionPage), true);
 eq('صفحه، majorId هر قاعده را به کلاینت می‌دهد', /majorId: r\.majorId/.test(tuitionPage), true);
 const tuitionActions = fs.readFileSync(new URL('../src/app/admin/tuition/actions.ts', import.meta.url), 'utf8');
 eq('اکشن، majorId را ذخیره می‌کند', /majorId,/.test(tuitionActions), true);
 eq('اکشن، رشته را در محدودهٔ دانشگاه اعتبارسنجی می‌کند', /majors\.universityId/.test(tuitionActions), true);
+eq('اکشن، هم‌خوانی رشته با مقطع را بررسی می‌کند', /major\.degreeLevelId !== degreeLevelId/.test(tuitionActions), true);
 
 console.log(`\nنتیجه: ${pass} موفق، ${fail} ناموفق`);
 process.exit(fail === 0 ? 0 : 1);
