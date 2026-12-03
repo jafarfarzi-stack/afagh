@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import crypto from 'crypto';
 import { db } from '@/db';
 import {
@@ -208,16 +208,22 @@ export type RuleMatch = {
   enrolled: number; deptId: number | null; courseType: string | null; nth: number;
 };
 
-async function loadPayRules(): Promise<PayRule[]> {
+async function loadPayRules(universityId?: number): Promise<PayRule[]> {
   const rows = await db
     .select()
     .from(payroll_calculation_rules)
-    .where(eq(payroll_calculation_rules.isActive, 1));
+    .where(and(
+      eq(payroll_calculation_rules.isActive, 1),
+      universityId
+        ? or(
+          eq(payroll_calculation_rules.universityId, universityId),
+          isNull(payroll_calculation_rules.universityId),
+        )
+        : undefined,
+    ));
+  // قاعدهٔ عمومی (بدون هیچ بُعدی) هم معتبر است: به‌عنوان fallback استفاده می‌شود.
+  // فیلترکردن آن باعث می‌شد یک قانون پیش‌فرضِ درست، در پوشش «هیچ قانونی نیست» بدهد.
   return rows
-    .filter(r => r.offeringType || r.professorRole || r.academicRank
-      || (r.classMode && r.classMode !== 'ANY') || r.departmentId != null
-      || r.courseType || r.repeatNumber != null
-      || r.minStudents != null || r.maxStudents != null)   // قاعده باید اختصاصی باشد
     .map(r => ({
       id: r.id,
       offeringType: r.offeringType,
@@ -439,7 +445,7 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
     await Promise.all([
       db.select().from(academic_terms).where(eq(academic_terms.id, termId)).limit(1).then(r => r[0] ?? null),
       loadCoefficients(),
-      loadPayRules(),
+      loadPayRules(universityId),
 
       // ۱) قراردادهای ترمی
       db.select().from(professor_term_contracts).where(eq(professor_term_contracts.termId, termId)),
@@ -1527,9 +1533,9 @@ export async function listPayableStaff(termId?: number) {
 }
 
 /** قوانین فرمول‌ساز و ضرایب فعلی — برای نمایش شفاف در پنل مالی */
-export async function listPayConfiguration() {
+export async function listPayConfiguration(universityId?: number) {
   const [rules, coefs, rates, year] = await Promise.all([
-    loadPayRules(), loadCoefficients(), db.select().from(teaching_rates).orderBy(teaching_rates.effectiveYear), getFiscalYear(),
+    loadPayRules(universityId), loadCoefficients(), db.select().from(teaching_rates).orderBy(teaching_rates.effectiveYear), getFiscalYear(),
   ]);
   const [crowded, sessions, midterm] = await Promise.all([
     getNumber('PAYROLL_CROWDED_THRESHOLD', 40),

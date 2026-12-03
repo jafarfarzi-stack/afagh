@@ -6,6 +6,7 @@ import { db } from '@/db';
 import { staff } from '@/db/schema';
 import { requireRole } from '@/lib/auth';
 import { assertServerActionOrigin } from '@/lib/security';
+import { getCurrentUniversity } from '@/lib/university-scope';
 import {
   computeTermPayroll, exportBatch, getOverview, getStaffPayslip,
   listPayConfiguration, payMidterm, settleFinal,
@@ -101,7 +102,8 @@ export async function payrollExportAction() {
 export async function payrollConfigAction() {
   try {
     await requireRole(['ADMIN', 'EDU_EXPERT']);
-    const cfg = await listPayConfiguration();
+    const uni = await getCurrentUniversity().catch(() => null);
+    const cfg = await listPayConfiguration(uni?.id);
     return {
       ok: true as const,
       year: cfg.year,

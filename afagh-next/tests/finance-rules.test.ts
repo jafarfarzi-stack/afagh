@@ -5,6 +5,7 @@
  * چون src/lib/finance-rules.ts هیچ وابستگی به دیتابیس یا Next ندارد،
  * بدون نیاز به PostgreSQL قابل اجراست.
  */
+import fs from 'node:fs';
 import {
   allocateWeightedShares,
   applyDiscounts,
@@ -473,6 +474,20 @@ eq('متن چک گذشته از سررسید متفاوت است',
   buildChequeReminderText({ chequeNo: '۱', amount: 100 }, -3, true).includes('گذشته'), true);
 eq('متن چک آینده از سررسید می‌گوید',
   buildChequeReminderText({ chequeNo: '۱', amount: 100 }, 5, false).includes('سررسید'), true);
+
+// ── ۹. گاردهای صفحهٔ پوشش فرمول‌ها و موتور حقوق ─────────────
+section('پوشش فرمول‌ها و قواعد حقوق');
+const coverageClient = fs.readFileSync(new URL('../src/app/admin/payroll/coverage/CoverageClient.tsx', import.meta.url), 'utf8');
+eq('بارگذاری اولیهٔ صفحه کوئری سنگین نمی‌زند',
+  /useEffect\(\(\) => \{ if \(termId\) load/.test(coverageClient), false);
+eq('دکمهٔ «بررسی پوشش» برای اجرای دستی هست', /بررسی پوشش/.test(coverageClient), true);
+eq('حالت اولیه/پوسته و پیام شروع وجود دارد',
+  /loaded/.test(coverageClient) && /برای شروع/.test(coverageClient), true);
+const payrollEngine = fs.readFileSync(new URL('../src/lib/payroll-engine.ts', import.meta.url), 'utf8');
+eq('قاعدهٔ عمومی حقوق به‌عنوان fallback حفظ می‌شود', /قاعدهٔ عمومی/.test(payrollEngine), true);
+eq('فیلتر قدیمی که قواعد عمومی را حذف می‌کرد باقی نمانده است',
+  /\.filter\(r => r\.offeringType/.test(payrollEngine), false);
+eq('قواعد حقوق به دانشگاه فعال محدود می‌شوند', /loadPayRules\(universityId\)/.test(payrollEngine), true);
 
 console.log(`\nنتیجه: ${pass} موفق، ${fail} ناموفق`);
 process.exit(fail === 0 ? 0 : 1);

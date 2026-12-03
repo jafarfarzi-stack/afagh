@@ -34,6 +34,7 @@ export default function CoverageClient() {
  const [q, setQ] = useState('');
  const [busy, start] = useTransition();
  const [err, setErr] = useState<string | null>(null);
+ const [loaded, setLoaded] = useState(false);
 
  useEffect(() => {
  api('/api/admin/enrollment-approvals?action=terms')
@@ -53,11 +54,18 @@ export default function CoverageClient() {
  const d = await api(`/api/admin/payroll/rule-coverage?termId=${tid}`);
  setRows(d.rows ?? []);
  setRuleCount(d.ruleCount ?? 0);
+ setLoaded(true);
  } catch (e) { setErr((e as Error).message); }
  });
  }, []);
 
- useEffect(() => { if (termId) load(termId); }, [termId, load]);
+ const changeTerm = (id: number) => {
+ setTermId(id);
+ setRows([]);
+ setRuleCount(0);
+ setLoaded(false);
+ setErr(null);
+ };
 
  const missing = useMemo(() => rows.filter(r => r.ruleId == null), [rows]);
  const shown = useMemo(() => {
@@ -88,38 +96,54 @@ export default function CoverageClient() {
  <select
  className="border rounded px-2 py-1.5 text-sm"
  value={termId ?? ''}
- onChange={e => setTermId(Number(e.target.value))}
+ onChange={e => changeTerm(Number(e.target.value))}
  >
  {terms.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
  </select>
- <button onClick={() => termId && load(termId)} disabled={busy}
- className="border rounded px-3 py-1.5 text-sm hover:bg-gray-50">↻ تازه‌سازی</button>
+ <button onClick={() => termId && load(termId)} disabled={busy || !termId}
+ className="rounded bg-indigo-600 px-3 py-1.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50">
+ {busy ? 'در حال بررسی…' : loaded ? '↻ بررسی دوباره' : 'بررسی پوشش'}
+ </button>
  </div>
  </div>
 
+ <p className="text-xs text-gray-500">
+ برای جلوگیری از محاسبهٔ سنگین، پوشش فقط با دکمهٔ «بررسی پوشش» محاسبه می‌شود؛ تغییر ترم یا فیلترها به‌تنهایی کوئری نمی‌زند.
+ </p>
+ <p className="text-xs text-gray-500">
+ «بدون فرمول» یعنی قانون فرمول‌ساز سفارشی ندارد؛ نه اینکه حقوق صفر شود. در این حالت موتور از مسیر ضرایب استاندارد استفاده می‌کند.
+ </p>
+
  {err && <div className="border border-red-300 bg-red-50 text-red-800 rounded p-3 text-sm">{err}</div>}
+
+ {loaded && ruleCount === 0 && (
+ <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+ <b>هیچ قانون محاسبهٔ فعالی تعریف نشده است.</b> تا وقتی در زبانهٔ «ضرایب و قوانین محاسبه» دست‌کم یک قانون نسازید،
+ همهٔ ارائه‌ها «بدون فرمول» می‌مانند. <a href="/admin/payroll" className="font-bold underline">رفتن به قوانین</a>
+ </div>
+ )}
 
  {/* نوار خلاصه */}
  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
  <div className="border rounded-lg p-3 bg-white">
  <div className="text-xs text-gray-500">قانون فعال</div>
- <div className="text-2xl font-bold">{ruleCount}</div>
+ <div className="text-2xl font-bold">{loaded ? ruleCount : '—'}</div>
  </div>
  <div className="border rounded-lg p-3 bg-white">
  <div className="text-xs text-gray-500">ارائه‌ها</div>
- <div className="text-2xl font-bold">{rows.length}</div>
+ <div className="text-2xl font-bold">{loaded ? rows.length : '—'}</div>
  </div>
  <div className="border rounded-lg p-3 bg-emerald-50 border-emerald-200">
  <div className="text-xs text-emerald-700">فرمول‌دار ✅</div>
- <div className="text-2xl font-bold text-emerald-800">{rows.length - missing.length}</div>
+ <div className="text-2xl font-bold text-emerald-800">{loaded ? rows.length - missing.length : '—'}</div>
  </div>
  <div className="border rounded-lg p-3 bg-rose-50 border-rose-200">
  <div className="text-xs text-rose-700">بدون فرمول ❌</div>
- <div className="text-2xl font-bold text-rose-800">{missing.length}</div>
+ <div className="text-2xl font-bold text-rose-800">{loaded ? missing.length : '—'}</div>
  </div>
  </div>
 
- {topDims.length > 0 && (
+ {loaded && topDims.length > 0 && (
  <div className="border rounded-lg p-3 bg-amber-50 border-amber-200 text-sm">
  <span className="font-bold">اول این‌ها را درست کنید: </span>
  {topDims.map(([d, n]) => (
@@ -132,15 +156,15 @@ export default function CoverageClient() {
 
  {/* فیلترها */}
  <div className="flex flex-wrap items-center gap-3 text-sm">
- <label className="flex items-center gap-1.5 cursor-pointer">
- <input type="checkbox" checked={onlyMissing} onChange={e => setOnlyMissing(e.target.checked)} />
+ <label className={`flex items-center gap-1.5 ${loaded ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
+ <input type="checkbox" checked={onlyMissing} disabled={!loaded} onChange={e => setOnlyMissing(e.target.checked)} />
  فقط بدون‌فرمول‌ها
  </label>
  <input
- className="border rounded px-2 py-1.5 w-64" placeholder="جستجو: درس، کد، استاد، قانون…"
- value={q} onChange={e => setQ(e.target.value)}
+ className="border rounded px-2 py-1.5 w-64 disabled:bg-gray-50 disabled:text-gray-400" placeholder="جستجو: درس، کد، استاد، قانون…"
+ value={q} disabled={!loaded} onChange={e => setQ(e.target.value)}
  />
- <span className="text-gray-500">{shown.length} سطر</span>
+ <span className="text-gray-500">{loaded ? `${shown.length} سطر` : '—'}</span>
  </div>
 
  {/* جدول */}
@@ -157,7 +181,14 @@ export default function CoverageClient() {
  </tr>
  </thead>
  <tbody>
- {shown.map(r => (
+ {busy && Array.from({ length: 6 }).map((_, i) => (
+ <tr key={`coverage-skeleton-${i}`} className="border-t">
+ <td colSpan={6} className="p-3">
+ <div className="h-4 animate-pulse rounded bg-gray-100" />
+ </td>
+ </tr>
+ ))}
+ {!busy && shown.map(r => (
  <tr key={`${r.staffId}-${r.offeringId}`} className="border-t hover:bg-gray-50/60">
  <td className="p-2">
  <div className="font-medium">{r.courseTitle}</div>
@@ -200,9 +231,15 @@ export default function CoverageClient() {
  </td>
  </tr>
  ))}
- {shown.length === 0 && (
+ {!busy && shown.length === 0 && (
  <tr><td colSpan={6} className="p-6 text-center text-gray-500">
- {busy ? 'در حال بارگذاری…' : 'موردی نیست — همهٔ ارائه‌ها فرمول دارند ✅'}
+ {!loaded
+ ? 'برای شروع، ترم را انتخاب و دکمهٔ «بررسی پوشش» را بزنید.'
+ : rows.length === 0
+ ? 'برای این ترم هیچ ارائه‌ای ثبت نشده است.'
+ : onlyMissing
+ ? 'همهٔ ارائه‌های این ترم فرمول دارند ✅'
+ : 'موردی با این فیلتر پیدا نشد.'}
  </td></tr>
  )}
  </tbody>
