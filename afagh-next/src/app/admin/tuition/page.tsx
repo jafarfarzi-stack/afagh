@@ -1,6 +1,6 @@
 import { asc, eq, isNull, or } from 'drizzle-orm';
 import { db } from '@/db';
-import { degree_level_configs, tuition_rules } from '@/db/schema';
+import { degree_level_configs, majors, tuition_rules } from '@/db/schema';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { requireRole } from '@/lib/auth';
 import { getSetting } from '@/lib/settings';
@@ -13,11 +13,17 @@ export default async function TuitionRulesPage() {
  await requireRole(['ADMIN', 'FINANCE_EXPERT', 'FINANCE']);
 
  const uni = await getCurrentUniversity().catch(() => null);
- const [rules, degrees, equivModeRaw] = await Promise.all([
- db.select().from(tuition_rules).where(uni ? eq(tuition_rules.universityId, uni.id) : undefined).orderBy(asc(tuition_rules.id)),
+ const [rules, degrees, majorRows, equivModeRaw] = await Promise.all([
+ db.select().from(tuition_rules)
+ .where(uni ? or(eq(tuition_rules.universityId, uni.id), isNull(tuition_rules.universityId)) : undefined)
+ .orderBy(asc(tuition_rules.id)),
  db.select().from(degree_level_configs)
  .where(uni ? or(eq(degree_level_configs.universityId, uni.id), isNull(degree_level_configs.universityId)) : undefined)
  .orderBy(asc(degree_level_configs.id)),
+ db.select({ id: majors.id, title: majors.name, degreeLevelId: majors.degreeLevelId })
+ .from(majors)
+ .where(uni ? or(eq(majors.universityId, uni.id), isNull(majors.universityId)) : undefined)
+ .orderBy(asc(majors.name)),
  getSetting('EQUIV_FIXED_TUITION_MODE'),
  ]);
 
@@ -38,6 +44,7 @@ export default async function TuitionRulesPage() {
  rules={rules.map(r => ({
  id: r.id,
  degreeLevelId: r.degreeLevelId,
+ majorId: r.majorId,
  termType: r.termType,
  offeringType: r.offeringType,
  fixedTuition: Number(r.fixedAmount),
@@ -47,6 +54,7 @@ export default async function TuitionRulesPage() {
  note: r.note,
  }))}
  degrees={degrees.map(d => ({ id: d.id, title: d.title }))}
+ majors={majorRows}
  equivFixedMode={normalizeEquivFixedMode(equivModeRaw)}
  />
  </div>
