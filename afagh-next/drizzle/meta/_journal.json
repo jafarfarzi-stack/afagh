@@ -1107,6 +1107,13 @@
       "when": 1797400000000,
       "tag": "0152_course_modes_sama_titles",
       "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1797500000000,
+      "tag": "0153_tuition_rules_degree_backfill",
+      "breakpoints": true
     }
   ]
 }

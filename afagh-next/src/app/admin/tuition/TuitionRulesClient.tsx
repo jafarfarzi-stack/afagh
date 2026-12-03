@@ -67,6 +67,11 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  const degreeTitle = (id: number | null) => id ? (degrees.find(d => d.id === id)?.title ?? '—') : 'همهٔ مقاطع';
  const majorTitle = (id: number | null) => id ? (majors.find(m => m.id === id)?.title ?? '—') : 'همهٔ رشته‌ها';
 
+ // اگر ردیف مقطع نداشته باشد ولی رشته داشته باشد، مقطعِ خودِ رشته معتبر است.
+ // داده‌های واردشدهٔ قدیمی رشته را داشتند اما مقطع را خالی گذاشته بودند.
+ const ruleDegreeId = (r: Rule) => r.degreeLevelId
+ ?? (r.majorId ? (majors.find(m => m.id === r.majorId)?.degreeLevelId ?? null) : null);
+
  const formMajors = useMemo(
  () => majors.filter(m => !form.degreeLevelId || m.degreeLevelId === form.degreeLevelId || m.id === form.majorId),
  [majors, form.degreeLevelId, form.majorId],
@@ -78,14 +83,15 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  );
 
  const filteredRules = useMemo(() => rules.filter(r => {
- if (filterDegree === 'GLOBAL' && r.degreeLevelId != null) return false;
- if (typeof filterDegree === 'number' && r.degreeLevelId !== filterDegree) return false;
+ const effectiveDegreeId = ruleDegreeId(r);
+ if (filterDegree === 'GLOBAL' && effectiveDegreeId != null) return false;
+ if (typeof filterDegree === 'number' && effectiveDegreeId !== filterDegree) return false;
  if (filterMajor === 'GLOBAL' && r.majorId != null) return false;
  if (typeof filterMajor === 'number' && r.majorId !== filterMajor) return false;
  if (filterStatus === 'ACTIVE' && !r.isActive) return false;
  if (filterStatus === 'INACTIVE' && r.isActive) return false;
  return faIncludes([
- degreeTitle(r.degreeLevelId), majorTitle(r.majorId), termFa(r.termType), offFa(r.offeringType),
+ degreeTitle(effectiveDegreeId), majorTitle(r.majorId), termFa(r.termType), offFa(r.offeringType),
  r.note ?? '', String(r.effectiveFromYear ?? ''),
  ].join(' '), query);
  }), [rules, filterDegree, filterMajor, filterStatus, query, degrees, majors]);
@@ -121,7 +127,7 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  const edit = (r: Rule) => {
  setEditing(r.id);
  setForm({
- id: r.id, degreeLevelId: r.degreeLevelId, majorId: r.majorId, termType: r.termType, offeringType: r.offeringType,
+ id: r.id, degreeLevelId: ruleDegreeId(r), majorId: r.majorId, termType: r.termType, offeringType: r.offeringType,
  fixedTuition: r.fixedTuition, perUnitTuition: r.perUnitTuition,
  effectiveFromYear: r.effectiveFromYear, isActive: r.isActive, note: r.note ?? '',
  });
@@ -402,7 +408,7 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  <tr><td colSpan={10} className="p-6 text-center text-slate-400">هیچ قاعده‌ای با این فیلتر پیدا نشد.</td></tr>
  )}
  {pagedRules.map(r => {
- const deg = degreeTitle(r.degreeLevelId);
+ const deg = degreeTitle(ruleDegreeId(r));
  const maj = majorTitle(r.majorId);
  return (
  <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50">

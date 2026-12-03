@@ -49,8 +49,9 @@ export async function saveFeeRuleAction(input: FeeRuleInput): Promise<{ ok: bool
     return { ok: false, error: 'دست‌کم یکی از مقادیر «شهریهٔ ثابت» یا «شهریهٔ هر واحد» باید بزرگ‌تر از صفر باشد.' };
   }
 
-  const degreeLevelId = input.degreeLevelId ? Number(input.degreeLevelId) : null;
+  const requestedDegreeLevelId = input.degreeLevelId ? Number(input.degreeLevelId) : null;
   const majorId = input.majorId ? Number(input.majorId) : null;
+  let degreeLevelId = requestedDegreeLevelId;
   if (majorId) {
     const [major] = await db.select({ id: majors.id, degreeLevelId: majors.degreeLevelId }).from(majors)
       .where(and(
@@ -58,9 +59,11 @@ export async function saveFeeRuleAction(input: FeeRuleInput): Promise<{ ok: bool
         or(eq(majors.universityId, uni.id), isNull(majors.universityId)),
       )).limit(1);
     if (!major) return { ok: false, error: 'رشتهٔ انتخاب‌شده در این دانشگاه تعریف نشده است.' };
-    if (degreeLevelId && major.degreeLevelId !== degreeLevelId) {
+    if (requestedDegreeLevelId && major.degreeLevelId !== requestedDegreeLevelId) {
       return { ok: false, error: 'رشتهٔ انتخاب‌شده با مقطع انتخابی هم‌خوانی ندارد.' };
     }
+    // مقطعِ رشته منبع معتبر است؛ حتی اگر کلاینت آن را خالی فرستاده باشد.
+    degreeLevelId = major.degreeLevelId;
   }
 
   const row = {

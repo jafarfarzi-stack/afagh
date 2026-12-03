@@ -235,7 +235,14 @@ eq('صفحه، majorId هر قاعده را به کلاینت می‌دهد', /m
 const tuitionActions = fs.readFileSync(new URL('../src/app/admin/tuition/actions.ts', import.meta.url), 'utf8');
 eq('اکشن، majorId را ذخیره می‌کند', /majorId,/.test(tuitionActions), true);
 eq('اکشن، رشته را در محدودهٔ دانشگاه اعتبارسنجی می‌کند', /majors\.universityId/.test(tuitionActions), true);
-eq('اکشن، هم‌خوانی رشته با مقطع را بررسی می‌کند', /major\.degreeLevelId !== degreeLevelId/.test(tuitionActions), true);
+eq('اکشن، هم‌خوانی رشته با مقطع را بررسی می‌کند', /major\.degreeLevelId !== requestedDegreeLevelId/.test(tuitionActions), true);
+eq('اکشن، مقطع را از رشته استنباط می‌کند', /degreeLevelId = major\.degreeLevelId/.test(tuitionActions), true);
+eq('UI مقطع را از رشته استنباط می‌کند', /ruleDegreeId/.test(tuitionClient), true);
+const degreeBackfill = fs.readFileSync(new URL('../drizzle/0153_tuition_rules_degree_backfill.sql', import.meta.url), 'utf8');
+eq('مهاجرت 0153 مقطع قواعد رشته‌محور را پر می‌کند',
+  /UPDATE "tuition_rules"/.test(degreeBackfill) && /FROM "majors"/.test(degreeBackfill), true);
+const journal = fs.readFileSync(new URL('../drizzle/meta/_journal.json', import.meta.url), 'utf8');
+eq('مهاجرت 0153 در ژورنال ثبت شده است', /"tag": "0153_tuition_rules_degree_backfill"/.test(journal), true);
 
 console.log(`\nنتیجه: ${pass} موفق، ${fail} ناموفق`);
 process.exit(fail === 0 ? 0 : 1);
