@@ -490,6 +490,8 @@ eq('فیلتر قدیمی که قواعد عمومی را حذف می‌کرد �
 eq('قواعد حقوق به دانشگاه فعال محدود می‌شوند', /loadPayRules\(universityId\)/.test(payrollEngine), true);
 eq('موتور مسیر محاسبه (سفارشی/استاندارد) را برمی‌گرداند',
   /calcPath: rule \? 'RULE' : rate > 0 \? 'STANDARD' : 'NO_RATE'/.test(payrollEngine), true);
+eq('موتور از تطبیق مقاومِ نرخ (rate-match) استفاده می‌کند',
+  /pickTeachingRate\(rateRows/.test(payrollEngine), true);
 eq('پوشش، مسیر ضرایب استاندارد را جدا از «بدون فرمول» نشان می‌دهد',
   /مسیر ضرایب استاندارد/.test(coverageClient) && /مسیر محاسبه \/ فرمول/.test(coverageClient), true);
 

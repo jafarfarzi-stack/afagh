@@ -9,6 +9,7 @@ import {
   teaching_rates, users,
 } from '@/db/schema';
 import { loadTermEffectiveDuties } from '@/lib/payroll-roles';
+import { pickTeachingRate } from '@/lib/rate-match';
 import { getFiscalYear, getNumber, getSetting } from '@/lib/settings';
 import { collapseMergedOfferings, mergedGroupKey } from '@/lib/professor-data';
 import { notifyUserMultichannel } from '@/lib/messaging';
@@ -157,7 +158,7 @@ const TYPE_FA: Record<string, string> = {
 // ─────────────────── بارگذاری تنظیمات داده‌محور ───────────────────
 
 /** ضرایب از جدول teaching_coefficients — نام ردیف‌ها از تنظیمات می‌آید */
-async function loadCoefficients(): Promise<Coefs> {
+async function loadCoefficients(universityId?: number): Promise<Coefs> {
   const [practicalName, msName, crowdedName] = await Promise.all([
     getSetting('PAYROLL_COEF_PRACTICAL'),
     getSetting('PAYROLL_COEF_MS_LEVEL'),
@@ -171,7 +172,10 @@ async function loadCoefficients(): Promise<Coefs> {
       stepSize: teaching_coefficients.stepSize,
       stepIncrement: teaching_coefficients.stepIncrement,
     })
-    .from(teaching_coefficients);
+    .from(teaching_coefficients)
+    .where(universityId
+      ? or(eq(teaching_coefficients.universityId, universityId), isNull(teaching_coefficients.universityId))
+      : undefined);
   const map = new Map(rows.map(r => [r.ruleName, Number(r.multiplier)]));
   const num = (name: string, fallback: number) => {
     const v = map.get(name);
@@ -451,7 +455,7 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
   const [term, coefs, rules, contracts, staffRows, offeringRows, sessionRows, gradeRows, docRows, statementRows, slotRows, overrideRows, repeatRows, roleDefRows] =
     await Promise.all([
       db.select().from(academic_terms).where(eq(academic_terms.id, termId)).limit(1).then(r => r[0] ?? null),
-      loadCoefficients(),
+      loadCoefficients(universityId),
       loadPayRules(universityId),
 
       // ۱) قراردادهای ترمی
@@ -640,6 +644,9 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
   const year = Number(await getFiscalYear());
   const rateRows = await db
     .select().from(teaching_rates)
+    .where(universityId
+      ? or(eq(teaching_rates.universityId, universityId), isNull(teaching_rates.universityId))
+      : undefined)
     .orderBy(teaching_rates.effectiveYear);
   const rateByStaff = new Map<number, number>();
   const rateSource = new Map<number, 'TABLE' | 'BASE' | 'SNAPSHOT' | 'FRACTION'>();
@@ -690,20 +697,18 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
     }
   }
 
-  // ── نرخ جدول با بُعد پایه (مهاجرت 0090): سطر دقیق (مرتبه+مدرک+پایه) بر
-  // سطر عمومی (مرتبه+مدرک، پایه NULL) غلبه می‌کند؛ سطر پایه‌دارِ نامرتبط حذف.
+  // ── نرخ جدول با بُعد پایه (مهاجرت 0090) + تطبیق مقاوم به نگارش (rate-match.ts):
+  //    سطر دقیق (مرتبه+مدرک+پایه) بر سطر عمومی (پایه NULL) غلبه می‌کند و اگر نرسید،
+  //    تطبیق نرمال‌شده («دکتری تخصصی» ≡ «دکتری تخصصی (Ph.D.)») و سپس fallbackِ مرتبه
+  //    امتحان می‌شود تا استادِ دارای پروندهٔ قدیمی نرخ صفر نگیرد.
   for (const s of staffRows) {
     const info = staffInfo.get(s.id);
-    const rank = info?.rank ?? s.academicRank;
-    const sBase = info?.base ?? null;
-    const applicable = rateRows
-      .filter(r =>
-        r.academicRank === rank && r.degree === s.degree && Number(r.effectiveYear ?? 0) <= year &&
-        (r.academicBase == null || (sBase != null && r.academicBase === sBase)))
-      .sort((a, b) =>
-        ((b.academicBase != null ? 1 : 0) - (a.academicBase != null ? 1 : 0)) ||
-        Number(b.effectiveYear ?? 0) - Number(a.effectiveYear ?? 0));
-    const winRate = applicable[0];
+    const winRate = pickTeachingRate(rateRows, {
+      rank: info?.rank ?? s.academicRank,
+      degree: s.degree,
+      base: info?.base ?? null,
+      fiscalYear: year,
+    });
     rateByStaff.set(s.id, Number(winRate?.baseRatePerUnit ?? 0));
     rateSource.set(s.id, winRate?.academicBase != null ? 'BASE' : 'TABLE');
   }
@@ -1542,7 +1547,7 @@ export async function listPayableStaff(termId?: number) {
 /** قوانین فرمول‌ساز و ضرایب فعلی — برای نمایش شفاف در پنل مالی */
 export async function listPayConfiguration(universityId?: number) {
   const [rules, coefs, rates, year] = await Promise.all([
-    loadPayRules(universityId), loadCoefficients(), db.select().from(teaching_rates).orderBy(teaching_rates.effectiveYear), getFiscalYear(),
+    loadPayRules(universityId), loadCoefficients(universityId), db.select().from(teaching_rates).orderBy(teaching_rates.effectiveYear), getFiscalYear(),
   ]);
   const [crowded, sessions, midterm] = await Promise.all([
     getNumber('PAYROLL_CROWDED_THRESHOLD', 40),
