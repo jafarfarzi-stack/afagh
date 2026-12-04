@@ -1,5 +1,6 @@
 import { getSessionUser, getStudentByUser } from '@/lib/auth';
 import { getTermScope } from '@/lib/term-scope';
+import { getCurrentUniversity } from '@/lib/university-scope';
 import { getPublicBaseUrl } from '@/lib/settings';
 import { issueEnrollConfirmToken, verifyEnrollConfirm } from '@/lib/verification';
 import { qrSvg } from '@/lib/qr';
@@ -21,6 +22,7 @@ export default async function StudentEnrollConfirmPage() {
   const { terms, selectedId } = await getTermScope(me?.universityId ?? user.universityId);
   const selectedTerm = selectedId ? terms.find(t => t.id === selectedId) ?? null : null;
   const publicBaseUrl = await getPublicBaseUrl();
+  const university = await getCurrentUniversity().catch(() => null);
 
   if (!selectedTerm) {
     return (
@@ -64,6 +66,8 @@ export default async function StudentEnrollConfirmPage() {
     <div className="space-y-3">
       <EnrollConfirmClient
         termTitle={selectedTerm.title}
+        universityTitle={university?.title || 'دانشگاه'}
+        universityLogo={university?.logoUrl ?? null}
         blocked={blocked}
         verifyUrl={token ? `${publicBaseUrl}/verify-enrollment/${encodeURIComponent(token)}` : null}
         expiresAt={expiresAt}

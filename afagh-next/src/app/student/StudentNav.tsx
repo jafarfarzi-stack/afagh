@@ -6,9 +6,11 @@ import { usePathname } from 'next/navigation';
 
 export const NAV_ITEMS = [
   { href: '/student', label: 'داشبورد هوشمند', icon: '📊', exact: true },
-  { href: '/student/enroll', label: 'انتخاب واحد', icon: '🛒', exact: false, badge: 'Redis' },
+  { href: '/student/enroll', label: 'انتخاب واحد دروس ارائه‌شده', icon: '🛒', exact: true, badge: 'Redis' },
+  { href: '/student/enroll-confirm', label: 'تأییدیهٔ انتخاب واحد', icon: '🧾', exact: false },
   { href: '/student/exam-card', label: 'کارت آزمون و صندلی', icon: '📇', exact: false },
-  { href: '/student/transcript', label: 'کارنامه کل دوره‌ها', icon: '📜', exact: false },
+  { href: '/student/transcript', label: 'کارنامه کامل', icon: '📜', exact: true },
+  { href: '/student/transcript/term', label: 'کارنامه نیمسال', icon: '🧾', exact: false },
   { href: '/student/finance', label: 'امور مالی و شهریه', icon: '💳', exact: false },
   { href: '/student/virtual-classes', label: 'کلاس آنلاین و LMS', icon: '💻', exact: false, badge: 'BBB' },
   { href: '/student/schedule', label: 'برنامه هفتگی و آزمون', icon: '📅', exact: false },
@@ -35,9 +37,13 @@ const TAB_LABELS: Record<string, string> = {
   '/student/finance': 'امور مالی',
 };
 
-export default function StudentNav() {
+export default function StudentNav({ isPostgraduate = true }: { isPostgraduate?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // مقصدهای پایان‌نامه فقط برای مقاطع تحصیلات تکمیلی (ارشد/دکتری)
+  const navItems = isPostgraduate
+    ? NAV_ITEMS
+    : NAV_ITEMS.filter(n => n.href !== '/student/thesis-proposal' && n.href !== '/student/thesis-supervisor');
   const isActive = (n: (typeof NAV_ITEMS)[number]) =>
     n.exact ? pathname === n.href : pathname.startsWith(n.href);
 
@@ -103,7 +109,7 @@ export default function StudentNav() {
               </button>
             </div>
             <div className="p-2 space-y-1">
-              {NAV_ITEMS.map(n => {
+              {navItems.map(n => {
                 const active = isActive(n);
                 return (
                   <Link prefetch={false}

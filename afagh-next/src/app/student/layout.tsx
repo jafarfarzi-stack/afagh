@@ -61,8 +61,8 @@ export default async function StudentLayout({ children }: { children: React.Reac
       : Promise.resolve([] as { title: string; logoUrl: string | null }[]),
     // مقطع تحصیلی
     me?.degreeLevelId
-      ? db.select({ title: degree_level_configs.title }).from(degree_level_configs).where(eq(degree_level_configs.id, me.degreeLevelId)).limit(1)
-      : Promise.resolve([] as { title: string }[]),
+      ? db.select({ title: degree_level_configs.title, isGraduate: degree_level_configs.isGraduate }).from(degree_level_configs).where(eq(degree_level_configs.id, me.degreeLevelId)).limit(1)
+      : Promise.resolve([] as { title: string; isGraduate: number | null }[]),
     getSetting('UNIVERSITY_LOGO').catch(() => ''),
     // وضعیت مالی — یک کوئری سبک روی دفتر تراکنش (همان محاسبهٔ بدهی کارت آزمون)
     me ? studentDebtRials(me.id).catch(() => null) : Promise.resolve(null),
@@ -81,6 +81,22 @@ export default async function StudentLayout({ children }: { children: React.Reac
   const universityLogoUrl = uniRow?.[0]?.logoUrl || logoSetting || null;
   // رشته (major) عمداً خوانده/نمایش داده نمی‌شود؛ در هدر موبایل فقط نام و مقطع کافی است.
   const levelTitle = levelRow?.[0]?.title ?? null;
+  // «پایان‌نامه و پروپوزال» فقط برای مقاطع تحصیلات تکمیلی (ارشد/دکتری) معنا دارد.
+  const isPostgraduate =
+    levelRow?.[0]?.isGraduate === 1 ||
+    (levelRow?.[0]?.isGraduate == null && /ارشد|دکتری|تکمیلی/.test(levelTitle ?? ''));
+
+  // فهرست ناوبریِ دانشجو با حذفِ مقصدهای مقطع‌محور (برای کاردانی/کارشناسی)
+  const studentNavGroups = isPostgraduate
+    ? STUDENT_GROUPS
+    : STUDENT_GROUPS
+        .map(g => ({
+          ...g,
+          items: g.items.filter(
+            it => it.href !== '/student/thesis-proposal' && it.href !== '/student/thesis-supervisor',
+          ),
+        }))
+        .filter(g => g.items.length > 0);
 
   const financialLabel =
     debtRials == null
@@ -172,6 +188,15 @@ export default async function StudentLayout({ children }: { children: React.Reac
 
           {/* ردیف ۲ — چیپ‌های وضعیت + سوییچرها */}
           <div className="flex flex-wrap items-center gap-1.5 text-3xs sm:text-2xs min-w-0">
+            {/* شمارهٔ دانشجویی — همیشه در سربرگ، مستقل از رشته/مقطع */}
+            <span
+              title="شماره دانشجویی"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/10 border border-white/20 px-1.5 py-0.5 font-bold text-white"
+            >
+              <span className="hidden sm:inline">🆔 شماره دانشجویی:</span>
+              <span className="sm:hidden">🆔</span>
+              <b className="font-mono font-black" dir="ltr">{me?.studentCode ?? '—'}</b>
+            </span>
             {/* چیپ مالی «کشسان» است: در موبایل فضای باقی‌مانده را پر می‌کند و متنش
                 کوتاه می‌شود تا سوییچر ترم همیشه در همین ردیف بماند (هدر سه‌ردیفه نشود). */}
             <span
@@ -220,7 +245,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
           زیر `lg` سایدبار پنهان است و همان نوار پایین/شیتِ موبایل کار می‌کند. */}
       <div className="mx-auto flex w-full max-w-[1600px] flex-1 items-start gap-4 p-3 pb-24 sm:p-6 lg:gap-6 lg:pb-10">
         <PortalNav
-          groups={STUDENT_GROUPS}
+          groups={studentNavGroups}
           surface="student"
           help={{ href: '/help/student', label: 'راهنمای دانشجو' }}
         />
@@ -239,7 +264,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       </div>
 
       {/* نوار ناوبری پایین فقط برای موبایل */}
-      <StudentNav />
+      <StudentNav isPostgraduate={isPostgraduate} />
       <SessionLock name={user.name} timeoutMin={lockMin} initialLocked={lockOn} />
       {/* تور آشناییِ نخستین ورود — فقط صفحهٔ /student و فقط یک بار (نسخهٔ v1). */}
       <RoleTour surface="student" />

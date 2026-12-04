@@ -79,7 +79,7 @@ async function loadTermSchedules(exec: { execute: (q: ReturnType<typeof sql>) =>
   const raw = await exec.execute(sql`
     select s."offeringId", s."dayOfWeek", to_char(s."startTime", 'HH24:MI') as "startTime",
            to_char(s."endTime", 'HH24:MI') as "endTime", s."roomId",
-           coalesce(s."scheduleType", 'ALL')::text as "recurrence",
+           coalesce(s."weekPattern", s."scheduleType", 'ALL')::text as "recurrence",
            coalesce(c."code", '#' || s."offeringId") as "courseCode",
            o."groupNumber", o."capacity", o."enrolledCount", o."professorId",
            coalesce(o."enrolledCount", 0)::int as "enrolled"

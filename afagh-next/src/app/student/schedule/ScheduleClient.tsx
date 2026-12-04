@@ -1,14 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import DropCourseButton from './DropCourseButton';
 import ProfessorCalendarGrid, { type ProfessorCalendarEntry } from '../../professor/professor-calendar-grid';
 import {
   collapseCalendarEntries,
-  filterProfessorCalendarByWeek,
-  professorCalendarDayIndex,
-  professorCalendarEntryKey,
 } from '@/lib/professor-calendar-layout';
 
 import {
@@ -71,15 +68,9 @@ export default function ScheduleClient({
   };
   courses: StudentScheduleCourse[];
 }) {
-  const [weekFilter, setWeekFilter] = useState<'ALL' | 'EVEN' | 'ODD'>('ALL');
-
   const totalUnits = useMemo(() => courses.reduce((sum, c) => sum + c.units, 0), [courses]);
   const entries = useMemo(() => buildStudentCalendarEntries(courses), [courses]);
   const collapsed = useMemo(() => collapseCalendarEntries(entries), [entries]);
-  const visibleEntries = useMemo(
-    () => filterProfessorCalendarByWeek(collapsed, weekFilter),
-    [collapsed, weekFilter]
-  );
   const unscheduled = useMemo(() => courses.filter(c => c.classes.length === 0), [courses]);
 
   const sortedExams = useMemo(() => {
@@ -99,7 +90,7 @@ export default function ScheduleClient({
       .sort((a, b) => a.examDate.localeCompare(b.examDate));
   }, [courses]);
 
-  const weekFilterLabel = weekFilter === 'EVEN' ? 'فقط هفته‌های زوج' : weekFilter === 'ODD' ? 'فقط هفته‌های فرد' : 'همه جلسات (زوج و فرد)';
+  const weekFilterLabel = 'شامل همه جلسات (زوج و فرد)';
   const printDate = new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
   return (
@@ -168,33 +159,9 @@ export default function ScheduleClient({
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-sm print:hidden">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-slate-600">فیلتر نمایش هفته:</span>
-          <button
-            onClick={() => setWeekFilter('ALL')}
-            className={`min-h-11 px-3 py-2 rounded-lg text-xs font-bold transition ${
-              weekFilter === 'ALL' ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            همه جلسات (زوج و فرد)
-          </button>
-          <button
-            onClick={() => setWeekFilter('EVEN')}
-            className={`min-h-11 px-3 py-2 rounded-lg text-xs font-bold transition ${
-              weekFilter === 'EVEN' ? 'bg-cyan-700 text-white' : 'bg-cyan-50 text-cyan-800 hover:bg-cyan-100'
-            }`}
-          >
-            فقط هفته‌های زوج
-          </button>
-          <button
-            onClick={() => setWeekFilter('ODD')}
-            className={`min-h-11 px-3 py-2 rounded-lg text-xs font-bold transition ${
-              weekFilter === 'ODD' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
-            }`}
-          >
-            فقط هفته‌های فرد
-          </button>
-        </div>
+        <span className="text-2xs font-bold text-slate-500">
+          الگوی زوج/فرد روی هر جلسه در جدول مشخص شده است.
+        </span>
         <span className="text-xs bg-indigo-50 text-indigo-900 border border-indigo-200 px-2.5 py-1 rounded-lg font-bold self-start sm:self-auto">
           مجموع: {faNum(totalUnits)} واحد ({faNum(courses.length)} درس)
         </span>
@@ -220,14 +187,14 @@ export default function ScheduleClient({
           <div className="text-center p-6 bg-amber-50 rounded-2xl border border-dashed border-amber-300 text-xs font-bold text-amber-900 leading-6">
             {faNum(courses.length)} درس در این نیمسال ثبت شده است، اما هیچ‌کدام روز و ساعتی در جدول زمان‌بندی ندارند؛ بنابراین جدول هفتگی خالی است. فهرست دروس در پایین همین صفحه آمده است.
           </div>
-        ) : visibleEntries.length === 0 ? (
+        ) : collapsed.length === 0 ? (
           <div className="text-center p-6 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-xs font-bold text-slate-600 leading-6">
-            با فیلتر «{weekFilterLabel}» کلاسی برای نمایش وجود ندارد.
+            برای این دروس جلسهٔ قابل‌نمایشی در جدول هفتگی ثبت نشده است.
           </div>
         ) : (
           <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0">
             <div className="min-w-[560px] sm:min-w-0">
-              <ProfessorCalendarGrid entries={visibleEntries} orientation="days-rows" />
+              <ProfessorCalendarGrid entries={collapsed} orientation="days-rows" />
             </div>
           </div>
         )}

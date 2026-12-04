@@ -323,7 +323,10 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
                   <span>📅 تاریخ امتحان: <strong className="font-mono text-slate-900">{toShamsi(course.examDate)}</strong></span>
                   <span>⏰ ساعت: <strong className="font-mono text-slate-900">{course.examTime}</strong></span>
                   <span>🏛️ سالن آزمون: <strong className="text-slate-900">{course.examHall ?? 'تخصیص نیافته'}</strong></span>
-                  <span>🪑 شماره صندلی: <strong className="text-indigo-900 font-mono font-black">{course.seatNumber != null ? `صندلی ${course.seatNumber}` : 'تخصیص نیافته'}</strong></span>
+                  {/* شمارهٔ صندلی فقط پس از تکمیل هر دو گیت (تسویه مالی + ارزشیابی) نمایش داده می‌شود */}
+                  {isCardUnlocked && (
+                    <span>🪑 شماره صندلی: <strong className="text-indigo-900 font-mono font-black">{course.seatNumber != null ? `صندلی ${course.seatNumber}` : 'تخصیص نیافته'}</strong></span>
+                  )}
                 </div>
               </div>
 

@@ -105,6 +105,7 @@ type BoardRow = {
  courseCode: string | null; courseTitle: string | null;
  courseNature: string | null; courseType: string | null;
  scheduleType: string | null;
+ weekPattern: string | null;
  dayOfWeek: number | null; startTime: string | null; endTime: string | null;
  roomId: number | null; roomName: string | null; buildingName: string | null;
  profFirstName: string | null; profLastName: string | null;
@@ -155,8 +156,16 @@ function profDisplay(
  return [honor, degree, showFirst ? first : '', last].filter(Boolean).join(' ');
 }
 
-/** نگاشت scheduleType به نوع هفتهٔ تقویم (مثل کارتابل استاد/دانشجو): CLASS/ALL→هر هفته، EVEN→زوج، ODD→فرد، BOTH→زوج و فرد */
-function mapBoardWeekType(scheduleType: string | null | undefined): ProfessorCalendarWeekType {
+/** نگاشت الگوی هفته به نوع هفتهٔ تقویم: EVERY/ALL→هر هفته، EVEN→زوج، ODD→فرد، BOTH→زوج و فرد
+ *  منبع اصلی `weekPattern` است و برای داده‌های قدیمی به `scheduleType` برمی‌گردد. */
+function mapBoardWeekType(
+ weekPattern: string | null | undefined,
+ scheduleType?: string | null | undefined,
+): ProfessorCalendarWeekType {
+ const wp = String(weekPattern ?? '').toUpperCase();
+ if (wp === 'EVEN') return 'EVEN';
+ if (wp === 'ODD') return 'ODD';
+ if (wp === 'BOTH') return 'BOTH';
  const v = String(scheduleType ?? '').toUpperCase();
  if (v === 'EVEN') return 'EVEN';
  if (v === 'ODD') return 'ODD';
@@ -203,7 +212,7 @@ function buildBoardCalendarEntries(
  const teachers = coTeachers.get(m.offeringId) ?? [];
  if (!teachers.length) return '';
  const slots = slotRank.get(m.offeringId) ?? [];
- const key = `${m.dayOfWeek}|${String(m.startTime ?? '').slice(0, 5)}|${mapBoardWeekType(m.scheduleType)}`;
+ const key = `${m.dayOfWeek}|${String(m.startTime ?? '').slice(0, 5)}|${mapBoardWeekType(m.weekPattern, m.scheduleType)}`;
  const rank = slots.indexOf(key);
  const pick = teachers[rank >= 0 ? rank % teachers.length : 0];
  return profDisplay(pick, showTitle, showFirst, shortHonor,
@@ -215,7 +224,7 @@ function buildBoardCalendarEntries(
  const slotRank = (() => {
  const map = new Map<number, string[]>();
  for (const r of list) {
- const k = `${r.dayOfWeek}|${String(r.startTime ?? '').slice(0, 5)}|${mapBoardWeekType(r.scheduleType)}`;
+ const k = `${r.dayOfWeek}|${String(r.startTime ?? '').slice(0, 5)}|${mapBoardWeekType(r.weekPattern, r.scheduleType)}`;
  const arr = map.get(r.offeringId) ?? [];
  if (!arr.includes(k)) arr.push(k);
  map.set(r.offeringId, arr);
@@ -250,7 +259,7 @@ function buildBoardCalendarEntries(
  const st = String(m.startTime ?? '').slice(0, 5);
  const en = String(m.endTime ?? '').slice(0, 5);
  if (d == null || !Number.isInteger(d) || d < 0 || d > 6 || !st || !en || en <= st) { skipped += 1; continue; }
- const weekType = mapBoardWeekType(m.scheduleType);
+ const weekType = mapBoardWeekType(m.weekPattern, m.scheduleType);
  const row = { id: m.offeringId, dayOfWeek: d, startTime: st, endTime: en, weekType };
  entries.push({
  key: professorCalendarEntryKey(row),
@@ -285,7 +294,7 @@ function buildBoardCalendarEntries(
  const uniqOfferings = [...byId.values()];
  const bySlot = new Map<string, Raw[]>();
  for (const m of g.members) {
- const sk = `${m.dayOfWeek}|${String(m.startTime ?? '').slice(0, 5)}|${String(m.endTime ?? '').slice(0, 5)}|${mapBoardWeekType(m.scheduleType)}`;
+ const sk = `${m.dayOfWeek}|${String(m.startTime ?? '').slice(0, 5)}|${String(m.endTime ?? '').slice(0, 5)}|${mapBoardWeekType(m.weekPattern, m.scheduleType)}`;
  const arr = bySlot.get(sk) ?? [];
  arr.push(m);
  bySlot.set(sk, arr);
@@ -296,7 +305,7 @@ function buildBoardCalendarEntries(
  const st = String(primary.startTime ?? '').slice(0, 5);
  const en = String(primary.endTime ?? '').slice(0, 5);
  if (d == null || !Number.isInteger(d) || d < 0 || d > 6 || !st || !en || en <= st) { skipped += slotMembers.length; continue; }
- const weekType = mapBoardWeekType(primary.scheduleType);
+ const weekType = mapBoardWeekType(primary.weekPattern, primary.scheduleType);
  const row = { id: primary.offeringId, dayOfWeek: d, startTime: st, endTime: en, weekType };
  const slotIds = new Set(slotMembers.map(m => m.offeringId));
  const enrolled = uniqOfferings.filter(m => slotIds.has(m.offeringId)).reduce((s, m) => s + (Number(m.enrolledCount) || 0), 0);
@@ -514,6 +523,7 @@ export default async function WeeklyBoardPage({ searchParams }: {
  courseNature: courses.courseNature,
  courseType: courses.courseType,
  scheduleType: schedules.scheduleType,
+ weekPattern: schedules.weekPattern,
  dayOfWeek: schedules.dayOfWeek,
  startTime: schedules.startTime,
  endTime: schedules.endTime,

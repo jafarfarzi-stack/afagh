@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { document_categories, graduation_audits } from '@/db/schema';
+import { document_categories, graduation_audits, users } from '@/db/schema';
 import { getStudentByUser, requireRole } from '@/lib/auth';
 import { getStudentTracker, setFinalPhoto, submitSajjadRequest } from '@/lib/graduation-engine';
 import { activeChannels, listUserChannels, saveUserChannel, sendTestMessage, type Channel } from '@/lib/messaging';
@@ -16,7 +16,13 @@ async function me() {
   // getStudentByUser خودترمیم دارد: برای حساب دمو بدون رکورد، پرونده همان‌جا ساخته می‌شود
   const s = await getStudentByUser(user.id);
   if (!s) throw new Error('پروندهٔ دانشجویی یافت نشد.');
-  return { user, studentId: s.id };
+  // شمارهٔ موبایلِ ثبت‌شده در پروندهٔ کاربر — پیش‌فرضِ کانال پیامک
+  const [profile] = await db
+    .select({ mobile: users.mobile })
+    .from(users)
+    .where(eq(users.id, user.id))
+    .limit(1);
+  return { user, studentId: s.id, profileMobile: profile?.mobile ?? null };
 }
 
 async function ownAudit(studentId: number, auditId: number) {
@@ -39,12 +45,13 @@ export async function photoCategoryAction() {
 
 /** کانال‌های اطلاع‌رسانی فعال سامانه + نشانی ثبت‌شدهٔ خود دانشجو */
 export async function myChannelsAction() {
-  const { user } = await me();
+  const { user, profileMobile } = await me();
   const rows = await listUserChannels(user.id);
   return {
     ok: true as const,
     active: await activeChannels(),
     mine: rows.map(r => ({ channel: r.channel, address: r.address })),
+    profileMobile,
   };
 }
 

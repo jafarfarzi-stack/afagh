@@ -36,6 +36,8 @@ type StartBody = {
   kind?: unknown;
   termId?: unknown;
   financialTermId?: unknown;
+  /** مبلغِ دلخواهِ دانشجو (اختیاری) — فقط برای پرداختِ جزئی؛ سقفش مبلغِ محاسبه‌شده است. */
+  amount?: unknown;
   payerName?: unknown;
   payerMobile?: unknown;
   payerEmail?: unknown;
@@ -50,6 +52,18 @@ function parseKind(v: unknown): PaymentKind | null {
 function parseOptionalId(v: unknown): { ok: true; value: number | null } | { ok: false } {
   if (v === undefined || v === null || v === '') return { ok: true, value: null };
   const n = Number(v);
+  if (!Number.isSafeInteger(n) || n <= 0) return { ok: false };
+  return { ok: true, value: n };
+}
+
+/**
+ * مبلغِ اختیاریِ ریالی — فقط عددِ صحیحِ مثبت. رشتهٔ عددی هم پذیرفته می‌شود
+ * (کلاینت ممکن است رقمِ فارسی/جداکننده بفرستد، ولی اینجا فقط مقدارِ خالص
+ * معتبر است). نبودنش یعنی «مبلغِ کاملِ محاسبه‌شده».
+ */
+function parseOptionalAmount(v: unknown): { ok: true; value: number | null } | { ok: false } {
+  if (v === undefined || v === null || v === '') return { ok: true, value: null };
+  const n = typeof v === 'string' ? Number(v.trim()) : Number(v);
   if (!Number.isSafeInteger(n) || n <= 0) return { ok: false };
   return { ok: true, value: n };
 }
@@ -164,6 +178,8 @@ export async function POST(req: NextRequest) {
   if (!termId.ok) return fail('شناسهٔ نیمسال نامعتبر است.', 400);
   const financialTermId = parseOptionalId(body.financialTermId);
   if (!financialTermId.ok) return fail('شناسهٔ نیمسال مالی نامعتبر است.', 400);
+  const requestedAmount = parseOptionalAmount(body.amount);
+  if (!requestedAmount.ok) return fail('مبلغ پرداخت نامعتبر است؛ یک عددِ مثبت وارد کنید.', 400);
 
   const payerName = parseOptionalText(body.payerName, 100);
   const payerMobileRaw = parseOptionalText(body.payerMobile, 20);
@@ -209,10 +225,19 @@ export async function POST(req: NextRequest) {
   if (!planResult.ok) return fail(planResult.error, 400);
 
   const plan = planResult.plan;
-  const amount = plan.amount;
+  // 🔒 سقفِ مبلغ همیشه مبلغِ محاسبه‌شدهٔ سرور است؛ دانشجو فقط می‌تواند
+  // کم‌تر بپردازد (پرداخت جزئی). callback مبلغِ واقعیِ تراکنش را به دفتر می‌زند.
+  const amount = requestedAmount.value ?? plan.amount;
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_RIALS) {
     return fail('مبلغ پرداخت نامعتبر است؛ لطفاً دوباره تلاش کنید.', 400);
   }
+  if (amount > plan.amount) {
+    return fail(`مبلغ واردشده از سقفِ قابل پرداخت (${plan.amount.toLocaleString('fa-IR')} ریال) بیشتر است.`, 400);
+  }
+  const isPartial = amount < plan.amount;
+  const description = isPartial
+    ? `${plan.description} — پرداخت جزئی`
+    : plan.description;
 
   // ── درگاه پرداخت ──
   let resolved: Awaited<ReturnType<typeof resolveGatewayAdapter>>;
@@ -260,7 +285,7 @@ export async function POST(req: NextRequest) {
         gatewayId: gatewayRowId,
         authority: placeholderAuthority,
         amount: String(amount),
-        description: plan.description,
+        description,
         status: 'INITIATED',
         payerName: payerName || null,
         payerMobile,
@@ -287,7 +312,7 @@ export async function POST(req: NextRequest) {
   try {
     startResult = await adapter.start({
       amount,
-      description: plan.description,
+      description,
       orderId: String(txnId),
       callbackUrl,
       mobile: payerMobile,
@@ -303,7 +328,7 @@ export async function POST(req: NextRequest) {
       .update(payment_transactions)
       .set({ status: 'FAILED', gatewayStatus: 'START_FAILED', updatedAt: new Date() })
       .where(eq(payment_transactions.id, txnId));
-    await auditPayment(user.id, 'PAYMENT_START_FAILED', txnId, { amount, kind, gatewayCode: code });
+    await auditPayment(user.id, 'PAYMENT_START_FAILED', txnId, { amount, planAmount: plan.amount, isPartial, kind, gatewayCode: code });
     return fail(startResult.error, 400);
   }
 
@@ -323,6 +348,8 @@ export async function POST(req: NextRequest) {
 
   await auditPayment(user.id, 'PAYMENT_STARTED', txnId, {
     amount,
+    planAmount: plan.amount,
+    isPartial,
     kind,
     gatewayCode: code,
     termId: plan.termId,
@@ -334,6 +361,6 @@ export async function POST(req: NextRequest) {
     redirectUrl: startResult.redirectUrl,
     ref: txnId,
     amount,
-    description: plan.description,
+    description,
   });
 }

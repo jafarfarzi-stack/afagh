@@ -1,8 +1,8 @@
-import { faDigits } from '@/lib/calendar';
+import { toJalaliFromDate, faDigits } from '@/lib/calendar';
 
 /**
  * تاریخچهٔ تراکنش‌های پرداخت آنلاین دانشجو — فقط ردیف‌های خودِ او.
- * مبلغ، وضعیت و شمارهٔ پیگیریِ درگاه را نشان میدهد؛ ردیف دفتر مالی جداگانه
+ * مبلغ، وضعیت و شمارهٔ پیگیریِ درگاه را نشان می‌دهد؛ ردیف دفتر مالی جداگانه
  * در صورت حساب (`FinancialTranscript`) قابل مشاهده است.
  */
 export default function PaymentHistory({
@@ -27,11 +27,13 @@ export default function PaymentHistory({
     CANCELLED: 'لغو شده',
     EXPIRED: 'منقضی شده',
   };
-  const fa = (n: number | string | null) => Math.round(Number(n || 0)).toLocaleString('fa-IR');
+  const fa = (n: number | string | null) => faDigits(Math.round(Number(n || 0)).toLocaleString('en-US'));
   const date = (d: Date | string | null) => {
     if (!d) return '—';
     const dt = d instanceof Date ? d : new Date(d);
-    return Number.isNaN(dt.getTime()) ? '—' : faDigits(dt.toLocaleDateString('fa-IR'));
+    if (Number.isNaN(dt.getTime())) return '—';
+    const { jy, jm, jd } = toJalaliFromDate(dt);
+    return faDigits(`${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`);
   };
 
   return (
@@ -53,16 +55,20 @@ export default function PaymentHistory({
             </thead>
             <tbody>
               {rows.map(r => (
-                <tr key={r.id} className="border-t border-slate-100">
-                  <td className="p-2">{date(r.createdAt)}</td>
-                  <td className="p-2">{r.description || 'پرداخت آنلاین شهریه'}</td>
-                  <td className="p-2 font-bold">{fa(r.amount)}</td>
-                  <td className="p-2 font-bold">
+                <tr key={r.id} className="border-t border-slate-100 align-top">
+                  <td className="whitespace-nowrap p-2">{date(r.createdAt)}</td>
+                  <td className="max-w-[18rem] p-2 break-words">{r.description || 'پرداخت آنلاین شهریه'}</td>
+                  <td className="whitespace-nowrap p-2 font-bold">{fa(r.amount)}</td>
+                  <td className="whitespace-nowrap p-2 font-bold">
                     <span className={r.status === 'VERIFIED' ? 'text-emerald-700' : r.status === 'FAILED' || r.status === 'CANCELLED' ? 'text-rose-700' : 'text-amber-700'}>
                       {labels[r.status ?? ''] || r.status || '—'}
                     </span>
                   </td>
-                  <td className="p-2" dir="ltr">{r.bankRefId || r.authority || '—'}</td>
+                  <td className="max-w-[12rem] p-2 font-mono text-3xs" dir="ltr">
+                    <span className="block truncate" title={r.bankRefId || r.authority || undefined}>
+                      {r.bankRefId || r.authority || '—'}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>

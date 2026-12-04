@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { notify } from '@/lib/ui-feedback';
+import { askConfirm, notify } from '@/lib/ui-feedback';
 
 /** تصویرِ قابل مصرفِ وضعیتِ سیاست — بدون import از ماژول server-only */
 type PolicyStateView = {
@@ -15,13 +15,16 @@ type PolicyStateView = {
   requiredAmount: number;
 };
 
+type PaymentKind = 'FIXED' | 'ADVANCE' | 'BALANCE';
+
 /**
  * پنل پرداخت آنلاینِ شهریه — کارتابل مالی دانشجو.
  *
- * 🚫 مبلغ را کلاینت تعیین نمی‌کند: فقط «نوع» (`kind`) فرستاده می‌شود و سرور
- *    (`/api/payment/start`) مبلغِ معتبر را از دفتر/شهریه محاسبه میکند.
- * 🔒 مسیر پرداخت از نشستِ دانشجو محافظت میشود و نتیجهٔ درگاه بعداً
- *    توسط callback با تأیید امضا ثبت میشود — اینجا فقط ریدایرکت میشویم.
+ * 💡 مبلغ پیش‌فرض از وضعیت مالی محاسبه می‌شود، اما دانشجو می‌تواند آن را
+ *    کم‌تر کند (پرداخت جزئی). سقفِ مجاز همان مبلغِ محاسبه‌شده است و سرور
+ *    (`/api/payment/start`) هم مستقل از کلاینت همین سقف را اعتبارسنجی می‌کند.
+ * 🔒 مسیر پرداخت از نشستِ دانشجو محافظت می‌شود و نتیجهٔ درگاه بعداً
+ *    توسط callback با تأیید امضا ثبت می‌شود — اینجا فقط ریدایرکت می‌شویم.
  */
 export default function PaymentPanel({
   state,
@@ -35,18 +38,42 @@ export default function PaymentPanel({
   payResult?: string;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
+  // ورودیِ مبلغِ هر کارت؛ خالی = همان مبلغ پیش‌فرضِ محاسبه‌شده.
+  const [amountInputs, setAmountInputs] = useState<Record<string, string>>({});
 
-  const start = async (kind: 'FIXED' | 'ADVANCE' | 'BALANCE') => {
+  const start = async (kind: PaymentKind, max: number) => {
     if (!termId) {
       notify('نیمسالِ جاری مشخص نیست؛ پرداخت ممکن نیست.', 'error');
       return;
     }
+    const raw = amountInputs[kind];
+    const hasCustom = raw != null && raw.trim() !== '';
+    const amount = hasCustom ? parseAmountInput(raw) : max;
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      notify('مبلغ واردشده معتبر نیست؛ یک عددِ مثبت وارد کنید.', 'error');
+      return;
+    }
+    if (amount > max) {
+      notify(`مبلغ واردشده از سقفِ قابل پرداخت (${fa(max)} ریال) بیشتر است.`, 'error');
+      return;
+    }
+    if (amount < max) {
+      const ok = await askConfirm({
+        title: 'پرداخت مبلغ جزئی',
+        body: `مبلغ ${fa(amount)} ریال از ${fa(max)} ریال قابل پرداخت را پرداخت می‌کنید. ماندهٔ ${fa(max - amount)} ریال برای پرداخت‌های بعدی باقی می‌ماند. ادامه می‌دهید؟`,
+        confirmText: 'ادامه و پرداخت',
+        cancelText: 'انصراف',
+      });
+      if (!ok) return;
+    }
+
     setBusy(kind);
     try {
       const res = await fetch('/api/payment/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind, termId }),
+        body: JSON.stringify({ kind, termId, amount }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.ok || !data?.redirectUrl) {
@@ -61,8 +88,7 @@ export default function PaymentPanel({
     }
   };
 
-  const fa = (n: number) => Math.round(n || 0).toLocaleString('fa-IR');
-  const allowed = state?.allowed ?? true;
+  const allowed: boolean | null = state ? state.allowed : null;
   const amounts = [
     {
       kind: 'FIXED' as const,
@@ -71,7 +97,7 @@ export default function PaymentPanel({
     },
     {
       kind: 'ADVANCE' as const,
-      label: 'پرداخت علیالحسابِ مقطع',
+      label: 'پرداخت علی‌الحسابِ مقطع',
       amount: Math.max(0, state?.advanceRequired ? state.advanceRequired - state.advancePaid : 0),
     },
     {
@@ -88,8 +114,14 @@ export default function PaymentPanel({
           <h2 className="font-extrabold text-slate-800 text-sm">💳 پرداخت آنلاین شهریه</h2>
           <p className="text-xs text-slate-500 mt-1">
             نیمسال: {termTitle || '—'} — وضعیت قفلِ انتخاب واحد:{' '}
-            <span className={allowed ? 'font-bold text-emerald-700' : 'font-bold text-rose-700'}>
-              {allowed ? 'باز' : 'بسته'}
+            <span className={
+              allowed === null
+                ? 'font-bold text-slate-500'
+                : allowed
+                  ? 'font-bold text-emerald-700'
+                  : 'font-bold text-rose-700'
+            }>
+              {allowed === null ? 'نامشخص' : allowed ? 'باز' : 'بسته'}
             </span>
           </p>
         </div>
@@ -110,6 +142,12 @@ export default function PaymentPanel({
         )}
       </div>
 
+      {!termId && (
+        <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
+          ⚠️ نیمسالِ جاری مشخص نیست؛ تا انتخاب نیمسال، پرداخت آنلاین ممکن نیست.
+        </div>
+      )}
+
       {state?.error && (
         <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
           🔒 {state.error}
@@ -122,21 +160,71 @@ export default function PaymentPanel({
         </p>
       ) : (
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          {amounts.map(a => (
-            <button
-              key={a.kind}
-              type="button"
-              disabled={busy !== null}
-              onClick={() => start(a.kind)}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-right text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
-            >
-              <div>{a.label}</div>
-              <div className="mt-1 text-sm font-extrabold text-emerald-700">{fa(a.amount)} ریال</div>
-              {busy === a.kind && <div className="mt-1 text-xs text-slate-500">در حال انتقال به درگاه…</div>}
-            </button>
-          ))}
+          {amounts.map(a => {
+            const raw = amountInputs[a.kind] ?? '';
+            const preview = raw.trim() === '' ? a.amount : parseAmountInput(raw);
+            const invalid = raw.trim() !== '' && (!Number.isFinite(preview) || preview <= 0 || preview > a.amount);
+            return (
+              <div
+                key={a.kind}
+                className="rounded-xl border border-slate-300 bg-white p-3 text-right text-xs font-bold text-slate-800"
+              >
+                <div>{a.label}</div>
+                <div className="mt-1 text-2xs font-bold text-slate-500">
+                  حداکثر قابل پرداخت: <span className="font-mono">{fa(a.amount)}</span> ریال
+                </div>
+                <label className="mt-2 block">
+                  <span className="mb-1 block text-3xs font-bold text-slate-500">مبلغ قابل ویرایش (ریال)</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={raw}
+                    onChange={e => setAmountInputs(prev => ({ ...prev, [a.kind]: e.target.value }))}
+                    placeholder={fa(a.amount)}
+                    aria-label={`مبلغ پرداخت ${a.label}`}
+                    className={`w-full rounded-lg border px-2 py-1.5 text-left font-mono text-xs outline-none transition focus:ring-2 ${
+                      invalid
+                        ? 'border-rose-400 focus:ring-rose-200'
+                        : 'border-slate-200 focus:border-emerald-400 focus:ring-emerald-100'
+                    }`}
+                  />
+                </label>
+                {invalid && (
+                  <div className="mt-1 text-3xs font-bold text-rose-700">
+                    مبلغ باید بین ۱ و {fa(a.amount)} ریال باشد.
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={busy !== null || invalid}
+                  onClick={() => start(a.kind, a.amount)}
+                  className="mt-2 w-full rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  {busy === a.kind
+                    ? 'در حال انتقال به درگاه…'
+                    : `پرداخت ${fa(preview > 0 && Number.isFinite(preview) ? preview : a.amount)} ریال`}
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
+
+      <p className="mt-2 text-3xs text-slate-400">
+        می‌توانید مبلغ را کم‌تر کنید؛ پرداخت‌های جزئی در دفتر مالی جمع می‌شوند.
+      </p>
     </section>
   );
+}
+
+const fa = (n: number) => Math.round(n || 0).toLocaleString('fa-IR');
+
+/** ارقام فارسی/عربی و جداکننده‌ها را به عددِ انگلیسی تبدیل می‌کند. */
+function parseAmountInput(raw: string): number {
+  const en = String(raw)
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[^\d]/g, '');
+  return en ? Number(en) : 0;
 }

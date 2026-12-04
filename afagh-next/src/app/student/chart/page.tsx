@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import {
+  academic_terms,
   course_offerings,
   course_rules,
   courses,
@@ -21,6 +22,8 @@ import { parseRequisiteText } from '@/lib/prereq-text';
 import PrintButton from '@/components/PrintButton';
 import { faNum } from '@/lib/report-format';
 import { getCurrentUniversity } from '@/lib/university-scope';
+import { windowStatus } from '@/lib/enrollment-window';
+import { getBool } from '@/lib/settings';
 import Link from 'next/link';
 import { DemoChart } from '../demo-sections';
 
@@ -86,7 +89,20 @@ export default async function StudentCurriculumChartPage() {
 
   const [major] = me.majorId ? await db.select().from(majors).where(eq(majors.id, me.majorId)).limit(1) : [null];
   const [level] = me.degreeLevelId ? await db.select().from(degree_level_configs).where(eq(degree_level_configs.id, me.degreeLevelId)).limit(1) : [null];
-  const term = filteredTerm ?? (await currentTermFor(me.universityId));
+  const currentTerm = await currentTermFor(me.universityId);
+  const term = filteredTerm ?? currentTerm;
+
+  // دکمهٔ «ورود به انتخاب واحد» فقط وقتی نمایش داده می‌شود که پنجرهٔ واقعیِ
+  // انتخاب واحد باز باشد (پرچم ترم + کلید سراسری مدیر + بازهٔ تاریخ‌ها) — همان
+  // مرجعِ سروریِ assertEnrollmentWrite.
+  const enrollmentWindowOpen = await getBool('ENROLLMENT_WINDOW_OPEN').catch(() => true);
+  // `getTermScope` فقط فیلدهای سبک را برمی‌گرداند؛ برای سنجش پنجرهٔ انتخاب واحد
+  // به ردیفِ کاملِ ترم (تاریخ‌ها و پرچم بازبودن) نیاز است.
+  const windowTerm = filteredTerm
+    ? (await db.select().from(academic_terms).where(eq(academic_terms.id, filteredTerm.id)).limit(1))[0] ?? currentTerm
+    : currentTerm;
+  const enrollWindow = windowStatus(windowTerm);
+  const enrollOpen = enrollWindow.state === 'OPEN' && enrollmentWindowOpen;
 
   const enrollmentRows = await withUserRls(user.id, tx =>
     tx
@@ -291,13 +307,15 @@ export default async function StudentCurriculumChartPage() {
                 : ''}
             </p>
           </div>
-          <Link prefetch={false}
-            href="/student/enroll"
-            className="text-xs bg-white text-emerald-900 font-bold px-3 py-2 rounded-xl hover:bg-emerald-50 transition-colors shadow-sm inline-flex items-center gap-1.5"
-          >
-            <span>🛒</span>
-            <span>ورود به انتخاب واحد</span>
-          </Link>
+          {enrollOpen && (
+            <Link prefetch={false}
+              href="/student/enroll"
+              className="text-xs bg-white text-emerald-900 font-bold px-3 py-2 rounded-xl hover:bg-emerald-50 transition-colors shadow-sm inline-flex items-center gap-1.5"
+            >
+              <span>🛒</span>
+              <span>ورود به انتخاب واحد</span>
+            </Link>
+          )}
           <PrintButton />
         </div>
       </div>

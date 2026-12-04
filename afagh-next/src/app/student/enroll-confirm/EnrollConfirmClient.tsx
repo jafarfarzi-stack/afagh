@@ -43,6 +43,8 @@ const ENROLL_STATUS_FA: Record<string, string> = {
 
 export default function EnrollConfirmClient(props: {
   termTitle: string;
+  universityTitle: string;
+  universityLogo: string | null;
   blocked: string | null;
   verifyUrl: string | null;
   /** کدِ کوتاهِ استعلام از سرور (قابل تایپ در /verify) */
@@ -52,7 +54,7 @@ export default function EnrollConfirmClient(props: {
   data: OkData | null;
   emptyMessage: string | null;
 }) {
-  const { termTitle, blocked, verifyUrl, verifyCode, expiresAt, qrSvg, data, emptyMessage } = props;
+  const { termTitle, universityTitle, universityLogo, blocked, verifyUrl, verifyCode, expiresAt, qrSvg, data, emptyMessage } = props;
 
   if (blocked || !data) {
     return (
@@ -79,14 +81,29 @@ export default function EnrollConfirmClient(props: {
 
       {/* برگهٔ تأییدیه */}
       <div className="rounded-2xl border-2 border-slate-800 bg-white p-5 print:border-black print:rounded-none">
-        <div className="flex items-start justify-between gap-3 border-b-2 border-slate-800 pb-3">
-          <div>
-            <h1 className="text-base font-black text-slate-900">تأییدیهٔ انتخاب واحد</h1>
-            <p className="mt-0.5 text-2xs text-slate-500">دانشگاه آفاق — سامانهٔ جامع آموزشی · نیمسال {termTitle}</p>
+        {/* سربرگ رسمی: ارم + نام دانشگاه + واحد آموزشی */}
+        <div className="border-b-2 border-slate-800 pb-3 text-center">
+          <div className="flex items-center justify-center gap-3">
+            {universityLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={universityLogo}
+                alt="نشان دانشگاه"
+                className="h-16 w-16 shrink-0 object-contain"
+              />
+            ) : (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-slate-800 text-xl font-black text-slate-800">
+                آ
+              </div>
+            )}
+            <div>
+              <h1 className="text-lg font-black text-slate-900">{universityTitle}</h1>
+              <p className="mt-0.5 text-2xs font-bold text-slate-600">معاونت آموزشی — ادارهٔ آموزش</p>
+            </div>
           </div>
-          {qrSvg ? (
-            <QrSvg svg={qrSvg} className="h-24 w-24 shrink-0" />
-          ) : null}
+          <div className="mt-2 inline-block rounded-lg border border-slate-400 px-3 py-1 text-xs font-black text-slate-800">
+            تأییدیهٔ انتخاب واحد · {termTitle}
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2 py-3 text-xs sm:grid-cols-4">
@@ -162,12 +179,18 @@ export default function EnrollConfirmClient(props: {
           </div>
         </div>
 
-        <div className="mt-3 flex items-end justify-between gap-3 text-3xs text-slate-500">
-          <div>
-            استعلام اصالت: <span className="font-mono" dir="ltr">{verifyEntry(verifyUrl)}</span>
-            {verifyUrl ? <> · کد استعلام: <span className="font-mono tracking-widest" dir="ltr">{verifyCode || refCodeOf(verifyUrl)}</span></> : null}
-            <br />
-            صدور: {new Date(data.checkedAt).toLocaleString('fa-IR')}
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-slate-300 pt-3 text-3xs text-slate-500">
+          <div className="flex items-end gap-3">
+            {qrSvg ? (
+              <QrSvg svg={qrSvg} className="h-24 w-24 shrink-0 [&>svg]:block [&>svg]:h-full [&>svg]:w-full" />
+            ) : null}
+            <div className="min-w-0">
+              <div className="font-bold text-slate-700">استعلام اصالت</div>
+              <div className="break-all font-mono" dir="ltr">{verifyEntry(verifyUrl)}</div>
+              {verifyUrl ? <>کد استعلام: <span className="font-mono tracking-widest" dir="ltr">{verifyCode || refCodeOf(verifyUrl)}</span></> : null}
+              <br />
+              صدور: {new Date(data.checkedAt).toLocaleString('fa-IR')}
+            </div>
           </div>
           <div className="shrink-0 text-center">
             <div className="h-10" />

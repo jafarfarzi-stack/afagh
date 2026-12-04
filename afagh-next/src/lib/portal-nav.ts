@@ -125,10 +125,24 @@ export const STUDENT_GROUPS: NavGroup[] = [
     title: 'آموزش',
     items: [
       { href: '/student', label: 'داشبورد هوشمند', icon: '📊', exact: true },
-      { href: '/student/enroll', label: 'انتخاب واحد', icon: '🛒' },
       { href: '/student/schedule', label: 'برنامه هفتگی و آزمون', icon: '📅' },
-      { href: '/student/transcript', label: 'کارنامه کل دوره‌ها', icon: '📜' },
       { href: '/student/exam-card', label: 'کارت آزمون و صندلی', icon: '📇' },
+    ],
+  },
+  {
+    key: 'transcript',
+    title: 'کارنامه تحصیلی',
+    items: [
+      { href: '/student/transcript', label: 'کارنامه کامل', icon: '📜' },
+      { href: '/student/transcript/term', label: 'کارنامه نیمسال', icon: '🧾' },
+    ],
+  },
+  {
+    key: 'enrollment',
+    title: 'انتخاب واحد',
+    items: [
+      { href: '/student/enroll', label: 'انتخاب واحد دروس ارائه‌شده', icon: '🛒' },
+      { href: '/student/enroll-confirm', label: 'تأییدیهٔ انتخاب واحد', icon: '🧾' },
     ],
   },
   {
@@ -150,7 +164,10 @@ export const STUDENT_GROUPS: NavGroup[] = [
   {
     key: 'thesis',
     title: 'پایان‌نامه',
-    items: [{ href: '/student/thesis-proposal', label: 'پایان‌نامه و پروپوزال من', icon: '🔬' }],
+    items: [
+      { href: '/student/thesis-supervisor', label: 'انتخاب استاد راهنما', icon: '🧑‍🏫' },
+      { href: '/student/thesis-proposal', label: 'پایان‌نامه و پروپوزال من', icon: '🔬' },
+    ],
   },
 ];
 

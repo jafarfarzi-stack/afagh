@@ -402,6 +402,17 @@ export default async function EnrollPage() {
         term={{ id: term?.id ?? null, title: term?.title ?? '', open: enrollOpen, isSummer: !!term?.isSummer, windowState: win.state, windowLabel }}
         offerings={offerings}
         cart={cartList}
+        enrolled={studentEnrollments
+          .filter(e => e.status !== 'DROPPED')
+          .map(e => ({
+            enrollmentId: e.enrollmentId,
+            status: e.status,
+            code: e.code,
+            title: e.title,
+            units: Number(e.units || 0),
+            group: e.group,
+            professor: e.professorId ? profMap.get(e.professorId) ?? null : null,
+          }))}
         cartStartedAt={cart.length ? cart.map(c => c.createdAt?.getTime?.() ?? 0).filter(Boolean).sort((a, b) => a - b)[0] || null : null}
         regulationStatus={regulationStatus}
         bypassRequests={bypassRequests}

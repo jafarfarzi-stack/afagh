@@ -71,6 +71,24 @@ export type CartItem = {
   examSchedule: ExamScheduleItem | null;
 };
 
+/** درسی که در همین نیمسال به‌صورت قطعی/انتظار ثبت شده است (نه سبدِ موقت). */
+export type EnrolledItem = {
+  enrollmentId: number;
+  status: string;
+  code: string;
+  title: string;
+  units: number;
+  group: number;
+  professor: string | null;
+};
+
+const ENROLLED_STATUS_LABEL: Record<string, string> = {
+  REGISTERED: 'ثبت‌شده',
+  FINALIZED: 'نهایی',
+  WAITLISTED: 'لیست انتظار',
+  PENDING_COUNCIL: 'در انتظار شورا',
+};
+
 type Live = Record<number, { cap: number; enrolled: number; remaining: number }>;
 
 // تبدیل اعداد به فارسی جهت جلوگیری از به‌هم‌ریختگی و ادغام در متن راست‌به‌چپ (Bidi)
@@ -203,6 +221,8 @@ export default function EnrollClient(props: {
   term: { id: number | null; title: string; open: boolean; isSummer?: boolean; windowState?: 'OPEN' | 'BEFORE' | 'AFTER' | 'CLOSED' | 'NO_TERM'; windowLabel?: string };
   offerings: OfferingItem[];
   cart: CartItem[];
+  /** دروس ثبت‌شدهٔ همین نیمسال (خارج از سبدِ موقت) — برای نمایش در همین صفحه */
+  enrolled: EnrolledItem[];
   cartStartedAt: number | null;
   regulationStatus?: {
     totalRequiredUnits: number;
@@ -978,7 +998,9 @@ export default function EnrollClient(props: {
           <div className="text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-300 space-y-1">
             <p className="text-sm font-bold text-slate-600">سبد انتخاب واحد شما خالی است.</p>
             <p className="text-xs text-slate-400">
-              می‌توانید با دکمهٔ «چیدمان خودکار» دروس ترم را بدون تداخل بچینید یا از فهرست زیر گروه مورد نظر را اضافه کنید.
+              {props.enrolled.length > 0
+                ? 'دروس ثبت‌شدهٔ این نیمسال در پایین نمایش داده شده‌اند. برای افزودن درس جدید، از فهرست ارائه‌ها استفاده کنید.'
+                : 'می‌توانید با دکمهٔ «چیدمان خودکار» دروس ترم را بدون تداخل بچینید یا از فهرست زیر گروه مورد نظر را اضافه کنید.'}
             </p>
           </div>
         ) : (
@@ -1133,6 +1155,44 @@ export default function EnrollClient(props: {
           </button>
         )}
       </div>
+
+      {/* دروس ثبت‌شدهٔ همین نیمسال — حتی وقتی سبدِ موقت خالی است */}
+      {props.enrolled.length > 0 && (
+        <div className="card !p-4 bg-white border border-slate-200 shadow-sm rounded-2xl space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h2 className="font-extrabold text-sm text-slate-900">📚 دروس ثبت‌شدهٔ این نیمسال</h2>
+            <span className="text-2xs font-bold text-slate-500">
+              {faNum(props.enrolled.length)} درس ·{' '}
+              {faNum(props.enrolled.reduce((sum, e) => sum + e.units, 0))} واحد
+            </span>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {props.enrolled.map(e => (
+              <li key={e.enrollmentId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-3xs text-slate-500" dir="ltr">{e.code}</span>
+                  <span className="font-extrabold text-slate-900">{e.title}</span>
+                  <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-3xs font-bold text-indigo-800">
+                    گروه {faNum(e.group)}
+                  </span>
+                  <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-3xs font-bold text-emerald-800">
+                    {faNum(e.units)} واحد
+                  </span>
+                  {e.professor && (
+                    <span className="text-3xs text-slate-500">استاد: {e.professor}</span>
+                  )}
+                </div>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-3xs font-bold text-emerald-800">
+                  {ENROLLED_STATUS_LABEL[e.status] ?? e.status}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-3xs text-slate-400">
+            این دروس ثبت قطعی شده‌اند و در سبدِ موقت قابل ویرایش نیستند.
+          </p>
+        </div>
+      )}
 
       <TempWeeklySchedule cart={cart} />
 

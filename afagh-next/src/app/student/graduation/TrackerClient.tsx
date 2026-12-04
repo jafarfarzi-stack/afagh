@@ -270,7 +270,7 @@ const CHANNEL_LABEL: Record<string, string> = {
 
 /** ثبت نشانی دانشجو در کانال‌های اطلاع‌رسانی فعال دانشگاه */
 function ChannelsCard() {
-  const [state, setState] = useState<{ active: string[]; mine: { channel: string; address: string }[] } | null>(null);
+  const [state, setState] = useState<{ active: string[]; mine: { channel: string; address: string }[]; profileMobile: string | null } | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [note, setNote] = useState('');
   const [pending, start] = useTransition();
@@ -278,8 +278,11 @@ function ChannelsCard() {
   const load = () => start(async () => {
     const r = await myChannelsAction();
     if (r.ok) {
-      setState({ active: r.active, mine: r.mine });
-      setDraft(Object.fromEntries(r.mine.map(m => [m.channel, m.address])));
+      setState({ active: r.active, mine: r.mine, profileMobile: r.profileMobile });
+      const next = Object.fromEntries(r.mine.map(m => [m.channel, m.address])) as Record<string, string>;
+      // پیش‌پر کردن کانال پیامک از شمارهٔ موبایلِ پروندهٔ دانشجو (قابل ویرایش)
+      if (!next.SMS && r.profileMobile) next.SMS = r.profileMobile;
+      setDraft(next);
     }
   });
 

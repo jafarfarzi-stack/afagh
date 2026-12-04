@@ -428,9 +428,6 @@ export default function StudentRequestsClient({
           <h1 className="text-xl sm:text-2xl font-black mt-2">
             کارتابل جامع درخواست‌های دانشجویی
           </h1>
-          <p className="text-xs text-indigo-200 mt-1">
-            دانشجو: {student.name} · شماره پرونده: {student.studentCode} · رشته: {student.majorName} ({student.degreeTitle})
-          </p>
         </div>
 
         <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">

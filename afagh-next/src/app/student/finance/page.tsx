@@ -5,7 +5,6 @@ import FinancialTranscript from '@/components/FinancialTranscript';
 import { getStudentByUser, requireRole } from '@/lib/auth';
 import { getStudentFinance } from '@/lib/finance-engine';
 import { getFinanceStatementApproval } from '@/lib/finance-approval';
-import FinancialTranscriptFlat from '@/components/FinancialTranscriptFlat';
 import { computeTermTuition } from '@/lib/tuition-engine';
 import { buildTranscriptCourses } from '@/lib/transcript-courses';
 import { toNum, transcriptTotals } from '@/lib/finance-rules';
@@ -44,7 +43,7 @@ function jdate(d: string | Date | null | undefined): string {
  */
 const STUDENT_EVENTS = ['FINANCE_CHEQUE_DUE'];
 
-export default async function StudentFinancePage({ searchParams }: { searchParams: Promise<{ record?: string; format?: string; pay?: string }> }) {
+export default async function StudentFinancePage({ searchParams }: { searchParams: Promise<{ record?: string; pay?: string }> }) {
   const user = await requireRole(['STUDENT']);
   const picked = await getStudentByUser(user.id);
   if (!picked) return <p className="card p-6 text-center text-slate-500">پروندهٔ دانشجویی یافت نشد.</p>;
@@ -67,8 +66,6 @@ export default async function StudentFinancePage({ searchParams }: { searchParam
 
   const sp = await searchParams;
   const wantedRecordId = Number(sp?.record ?? 0) || 0;
-  // قالب سند: «نوع الف» = کارتی (پیش‌فرض) · «نوع ب» = تخت و فشرده
-  const flatView = sp?.format === 'flat';
   let active = picked;
   if (wantedRecordId && wantedRecordId !== picked.id && myRecords.some(r => r.id === wantedRecordId)) {
     const [alt] = await db
@@ -239,7 +236,7 @@ export default async function StudentFinancePage({ searchParams }: { searchParam
           {myRecords.map(r => (
             <a
               key={r.id}
-              href={`/student/finance?record=${r.id}${flatView ? '&format=flat' : ''}`}
+              href={`/student/finance?record=${r.id}`}
               className={`rounded-lg border px-2.5 py-1 font-bold ${r.id === me.id
                 ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
                 : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
@@ -256,21 +253,6 @@ export default async function StudentFinancePage({ searchParams }: { searchParam
           <p className="text-xs text-slate-500 mt-1">کارنامهٔ مالی ترم‌به‌ترم، چک‌ها و وام‌ها</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* نوع سند: الف = کارتی · ب = تخت و فشرده */}
-          <div className="flex overflow-hidden rounded-lg border border-slate-300 text-xs font-bold">
-            <a
-              href={`/student/finance?${new URLSearchParams({ ...(wantedRecordId ? { record: String(wantedRecordId) } : {}) }).toString()}`}
-              className={!flatView ? 'bg-slate-800 px-3 py-2.5 text-white' : 'bg-white px-3 py-2.5 text-slate-600 hover:bg-slate-50'}
-            >
-              نوع الف
-            </a>
-            <a
-              href={`/student/finance?${new URLSearchParams({ ...(wantedRecordId ? { record: String(wantedRecordId) } : {}), format: 'flat' }).toString()}`}
-              className={flatView ? 'border-r border-slate-300 bg-slate-800 px-3 py-2.5 text-white' : 'border-r border-slate-300 bg-white px-3 py-2.5 text-slate-600 hover:bg-slate-50'}
-            >
-              نوع ب
-            </a>
-          </div>
           <PrintTranscriptButton orientation="portrait" />
         </div>
       </div>
@@ -348,14 +330,10 @@ export default async function StudentFinancePage({ searchParams }: { searchParam
         </div>
       )}
 
-      {/* ═══ بخش چاپ‌شدنی: کارنامهٔ مالی (نوع الف یا ب) ═══ */}
+      {/* ═══ بخش چاپ‌شدنی: کارنامهٔ مالی ═══ */}
       <div className="print-area space-y-4">
         <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0 print:overflow-visible print:mx-0 print:px-0">
-          {flatView ? (
-            <FinancialTranscriptFlat {...transcriptProps} />
-          ) : (
-            <FinancialTranscript {...transcriptProps} />
-          )}
+          <FinancialTranscript {...transcriptProps} />
         </div>
       </div>
     </div>
