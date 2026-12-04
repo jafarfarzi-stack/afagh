@@ -1,12 +1,17 @@
 /**
- * نگهبان تطبیق نرخ حق‌التدریس — مستقیماً روی کد واقعی اجرا می‌شود:
+ * نگهبان نرخ ساعتی حق‌التدریس — مستقیماً روی کد واقعی اجرا می‌شود:
  *     npx tsx tests/payroll-rate-match.test.ts
  *
- * چرا مهم است: نگارش «مرتبه»/«مدرک» در پروندهٔ استاد و در جدول نرخ مصوب یکی
- * نیست («دکتری تخصصی» در برابر «دکتری تخصصی (Ph.D.)» و «استاديار» با ی عربی).
- * اگر تطبیق دقیق باشد، این اساتید نرخ صفر می‌گیرند و مبلغ حق‌التدریس آن‌ها صفر می‌شود.
+ * سیاست تأییدشده:
+ *   · مبلغ حق‌التدریس = ساعت واقعی تدریس × نرخ ساعتی؛
+ *   · نرخ هر ترم مستقل و فقط بر اساس رتبه + پایه (بدون بُعد مدرک)؛
+ *   · جدول سالانه فقط پیش‌فرض است و نرخ ساعتی آن = نرخ واحد ÷ ۱۶؛
+ *   · اولویت: ترمیِ استاد → ترمیِ رتبه → اسنپ‌شات قرارداد (legacy) → سالانه.
  */
-import { normalizeRateKey, pickTeachingRate, type TeachingRateLike } from '../src/lib/rate-match.ts';
+import {
+  normalizeRateKey, pickTeachingHourlyRate, yearlyUnitRateToHourly,
+  UNIT_TO_HOURS, type TermRateLike, type YearlyRateLike,
+} from '../src/lib/rate-match.ts';
 
 let pass = 0;
 let fail = 0;
@@ -16,53 +21,69 @@ const eq = (name: string, got: unknown, want: unknown) => {
   else { fail++; console.error(`  ✗ ${name}\n      got:  ${JSON.stringify(got)}\n      want: ${JSON.stringify(want)}`); }
 };
 
-console.log('\n۱) نرمال‌سازی کلید نرخ');
-eq('«دکتری تخصصی (Ph.D.)» ≡ «دکتری تخصصی»',
-  normalizeRateKey('دکتری تخصصی (Ph.D.)'), normalizeRateKey('دکتری تخصصی'));
-eq('«استاديار» (ی عربی) ≡ «استادیار»',
-  normalizeRateKey('استاديار'), normalizeRateKey('استادیار'));
-eq('نیم‌فاصله و فاصله حذف می‌شوند',
-  normalizeRateKey('کارشناسی ارشد'), normalizeRateKey('کارشناسی‌ارشد'));
-eq('مقدار تهی کلید خالی می‌دهد', normalizeRateKey(null), '');
+console.log('\n۱) مبنا: واحد معادل → ساعت');
+eq('۱ واحد معادل = ۱۶ ساعت', UNIT_TO_HOURS, 16);
+eq('نرخ واحد ۲۵٬۰۰۰٬۰۰۰ → نرخ ساعتی ۱٬۵۶۲٬۵۰۰ (مصوب ۰۰۹۳)', yearlyUnitRateToHourly(25000000), 1562500);
+eq('نرخ واحد ۳۸٬۰۰۰٬۰۰۰ → نرخ ساعتی ۲٬۳۷۵٬۰۰۰', yearlyUnitRateToHourly(38000000), 2375000);
 
-console.log('\n۲) انتخاب نرخ: تطبیق دقیق');
-const rates: TeachingRateLike[] = [
-  { id: 1, academicRank: 'مربی', degree: 'کارشناسی ارشد', academicBase: null, effectiveYear: 1405, baseRatePerUnit: '25000000' },
-  { id: 2, academicRank: 'مربی', degree: 'کارشناسی ارشد', academicBase: '1', effectiveYear: 1405, baseRatePerUnit: '26000000' },
-  { id: 3, academicRank: 'استادیار', degree: 'دکتری تخصصی (Ph.D.)', academicBase: null, effectiveYear: 1405, baseRatePerUnit: '38000000' },
-  { id: 4, academicRank: 'دانشیار', degree: 'دکتری تخصصی (Ph.D.)', academicBase: null, effectiveYear: 1405, baseRatePerUnit: '49000000' },
-  { id: 5, academicRank: 'استاد تمام', degree: 'دکتری تخصصی (Ph.D.)', academicBase: null, effectiveYear: 1406, baseRatePerUnit: '99000000' },
+console.log('\n۲) نرمال‌سازی رتبه');
+eq('«استاديار» (ی عربی) ≡ «استادیار»', normalizeRateKey('استاديار'), normalizeRateKey('استادیار'));
+eq('نیم‌فاصله/فاصله حذف می‌شود', normalizeRateKey('استاد تمام'), normalizeRateKey('استادتمام'));
+
+console.log('\n۳) دادهٔ نمونه');
+const yearly: YearlyRateLike[] = [
+  { id: 1, academicRank: 'مربی', academicBase: null, baseRatePerUnit: '25000000', effectiveYear: 1405 },
+  { id: 2, academicRank: 'مربی', academicBase: '1', baseRatePerUnit: '25000000', effectiveYear: 1405 },
+  { id: 3, academicRank: 'استادیار', academicBase: null, baseRatePerUnit: '38000000', effectiveYear: 1405 },
+  { id: 4, academicRank: 'استادیار', academicBase: '1', baseRatePerUnit: '38000000', effectiveYear: 1405 },
+  { id: 5, academicRank: 'دانشیار', academicBase: null, baseRatePerUnit: '49000000', effectiveYear: 1405 },
+  { id: 6, academicRank: 'استاد تمام', academicBase: null, baseRatePerUnit: '62000000', effectiveYear: 1405 },
+  { id: 7, academicRank: 'استاد تمام', academicBase: null, baseRatePerUnit: '99000000', effectiveYear: 1406 },
 ];
-const ctx = { rank: 'مربی', degree: 'کارشناسی ارشد', base: '1', fiscalYear: 1405 };
-eq('تطبیق دقیق، سطر پایه‌دار را برمی‌گزیند', pickTeachingRate(rates, ctx)?.id, 2);
-eq('بدون پایه، سطر عمومی برنده است',
-  pickTeachingRate(rates, { ...ctx, base: null })?.id, 1);
+const termRows: TermRateLike[] = [
+  { id: 101, staffId: null, academicRank: 'استادیار', academicBase: null, hourlyRate: '3000000' },
+  { id: 102, staffId: null, academicRank: 'مربی', academicBase: '1', hourlyRate: '1800000' },
+  { id: 103, staffId: 55, academicRank: 'دانشیار', academicBase: null, hourlyRate: '3500000' },
+];
 
-console.log('\n۳) انتخاب نرخ: تطبیق نرمال‌شده');
-eq('«دکتری تخصصی» پرونده با «دکتری تخصصی (Ph.D.)» جدول تطبیق می‌کند',
-  pickTeachingRate(rates, { rank: 'استادیار', degree: 'دکتری تخصصی', base: '1', fiscalYear: 1405 })?.id, 3);
-eq('ی عربی در مرتبه هم مشکلی ندارد',
-  pickTeachingRate(rates, { rank: 'استاديار', degree: 'دکتری تخصصي', base: '5', fiscalYear: 1405 })?.id, 3);
-eq('نرخ سالِ آینده در سال جاری استفاده نمی‌شود',
-  pickTeachingRate(rates, { rank: 'استاد تمام', degree: 'دکتری تخصصی', base: null, fiscalYear: 1405 }), null);
-eq('در سال ۱۴۰۶ نرخ سال ۱۴۰۶ برنده است',
-  pickTeachingRate(rates, { rank: 'استاد تمام', degree: 'دکتری تخصصی', base: null, fiscalYear: 1406 })?.id, 5);
+console.log('\n۴) اولویت جدول ترمی');
+eq('override استاد خاص (TERM_STAFF)',
+  pickTeachingHourlyRate(termRows, yearly, { staffId: 55, rank: 'دانشیار', base: '9', fiscalYear: 1405 }),
+  { hourlyRate: 3500000, source: 'TERM_STAFF' });
+eq('نرخ ترمی رتبه بر پیش‌فرض سالانه مقدم است',
+  pickTeachingHourlyRate(termRows, yearly, { staffId: 12, rank: 'استادیار', base: '5', fiscalYear: 1405 }),
+  { hourlyRate: 3000000, source: 'TERM_RANK' });
+eq('سطر پایه‌دار ترمی فقط همان پایه را می‌گیرد',
+  pickTeachingHourlyRate(termRows, yearly, { staffId: 12, rank: 'مربی', base: '1', fiscalYear: 1405 }),
+  { hourlyRate: 1800000, source: 'TERM_RANK' });
 
-console.log('\n۴) fallback مرتبه برای پرونده‌های قدیمی');
-eq('مدرک قدیمی («تربیت بدنی») با fallback مرتبه نرخ می‌گیرد',
-  pickTeachingRate(rates, { rank: 'مربی', degree: 'تربیت بدنی', base: '1', fiscalYear: 1405 })?.id, 1);
-eq('مرتبهٔ ناشناخته نرخی نمی‌گیرد',
-  pickTeachingRate(rates, { rank: 'کارشناس', degree: 'مکانیک', base: '1', fiscalYear: 1405 }), null);
-eq('بدون مرتبه، هیچ نرخی انتخاب نمی‌شود',
-  pickTeachingRate(rates, { rank: null, degree: 'کارشناسی ارشد', base: '1', fiscalYear: 1405 }), null);
-eq('سطرِ پایه‌دار در fallback مرتبه استفاده نمی‌شود',
-  pickTeachingRate(rates, { rank: 'مربی', degree: null, base: '3', fiscalYear: 1405 })?.id, 1);
+console.log('\n۵) پیش‌فرض سالانه (فقط رتبه + پایه، بدون مدرک)');
+eq('استادیار بدون نرخ ترمی → سالانه ÷ ۱۶',
+  pickTeachingHourlyRate([], yearly, { staffId: 12, rank: 'استادیار', base: '7', fiscalYear: 1405 }),
+  { hourlyRate: 2375000, source: 'YEARLY' });
+eq('مربی با پایهٔ ۱ → سطر پایه‌دار سالانه',
+  pickTeachingHourlyRate([], yearly, { staffId: 12, rank: 'مربی', base: '1', fiscalYear: 1405 }),
+  { hourlyRate: 1562500, source: 'YEARLY' });
+eq('مربی با پایهٔ دیگر → سطر عمومی سالانه',
+  pickTeachingHourlyRate([], yearly, { staffId: 12, rank: 'مربی', base: '3', fiscalYear: 1405 }),
+  { hourlyRate: 1562500, source: 'YEARLY' });
+eq('ی عربی در رتبه مشکلی ندارد',
+  pickTeachingHourlyRate([], yearly, { staffId: 12, rank: 'استاديار', base: null, fiscalYear: 1405 }),
+  { hourlyRate: 2375000, source: 'YEARLY' });
+eq('نرخ سال آینده در سال جاری معتبر نیست',
+  pickTeachingHourlyRate([], yearly, { staffId: 12, rank: 'استاد تمام', base: null, fiscalYear: 1405 }),
+  { hourlyRate: yearlyUnitRateToHourly(62000000), source: 'YEARLY' });
+eq('در سال ۱۴۰۶ نرخ تازه برنده است',
+  pickTeachingHourlyRate([], yearly, { staffId: 12, rank: 'استاد تمام', base: null, fiscalYear: 1406 }),
+  { hourlyRate: yearlyUnitRateToHourly(99000000), source: 'YEARLY' });
 
-console.log('\n۵) دفاع‌ها');
-eq('جدول خالی → null', pickTeachingRate([], ctx), null);
-eq('سال مالی ۰ → فقط سطر بدون سال مؤثر',
-  pickTeachingRate([{ id: 9, academicRank: 'مربی', degree: 'کارشناسی ارشد', academicBase: null, effectiveYear: null, baseRatePerUnit: '1' }],
-    { rank: 'مربی', degree: 'کارشناسی ارشد', base: null, fiscalYear: 0 })?.id, 9);
+console.log('\n۶) دفاع‌ها');
+eq('رتبهٔ ناشناخته → null',
+  pickTeachingHourlyRate([], yearly, { staffId: 12, rank: 'کارشناس', base: '1', fiscalYear: 1405 }), null);
+eq('بدون رتبه → null',
+  pickTeachingHourlyRate([], yearly, { staffId: 12, rank: null, base: '1', fiscalYear: 1405 }), null);
+eq('جدول‌های خالی → null',
+  pickTeachingHourlyRate([], [], { staffId: 12, rank: 'استادیار', base: null, fiscalYear: 1405 }), null);
 
 console.log(`\nنتیجه: ${pass} موفق، ${fail} ناموفق`);
 process.exit(fail === 0 ? 0 : 1);

@@ -30,11 +30,11 @@ const ok = (label: string, cond: boolean): void => {
 function syntheticData(n = 1500): BenchData {
   const staffInfo: BenchData['staffInfo'] = new Map();
   const offeringsByStaff: BenchData['offeringsByStaff'] = new Map();
-  const rateByStaff: BenchData['rateByStaff'] = new Map();
+  const hourlyRateByStaff: BenchData['hourlyRateByStaff'] = new Map();
 
   for (let i = 1; i <= n; i++) {
     staffInfo.set(i, { name: `Bench ${i}`, staffCode: null, rank: 'استادیار', base: null, degree: null, userId: i });
-    rateByStaff.set(i, 5_000_000);
+    hourlyRateByStaff.set(i, 5_000_000);
     // ۴ ارائه به ازای هر استاد (نزدیک به میانگین واقعی لوادتست ≈ ۲٫۲): علاوه بر واقعیبودن،
     // نمونهٔ زمانسنجی را به اندازهای طولانی میکند که توقفهای GC کوتاه CV را زیر ۵٪ نگه دارند.
     const offerings: NonNullable<ReturnType<typeof offeringsByStaff.get>> = [];
@@ -84,7 +84,7 @@ function syntheticData(n = 1500): BenchData {
     termTitle: 'BENCH',
     coefs: { practical: 1, msLevel: 1, crowded: 1, crowdedTier: null },
     rules,
-    rateByStaff,
+    hourlyRateByStaff,
     contracts: new Map(),
     effectiveDuties: new Map(),
     staffInfo,

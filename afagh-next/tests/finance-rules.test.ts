@@ -489,9 +489,21 @@ eq('فیلتر قدیمی که قواعد عمومی را حذف می‌کرد �
   /\.filter\(r => r\.offeringType/.test(payrollEngine), false);
 eq('قواعد حقوق به دانشگاه فعال محدود می‌شوند', /loadPayRules\(universityId\)/.test(payrollEngine), true);
 eq('موتور مسیر محاسبه (سفارشی/استاندارد) را برمی‌گرداند',
-  /calcPath: rule \? 'RULE' : rate > 0 \? 'STANDARD' : 'NO_RATE'/.test(payrollEngine), true);
+  /calcPath: rule \? 'RULE' : hourlyRate > 0 \? 'STANDARD' : 'NO_RATE'/.test(payrollEngine), true);
 eq('موتور از تطبیق مقاومِ نرخ (rate-match) استفاده می‌کند',
-  /pickTeachingRate\(rateRows/.test(payrollEngine), true);
+  /pickTeachingHourlyRate\(termRateRows/.test(payrollEngine), true);
+eq('تطبیق نرخ فقط بر اساس رتبه+پایه است (بدون بُعد مدرک)',
+  /pickTeachingHourlyRate/.test(payrollEngine)
+    && !/pickTeachingHourlyRate\(termRateRows, rateRows, \{[^}]*degree/.test(payrollEngine), true);
+eq('مبنای پرداخت، ساعت واقعی × نرخ ساعتی است',
+  /payableHours \* hourlyRate/.test(payrollEngine), true);
+eq('نرخ ساعتی ترم از teaching_term_rates خوانده می‌شود',
+  /from\(teaching_term_rates\)/.test(payrollEngine), true);
+const termRatesMigration = fs.readFileSync(new URL('../drizzle/0154_teaching_term_rates.sql', import.meta.url), 'utf8');
+eq('مهاجرت 0154 جدول نرخ ساعتی ترم را می‌سازد',
+  /CREATE TABLE IF NOT EXISTS "teaching_term_rates"/.test(termRatesMigration), true);
+const journalRates = fs.readFileSync(new URL('../drizzle/meta/_journal.json', import.meta.url), 'utf8');
+eq('مهاجرت 0154 در ژورنال ثبت شده است', /"tag": "0154_teaching_term_rates"/.test(journalRates), true);
 eq('پوشش، مسیر ضرایب استاندارد را جدا از «بدون فرمول» نشان می‌دهد',
   /مسیر ضرایب استاندارد/.test(coverageClient) && /مسیر محاسبه \/ فرمول/.test(coverageClient), true);
 

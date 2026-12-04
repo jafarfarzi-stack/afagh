@@ -1114,6 +1114,13 @@
       "when": 1797500000000,
       "tag": "0153_tuition_rules_degree_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1797600000000,
+      "tag": "0154_teaching_term_rates",
+      "breakpoints": true
     }
   ]
 }

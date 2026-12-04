@@ -238,7 +238,7 @@ export default function CoverageClient() {
  مسیر ضرایب استاندارد
  </span>
  <div className="text-xs text-gray-600 mt-1">
- نرخ پایهٔ هر واحد: {faNum(r.rate)} ریال — بدون قانون سفارشی
+ نرخ ساعتی: {faNum(r.rate)} ریال — بدون قانون سفارشی
  </div>
  </div>
  ) : (

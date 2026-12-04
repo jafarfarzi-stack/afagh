@@ -12,7 +12,7 @@ import { askConfirm } from '@/lib/ui-feedback';
 
 export type OverviewItem = {
  id: number; name: string; staffCode: string | null; rank: string | null; base: string | null; degree: string | null;
- contractType: string | null; rate: number; rateSource: 'TABLE' | 'BASE' | 'SNAPSHOT' | 'FRACTION'; dutyUnits: number;
+ contractType: string | null; rate: number; rateSource: 'TERM_STAFF' | 'TERM_RANK' | 'SNAPSHOT' | 'YEARLY' | 'FRACTION' | 'TABLE' | 'BASE'; dutyUnits: number;
  totalEquivalentUnits: number; totalEffectiveUnits: number;
  payableUnits: number; gross: number; tax: number; absenceDeductionRial: number; net: number;
  status: string; statementId: number | null; midtermPaid: number; finalPaid: number; remaining: number;
@@ -43,12 +43,15 @@ const STATUS_BADGE: Record<string, string> = {
  FINAL_SETTLED: 'bg-emerald-600 text-white',
 };
 const CONTRACT_FA: Record<string, string> = { FULL_TIME: 'هیئت علمی', ADJUNCT: 'مدعو', FULL_TIME_FACULTY: 'هیئت علمی' };
-/** منبع نرخ هر واحد — کجا آمده؟ (مهاجرت 0090 تفکیک مرتبه/پایه) */
+/** منشأ نرخ ساعتی — کجا آمده؟ (جدول ترمی: رتبه+پایه؛ کلیدهای قدیمی برای فیش‌های قبلی) */
 const RATE_SOURCE_FA: Record<string, string> = {
- BASE: 'سطر پایه‌دار جدول',
- TABLE: 'سطر عمومی جدول',
+ TERM_STAFF: 'نرخ ترمی استاد',
+ TERM_RANK: 'نرخ ترمی رتبه',
  SNAPSHOT: 'اسنپ‌شات قرارداد',
+ YEARLY: 'پیش‌فرض سالانه',
  FRACTION: 'نسبت حکم (۱/N)',
+ TABLE: 'سطر عمومی جدول (قدیمی)',
+ BASE: 'سطر پایه‌دار جدول (قدیمی)',
 };
 
 type LiveTab = 'overview' | 'coefficients_rules';
@@ -279,7 +282,7 @@ export default function LivePayrollClient({
  <div className="mb-2 font-bold">پیکربندی فعلی موتور (سال {faNum(config.year)})</div>
  <div>ضریب درس عملی ×{faNum(config.coefs.practical)} · ضریب مقطع ارشد ×{faNum(config.coefs.msLevel)} · ضریب کلاس جمعی ×{faNum(config.coefs.crowded)} (بالای {faNum(config.crowded)} نفر)</div>
  <div>مبنای جلسات ترم: {faNum(config.sessions)} · علی‌الحساب میان‌ترم: {faNum(config.midterm)}٪</div>
- <div className="mt-2 font-bold">نرخ پایهٔ هر واحد</div>
+ <div className="mt-2 font-bold">نرخ پایهٔ هر واحد (پیش‌فرض سالانه — نرخ ساعتی = نرخ ÷ ۱۶)</div>
  <ul>
  {config.rates.map((r: any, i: number) => (
  <li key={i}>{r.academicRank} {r.academicBase ? `· پایه ${r.academicBase}` : ''} / {r.degree} — {money(r.baseRatePerUnit)} (سال {faNum(r.effectiveYear)})</li>
@@ -423,7 +426,7 @@ export default function LivePayrollClient({
  <button onClick={() => setSlip(null)} className="rounded border border-slate-300 px-2 py-1">بستن</button>
  </div>
  <div className="mb-2 text-slate-600">
- نرخ هر واحد: {money(slip.calc?.rate ?? 0)} · موظفی: {faNum(slip.calc?.dutyUnits ?? 0)} واحد · مالیات: {faNum(slip.calc?.taxRate ?? 0)}٪
+ نرخ ساعتی: {money(slip.calc?.rate ?? 0)} · ساعت برگزارشده: {faNum(slip.calc?.totalHeldHours ?? 0)} · موظفی: {faNum(slip.calc?.dutyUnits ?? 0)} واحد · مالیات: {faNum(slip.calc?.taxRate ?? 0)}٪
  </div>
  <table className="w-full text-right rt rt--scroll">
  <thead className="bg-slate-50">
@@ -494,6 +497,9 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  const [rules, setRules] = useState<Array<any>>([]);
  const [loading, setLoading] = useState(true);
  const [saving, setSaving] = useState<string | null>(null);
+ const [termRates, setTermRates] = useState<Array<any>>([]);
+ const [termRateForm, setTermRateForm] = useState({ academicRank: '', academicBase: '', hourlyRate: '' });
+ const [termRateBusy, setTermRateBusy] = useState(false);
  const [newRule, setNewRule] = useState({
  offeringType: '',
  professorRole: '',
@@ -511,9 +517,10 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  const loadData = async () => {
  setLoading(true);
  try {
- const [coefRes, ruleRes] = await Promise.all([
+ const [coefRes, ruleRes, termRateRes] = await Promise.all([
  fetch('/api/admin/payroll/coefficients'),
  fetch('/api/admin/payroll/calculation-rules'),
+ fetch('/api/admin/payroll/term-rates'),
  ]);
  if (coefRes.ok) {
  const data = await coefRes.json();
@@ -522,6 +529,10 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  if (ruleRes.ok) {
  const data = await ruleRes.json();
  if (data.ok) setRules(data.rules);
+ }
+ if (termRateRes.ok) {
+ const data = await termRateRes.json();
+ if (data.ok) setTermRates(data.termRates ?? []);
  }
  } catch {
  onToast('خطا در بارگذاری داده‌ها');
@@ -657,6 +668,52 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  return parts.join(' · ') || '— (قانون پیش‌فرض)';
  };
 
+ const saveTermRate = async () => {
+ setTermRateBusy(true);
+ try {
+ const res = await fetch('/api/admin/payroll/term-rates', {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({
+ academicRank: termRateForm.academicRank,
+ academicBase: termRateForm.academicBase || null,
+ hourlyRate: Number(termRateForm.hourlyRate),
+ }),
+ });
+ const data = await res.json();
+ if (data.ok) {
+ setTermRateForm({ academicRank: '', academicBase: '', hourlyRate: '' });
+ onToast('نرخ ساعتی ترم ذخیره شد');
+ await loadData();
+ } else {
+ onToast(`خطا: ${data.error}`);
+ }
+ } catch {
+ onToast('خطا در ارتباط با سرور');
+ } finally {
+ setTermRateBusy(false);
+ }
+ };
+
+ const removeTermRate = async (id: number) => {
+ if (!(await askConfirm({ title: 'حذف نرخ ترمی', body: 'این نرخ ساعتی حذف شود؟', confirmText: 'حذف', cancelText: 'انصراف', danger: true }))) return;
+ setTermRateBusy(true);
+ try {
+ const res = await fetch(`/api/admin/payroll/term-rates?id=${id}`, { method: 'DELETE' });
+ const data = await res.json();
+ if (data.ok) {
+ onToast('نرخ ترمی حذف شد');
+ await loadData();
+ } else {
+ onToast(`خطا: ${data.error}`);
+ }
+ } catch {
+ onToast('خطا در ارتباط با سرور');
+ } finally {
+ setTermRateBusy(false);
+ }
+ };
+
  const getRuleFormula = (rule: any) => {
  if (rule.flatFee) return `مبلغ مقطوع: ${Number(rule.flatFee).toLocaleString()} ریال`;
  if (rule.multiplierPerStudent) return `نرخ × واحد × دانشجو × ${rule.multiplierPerStudent}`;
@@ -740,6 +797,81 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  <strong>نحوه اعمال:</strong> واحد درس × ضریب درس عملی × ضریب مقطع ارشد × ضریب کلاس جمعی = واحد معادل نهایی.
  <br />آستانه کلاس جمعی از تنظیمات (PAYROLL_CROWDED_THRESHOLD) خوانده می‌شود (پیش‌فرض ۴۰ نفر).
  </div>
+ </div>
+
+ {/* بخش ۱٫۵: نرخ ساعتی حق‌التدریس این ترم (teaching_term_rates) */}
+ <div className="card space-y-4">
+ <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+ <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-xl">⏱️</div>
+ <div>
+ <h2 className="font-black text-slate-900 text-base">نرخ ساعتی حق‌التدریس این ترم (رتبه + پایه)</h2>
+ <p className="text-xs text-slate-500">
+ مبلغ حق‌التدریس = ساعت واقعی برگزارشده × نرخ ساعتی. نرخ هر ترم مستقل و فقط بر اساس رتبه و پایه تعریف می‌شود؛
+ اگر برای رتبه‌ای سطر تعریف نشود، پیش‌فرض سالانه (نرخ واحد ÷ ۱۶) اعمال می‌شود.
+ </p>
+ </div>
+ </div>
+
+ <form onSubmit={e => { e.preventDefault(); saveTermRate(); }}
+ className="p-4 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+ <label className="block text-xs font-bold text-slate-600">
+ رتبهٔ علمی
+ <input value={termRateForm.academicRank} onChange={e => setTermRateForm(f => ({ ...f, academicRank: e.target.value }))}
+ list="payroll-rank-options" placeholder="مثلاً استادیار" className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5 text-xs" />
+ <datalist id="payroll-rank-options">
+ {['مربی', 'استادیار', 'دانشیار', 'استاد تمام', 'استاد مدعو'].map(r => <option key={r} value={r} />)}
+ </datalist>
+ </label>
+ <label className="block text-xs font-bold text-slate-600">
+ پایه (خالی = همهٔ پایه‌ها)
+ <input value={termRateForm.academicBase} onChange={e => setTermRateForm(f => ({ ...f, academicBase: e.target.value }))}
+ placeholder="مثلاً ۱" className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5 text-xs" />
+ </label>
+ <label className="block text-xs font-bold text-slate-600">
+ نرخ ساعتی (ریال)
+ <input type="number" min={0} value={termRateForm.hourlyRate} onChange={e => setTermRateForm(f => ({ ...f, hourlyRate: e.target.value }))}
+ className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5 text-xs font-mono" />
+ </label>
+ <button type="submit" disabled={termRateBusy}
+ className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 disabled:opacity-50">
+ {termRateBusy ? 'در حال ذخیره…' : 'ذخیرهٔ نرخ ترمی'}
+ </button>
+ </form>
+
+ <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+ <table className="w-full text-right text-xs rt">
+ <thead>
+ <tr className="bg-slate-100 text-slate-600">
+ <th scope="col" className="p-2.5">رتبه</th>
+ <th scope="col" className="p-2.5">پایه</th>
+ <th scope="col" className="p-2.5">نرخ ساعتی (ریال)</th>
+ <th scope="col" className="p-2.5 text-center">عملیات</th>
+ </tr>
+ </thead>
+ <tbody>
+ {termRates.map(t => (
+ <tr key={t.id} className="border-b border-slate-100 hover:bg-slate-50">
+ <td className="p-2.5 font-bold text-slate-800">{t.academicRank || '—'}</td>
+ <td className="p-2.5">{t.academicBase || 'همهٔ پایه‌ها'}</td>
+ <td className="p-2.5 font-mono">{faNum(Number(t.hourlyRate || 0).toLocaleString('en-US'))}</td>
+ <td className="p-2.5 text-center">
+ <button onClick={() => removeTermRate(t.id)} disabled={termRateBusy}
+ className="text-rose-600 font-bold hover:underline">حذف</button>
+ </td>
+ </tr>
+ ))}
+ {termRates.length === 0 && (
+ <tr><td colSpan={4} className="p-4 text-center text-slate-400">
+ هنوز نرخ ترمی تعریف نشده؛ پیش‌فرض سالانه اعمال می‌شود.
+ </td></tr>
+ )}
+ </tbody>
+ </table>
+ </div>
+
+ <p className="text-3xs text-slate-500">
+ اولویت: نرخ ترمی استاد (در صورت تعریف) → نرخ ترمی رتبه+پایه → پیش‌فرض سالانه.
+ </p>
  </div>
 
  {/* بخش ۲: قوانین محاسبه حق‌التدریس (payroll_calculation_rules) */}

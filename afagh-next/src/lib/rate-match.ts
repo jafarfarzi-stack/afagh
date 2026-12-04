@@ -1,22 +1,26 @@
 /**
- * تطبیق نرخ پایهٔ حق‌التدریس — منطق خالص و بدون وابستگی دیتابیس.
+ * تطبیق نرخ حق‌التدریس — منطق خالص و بدون وابستگی دیتابیس.
  *
- * چرا این ماژول جدا است؟
- *  داده‌های «مرتبه» و «مدرک» استادان در سامانه‌های مختلف با نگارش‌های متفاوت
- *  ثبت شده‌اند: «دکتری تخصصی» در پروندهٔ استاد در برابر «دکتری تخصصی (Ph.D.)»
- *  در جدول نرخ مصوب، یا «استاديار» با ی عربی در برابر «استادیار» با ی فارسی.
- *  تطبیق دقیقِ رشته‌ای باعث می‌شد این اساتید «نرخ صفر» بگیرند و مبلغ حق‌التدریس
- *  آن‌ها در فیش، صفر شود. اینجا تطبیق سه‌مرحله‌ای می‌کنیم:
+ * سیاست مالی (تأیید مدیر):
+ *   · مبلغ حق‌التدریس بر مبنای «ساعت واقعی تدریس × نرخ ساعتی» است؛
+ *   · نرخ هر ترم مستقل تعریف می‌شود و فقط بر اساس «رتبه + پایه» است (بدون بُعد مدرک)؛
+ *   · جدول سالانهٔ teaching_rates فقط پیش‌فرض است و نرخ ساعتی آن = baseRatePerUnit ÷ ۱۶
+ *     (طبق مهاجرت ۰۰۹۳: ۲۵٬۰۰۰٬۰۰۰/واحد = ۱٬۵۶۲٬۵۰۰/ساعت ⇒ ۱ واحد معادل = ۱۶ ساعت).
  *
- *    ۱) تطبیق دقیق (همان نگارش جدول)            ← اولویت اول
- *    ۲) تطبیق نرمال‌شده (ی/ک عربی، حذف (Ph.D.)) ← پوشش اکثر ناسازگاری‌ها
- *    ۳) fallback مرتبه (مدرک‌های قدیمی/ناسازگار) ← آخرین راه
+ * اولویت انتخاب نرخ:
+ *   ۱) سطر staffId-دار جدول ترم          → TERM_STAFF
+ *   ۲) سطر رتبه+پایه جدول ترم           → TERM_RANK
+ *   ۳) اسنپ‌شات قرارداد ترم (legacy)     → SNAPSHOT
+ *   ۴) پیش‌فرض سالانه (رتبه+پایه)        → YEARLY
+ *   ۵) override صریح «نرخ ۱/N حکم»      → FRACTION (در موتور، آخر از همه)
  */
 
+/** هر ۱ واحد معادل تدریس = ۱۶ ساعت (مبنای مهاجرت ۰۰۹۳) */
+export const UNIT_TO_HOURS = 16;
+
 /**
- * نرمال‌سازی کلید نرخ (مرتبه یا مدرک):
- * ی/ک عربی → فارسی، حذف نیم‌فاصله و نیم‌فاصله‌های نامرئی، حذف نشانه‌گذاری
- * لاتین مثل (Ph.D.)، و یکسان‌سازی «دکتری تخصصی» به «دکتری».
+ * نرمال‌سازی کلید رتبه برای تطبیق مقاوم به تفاوت نگارش
+ * («استاديار» با ی عربی ≡ «استادیار» با ی فارسی).
  */
 export function normalizeRateKey(value: string | null | undefined): string {
   return String(value ?? '')
@@ -28,79 +32,105 @@ export function normalizeRateKey(value: string | null | undefined): string {
     .replace(/ئ/g, 'ی')
     .replace(/[\u200b-\u200f\u202a-\u202e\ufeff-]/g, '')
     .toLowerCase()
-    .replace(/ph\s*\.?\s*d\s*\.?/g, '')
     .replace(/[()[\].,\-_/\\]/g, '')
     .replace(/\s+/g, '')
-    .replace(/دکتریتخصصی/g, 'دکتری')
-    .replace(/دکتریتخصص/g, 'دکتری')
     .trim();
 }
 
-/** حداقل شکل یک سطر جدول نرخ مصوب (`teaching_rates`) */
-export type TeachingRateLike = {
+/** حداقل شکل یک سطر جدول نرخ ساعتی ترم (`teaching_term_rates`) */
+export type TermRateLike = {
+  id: number;
+  staffId: number | null;
+  academicRank: string | null;
+  academicBase: string | null;
+  hourlyRate: unknown;
+};
+
+/** حداقل شکل یک سطر جدول نرخ سالانه (`teaching_rates`) — نرخ «هر واحد معادل» */
+export type YearlyRateLike = {
   id: number;
   academicRank: string | null;
-  degree: string | null;
   academicBase: string | null;
-  effectiveYear: number | null;
   baseRatePerUnit: unknown;
+  effectiveYear: number | null;
 };
 
 export type RateMatchContext = {
+  staffId: number | null;
   /** مرتبهٔ استاد (پس از اعمال اسنپ‌شاتِ قرارداد) */
   rank: string | null;
-  /** مدرک استاد */
-  degree: string | null;
   /** پایهٔ استاد (پایهٔ ۱ …) */
   base: string | null;
-  /** سال مالی جاری — نرخ‌های با سال مؤثر بزرگ‌تر، در این سال معتبر نیستند */
+  /** سال مالی جاری — نرخ سالانهٔ با سال مؤثر بزرگ‌تر معتبر نیست */
   fiscalYear: number;
 };
 
+export type HourlyRateSource = 'TERM_STAFF' | 'TERM_RANK' | 'SNAPSHOT' | 'YEARLY' | 'FRACTION';
+
+export type HourlyRateResult = {
+  hourlyRate: number;
+  source: HourlyRateSource;
+};
+
+const baseOk = (rowBase: string | null, staffBase: string | null) =>
+  rowBase == null || (staffBase != null && rowBase === staffBase);
+
+const rankOk = (rowRank: string | null, staffRank: string | null) =>
+  normalizeRateKey(rowRank) === normalizeRateKey(staffRank) && normalizeRateKey(staffRank) !== '';
+
+/** نرخ ساعتی به‌ازای هر واحد معادل از جدول سالانه (مصوب ۰۰۹۳) */
+export function yearlyUnitRateToHourly(unitRate: number): number {
+  return Math.round(unitRate / UNIT_TO_HOURS);
+}
+
 /**
- * انتخاب نرخ پایهٔ هر واحد برای یک استاد.
- * مرحلهٔ اول تطبیق دقیق است تا رفتار قدیمی حفظ شود؛ اگر نرسید، نرمال‌شده و
- * در آخر fallbackِ مرتبه امتحان می‌شود تا استاد بدون نرخ باقی نماند.
+ * انتخاب نرخ ساعتی حق‌التدریس یک استاد در یک ترم.
+ * بُعد «مدرک» عمداً در تطبیق نیست (سیاست: فقط رتبه + پایه).
  */
-export function pickTeachingRate<T extends TeachingRateLike>(
-  rows: readonly T[],
+export function pickTeachingHourlyRate(
+  termRows: readonly TermRateLike[],
+  yearlyRows: readonly YearlyRateLike[],
   ctx: RateMatchContext,
-): T | null {
-  const nRank = normalizeRateKey(ctx.rank);
-  if (!nRank) return null;
-
-  const eligible = rows.filter(r => Number(r.effectiveYear ?? 0) <= ctx.fiscalYear);
-  if (!eligible.length) return null;
-
-  // سطرِ پایه‌دار اختصاصی‌تر است و سطرِ تازه‌تر برنده می‌شود.
-  const byBase = (a: T, b: T) =>
-    ((b.academicBase != null ? 1 : 0) - (a.academicBase != null ? 1 : 0)) ||
-    Number(b.effectiveYear ?? 0) - Number(a.effectiveYear ?? 0) ||
-    a.id - b.id;
-
-  const baseOk = (r: T) => r.academicBase == null || (ctx.base != null && r.academicBase === ctx.base);
-
-  // ۱) تطبیق دقیق
-  if (ctx.rank && ctx.degree) {
-    const exact = eligible
-      .filter(r => r.academicRank === ctx.rank && r.degree === ctx.degree && baseOk(r))
-      .sort(byBase);
-    if (exact[0]) return exact[0];
+): HourlyRateResult | null {
+  // ۱) override اختصاصی همان استاد در همین ترم
+  const staffRows = termRows
+    .filter(r => r.staffId != null && ctx.staffId != null && r.staffId === ctx.staffId && baseOk(r.academicBase, ctx.base))
+    .sort((a, b) => {
+      const aSpec = (a.academicRank != null ? 1 : 0) + (a.academicBase != null ? 1 : 0);
+      const bSpec = (b.academicRank != null ? 1 : 0) + (b.academicBase != null ? 1 : 0);
+      return bSpec - aSpec || a.id - b.id;
+    });
+  if (staffRows[0]) {
+    return { hourlyRate: Number(staffRows[0].hourlyRate ?? 0), source: 'TERM_STAFF' };
   }
 
-  // ۲) تطبیق نرمال‌شده
-  const nDegree = normalizeRateKey(ctx.degree);
-  if (nDegree) {
-    const normalized = eligible
-      .filter(r => normalizeRateKey(r.academicRank) === nRank && normalizeRateKey(r.degree) === nDegree && baseOk(r))
-      .sort(byBase);
-    if (normalized[0]) return normalized[0];
+  // ۲) نرخ رتبه+پایهٔ همین ترم (سطر staffId = NULL)
+  const rankRows = termRows
+    .filter(r => r.staffId == null && rankOk(r.academicRank, ctx.rank) && baseOk(r.academicBase, ctx.base))
+    .sort((a, b) => {
+      const aBase = a.academicBase != null ? 1 : 0;
+      const bBase = b.academicBase != null ? 1 : 0;
+      return bBase - aBase || a.id - b.id;
+    });
+  if (rankRows[0]) {
+    return { hourlyRate: Number(rankRows[0].hourlyRate ?? 0), source: 'TERM_RANK' };
   }
 
-  // ۳) fallback مرتبه — برای پرونده‌هایی که مدرکشان قدیمی/ناسازگار است
-  //    (مثلاً «تربیت بدنی» یا «ریاضی» در ستون مدرکِ قدیمی).
-  const rankOnly = eligible
-    .filter(r => r.academicBase == null && normalizeRateKey(r.academicRank) === nRank)
-    .sort((a, b) => Number(b.effectiveYear ?? 0) - Number(a.effectiveYear ?? 0) || a.id - b.id);
-  return rankOnly[0] ?? null;
+  // ۳) پیش‌فرض سالانه — فقط رتبه+پایه (بدون بُعد مدرک)
+  const eligible = yearlyRows.filter(r => Number(r.effectiveYear ?? 0) <= ctx.fiscalYear);
+  const yearly = eligible
+    .filter(r => rankOk(r.academicRank, ctx.rank) && baseOk(r.academicBase, ctx.base))
+    .sort((a, b) => {
+      const aBase = a.academicBase != null ? 1 : 0;
+      const bBase = b.academicBase != null ? 1 : 0;
+      const aYear = Number(a.effectiveYear ?? 0);
+      const bYear = Number(b.effectiveYear ?? 0);
+      return bBase - aBase || bYear - aYear || a.id - b.id;
+    });
+  if (yearly[0]) {
+    const unitRate = Number(yearly[0].baseRatePerUnit ?? 0);
+    return { hourlyRate: yearlyUnitRateToHourly(unitRate), source: 'YEARLY' };
+  }
+
+  return null;
 }

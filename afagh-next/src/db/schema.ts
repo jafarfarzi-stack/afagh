@@ -1944,6 +1944,30 @@ export const teaching_rates = pgTable('teaching_rates', {
   universityId: integer('universityId').references((): AnyPgColumn => universities.id),
 });
 
+/**
+ * نرخ ساعتی حق‌التدریس هر ترم — مهاجرت 0154.
+ *
+ * سیاست مالی: مبلغ حق‌التدریس بر مبنای «ساعت واقعی تدریس × نرخ ساعتی» است و
+ * نرخ هر ترم مستقل تعریف می‌شود؛ فقط بر اساس رتبه + پایه (بدون بُعد مدرک).
+ * جدول سالانهٔ teaching_rates فقط پیش‌فرض است (نرخ ساعتی آن = baseRatePerUnit ÷ ۱۶).
+ *
+ * اولویت در موتور (rate-match.ts):
+ *   ۱) سطر staffId-دار همین ترم  ۲) سطر رتبه+پایه همین ترم  ۳) پیش‌فرض سالانه
+ */
+export const teaching_term_rates = pgTable('teaching_term_rates', {
+  id: serial('id').primaryKey(),
+  termId: integer('termId').notNull().references(() => academic_terms.id),
+  /** NULL = نرخ بر اساس رتبه/پایه برای همهٔ اساتید؛ مقدار دار = override همان استاد */
+  staffId: integer('staffId').references(() => staff.id),
+  academicRank: varchar('academicRank', { length: 50 }),
+  academicBase: varchar('academicBase', { length: 20 }),
+  hourlyRate: numeric('hourlyRate', { precision: 12, scale: 0 }).notNull(),
+  universityId: integer('universityId').references((): AnyPgColumn => universities.id),
+  updatedAt: timestamp('updatedAt').defaultNow(),
+}, (t) => [
+  index('idx_teaching_term_rates_term').on(t.termId),
+]);
+
 export const teaching_coefficients = pgTable('teaching_coefficients', {
   id: serial('id').primaryKey(),
   ruleName: varchar('ruleName', { length: 100 }).notNull(),

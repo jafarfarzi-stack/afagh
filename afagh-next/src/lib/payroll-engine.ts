@@ -6,14 +6,14 @@ import {
   academic_terms, audit_logs, class_sessions, course_offerings, courses,
   electronic_documents, enrollments, offering_professors, payroll_calculation_rules,
   payroll_statements, professor_term_contracts, staff, teaching_coefficients,
-  teaching_rates, users,
+  teaching_rates, teaching_term_rates, users,
 } from '@/db/schema';
 import { loadTermEffectiveDuties } from '@/lib/payroll-roles';
-import { pickTeachingRate } from '@/lib/rate-match';
+import { pickTeachingHourlyRate, yearlyUnitRateToHourly, UNIT_TO_HOURS, type HourlyRateSource } from '@/lib/rate-match';
 import { getFiscalYear, getNumber, getSetting } from '@/lib/settings';
 import { collapseMergedOfferings, mergedGroupKey } from '@/lib/professor-data';
 import { notifyUserMultichannel } from '@/lib/messaging';
-import { intToUnits, percentOf, ratioOf, sumUnits, toRial, UNIT_SCALE, unitsToInt } from '@/lib/money';
+import { intToUnits, percentOf, sumUnits, toRial, UNIT_SCALE, unitsToInt } from '@/lib/money';
 import { groupThousands } from '@/lib/calendar';
 import { createLogger } from '@/lib/logger';
 import { evalFormula } from './payroll-formula';
@@ -64,14 +64,19 @@ export type PayrollRow = {
   effectiveUnits: number;      // واحد مؤثر پس از کسر غیبت
   absenceDeductionRial: number;
   grossRial: number;           // مبلغ ناخالص این ردیف (پیش از کسر غیبت)
+  /** ساعت واقعی برگزارشده این ردیف (مبنای پرداخت) */
+  heldHours?: number;
+  /** ساعت غیبت این ردیف (گزارشی؛ در پرداخت لحاظ نشده) */
+  absenceHours?: number;
   ruleTitle?: string | null;
 };
 
 export type StaffPayroll = {
   staff: { id: number; name: string; staffCode: string | null; rank: string | null; base: string | null; degree: string | null; contractType: string | null };
+  /** نرخ ساعتی حق‌التدریس (ریال/ساعت) — مبنای پرداخت: ساعت واقعی تدریس × نرخ ساعتی */
   rate: number;
-  /** منشأ نرخ: جدول ثابت / اسنپ‌شات قرارداد / کسری از حکم (۱/N) */
-  rateSource: 'TABLE' | 'BASE' | 'SNAPSHOT' | 'FRACTION';
+  /** منشأ نرخ: جدول ترمی (استاد/رتبه) / اسنپ‌شات قرارداد / پیش‌فرض سالانه / کسری از حکم (۱/N) */
+  rateSource: HourlyRateSource;
   rateDivisor: number;
   dutyUnits: number;
   taxRate: number;
@@ -83,13 +88,17 @@ export type StaffPayroll = {
   absenceDeductionRial: number;
   tax: number;
   net: number;
+  /** جمع ساعت واقعی برگزارشده (پیش از کسر موظفی) */
+  totalHeldHours?: number;
+  /** جمع ساعت غیبت (گزارشی) */
+  totalAbsenceHours?: number;
   gates: { gradesFinalized: boolean; pendingGrades: number; docsSigned: boolean; unsignedDocs: number };
   hasContract: boolean;
 };
 
 export type PayrollOverviewItem = StaffPayroll['staff'] & {
   rate: number;
-  /** منشأ نرخ: سطر عمومی جدول / سطر پایه‌دار / اسنپ‌شات قرارداد / نسبت حکم */
+  /** منشأ نرخ: جدول ترمی (استاد/رتبه) / اسنپ‌شات قرارداد / پیش‌فرض سالانه / نسبت حکم */
   rateSource: StaffPayroll['rateSource'];
   dutyUnits: number;
   totalEquivalentUnits: number;
@@ -342,7 +351,7 @@ export async function computeRuleCoverage(termId: number, universityId?: number)
       continue;
     }
     const collapsed = collapseMergedOfferings(list, id => data.slotsByOffering.get(id) ?? null);
-    const rate = data.rateByStaff.get(staffId) ?? 0;
+    const hourlyRate = data.hourlyRateByStaff.get(staffId) ?? 0;
     for (const o of collapsed) {
       const memberIds = o.mergedMemberIds ?? [o.offeringId];
       const hasClass = memberIds.some(id => data.slotsByOffering.has(id));
@@ -363,8 +372,8 @@ export async function computeRuleCoverage(termId: number, universityId?: number)
         merged: (o.mergedMemberIds?.length ?? 1) > 1, memberCount: memberIds.length,
         ruleId: rule?.id ?? null, ruleTitle: rule?.title ?? null, expression: rule?.expression ?? null,
         missDim: miss?.dim ?? null, missReason: miss?.reason ?? null,
-        rate,
-        calcPath: rule ? 'RULE' : rate > 0 ? 'STANDARD' : 'NO_RATE',
+        rate: hourlyRate,
+        calcPath: rule ? 'RULE' : hourlyRate > 0 ? 'STANDARD' : 'NO_RATE',
         overrideCode: data.payRoleOverride.get(`${o.offeringId}:${staffId}`) ?? null,
         overrideTitle: (() => {
           const c = data.payRoleOverride.get(`${o.offeringId}:${staffId}`);
@@ -414,7 +423,8 @@ type TermData = {
   termTitle: string;
   coefs: Coefs;
   rules: PayRule[];
-  rateByStaff: Map<number, number>;
+  /** نرخ ساعتی حق‌التدریس (ریال/ساعت) — منبع در rateSource */
+  hourlyRateByStaff: Map<number, number>;
   contracts: Map<number, ContractRow>;
   // مهاجرت 0056 — موظفی مؤثر نقش‌محور (غایب = بدون نقش تدریسی ← fallback قدیمی)
   effectiveDuties: Map<number, number>;
@@ -431,7 +441,7 @@ type TermData = {
   crowdedStepUp: number;
   rateFraction: boolean;
   rateDivisor: number;
-  rateSource: Map<number, 'TABLE' | 'BASE' | 'SNAPSHOT' | 'FRACTION'>;
+  rateSource: Map<number, HourlyRateSource>;
   plannedSessionsDefault: number;
   // ── الگوریتم یکپارچه (0092/0089): عناوین نقش‌ها، نقش دستی، دفعهٔ تدریس ──
   roleTitles: Map<string, string>;
@@ -640,7 +650,9 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
   ]);
   const rateFraction = String(rateFractionRaw ?? '').toLowerCase() === 'true';
 
-  // نرخ پایهٔ هر استاد: اسنپ‌شات قرارداد (ترمِ مهرشده) وگرنه بیشترین سال مؤثر ≤ سال جاری
+  // نرخ ساعتی حق‌التدریس هر استاد — سیاست: پرداخت بر مبنای «ساعت واقعی تدریس × نرخ ساعتی»؛
+  // نرخ هر ترم مستقل و فقط بر اساس رتبه + پایه (بدون بُعد مدرک) تعریف می‌شود
+  // و جدول سالانهٔ teaching_rates فقط «پیش‌فرض» است (نرخ ساعتی = نرخ واحد ÷ ۱۶).
   const year = Number(await getFiscalYear());
   const rateRows = await db
     .select().from(teaching_rates)
@@ -648,8 +660,16 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
       ? or(eq(teaching_rates.universityId, universityId), isNull(teaching_rates.universityId))
       : undefined)
     .orderBy(teaching_rates.effectiveYear);
-  const rateByStaff = new Map<number, number>();
-  const rateSource = new Map<number, 'TABLE' | 'BASE' | 'SNAPSHOT' | 'FRACTION'>();
+  const termRateRows = await db
+    .select().from(teaching_term_rates)
+    .where(and(
+      eq(teaching_term_rates.termId, termId),
+      universityId
+        ? or(eq(teaching_term_rates.universityId, universityId), isNull(teaching_term_rates.universityId))
+        : undefined,
+    ));
+  const hourlyRateByStaff = new Map<number, number>();
+  const rateSource = new Map<number, HourlyRateSource>();
   const staffInfo = new Map<number, StaffMeta>();
   for (const s of staffRows) {
     staffInfo.set(s.id, {
@@ -682,43 +702,43 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
         : Number((c as { salaryBase?: string | number | null }).salaryBase),
     });
   }
-  // مهاجرت 0056 — اسنپ‌شاتِ حاضر بر مقدار زنده غلبه می‌کند (ابلاغ/فیش ترم قدیمی
-  // با همان اعدادِ همان ترم محاسبه می‌شود، نه اعداد امروز استاد).
-  // مهاجرت 0090 — این بازنویسی حالا «قبل» از تفکیک نرخ جدول انجام می‌شود تا
-  // نرخ ترم قدیمی از مرتبه/پایهٔ همان ترم بیاید، نه امروز استاد.
+  // مهاجرت 0056 — مرتبه/پایهٔ اسنپ‌شات ترم بر مقدار زنده غلبه می‌کند (نرخ همان ترم، نه امروز استاد).
   for (const [staffId, c] of contractsMap) {
     const info = staffInfo.get(staffId);
     if (!info) continue;
     if (c.rankSnapshot != null) info.rank = c.rankSnapshot;
     if (c.baseSnapshot != null) info.base = c.baseSnapshot;
-    if (c.rateSnapshot != null) {
-      rateByStaff.set(staffId, c.rateSnapshot);
-      rateSource.set(staffId, 'SNAPSHOT');
-    }
   }
 
-  // ── نرخ جدول با بُعد پایه (مهاجرت 0090) + تطبیق مقاوم به نگارش (rate-match.ts):
-  //    سطر دقیق (مرتبه+مدرک+پایه) بر سطر عمومی (پایه NULL) غلبه می‌کند و اگر نرسید،
-  //    تطبیق نرمال‌شده («دکتری تخصصی» ≡ «دکتری تخصصی (Ph.D.)») و سپس fallbackِ مرتبه
-  //    امتحان می‌شود تا استادِ دارای پروندهٔ قدیمی نرخ صفر نگیرد.
+  // ── نرخ ساعتی: جدول ترمی (استاد/رتبه+پایه) → اسنپ‌شات قرارداد (legacy، ÷۱۶) → پیش‌فرض سالانه ──
+  // تطبیق فقط بر اساس رتبه + پایه است (rate-match.ts)؛ «استاديار» با ی عربی نرمال می‌شود.
   for (const s of staffRows) {
     const info = staffInfo.get(s.id);
-    const winRate = pickTeachingRate(rateRows, {
+    const picked = pickTeachingHourlyRate(termRateRows, rateRows, {
+      staffId: s.id,
       rank: info?.rank ?? s.academicRank,
-      degree: s.degree,
       base: info?.base ?? null,
       fiscalYear: year,
     });
-    rateByStaff.set(s.id, Number(winRate?.baseRatePerUnit ?? 0));
-    rateSource.set(s.id, winRate?.academicBase != null ? 'BASE' : 'TABLE');
+    if (picked && (picked.source === 'TERM_STAFF' || picked.source === 'TERM_RANK')) {
+      hourlyRateByStaff.set(s.id, picked.hourlyRate);
+      rateSource.set(s.id, picked.source);
+    } else if (contractsMap.get(s.id)?.rateSnapshot != null) {
+      // نرخ اسنپ‌شاتِ قراردادهای قدیمی «هر واحد معادل» ثبت شده بود → به ساعتی تبدیل می‌شود
+      hourlyRateByStaff.set(s.id, yearlyUnitRateToHourly(contractsMap.get(s.id)!.rateSnapshot as number));
+      rateSource.set(s.id, 'SNAPSHOT');
+    } else if (picked) {
+      hourlyRateByStaff.set(s.id, picked.hourlyRate);
+      rateSource.set(s.id, picked.source);
+    }
   }
 
   // ── سوییچ نرخ کسری از حکم (۱/N): مبنای حکم قرارداد ÷ مقسوم ──
-  // بالاترین اولویت است (انتخاب صریح ادمین)؛ استاد بدون مبنای حکم از جدول/اسنپ‌شات می‌خواند.
+  // انتخاب صریح ادمین و آخرین override؛ مبلغ حاصل «نرخ ساعتی» در نظر گرفته می‌شود.
   if (rateFraction && rateDivisor > 0) {
     for (const [staffId, c] of contractsMap) {
       if ((c.salaryBase ?? 0) > 0) {
-        rateByStaff.set(staffId, Math.round((c.salaryBase as number) / rateDivisor));
+        hourlyRateByStaff.set(staffId, Math.round((c.salaryBase as number) / rateDivisor));
         rateSource.set(staffId, 'FRACTION');
       }
     }
@@ -826,7 +846,7 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
     termTitle: term?.title ?? '',
     coefs,
     rules,
-    rateByStaff,
+    hourlyRateByStaff,
     contracts: contractsMap,
     effectiveDuties,
     staffInfo,
@@ -918,7 +938,7 @@ export function calcStaffPayrollFromData(data: TermData, staffId: number): Staff
   const info = data.staffInfo.get(staffId);
   if (!info) throw new Error('استاد یافت نشد.');
   const contract = data.contracts.get(staffId);
-  const rate = data.rateByStaff.get(staffId) ?? 0;
+  const hourlyRate = data.hourlyRateByStaff.get(staffId) ?? 0;
   // مهاجرت 0056 — موظفی از «نقش» می‌آید نه مرتبه: نقش تدریسی منتسب باشد ←
   // موظفی مؤثر نقش‌محور، وگرنه بازگشت به baseDutyUnits قدیمی (سازگار با گذشته)
   const roleDuty = data.effectiveDuties.get(staffId);
@@ -933,6 +953,8 @@ export function calcStaffPayrollFromData(data: TermData, staffId: number): Staff
   let totalEquivInt = 0;
   let totalEffectiveInt = 0;
   let absenceDeductionRial = 0;
+  let totalHeldHours = 0;
+  let totalAbsenceHours = 0;
 
   for (const o of offerings) {
     const memberIds = o.mergedMemberIds ?? [o.offeringId];
@@ -947,10 +969,11 @@ export function calcStaffPayrollFromData(data: TermData, staffId: number): Staff
     const mergedMark = o.mergedMemberIds && o.mergedMemberIds.length > 1 ? ' (کلاس ادغامی)' : '';
 
     // ── مسیر عبارت یکپارچه (0092): یک عبارت، خروجی مستقیم ریال ──
+    //    RT از این‌نسخه «نرخ ساعتی» است؛ فرمول پیش‌فرض: ساعت ترم = واحد معادل × ۱۶
     if (rule) {
       const students = o.enrolledCount;
       const crowd = crowdedMult(students, data);
-      const expr = (rule.expression ?? '').trim() || 'RT*UN';
+      const expr = (rule.expression ?? '').trim() || 'RT*UN*16';
       let rial = 0;
       let err: string | null = null;
       try {
@@ -960,13 +983,17 @@ export function calcStaffPayrollFromData(data: TermData, staffId: number): Staff
           WH: 0,
           UN: intToUnits(o.unitsInt),
           ST: students,
-          RT: rate,
+          RT: hourlyRate,
           CF: crowd.mult,
           BS: rule.flatBase ?? 0,
           HR: rule.perStudentHours ?? 0,
         }));
       } catch (e) { err = (e as Error).message; }
-      const equivInt = rate > 0 ? Math.round((rial / rate) * UNIT_SCALE) : 0;
+      // تبدیل ریال به واحد معادل برای گزارش: نرخ «هر واحد» = نرخ ساعتی × ۱۶
+      const unitRate = hourlyRate * UNIT_TO_HOURS;
+      const equivInt = unitRate > 0 ? Math.round((rial / unitRate) * UNIT_SCALE) : 0;
+      const ruleHours = hourlyRate > 0 ? rial / hourlyRate : 0;
+      totalHeldHours += ruleHours;
       const roleFa = roleLabel(data, o.payRole);
       const label = err
         ? `فرمول ${TYPE_FA[o.offeringType] || o.offeringType}/${roleFa} — خطا: ${err}`
@@ -977,7 +1004,8 @@ export function calcStaffPayrollFromData(data: TermData, staffId: number): Staff
         offeringId: o.offeringId, courseCode: o.courseCode, courseTitle: o.courseTitle,
         units: intToUnits(o.unitsInt), groupNumber: o.groupNumber, payRole: o.payRole, offeringType: o.offeringType,
         coefficients: label + mergedMark, equivalentUnits: intToUnits(equivInt), sessions,
-        effectiveUnits: intToUnits(equivInt), absenceDeductionRial: 0, grossRial: rial, ruleTitle: rule.title,
+        effectiveUnits: intToUnits(equivInt), absenceDeductionRial: 0, grossRial: rial,
+        heldHours: ruleHours, absenceHours: 0, ruleTitle: rule.title,
       });
       continue;
     }
@@ -995,29 +1023,51 @@ export function calcStaffPayrollFromData(data: TermData, staffId: number): Staff
     if (sharePct < 100) applied.push(`سهم ${Math.round(sharePct)}٪`);
 
     const equivInt = Math.round((o.unitsInt * multiplierInt) / UNIT_SCALE * sharePct / 100);
-    const planned = sessions.planned || data.plannedSessionsDefault;
-    const effectiveInt = ratioOf(equivInt, planned - sessions.netAbsences, planned);
-    const grossRial = toRial(intToUnits(equivInt) * rate);
-    const deduction = toRial(intToUnits(equivInt - effectiveInt) * rate);
+    // ── مبنای پرداخت: ساعت واقعی تدریس × نرخ ساعتی ──
+    //    · درس با جلسات ثبت‌شده: ساعت برگزارشده = (HELD + جبرانی) × ۲ ساعت
+    //    · درس بدون جلسه (پایان‌نامه/معرفی/خودخوان): ساعت ترم = واحد معادل × ۱۶
+    //    · غیبت: در ساعت برگزارشده لحاظ شده (پرداخت نمی‌شود) و فقط برای گزارش کسر می‌شود.
+    const plannedSessions = sessions.planned;
+    const heldSessions = sessions.held + sessions.makeup;
+    const unitsNum = intToUnits(o.unitsInt);
+    const plannedHours = plannedSessions > 0
+      ? plannedSessions * 2
+      : unitsNum * UNIT_TO_HOURS * (sharePct / 100);
+    const heldHours = plannedSessions > 0 ? heldSessions * 2 : plannedHours;
+    const absenceHours = plannedSessions > 0 ? sessions.absents * 2 : 0;
+    const payableHours = Math.max(0, heldHours);
+    const grossRial = toRial(payableHours * hourlyRate);
+    const deduction = toRial(absenceHours * hourlyRate);
+    const heldRatio = plannedHours > 0 ? Math.min(1, payableHours / plannedHours) : 1;
+    const effectiveInt = Math.round(equivInt * heldRatio);
 
     totalEquivInt += equivInt;
     totalEffectiveInt += effectiveInt;
     absenceDeductionRial += deduction;
+    totalHeldHours += payableHours;
+    totalAbsenceHours += absenceHours;
 
     rows.push({
       offeringId: o.offeringId, courseCode: o.courseCode, courseTitle: o.courseTitle,
       units: intToUnits(o.unitsInt), groupNumber: o.groupNumber, payRole: o.payRole, offeringType: o.offeringType,
       coefficients: applied.length ? applied.join('، ') : '—',
       equivalentUnits: intToUnits(equivInt), sessions,
-      effectiveUnits: intToUnits(effectiveInt), absenceDeductionRial: deduction, grossRial, ruleTitle: null,
+      effectiveUnits: intToUnits(effectiveInt), absenceDeductionRial: deduction, grossRial,
+      heldHours: payableHours, absenceHours, ruleTitle: null,
     });
   }
 
-  const dutyInt = unitsToInt(dutyUnits);
-  const payableInt = Math.max(0, totalEffectiveInt - dutyInt);
-  const gross = toRial(intToUnits(payableInt) * rate);
-  const absenceTotal = toRial(absenceDeductionRial);
-  const taxable = Math.max(0, gross - absenceTotal);
+  // واحد قابل پرداخت (گزارشی، واحد-محور) — مبلغ از مسیر «ساعت × نرخ ساعتی» می‌آید
+  const payableInt = Math.max(0, totalEffectiveInt - unitsToInt(dutyUnits));
+
+  // ── جمع نهایی: پرداخت بر مبنای «ساعت واقعی تدریس × نرخ ساعتی» ──
+  //    موظفی قرارداد هم به ساعت تبدیل می‌شود (واحد موظفی × ۱۶) و از ساعت برگزارشده کسر می‌گردد.
+  const dutyHours = dutyUnits * UNIT_TO_HOURS;
+  const payableHoursTotal = Math.max(0, totalHeldHours - dutyHours);
+  const gross = toRial(payableHoursTotal * hourlyRate);
+  const absenceTotal = toRial(totalAbsenceHours * hourlyRate);
+  // کسر غیبت از قبل در مبنای «ساعت برگزارشده» لحاظ شده است؛ مبلغ مشمول مالیات = ناخالص.
+  const taxable = gross;
   const tax = toRial((taxable * taxRate) / 100);
   const net = Math.max(0, taxable - tax);
 
@@ -1027,8 +1077,8 @@ export function calcStaffPayrollFromData(data: TermData, staffId: number): Staff
       rank: info.rank, base: info.base, degree: info.degree,
       contractType: contract?.contractType ?? null,
     },
-    rate, dutyUnits, taxRate, rows,
-    rateSource: data.rateSource.get(staffId) ?? 'TABLE',
+    rate: hourlyRate, dutyUnits, taxRate, rows,
+    rateSource: data.rateSource.get(staffId) ?? 'YEARLY',
     rateDivisor: data.rateDivisor,
     totalEquivalentUnits: intToUnits(totalEquivInt),
     totalEffectiveUnits: intToUnits(totalEffectiveInt),
@@ -1037,6 +1087,8 @@ export function calcStaffPayrollFromData(data: TermData, staffId: number): Staff
     absenceDeductionRial: absenceTotal,
     tax,
     net,
+    totalHeldHours,
+    totalAbsenceHours,
     gates: gatesOf(data, staffId),
     hasContract: Boolean(contract),
   };
@@ -1112,7 +1164,8 @@ export async function computeTermPayroll(actorUserId?: number | null, termId?: n
     // وگرنه مقدارِ همین محاسبه (که خودش اسنپ‌شات-یا-زنده است)؛ NULL نمی‌ماند
     const snapRank = contract.rankSnapshot ?? calc.staff.rank ?? null;
     const snapBase = contract.baseSnapshot ?? null;
-    const snapRate = contract.rateSnapshot ?? calc.rate;
+    // اسنپ‌شات قدیمی «نرخ هر واحد» بود → به نرخ ساعتی تبدیل می‌شود تا فیش سازگار بماند
+    const snapRate = contract.rateSnapshot != null ? yearlyUnitRateToHourly(contract.rateSnapshot) : calc.rate;
 
     if (existing?.id) {
       updates.push({
@@ -1544,17 +1597,30 @@ export async function listPayableStaff(termId?: number) {
     .filter(x => x.hasContract);
 }
 
-/** قوانین فرمول‌ساز و ضرایب فعلی — برای نمایش شفاف در پنل مالی */
-export async function listPayConfiguration(universityId?: number) {
-  const [rules, coefs, rates, year] = await Promise.all([
-    loadPayRules(universityId), loadCoefficients(universityId), db.select().from(teaching_rates).orderBy(teaching_rates.effectiveYear), getFiscalYear(),
+/** قوانین فرمول‌ساز، ضرایب و نرخ ساعتی ترم — برای نمایش شفاف در پنل مالی */
+export async function listPayConfiguration(universityId?: number, termId?: number) {
+  const [rules, coefs, rates, year, termRates] = await Promise.all([
+    loadPayRules(universityId),
+    loadCoefficients(universityId),
+    db.select().from(teaching_rates).orderBy(teaching_rates.effectiveYear),
+    getFiscalYear(),
+    termId
+      ? db.select().from(teaching_term_rates)
+        .where(and(
+          eq(teaching_term_rates.termId, termId),
+          universityId
+            ? or(eq(teaching_term_rates.universityId, universityId), isNull(teaching_term_rates.universityId))
+            : undefined,
+        ))
+        .orderBy(teaching_term_rates.id)
+      : Promise.resolve([]),
   ]);
   const [crowded, sessions, midterm] = await Promise.all([
     getNumber('PAYROLL_CROWDED_THRESHOLD', 40),
     getNumber('PAYROLL_TERM_SESSIONS', 16),
     getNumber('PAYROLL_MIDTERM_PERCENT', 40),
   ]);
-  return { rules, coefs, rates, year, crowded, sessions, midterm };
+  return { rules, coefs, rates, year, termRates, crowded, sessions, midterm };
 }
 
 /** مجموع واحد معادل تجمیعی (برای گزارش بودجه) */
