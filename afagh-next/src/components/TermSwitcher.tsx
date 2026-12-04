@@ -33,13 +33,13 @@ export default function TermSwitcher({
     <details className="md:relative">
       <summary
         title="نیمسال فعال — همهٔ فهرست‌ها و کارنامه‌ها بر اساس این انتخاب فیلتر می‌شوند"
-        className="list-none [&::-webkit-details-marker]:hidden bg-white/15 hover:bg-white/25 border-white/25 text-white border rounded-lg px-2 py-1.5 text-xs font-bold cursor-pointer flex min-h-[44px] items-center gap-1.5 select-none sm:min-h-0"
+        className="list-none [&::-webkit-details-marker]:hidden bg-white/15 hover:bg-white/25 border-white/25 text-white border rounded-lg px-1.5 py-1 text-3xs sm:text-xs font-bold cursor-pointer flex min-h-[44px] items-center gap-1 select-none sm:min-h-0"
       >
         <span className="text-3xs opacity-70">🗓</span>
         {/* برچسب «نیمسال» فقط از sm به بالا — در موبایل جا را برای سوییچر
             کارتابل باز می‌کند تا هر دو در یک ردیف سربرگ جا شوند */}
         <span className="hidden sm:inline text-3xs opacity-80">نیمسال</span>
-        <span className="max-w-24 sm:max-w-36 truncate">{current ? current.title : 'همهٔ نیمسال‌ها'}</span>
+        <span className="max-w-16 sm:max-w-36 truncate">{current ? current.title : 'همهٔ نیمسال‌ها'}</span>
         <span className="text-3xs opacity-70">▾</span>
       </summary>
       {/* در موبایل پنل «تمام‌عرضِ زیر ردیف سوییچرها» باز می‌شود: خودِ `details`

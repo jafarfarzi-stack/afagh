@@ -93,13 +93,12 @@ export default function PanelSwitcher({
         onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/20 sm:min-h-0"
+        className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-1.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/20 sm:min-h-0 sm:gap-1.5 sm:px-2.5"
         title="تعویض کارتابل (نقش) یا حساب دیگری با همین کدملی"
       >
         <span aria-hidden>🔀</span>
-        {/* در موبایل برچسب کوتاه — تا با سوییچر نیمسال در یک ردیف جا شود */}
+        {/* در موبایل فقط آیکون + شمارنده — تا با سوییچر نیمسال و چیپ‌ها در یک ردیف جا شود */}
         <span className="hidden sm:inline">کارتابل‌ها و حساب‌ها</span>
-        <span className="sm:hidden">کارتابل</span>
         <span className="rounded-full bg-white/25 px-1.5 text-3xs font-black leading-5">{total.toLocaleString('fa-IR')}</span>
       </button>
 

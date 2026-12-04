@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import type { FormFieldSchema } from '@/lib/workflow-engine';
 import {
   issueApprovedTranscriptTokenAction,
@@ -767,7 +768,8 @@ export default function StudentRequestsClient({
                         {statusFa[req.status] ?? req.status}
                       </span>
 
-                      {isApproved && (
+                      {/* گواهی اشتغال به تحصیل: تنها فرایندی که پیش‌نمایش/چاپ سند رسمی دارد */}
+                      {isApproved && req.processCode === 'ENROLLMENT_CERT' && (
                         <button
                           onClick={() => setViewingCertificate(req)}
                           className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow flex items-center gap-1 transition"
@@ -775,6 +777,18 @@ export default function StudentRequestsClient({
                           <span>📜</span>
                           <span>مشاهده و چاپ سند</span>
                         </button>
+                      )}
+
+                      {/* کارنامهٔ مالی تأییدشده: سند رسمیِ دارای QR در خودِ صفحهٔ مالی است */}
+                      {isApproved && req.processCode === 'FINANCE_STATEMENT' && (
+                        <Link
+                          href="/student/finance"
+                          prefetch={false}
+                          className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow flex items-center gap-1 transition"
+                        >
+                          <span>🧾</span>
+                          <span>مشاهدهٔ کارنامهٔ مالی تأییدشده</span>
+                        </Link>
                       )}
 
                       {isApproved && req.processCode === 'VALID_TRANSCRIPT' && (

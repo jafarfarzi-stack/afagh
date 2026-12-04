@@ -144,99 +144,95 @@ export default async function StudentLayout({ children }: { children: React.Reac
 
   return (
     <div className="app-page min-h-screen bg-slate-100 print:!bg-white flex flex-col" dir="rtl">
-      {/* هدر دانشجو — طراحی دو‌ردیفه و پایدار در موبایل:
-          ردیف ۱: نشان دانشگاه + آواتار + خوش‌آمدگویی (فقط نام) + دکمه‌های راهنما/تم/خروج
-          ردیف ۲: چیپ‌های وضعیت (مالی/سخا/ترم) + سوییچر ترم/کارتابل
-          رشته (major) عمداً حذف شد تا خط هویت در موبایل سرریز/بریده نشود. */}
+      {/* هدر دانشجو — **یک ردیف واحد**: هویت + چیپ‌های وضعیت + سوییچرها.
+          پیش‌تر چیپ‌ها ردیف دومِ جداگانه داشتند و با `flex-wrap` در عرض‌های
+          میانی می‌شکستند. حالا همه در همان ردیفِ هویت‌اند؛ برای جا شدن در
+          موبایل فقط فونت/فاصله‌ها کوچک می‌شوند و برچسب‌های غیرضروری پنهان
+          می‌مانند — ردیف دوم ساخته نمی‌شود. */}
       <header className="app-header bg-emerald-800 text-white print:hidden sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto flex flex-col gap-2 px-3 sm:px-4 py-2.5">
+        <div className="max-w-7xl mx-auto flex flex-nowrap items-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 sm:py-2 min-w-0">
 
-          {/* ردیف ۱ — هویت و دکمه‌ها */}
-          <div className="flex items-center gap-2 min-w-0">
-            {universityLogoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={universityLogoUrl}
-                alt="نشان دانشگاه"
-                className="w-8 h-8 rounded-lg bg-white object-contain p-0.5 shadow-inner shrink-0"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-base shadow-inner shrink-0" title="دانشگاه">
-                🏛️
-              </div>
-            )}
-            <UserAvatar userId={user.id} hasPhoto={!!userRow?.photoKey} name={user.name} className="w-8 h-8 shrink-0" fallbackClass="bg-emerald-700" />
+          {/* نشان دانشگاه — در موبایل پنهان تا فضای چیپ‌ها حفظ شود */}
+          {universityLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={universityLogoUrl}
+              alt="نشان دانشگاه"
+              className="hidden sm:block w-8 h-8 rounded-lg bg-white object-contain p-0.5 shadow-inner shrink-0"
+            />
+          ) : (
+            <div className="hidden sm:flex w-8 h-8 rounded-lg bg-emerald-600 items-center justify-center text-base shadow-inner shrink-0" title="دانشگاه">
+              🏛️
+            </div>
+          )}
+          <UserAvatar userId={user.id} hasPhoto={!!userRow?.photoKey} name={user.name} className="w-6 h-6 sm:w-8 sm:h-8 shrink-0" fallbackClass="bg-emerald-700" />
 
-            {/* خوش‌آمدگویی — رشته حذف شد؛ مقطع/ورودی فقط در دسکتاپ به‌صورت زیرنویس */}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs sm:text-sm font-extrabold leading-tight">
-                خوش‌آمدی {firstName} عزیز 👋
+          {/* خوش‌آمدگویی — در موبایل فقط نام (بدون عبارت اضافی) و کوتاه */}
+          <div className="min-w-0 shrink-0 max-w-[26%] sm:max-w-[15rem]">
+            <p className="truncate text-3xs sm:text-sm font-extrabold leading-tight">
+              <span className="hidden sm:inline">خوش‌آمدی </span>
+              {firstName}
+              <span className="hidden sm:inline"> عزیز 👋</span>
+            </p>
+            {(levelTitle || me?.entryYear) && (
+              <p className="hidden lg:block truncate text-3xs font-bold text-emerald-200 leading-tight">
+                {levelTitle || '—'} · ورودی {me?.entryYear ?? '—'}
               </p>
-              {(levelTitle || me?.entryYear) && (
-                <p className="hidden sm:block truncate text-3xs font-bold text-emerald-200 leading-tight">
-                  {levelTitle || '—'} · ورودی {me?.entryYear ?? '—'}
-                </p>
-              )}
-            </div>
-
-            {/* دکمه‌های راهنما/تم/خروج — از کامپوننت مشترک `HeaderActions`
-                (هم‌اندازه و هم‌آیکون با کارتابل مدیریت و استاد). */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <HeaderActions helpHref="/help/student" pdfHref="/help/pdfs/student.pdf" />
-            </div>
+            )}
           </div>
 
-          {/* ردیف ۲ — چیپ‌های وضعیت + سوییچرها */}
-          <div className="flex flex-wrap items-center gap-1.5 text-3xs sm:text-2xs min-w-0">
-            {/* شمارهٔ دانشجویی — همیشه در سربرگ، مستقل از رشته/مقطع */}
+          {/* چیپ‌های وضعیت — همه در همین ردیف؛ چیپ مالی کشسان و کوتاه‌شونده است.
+              در موبایل اگر جا کم بیاید، همین نوار افقی می‌شود (بدون ردیف دوم). */}
+          <div className="header-chips-scroll flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto sm:gap-1 text-3xs sm:text-2xs">
+            {/* شمارهٔ دانشجویی */}
             <span
               title="شماره دانشجویی"
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/10 border border-white/20 px-1.5 py-0.5 font-bold text-white"
+              className="inline-flex min-w-0 shrink items-center gap-0.5 sm:gap-1 rounded-md sm:rounded-lg bg-white/10 border border-white/20 px-1 sm:px-1.5 py-0.5 font-bold text-white"
             >
               <span className="hidden sm:inline">🆔 شماره دانشجویی:</span>
               <span className="sm:hidden">🆔</span>
-              <b className="font-mono font-black" dir="ltr">{me?.studentCode ?? '—'}</b>
+              <b className="truncate font-mono font-black" dir="ltr">{me?.studentCode ?? '—'}</b>
             </span>
-            {/* چیپ مالی «کشسان» است: در موبایل فضای باقی‌مانده را پر می‌کند و متنش
-                کوتاه می‌شود تا سوییچر ترم همیشه در همین ردیف بماند (هدر سه‌ردیفه نشود). */}
+            {/* چیپ مالی: فضای باقی‌مانده را می‌گیرد و متنش کوتاه می‌شود */}
             <span
               title={financialLabel}
-              className="inline-flex min-w-0 flex-1 md:flex-none items-center gap-1 rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-1.5 py-0.5 font-bold text-emerald-100"
+              className="inline-flex min-w-0 flex-1 items-center gap-0.5 sm:gap-1 rounded-md sm:rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-1 sm:px-1.5 py-0.5 font-bold text-emerald-100"
             >
-              <span className="shrink-0">💳 مالی:</span>
+              <span className="shrink-0">💳</span>
+              <span className="hidden sm:inline shrink-0">مالی:</span>
               <b className="min-w-0 truncate font-black text-white">{financialLabel}</b>
             </span>
-            {/* نظام وظیفه فقط برای دانشجویان مرد معنادار است (بانوان معف‌اند) */}
+            {/* نظام وظیفه فقط برای دانشجویان مرد معنادار است؛ در موبایل پنهان */}
             {userRow?.gender !== 'FEMALE' && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-teal-500/20 border border-teal-400/30 px-1.5 py-0.5 font-bold text-teal-100">
-                <span className="hidden sm:inline">🪖 سخا:</span>
-                <span className="sm:hidden">🪖</span>
+              <span className="hidden md:inline-flex shrink-0 items-center gap-1 rounded-lg bg-teal-500/20 border border-teal-400/30 px-1.5 py-0.5 font-bold text-teal-100">
+                <span className="hidden lg:inline">🪖 سخا:</span>
+                <span className="lg:hidden">🪖</span>
                 <b className="font-black text-white">{me?.militaryStatus || 'ثبت نشده'}</b>
               </span>
             )}
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-indigo-500/20 border border-indigo-400/30 px-1.5 py-0.5 font-bold text-indigo-100">
+            <span className="inline-flex shrink-0 items-center gap-0.5 sm:gap-1 rounded-md sm:rounded-lg bg-indigo-500/20 border border-indigo-400/30 px-1 sm:px-1.5 py-0.5 font-bold text-indigo-100">
               <span className="hidden sm:inline">🎓 ترم:</span>
-                <span className="sm:hidden">🎓</span>
+              <span className="sm:hidden">🎓</span>
               <b className="font-black text-white">
                 {(studentTermOrdinal ?? me?.currentTermNo ?? 0).toLocaleString('fa-IR')}
               </b>
             </span>
+          </div>
 
-            {/* سوییچر ترم و کارتابل — `relative` برای باز شدن پنل کشویی موبایل در همین ردیف */}
-            <div className="relative flex w-full sm:w-auto items-center justify-end gap-1.5 sm:ms-auto shrink-0">
-              <TermSwitcher
-                terms={termScope.terms}
-                selectedId={termScope.selectedId}
-              />
-              {/* سوییچ به کارتابل استاد/مدیر گروه/ستادی و سایر حساب‌های هم‌کدملی
-                  از همین سوییچر واحد انجام می‌شود. */}
-              <PanelSwitcher
-                roles={user.roles}
-                current="student"
-                permissionCount={permissionCount}
-                siblings={siblings}
-              />
-            </div>
+          {/* سوییچرها و ابزارها — همیشه در همین ردیف و بدون شکستن */}
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+            <TermSwitcher
+              terms={termScope.terms}
+              selectedId={termScope.selectedId}
+            />
+            {/* سوییچ به کارتابل استاد/مدیر گروه/ستادی و سایر حساب‌های هم‌کدملی */}
+            <PanelSwitcher
+              roles={user.roles}
+              current="student"
+              permissionCount={permissionCount}
+              siblings={siblings}
+            />
+            <HeaderActions helpHref="/help/student" pdfHref="/help/pdfs/student.pdf" />
           </div>
         </div>
       </header>

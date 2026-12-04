@@ -1,6 +1,5 @@
 'use client';
 
-import QrSvg from '@/components/QrSvg';
 import { verifyEntry, refCodeOf } from '@/lib/verify-url';
 
 // (تایپ محلی — عمداً از @/lib/verification ایمپورت نمی‌شود چون آن ماژول server-only است)
@@ -50,11 +49,12 @@ export default function EnrollConfirmClient(props: {
   /** کدِ کوتاهِ استعلام از سرور (قابل تایپ در /verify) */
   verifyCode?: string | null;
   expiresAt: string | null;
-  qrSvg: string;
+  /** PNG با رزولوشن بالا (data URL) — برای خوانایی QR در چاپ/PDF */
+  qrPng: string;
   data: OkData | null;
   emptyMessage: string | null;
 }) {
-  const { termTitle, universityTitle, universityLogo, blocked, verifyUrl, verifyCode, expiresAt, qrSvg, data, emptyMessage } = props;
+  const { termTitle, universityTitle, universityLogo, blocked, verifyUrl, verifyCode, expiresAt, qrPng, data, emptyMessage } = props;
 
   if (blocked || !data) {
     return (
@@ -80,7 +80,7 @@ export default function EnrollConfirmClient(props: {
       </div>
 
       {/* برگهٔ تأییدیه */}
-      <div className="rounded-2xl border-2 border-slate-800 bg-white p-5 print:border-black print:rounded-none">
+      <div className="enroll-confirm-sheet rounded-2xl border-2 border-slate-800 bg-white p-5 print:border-black print:rounded-none">
         {/* سربرگ رسمی: ارم + نام دانشگاه + واحد آموزشی */}
         <div className="border-b-2 border-slate-800 pb-3 text-center">
           <div className="flex items-center justify-center gap-3">
@@ -120,8 +120,19 @@ export default function EnrollConfirmClient(props: {
           ))}
         </div>
 
-        <div className="overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0">
+        <div className="enroll-confirm-scroll overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0">
         <table className="w-full min-w-[680px] text-right text-xs rt">
+          <colgroup>
+            <col className="w-[4%]" />
+            <col className="w-[22%]" />
+            <col className="w-[9%]" />
+            <col className="w-[6%]" />
+            <col className="w-[6%]" />
+            <col className="w-[12%]" />
+            <col className="w-[11%]" />
+            <col className="w-[18%]" />
+            <col className="w-[12%]" />
+          </colgroup>
           <thead>
             <tr className="border-y-2 border-slate-800 text-slate-600">
               <th scope="col" className="p-2">ردیف</th>
@@ -181,8 +192,15 @@ export default function EnrollConfirmClient(props: {
 
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-slate-300 pt-3 text-3xs text-slate-500">
           <div className="flex items-end gap-3">
-            {qrSvg ? (
-              <QrSvg svg={qrSvg} className="h-24 w-24 shrink-0 [&>svg]:block [&>svg]:h-full [&>svg]:w-full" />
+            {qrPng ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qrPng}
+                alt="QR استعلام تأییدیه"
+                width={96}
+                height={96}
+                className="enroll-confirm-qr h-24 w-24 shrink-0 object-contain"
+              />
             ) : null}
             <div className="min-w-0">
               <div className="font-bold text-slate-700">استعلام اصالت</div>

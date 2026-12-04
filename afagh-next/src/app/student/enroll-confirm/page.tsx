@@ -1,9 +1,9 @@
 import { getSessionUser, getStudentByUser } from '@/lib/auth';
 import { getTermScope } from '@/lib/term-scope';
 import { getCurrentUniversity } from '@/lib/university-scope';
-import { getPublicBaseUrl } from '@/lib/settings';
+import { getPublicBaseUrl, getSetting } from '@/lib/settings';
 import { issueEnrollConfirmToken, verifyEnrollConfirm } from '@/lib/verification';
-import { qrSvg } from '@/lib/qr';
+import { qrDataUrl } from '@/lib/qr';
 import { issueShortCode } from '@/lib/verify-short-code';
 import EnrollConfirmClient from './EnrollConfirmClient';
 
@@ -23,6 +23,13 @@ export default async function StudentEnrollConfirmPage() {
   const selectedTerm = selectedId ? terms.find(t => t.id === selectedId) ?? null : null;
   const publicBaseUrl = await getPublicBaseUrl();
   const university = await getCurrentUniversity().catch(() => null);
+  // آرم: ابتدا از رکورد دانشگاه، سپس از تنظیم سراسری (همان منبعی که کارنامه/سربرگ استفاده می‌کند)
+  const logoSetting = await getSetting('UNIVERSITY_LOGO').catch(() => '');
+  const rawLogo = university?.logoUrl || logoSetting || null;
+  // در PDF/چاپ، مسیر نسبی ممکن است بارگذاری نشود؛ آدرس مطلق می‌سازیم.
+  const universityLogo = rawLogo
+    ? (/^https?:\/\//i.test(rawLogo) || rawLogo.startsWith('data:') ? rawLogo : `${publicBaseUrl}${rawLogo.startsWith('/') ? '' : '/'}${rawLogo}`)
+    : null;
 
   if (!selectedTerm) {
     return (
@@ -53,8 +60,12 @@ export default async function StudentEnrollConfirmPage() {
   let qr = '';
   if (token) {
     try {
-      qr = await qrSvg(`${publicBaseUrl}/verify-enrollment/${encodeURIComponent(token)}`, {
-        errorCorrectionLevel: 'M',
+      // PNG با رزولوشن بالا: در خروجی PDF/چاپ، SVG درون‌خطی بعضی موتورها به
+      // تصویر کم‌کیفیت تبدیل می‌شود و QR ناخوانا می‌افتد. PNG ۶۰۰px تضمین می‌کند
+      // ماژول‌ها تیز بمانند.
+      qr = await qrDataUrl(`${publicBaseUrl}/verify-enrollment/${encodeURIComponent(token)}`, {
+        size: 600,
+        errorCorrectionLevel: 'Q',
       });
     } catch (err) {
       console.error('[enroll-confirm] qr failed', err);
@@ -67,12 +78,12 @@ export default async function StudentEnrollConfirmPage() {
       <EnrollConfirmClient
         termTitle={selectedTerm.title}
         universityTitle={university?.title || 'دانشگاه'}
-        universityLogo={university?.logoUrl ?? null}
+        universityLogo={universityLogo}
         blocked={blocked}
         verifyUrl={token ? `${publicBaseUrl}/verify-enrollment/${encodeURIComponent(token)}` : null}
         expiresAt={expiresAt}
         verifyCode={verifyCode}
-        qrSvg={qr}
+        qrPng={qr}
         data={data && data.ok ? data : null}
         emptyMessage={!data || data.ok === false ? (data && !data.ok ? data.message : blocked) : null}
       />
