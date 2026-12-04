@@ -1209,6 +1209,15 @@ CREATE POLICY teaching_role_defs_admin_read ON "teaching_role_defs" FOR SELECT T
           WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
             AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'GRADUATION_EXPERT', 'VICE_EDU')));
 
+-- ── نرخ ساعتی حق‌التدریس ترم (teaching_term_rates — مهاجرت 0154): کاتالوگ مدیریتی
+--    با ستون staffId → فقط مدیر/کارشناس آموزش/مالی؛ نوشتن از استخر مالک انجام می‌شود.
+ALTER TABLE "teaching_term_rates" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS teaching_term_rates_admin_read ON "teaching_term_rates";
+CREATE POLICY teaching_term_rates_admin_read ON "teaching_term_rates" FOR SELECT TO afagh_app
+  USING (EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+          WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+            AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU', 'FINANCE_EXPERT', 'FINANCE')));
+
 ALTER TABLE "legacy_code_maps" ENABLE ROW LEVEL SECURITY;
 -- targetId عمومی/داخلی است و کاربرد نقش اپ ندارد → برای نقش اپ «هیچ» (deny-all صریح)
 DROP POLICY IF EXISTS legacy_code_maps_deny_all ON "legacy_code_maps";

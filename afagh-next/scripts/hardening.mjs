@@ -251,6 +251,8 @@ try {
     'thesis_supervisions','teaching_decrees','offering_payroll_extras',
     'staff_activity_entries','payroll_cash_extras','exam_payments','payroll_objections',
     'teaching_role_defs',
+    // نرخ ساعتی حق‌التدریس ترم (0154) — staffId دارد ⇒ RLS اجباری (سیاست: teaching_term_rates_admin_read)
+    'teaching_term_rates',
     'classroom_edu_experts',
     'course_offering_edu_experts',
     // گزارش‌ساز (مهاجرت 0134) — «تعریفِ گزارش»؛ مالک/نقش/عمومی. دادهٔ دانشجویی ندارد.

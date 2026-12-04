@@ -504,6 +504,10 @@ eq('مهاجرت 0154 جدول نرخ ساعتی ترم را می‌سازد',
   /CREATE TABLE IF NOT EXISTS "teaching_term_rates"/.test(termRatesMigration), true);
 const journalRates = fs.readFileSync(new URL('../drizzle/meta/_journal.json', import.meta.url), 'utf8');
 eq('مهاجرت 0154 در ژورنال ثبت شده است', /"tag": "0154_teaching_term_rates"/.test(journalRates), true);
+const hardeningScript = fs.readFileSync(new URL('../scripts/hardening.mjs', import.meta.url), 'utf8');
+const pgHardening = fs.readFileSync(new URL('../src/db/pg-hardening.sql', import.meta.url), 'utf8');
+eq('RLS نرخ ساعتی ترم در سخت‌سازی ثبت شده است',
+  /'teaching_term_rates'/.test(hardeningScript) && /teaching_term_rates_admin_read/.test(pgHardening), true);
 eq('پوشش، مسیر ضرایب استاندارد را جدا از «بدون فرمول» نشان می‌دهد',
   /مسیر ضرایب استاندارد/.test(coverageClient) && /مسیر محاسبه \/ فرمول/.test(coverageClient), true);
 
