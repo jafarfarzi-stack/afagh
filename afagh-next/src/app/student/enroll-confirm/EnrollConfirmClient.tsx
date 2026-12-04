@@ -32,6 +32,49 @@ type OkData = EnrollConfirmData;
 const faNum = (n: unknown) =>
   n === null || n === undefined ? '—' : String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
+const FA_MONTHS = [
+  'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+  'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند',
+];
+
+/**
+ * تاریخ امتحان: «1405-11-03» → «۳ بهمن ۱۴۰۵».
+ * اگر مقدار میلادی ISO باشد، با Intl به شمسی تبدیل می‌شود؛ در غیر این صورت
+ * همان رشته با ارقام فارسی برگردانده می‌شود.
+ */
+function formatExamDate(raw?: string | null): string {
+  const s = String(raw ?? '').trim();
+  if (!s || s === '—') return '—';
+  const m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(s);
+  if (!m) return faNum(s);
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  // سال‌های ۱۲۰۰–۱۶۰۰ شمسی‌اند (میلادی ۲۰۲۶ خارج از این بازه است)
+  if (y >= 1200 && y <= 1600) {
+    const month = FA_MONTHS[mo - 1];
+    return month ? `${faNum(d)} ${month} ${faNum(y)}` : faNum(`${y}/${mo}/${d}`);
+  }
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (Number.isNaN(dt.getTime())) return faNum(s);
+  return new Intl.DateTimeFormat('fa-IR', {
+    year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
+  }).format(dt);
+}
+
+/**
+ * ساعت امتحان: فقط زمان شروع و بدون ثانیه.
+ * «10:00:00 – 12:00:00» → «۱۰:۰۰»
+ */
+function formatExamTime(raw?: string | null): string {
+  const s = String(raw ?? '').trim();
+  if (!s || s === '—') return '—';
+  const start = s.split(/[–—-]/)[0].trim();
+  const m = /^(\d{1,2}):(\d{2})/.exec(start);
+  if (m) return faNum(`${m[1].padStart(2, '0')}:${m[2]}`);
+  return faNum(start);
+}
+
 const ENROLL_STATUS_FA: Record<string, string> = {
   REGISTERED: 'ثبت قطعی',
   FINALIZED: 'نهایی‌شده',
@@ -154,8 +197,8 @@ export default function EnrollConfirmClient(props: {
                 <td className="p-2 font-mono" dir="ltr">{c.courseCode}</td>
                 <td className="p-2 text-center">{faNum(c.units)}</td>
                 <td className="p-2 text-center">{faNum(c.groupNumber)}</td>
-                <td className="p-2 font-mono text-xs" dir="ltr">{faNum(c.examDate ?? '—')}</td>
-                <td className="p-2 font-mono text-xs" dir="ltr">{faNum(c.examTime ?? '—')}</td>
+                <td className="p-2 text-xs">{formatExamDate(c.examDate)}</td>
+                <td className="p-2 font-mono text-xs" dir="ltr">{formatExamTime(c.examTime)}</td>
                 <td className="p-2">{c.professorName ?? '—'}</td>
                 <td className="p-2">{ENROLL_STATUS_FA[c.status] ?? c.status}</td>
               </tr>

@@ -1843,8 +1843,31 @@ html {
    به صفحهٔ دوم می‌رفت. اینجا همهٔ اجزا فشرده و جدول به عرض کاغذ قفل
    می‌شود تا کل سند در یک صفحه بماند.
    ═══════════════════════════════════════════════════════════════════ */
+
+/* صفحهٔ اختصاصی همین برگه: حاشیهٔ کمتر از A4 سراسری تا فوتر در صفحهٔ اول جا شود */
+@page enroll-confirm {
+  size: A4 portrait;
+  margin: 7mm 8mm;
+}
+
 @media print {
+  /* قالب صفحه: پد/فاصلهٔ والدها صفر شود تا برگه از بالا/پایین جا شود */
+  body:has(.enroll-confirm-sheet) .app-page { min-height: 0 !important; }
+  body:has(.enroll-confirm-sheet) .app-page > div:has(> main) {
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    max-width: none !important;
+  }
+  body:has(.enroll-confirm-sheet) main {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  body:has(.enroll-confirm-sheet) main > .space-y-3 { margin: 0 !important; }
+
   .enroll-confirm-sheet {
+    page: enroll-confirm;
     padding: 4mm !important;
     border-width: 1.2pt !important;
     border-radius: 0 !important;
@@ -1866,6 +1889,7 @@ html {
     table-layout: fixed !important;
     border-collapse: collapse !important;
     font-size: 7pt !important;
+    line-height: 1.3 !important;
   }
   .enroll-confirm-sheet th,
   .enroll-confirm-sheet td {
@@ -1874,7 +1898,7 @@ html {
     word-break: break-word !important;
   }
   .enroll-confirm-sheet thead th { font-size: 6.8pt !important; }
-  /* QR: ۲۰mm و از PNG ۶۰۰px — تیز و اسکن‌شدنی */
+  /* QR: ۲۰mm از PNG ۶۰۰px — تیز و اسکن‌شدنی */
   .enroll-confirm-sheet .enroll-confirm-qr {
     width: 20mm !important;
     height: 20mm !important;
@@ -1900,4 +1924,6 @@ html {
   .enroll-confirm-sheet .py-3 { padding-top: 1.5mm !important; padding-bottom: 1.5mm !important; }
   .enroll-confirm-sheet .pt-3 { padding-top: 1.5mm !important; }
   .enroll-confirm-sheet .h-10 { height: 5mm !important; }
+  /* بلوک QR/امضا */
+  .enroll-confirm-sheet > div:last-child { font-size: 6.5pt !important; line-height: 1.3 !important; }
 }
