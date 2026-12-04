@@ -1218,6 +1218,14 @@ CREATE POLICY teaching_term_rates_admin_read ON "teaching_term_rates" FOR SELECT
           WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
             AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU', 'FINANCE_EXPERT', 'FINANCE')));
 
+-- ── مشخصات ترمی استاد (professor_term_profiles — مهاجرت 0155): staffId دارد → RLS اجباری.
+ALTER TABLE "professor_term_profiles" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS professor_term_profiles_admin_read ON "professor_term_profiles";
+CREATE POLICY professor_term_profiles_admin_read ON "professor_term_profiles" FOR SELECT TO afagh_app
+  USING (EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+          WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+            AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU', 'FINANCE_EXPERT', 'FINANCE')));
+
 ALTER TABLE "legacy_code_maps" ENABLE ROW LEVEL SECURITY;
 -- targetId عمومی/داخلی است و کاربرد نقش اپ ندارد → برای نقش اپ «هیچ» (deny-all صریح)
 DROP POLICY IF EXISTS legacy_code_maps_deny_all ON "legacy_code_maps";

@@ -5,8 +5,8 @@ import { db } from '@/db';
 import {
   academic_terms, audit_logs, class_sessions, course_offerings, courses,
   electronic_documents, enrollments, offering_professors, payroll_calculation_rules,
-  payroll_statements, professor_term_contracts, staff, teaching_coefficients,
-  teaching_rates, teaching_term_rates, users,
+  payroll_statements, professor_term_contracts, professor_term_profiles, staff,
+  teaching_coefficients, teaching_rates, teaching_term_rates, users,
 } from '@/db/schema';
 import { loadTermEffectiveDuties } from '@/lib/payroll-roles';
 import { pickTeachingHourlyRate, yearlyUnitRateToHourly, UNIT_TO_HOURS, type HourlyRateSource } from '@/lib/rate-match';
@@ -668,6 +668,15 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
         ? or(eq(teaching_term_rates.universityId, universityId), isNull(teaching_term_rates.universityId))
         : undefined,
     ));
+  // مشخصات ترمی استاد (0155) — رتبه/پایه هر نیمسال؛ اگر ثبت نشده باشد پروندهٔ استاد
+  const profileRows = await db
+    .select().from(professor_term_profiles)
+    .where(and(
+      eq(professor_term_profiles.termId, termId),
+      universityId
+        ? or(eq(professor_term_profiles.universityId, universityId), isNull(professor_term_profiles.universityId))
+        : undefined,
+    ));
   const hourlyRateByStaff = new Map<number, number>();
   const rateSource = new Map<number, HourlyRateSource>();
   const staffInfo = new Map<number, StaffMeta>();
@@ -708,6 +717,13 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
     if (!info) continue;
     if (c.rankSnapshot != null) info.rank = c.rankSnapshot;
     if (c.baseSnapshot != null) info.base = c.baseSnapshot;
+  }
+  // مشخصات ترمیِ ثبتشده (0155) بر اسنپ‌شات قرارداد و پرونده غلبه دارد:
+  for (const p of profileRows) {
+    const info = staffInfo.get(p.staffId);
+    if (!info) continue;
+    if (p.academicRank != null) info.rank = p.academicRank;
+    if (p.academicBase != null) info.base = p.academicBase;
   }
 
   // ── نرخ ساعتی: جدول ترمی (استاد/رتبه+پایه) → اسنپ‌شات قرارداد (legacy، ÷۱۶) → پیش‌فرض سالانه ──

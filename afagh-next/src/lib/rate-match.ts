@@ -4,15 +4,17 @@
  * سیاست مالی (تأیید مدیر):
  *   · مبلغ حق‌التدریس بر مبنای «ساعت واقعی تدریس × نرخ ساعتی» است؛
  *   · نرخ هر ترم مستقل تعریف می‌شود و فقط بر اساس «رتبه + پایه» است (بدون بُعد مدرک)؛
+ *   · نرخ ساعتی ثابتِ رتبه‌ای نیست: استادیار پایهٔ ۲ ≠ استادیار پایهٔ ۱؛
  *   · جدول سالانهٔ teaching_rates فقط پیش‌فرض است و نرخ ساعتی آن = baseRatePerUnit ÷ ۱۶
  *     (طبق مهاجرت ۰۰۹۳: ۲۵٬۰۰۰٬۰۰۰/واحد = ۱٬۵۶۲٬۵۰۰/ساعت ⇒ ۱ واحد معادل = ۱۶ ساعت).
  *
  * اولویت انتخاب نرخ:
- *   ۱) سطر staffId-دار جدول ترم          → TERM_STAFF
- *   ۲) سطر رتبه+پایه جدول ترم           → TERM_RANK
- *   ۳) اسنپ‌شات قرارداد ترم (legacy)     → SNAPSHOT
- *   ۴) پیش‌فرض سالانه (رتبه+پایه)        → YEARLY
- *   ۵) override صریح «نرخ ۱/N حکم»      → FRACTION (در موتور، آخر از همه)
+ *   ۱) سطر staffId-دار جدول ترم                 → TERM_STAFF
+ *   ۲) سطر رتبه+پایهٔ دقیق جدول ترم             → TERM_RANK
+ *   ۲ب) سطر رتبهٔ جدول ترم بدون پایه (fallback) → TERM_RANK
+ *   ۳) اسنپ‌شات قرارداد ترم (legacy)            → SNAPSHOT
+ *   ۴) پیش‌فرض سالانه (رتبه+پایه)               → YEARLY
+ *   ۵) override صریح «نرخ ۱/N حکم»             → FRACTION (در موتور، آخر از همه)
  */
 
 /** هر ۱ واحد معادل تدریس = ۱۶ ساعت (مبنای مهاجرت ۰۰۹۳) */
@@ -104,16 +106,21 @@ export function pickTeachingHourlyRate(
     return { hourlyRate: Number(staffRows[0].hourlyRate ?? 0), source: 'TERM_STAFF' };
   }
 
-  // ۲) نرخ رتبه+پایهٔ همین ترم (سطر staffId = NULL)
-  const rankRows = termRows
-    .filter(r => r.staffId == null && rankOk(r.academicRank, ctx.rank) && baseOk(r.academicBase, ctx.base))
-    .sort((a, b) => {
-      const aBase = a.academicBase != null ? 1 : 0;
-      const bBase = b.academicBase != null ? 1 : 0;
-      return bBase - aBase || a.id - b.id;
-    });
-  if (rankRows[0]) {
-    return { hourlyRate: Number(rankRows[0].hourlyRate ?? 0), source: 'TERM_RANK' };
+  // ۲) نرخ رتبه+پایهٔ همین ترم (سطر staffId = NULL) — نرخ ثابتِ رتبه‌ای نیست:
+  //    استادیار پایهٔ ۲ ≠ استادیار پایهٔ ۱ ⇒ سطرِ «رتبه+پایه» دقیق برنده است.
+  const rankRows = termRows.filter(r => r.staffId == null && rankOk(r.academicRank, ctx.rank));
+  const exactBase = rankRows
+    .filter(r => r.academicBase != null && r.academicBase === ctx.base)
+    .sort((a, b) => a.id - b.id);
+  if (exactBase[0]) {
+    return { hourlyRate: Number(exactBase[0].hourlyRate ?? 0), source: 'TERM_RANK' };
+  }
+  // fallback رتبه در جدول ترمی: سطر بدون پایه (اگر ادمین فقط رتبه را ثبت کرده باشد)
+  const genericRank = rankRows
+    .filter(r => r.academicBase == null)
+    .sort((a, b) => a.id - b.id);
+  if (genericRank[0]) {
+    return { hourlyRate: Number(genericRank[0].hourlyRate ?? 0), source: 'TERM_RANK' };
   }
 
   // ۳) پیش‌فرض سالانه — فقط رتبه+پایه (بدون بُعد مدرک)

@@ -500,6 +500,10 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  const [termRates, setTermRates] = useState<Array<any>>([]);
  const [termRateForm, setTermRateForm] = useState({ academicRank: '', academicBase: '', hourlyRate: '' });
  const [termRateBusy, setTermRateBusy] = useState(false);
+ const [profiles, setProfiles] = useState<Array<any>>([]);
+ const [profileForm, setProfileForm] = useState({ staffId: '', academicRank: '', academicBase: '' });
+ const [profileBusy, setProfileBusy] = useState(false);
+ const [staffOptions, setStaffOptions] = useState<Array<any>>([]);
  const [newRule, setNewRule] = useState({
  offeringType: '',
  professorRole: '',
@@ -517,10 +521,11 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  const loadData = async () => {
  setLoading(true);
  try {
- const [coefRes, ruleRes, termRateRes] = await Promise.all([
+ const [coefRes, ruleRes, termRateRes, profileRes] = await Promise.all([
  fetch('/api/admin/payroll/coefficients'),
  fetch('/api/admin/payroll/calculation-rules'),
  fetch('/api/admin/payroll/term-rates'),
+ fetch('/api/admin/payroll/term-profiles'),
  ]);
  if (coefRes.ok) {
  const data = await coefRes.json();
@@ -533,6 +538,13 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  if (termRateRes.ok) {
  const data = await termRateRes.json();
  if (data.ok) setTermRates(data.termRates ?? []);
+ }
+ if (profileRes.ok) {
+ const data = await profileRes.json();
+ if (data.ok) {
+ setProfiles(data.profiles ?? []);
+ setStaffOptions(data.staffOptions ?? []);
+ }
  }
  } catch {
  onToast('خطا در بارگذاری داده‌ها');
@@ -669,6 +681,10 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  };
 
  const saveTermRate = async () => {
+ if (!termRateForm.academicRank.trim() || !termRateForm.academicBase.trim()) {
+ onToast('رتبه و پایه هر دو الزامی‌اند — نرخ ساعتی ثابتِ رتبه‌ای نیست.');
+ return;
+ }
  setTermRateBusy(true);
  try {
  const res = await fetch('/api/admin/payroll/term-rates', {
@@ -676,7 +692,7 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  headers: { 'Content-Type': 'application/json' },
  body: JSON.stringify({
  academicRank: termRateForm.academicRank,
- academicBase: termRateForm.academicBase || null,
+ academicBase: termRateForm.academicBase,
  hourlyRate: Number(termRateForm.hourlyRate),
  }),
  });
@@ -692,6 +708,56 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  onToast('خطا در ارتباط با سرور');
  } finally {
  setTermRateBusy(false);
+ }
+ };
+
+ const saveProfile = async () => {
+ if (!profileForm.staffId) {
+ onToast('اول استاد را انتخاب کنید.');
+ return;
+ }
+ setProfileBusy(true);
+ try {
+ const res = await fetch('/api/admin/payroll/term-profiles', {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({
+ staffId: Number(profileForm.staffId),
+ academicRank: profileForm.academicRank || null,
+ academicBase: profileForm.academicBase || null,
+ }),
+ });
+ const data = await res.json();
+ if (data.ok) {
+ setProfileForm({ staffId: '', academicRank: '', academicBase: '' });
+ onToast('مشخصات ترمی استاد ذخیره شد');
+ await loadData();
+ } else {
+ onToast(`خطا: ${data.error}`);
+ }
+ } catch {
+ onToast('خطا در ارتباط با سرور');
+ } finally {
+ setProfileBusy(false);
+ }
+ };
+
+ const removeProfile = async (id: number) => {
+ if (!(await askConfirm({ title: 'حذف مشخصات ترمی', body: 'این سطر حذف شود؟ (پروندهٔ استاد به‌عنوان پیش‌فرض استفاده می‌شود)', confirmText: 'حذف', cancelText: 'انصراف', danger: true }))) return;
+ setProfileBusy(true);
+ try {
+ const res = await fetch(`/api/admin/payroll/term-profiles?id=${id}`, { method: 'DELETE' });
+ const data = await res.json();
+ if (data.ok) {
+ onToast('حذف شد؛ پیش‌فرض از پروندهٔ استاد خوانده می‌شود');
+ await loadData();
+ } else {
+ onToast(`خطا: ${data.error}`);
+ }
+ } catch {
+ onToast('خطا در ارتباط با سرور');
+ } finally {
+ setProfileBusy(false);
  }
  };
 
@@ -806,8 +872,8 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  <div>
  <h2 className="font-black text-slate-900 text-base">نرخ ساعتی حق‌التدریس این ترم (رتبه + پایه)</h2>
  <p className="text-xs text-slate-500">
- مبلغ حق‌التدریس = ساعت واقعی برگزارشده × نرخ ساعتی. نرخ هر ترم مستقل و فقط بر اساس رتبه و پایه تعریف می‌شود؛
- اگر برای رتبه‌ای سطر تعریف نشود، پیش‌فرض سالانه (نرخ واحد ÷ ۱۶) اعمال می‌شود.
+ مبلغ حق‌التدریس = ساعت واقعی برگزارشده × نرخ ساعتی. نرخ هر ترم مستقل و بر اساس رتبه + پایه تعریف می‌شود
+ (نرخ ثابتِ رتبه‌ای نیست: استادیار پایهٔ ۲ ≠ پایهٔ ۱). اگر برای رتبه+پایه‌ای سطر تعریف نشود، پیش‌فرض سالانه (نرخ واحد ÷ ۱۶) اعمال می‌شود.
  </p>
  </div>
  </div>
@@ -823,9 +889,9 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  </datalist>
  </label>
  <label className="block text-xs font-bold text-slate-600">
- پایه (خالی = همهٔ پایه‌ها)
+ پایه (الزامی — نرخ هر پایه متفاوت است)
  <input value={termRateForm.academicBase} onChange={e => setTermRateForm(f => ({ ...f, academicBase: e.target.value }))}
- placeholder="مثلاً ۱" className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5 text-xs" />
+ placeholder="مثلاً ۱ یا ۲" className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5 text-xs" />
  </label>
  <label className="block text-xs font-bold text-slate-600">
  نرخ ساعتی (ریال)
@@ -871,6 +937,94 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
 
  <p className="text-3xs text-slate-500">
  اولویت: نرخ ترمی استاد (در صورت تعریف) → نرخ ترمی رتبه+پایه → پیش‌فرض سالانه.
+ </p>
+ </div>
+
+ {/* بخش ۱٫۶: مشخصات ترمی استاد (professor_term_profiles) */}
+ <div className="card space-y-4">
+ <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+ <div className="w-10 h-10 rounded-xl bg-sky-100 flex items-center justify-center text-xl">🧑‍🏫</div>
+ <div>
+ <h2 className="font-black text-slate-900 text-base">مشخصات ترمی استاد (رتبه / پایه)</h2>
+ <p className="text-xs text-slate-500">
+ رتبه و پایه ممکن است هر ترم عوض شود؛ اینجا برای هر استاد مشخصات این نیمسال را ثبت کنید.
+ اگر برای استادی سطری ثبت نشود، مقادیر از پروندهٔ استاد خوانده می‌شود.
+ </p>
+ </div>
+ </div>
+
+ <form onSubmit={e => { e.preventDefault(); saveProfile(); }}
+ className="p-4 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+ <label className="block text-xs font-bold text-slate-600">
+ استاد
+ <select value={profileForm.staffId} onChange={e => {
+ const opt = staffOptions.find(o => String(o.staffId) === e.target.value);
+ setProfileForm(f => ({
+ ...f, staffId: e.target.value,
+ academicRank: opt?.academicRank ?? f.academicRank,
+ academicBase: opt?.academicBase ?? f.academicBase,
+ }));
+ }} className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white">
+ <option value="">انتخاب استاد…</option>
+ {staffOptions.map(o => (
+ <option key={o.staffId} value={o.staffId}>
+ {o.name}{o.staffCode ? ` (${o.staffCode})` : ''} — پرونده: {o.academicRank || '—'} / پایه {o.academicBase || '—'}
+ </option>
+ ))}
+ </select>
+ </label>
+ <label className="block text-xs font-bold text-slate-600">
+ رتبهٔ ترمی
+ <input value={profileForm.academicRank} onChange={e => setProfileForm(f => ({ ...f, academicRank: e.target.value }))}
+ list="payroll-rank-options" placeholder="پیش‌فرض از پرونده" className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5 text-xs" />
+ </label>
+ <label className="block text-xs font-bold text-slate-600">
+ پایهٔ ترمی
+ <input value={profileForm.academicBase} onChange={e => setProfileForm(f => ({ ...f, academicBase: e.target.value }))}
+ placeholder="پیش‌فرض از پرونده" className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5 text-xs" />
+ </label>
+ <button type="submit" disabled={profileBusy}
+ className="px-4 py-2 rounded-lg bg-sky-700 text-white text-xs font-bold hover:bg-sky-800 disabled:opacity-50">
+ {profileBusy ? 'در حال ذخیره…' : 'ذخیرهٔ مشخصات ترمی'}
+ </button>
+ </form>
+
+ <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+ <table className="w-full text-right text-xs rt">
+ <thead>
+ <tr className="bg-slate-100 text-slate-600">
+ <th scope="col" className="p-2.5">استاد</th>
+ <th scope="col" className="p-2.5">رتبهٔ ترمی</th>
+ <th scope="col" className="p-2.5">پایهٔ ترمی</th>
+ <th scope="col" className="p-2.5 text-center">عملیات</th>
+ </tr>
+ </thead>
+ <tbody>
+ {profiles.map(pr => {
+ const st = staffOptions.find(o => o.staffId === pr.staffId);
+ return (
+ <tr key={pr.id} className="border-b border-slate-100 hover:bg-slate-50">
+ <td className="p-2.5 font-bold text-slate-800">{st?.name || `#${pr.staffId}`}</td>
+ <td className="p-2.5">{pr.academicRank || '—'}</td>
+ <td className="p-2.5">{pr.academicBase || '—'}</td>
+ <td className="p-2.5 text-center">
+ <button onClick={() => removeProfile(pr.id)} disabled={profileBusy}
+ className="text-rose-600 font-bold hover:underline">حذف</button>
+ </td>
+ </tr>
+ );
+ })}
+ {profiles.length === 0 && (
+ <tr><td colSpan={4} className="p-4 text-center text-slate-400">
+ سطری ثبت نشده؛ رتبه/پایه از پروندهٔ استاد خوانده می‌شود.
+ </td></tr>
+ )}
+ </tbody>
+ </table>
+ </div>
+
+ <p className="text-3xs text-slate-500">
+ اولویت: مشخصات ترمیِ ثبتشده → اسنپ‌شات قرارداد ترم → پروندهٔ استاد.
  </p>
  </div>
 

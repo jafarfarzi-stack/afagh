@@ -4,7 +4,7 @@ import { assertCsrf } from '@/lib/security';
 import { db } from '@/db';
 import { z } from 'zod';
 import { academic_terms, teaching_term_rates } from '@/db/schema';
-import { and, eq, isNull, or } from 'drizzle-orm';
+import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import { getCurrentUniversity } from '@/lib/university-scope';
 
 /**
@@ -15,9 +15,37 @@ import { getCurrentUniversity } from '@/lib/university-scope';
 const termRateSchema = z.object({
   id: z.coerce.number().int().positive().optional(),
   academicRank: z.string().trim().min(1).max(50),
-  academicBase: z.string().trim().max(20).nullable().optional(),
+  academicBase: z.string().trim().min(1).max(20),
   hourlyRate: z.coerce.number().min(1).max(999999999999),
 });
+
+/** اساتیدی که در ترم جاری تدریس دارند + مقادیر پروندهٔ آن‌ها (برای ثبت مشخصات ترمی) */
+async function termStaffOptions() {
+  const res = await db.execute(sql`
+    select distinct s.id as "staffId", s."staffCode" as "staffCode",
+           s."academicRank" as "academicRank", s."academicBase" as "academicBase",
+           trim(concat(u."firstName", ' ', u."lastName")) as "name"
+    from staff s
+    join users u on u.id = s."userId"
+    where (
+      exists (
+        select 1 from course_offerings o join academic_terms t on t.id = o."termId"
+        where t."isCurrent" = 1 and o."isActive" = 1 and o."professorId" = s.id
+      )
+      or exists (
+        select 1 from offering_professors op
+        join course_offerings o2 on o2.id = op."offeringId"
+        join academic_terms t2 on t2.id = o2."termId"
+        where t2."isCurrent" = 1 and o2."isActive" = 1 and op."staffId" = s.id
+      )
+    )
+    order by 5
+  `);
+  return (res.rows ?? []) as Array<{
+    staffId: number; staffCode: string | null; academicRank: string | null;
+    academicBase: string | null; name: string;
+  }>;
+}
 
 async function currentTermId(): Promise<number | null> {
   const rows = await db.select({ id: academic_terms.id })
@@ -41,7 +69,8 @@ export async function GET() {
         uni ? or(eq(teaching_term_rates.universityId, uni.id), isNull(teaching_term_rates.universityId)) : undefined,
       ))
       .orderBy(teaching_term_rates.id);
-    return NextResponse.json({ ok: true, termId, termRates: rows });
+    const staffOptions = await termStaffOptions();
+    return NextResponse.json({ ok: true, termId, termRates: rows, staffOptions });
   } catch (err) {
     console.error('[api] payroll/term-rates GET failed:', err instanceof Error ? err.message : err);
     return NextResponse.json({ ok: false, error: 'خطای ناشناخته' }, { status: 401 });
@@ -64,9 +93,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? 'داده نامعتبر است.' }, { status: 400 });
     }
     const v = parsed.data;
-    const base = v.academicBase == null || String(v.academicBase).trim() === ''
-      ? null
-      : String(v.academicBase).trim();
+    // پایه الزامی است: نرخ ساعتی ثابتِ رتبه‌ای نیست (استادیار پایهٔ ۲ ≠ پایهٔ ۱)
+    const base = String(v.academicBase).trim();
 
     if (v.id) {
       const [own] = await db.select({ universityId: teaching_term_rates.universityId })

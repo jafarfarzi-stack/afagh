@@ -508,6 +508,14 @@ const hardeningScript = fs.readFileSync(new URL('../scripts/hardening.mjs', impo
 const pgHardening = fs.readFileSync(new URL('../src/db/pg-hardening.sql', import.meta.url), 'utf8');
 eq('RLS نرخ ساعتی ترم در سخت‌سازی ثبت شده است',
   /'teaching_term_rates'/.test(hardeningScript) && /teaching_term_rates_admin_read/.test(pgHardening), true);
+const profilesMigration = fs.readFileSync(new URL('../drizzle/0155_professor_term_profiles.sql', import.meta.url), 'utf8');
+eq('مهاجرت 0155 جدول مشخصات ترمی استاد را می‌سازد',
+  /CREATE TABLE IF NOT EXISTS "professor_term_profiles"/.test(profilesMigration), true);
+eq('مهاجرت 0155 در ژورنال ثبت شده است', /"tag": "0155_professor_term_profiles"/.test(journalRates), true);
+eq('RLS مشخصات ترمی استاد در سخت‌سازی ثبت شده است',
+  /'professor_term_profiles'/.test(hardeningScript) && /professor_term_profiles_admin_read/.test(pgHardening), true);
+eq('موتور، مشخصات ترمی استاد را بر پرونده مقدم می‌کند',
+  /for \(const p of profileRows\)/.test(payrollEngine), true);
 eq('پوشش، مسیر ضرایب استاندارد را جدا از «بدون فرمول» نشان می‌دهد',
   /مسیر ضرایب استاندارد/.test(coverageClient) && /مسیر محاسبه \/ فرمول/.test(coverageClient), true);
 

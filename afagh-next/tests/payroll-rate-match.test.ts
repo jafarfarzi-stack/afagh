@@ -41,25 +41,37 @@ const yearly: YearlyRateLike[] = [
   { id: 7, academicRank: 'استاد تمام', academicBase: null, baseRatePerUnit: '99000000', effectiveYear: 1406 },
 ];
 const termRows: TermRateLike[] = [
-  { id: 101, staffId: null, academicRank: 'استادیار', academicBase: null, hourlyRate: '3000000' },
-  { id: 102, staffId: null, academicRank: 'مربی', academicBase: '1', hourlyRate: '1800000' },
-  { id: 103, staffId: 55, academicRank: 'دانشیار', academicBase: null, hourlyRate: '3500000' },
+  { id: 101, staffId: null, academicRank: 'استادیار', academicBase: '1', hourlyRate: '2800000' },
+  { id: 102, staffId: null, academicRank: 'استادیار', academicBase: '2', hourlyRate: '3200000' },
+  { id: 103, staffId: null, academicRank: 'مربی', academicBase: '1', hourlyRate: '1800000' },
+  { id: 104, staffId: null, academicRank: 'مربی', academicBase: null, hourlyRate: '1750000' },
+  { id: 105, staffId: 55, academicRank: 'دانشیار', academicBase: null, hourlyRate: '3500000' },
+  { id: 106, staffId: null, academicRank: 'استادیار', academicBase: null, hourlyRate: '2600000' },
 ];
 
 console.log('\n۴) اولویت جدول ترمی');
 eq('override استاد خاص (TERM_STAFF)',
   pickTeachingHourlyRate(termRows, yearly, { staffId: 55, rank: 'دانشیار', base: '9', fiscalYear: 1405 }),
   { hourlyRate: 3500000, source: 'TERM_STAFF' });
-eq('نرخ ترمی رتبه بر پیش‌فرض سالانه مقدم است',
+eq('سطر رتبه‌ای بدون پایه در جدول ترمی بر پیش‌فرض سالانه مقدم است',
   pickTeachingHourlyRate(termRows, yearly, { staffId: 12, rank: 'استادیار', base: '5', fiscalYear: 1405 }),
-  { hourlyRate: 3000000, source: 'TERM_RANK' });
-eq('سطر پایه‌دار ترمی فقط همان پایه را می‌گیرد',
+  { hourlyRate: 2600000, source: 'TERM_RANK' });
+eq('استادیار پایهٔ ۱ ≠ پایهٔ ۲ — نرخ هر پایه جدا است',
+  pickTeachingHourlyRate(termRows, yearly, { staffId: 12, rank: 'استادیار', base: '1', fiscalYear: 1405 }),
+  { hourlyRate: 2800000, source: 'TERM_RANK' });
+eq('استادیار پایهٔ ۲ نرخ بیشتری می‌گیرد',
+  pickTeachingHourlyRate(termRows, yearly, { staffId: 12, rank: 'استادیار', base: '2', fiscalYear: 1405 }),
+  { hourlyRate: 3200000, source: 'TERM_RANK' });
+eq('مربی پایهٔ ۱ → سطر پایه‌دار ترمی',
   pickTeachingHourlyRate(termRows, yearly, { staffId: 12, rank: 'مربی', base: '1', fiscalYear: 1405 }),
   { hourlyRate: 1800000, source: 'TERM_RANK' });
+eq('سطر بدون پایه فقط fallback رتبه است (وقتی پایهٔ دقیق نباشد)',
+  pickTeachingHourlyRate(termRows, yearly, { staffId: 12, rank: 'مربی', base: '3', fiscalYear: 1405 }),
+  { hourlyRate: 1750000, source: 'TERM_RANK' });
 
 console.log('\n۵) پیش‌فرض سالانه (فقط رتبه + پایه، بدون مدرک)');
-eq('استادیار بدون نرخ ترمی → سالانه ÷ ۱۶',
-  pickTeachingHourlyRate([], yearly, { staffId: 12, rank: 'استادیار', base: '7', fiscalYear: 1405 }),
+eq('استادیار پایهٔ ۳ بدون نرخ ترمی → سالانه ÷ ۱۶',
+  pickTeachingHourlyRate([], yearly, { staffId: 12, rank: 'استادیار', base: '3', fiscalYear: 1405 }),
   { hourlyRate: 2375000, source: 'YEARLY' });
 eq('مربی با پایهٔ ۱ → سطر پایه‌دار سالانه',
   pickTeachingHourlyRate([], yearly, { staffId: 12, rank: 'مربی', base: '1', fiscalYear: 1405 }),

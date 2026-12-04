@@ -1968,6 +1968,28 @@ export const teaching_term_rates = pgTable('teaching_term_rates', {
   index('idx_teaching_term_rates_term').on(t.termId),
 ]);
 
+/**
+ * مشخصات ترمی استاد (مهاجرت 0155) — رتبه/پایه هر نیمسال.
+ *
+ * رتبه و پایهٔ استاد ممکن است در هر ترم عوض شود؛ برای هر ترم می‌توان مشخصات
+ * ترمی را ثبت کرد. اگر برای استادی در ترم سطری ثبت نشده باشد، موتور از
+ * پروندهٔ استاد (staff) می‌خواند.
+ *
+ * اولویت مقطع/پایهٔ مؤثر در موتور:
+ *   ۱) professor_term_profiles  ۲) اسنپ‌شات قرارداد ترم  ۳) پروندهٔ استاد
+ */
+export const professor_term_profiles = pgTable('professor_term_profiles', {
+  id: serial('id').primaryKey(),
+  termId: integer('termId').notNull().references(() => academic_terms.id),
+  staffId: integer('staffId').notNull().references(() => staff.id),
+  academicRank: varchar('academicRank', { length: 50 }),
+  academicBase: varchar('academicBase', { length: 20 }),
+  universityId: integer('universityId').references((): AnyPgColumn => universities.id),
+  updatedAt: timestamp('updatedAt').defaultNow(),
+}, (t) => [
+  index('idx_professor_term_profiles_term').on(t.termId),
+]);
+
 export const teaching_coefficients = pgTable('teaching_coefficients', {
   id: serial('id').primaryKey(),
   ruleName: varchar('ruleName', { length: 100 }).notNull(),
