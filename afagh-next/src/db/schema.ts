@@ -3022,6 +3022,13 @@ export const thesis_progress = pgTable('thesis_progress', {
   defenseConductedAt: timestamp('defenseConductedAt'),
   defenseResult: varchar('defenseResult', { length: 30 }), // PASSED|FAILED|CONDITIONAL
   defenseNote: text('defenseNote'),
+  defenseAttemptCount: integer('defenseAttemptCount').default(0),
+
+  // Scientific output gate (???? ??)
+  scientificOutputApproved: integer('scientificOutputApproved').default(0),
+  scientificOutputNote: text('scientificOutputNote'),
+  scientificOutputApprovedAt: timestamp('scientificOutputApprovedAt'),
+  scientificOutputApprovedBy: integer('scientificOutputApprovedBy').references(() => users.id),
 
   // Final Thesis
   finalThesisFileId: integer('finalThesisFileId'),

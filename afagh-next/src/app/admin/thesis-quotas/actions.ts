@@ -147,7 +147,7 @@ export async function loadBoardAction(input?: { academicYear?: number }) {
       listAdminRequests({ universityId: u.id }),
       getNumber(THESIS_SETTING_KEYS.defaultCapacity, 5).catch(() => 5),
       getBool(THESIS_SETTING_KEYS.quotaRequireApproval).catch(() => true),
-      getSetting(THESIS_SETTING_KEYS.quotaYearBasis).catch(() => 'ACADEMIC_YEAR'),
+      getSetting(THESIS_SETTING_KEYS.quotaYearBasis).catch(() => 'STUDENT_ENTRY_YEAR'),
     ]);
 
     const departmentsList = Array.from(

@@ -454,7 +454,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
                     <td className="p-3 text-center"><span className="px-2 py-1 rounded bg-slate-100 text-xs">{STATUS[r.status] ?? r.status}</span></td>
                     <td className="p-3 text-center">{fmtDate(r.createdAt)}</td>
                     <td className="p-3 text-center">
-                      {requestView === 'active' && canConfirm && r.status === 'SUPERVISOR_APPROVED' && (
+                      {requestView === 'active' && canConfirm && (r.status === 'SUPERVISOR_APPROVED' || r.status === 'SUBMITTED') && (
                         <Button size="sm" onClick={() => openConfirm(r)} disabled={pending}>نهایی‌سازی</Button>
                       )}
                     </td>

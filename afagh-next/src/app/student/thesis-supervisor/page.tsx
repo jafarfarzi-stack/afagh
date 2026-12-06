@@ -28,7 +28,7 @@ export default async function StudentThesisSupervisorPage({
   const [quotaEnabled, areasEnabled, basisRaw, allowOtherEntryYears] = await Promise.all([
     getBool(THESIS_SETTING_KEYS.quotaEnabled).catch(() => false),
     getBool(THESIS_SETTING_KEYS.researchAreasEnabled).catch(() => true),
-    getSetting(THESIS_SETTING_KEYS.quotaYearBasis).catch(() => 'ACADEMIC_YEAR'),
+    getSetting(THESIS_SETTING_KEYS.quotaYearBasis).catch(() => 'STUDENT_ENTRY_YEAR'),
     getBool(THESIS_SETTING_KEYS.quotaAllowOtherEntryYears).catch(() => false),
   ]);
   const basis: QuotaYearBasis = basisRaw === 'STUDENT_ENTRY_YEAR' ? 'STUDENT_ENTRY_YEAR' : 'ACADEMIC_YEAR';
