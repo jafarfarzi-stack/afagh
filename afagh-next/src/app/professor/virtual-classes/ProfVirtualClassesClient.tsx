@@ -10,7 +10,7 @@ import {
 } from './actions';
 import { joinVirtualClassAction } from '@/lib/moodle-bbb-actions';
 import { formatJalaliDateTime } from '@/lib/calendar';
-import { askConfirm } from '@/lib/ui-feedback';
+import { askConfirm, notify } from '@/lib/ui-feedback';
 
 const fmtDate = (s: string | null) => (s ? formatJalaliDateTime(s) : '—');
 
@@ -48,22 +48,62 @@ export default function ProfVirtualClassesClient({ rows: initial }: { rows: Prof
   const syncOne = (id: number) => {
     startTransition(async () => {
       const r = await syncVirtualClassStatusAction(id);
-      if (r.ok) { setMsg(`✓ وضعیت به‌روز شد (${faNum(r.updated ?? 0)}).`); await refresh(); }
-      else setMsg(`✗ ${r.error}`);
+      if (r.ok) {
+        const text = (r.updated ?? 0) > 0
+          ? `✓ وضعیت از سرور کلاس مجازی خوانده شد (${faNum(r.updated ?? 0)} کلاس).`
+          : 'وضعیتی از سرور کلاس مجازی دریافت نشد؛ تنظیمات/دسترسی BBB را بررسی کنید.';
+        setMsg(text);
+        if ((r.updated ?? 0) > 0) notify(text, 'success');
+        else notify(text, 'error');
+        await refresh();
+      } else {
+        const text = `✗ ${r.error}`;
+        setMsg(text);
+        notify(text, 'error');
+      }
     });
   };
 
   const join = (meetingId: string) => {
     startTransition(async () => {
       const r = await joinVirtualClassAction({ meetingId });
-      if (r.ok && r.url) window.open(r.url, '_blank', 'noopener,noreferrer');
-      else setMsg(`✗ ${r.error || 'ورود به کلاس ناموفق بود.'}`);
+      if (r.ok && r.url) {
+        window.open(r.url, '_blank', 'noopener,noreferrer');
+      } else {
+        const text = `✗ ${r.error || 'ورود به کلاس ناموفق بود.'}`;
+        setMsg(text);
+        notify(text, 'error');
+      }
     });
   };
+
+  const definedCount = rows.filter(r => !!r.classroom).length;
+  const pendingCount = rows.length - definedCount;
+  const runningCount = rows.filter(r => r.classroom?.isRunning).length;
 
   return (
     <div className="space-y-3">
       {msg && <div className="card text-xs font-bold text-slate-700">{msg}</div>}
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="rounded-xl border border-slate-200 bg-white p-3 text-center">
+          <div className="text-lg font-black text-slate-900">{faNum(rows.length)}</div>
+          <div className="text-3xs font-bold text-slate-500 mt-0.5">کل کلاس‌های این نیمسال</div>
+        </div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center">
+          <div className="text-lg font-black text-emerald-800">{faNum(definedCount)}</div>
+          <div className="text-3xs font-bold text-emerald-700 mt-0.5">کلاس آنلاین تعریف‌شده</div>
+        </div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center">
+          <div className="text-lg font-black text-amber-800">{faNum(pendingCount)}</div>
+          <div className="text-3xs font-bold text-amber-700 mt-0.5">در انتظار تعریف</div>
+        </div>
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-center">
+          <div className="text-lg font-black text-rose-800">{faNum(runningCount)}</div>
+          <div className="text-3xs font-bold text-rose-700 mt-0.5">در حال برگزاری</div>
+        </div>
+      </div>
+
       <div className="card overflow-x-auto">
         <table className="w-full text-xs rt border-collapse">
           <thead>
@@ -151,7 +191,7 @@ export default function ProfVirtualClassesClient({ rows: initial }: { rows: Prof
         </table>
       </div>
       <p className="text-2xs text-slate-500 leading-6">
-        پس از تعریف کلاس، دانشجویان آن را در داشبورد خود می‌بینند و با یک کلیک وارد می‌شوند؛ با «شروع جلسه» اتاق تدریس برای شما باز می‌شود.
+        پس از تعریف کلاس، دانشجویان آن را در داشبورد خود می‌بینند و با یک کلیک وارد می‌شوند. «ورود / شروع جلسه» اتاق کلاس را در سرور بیگ‌بلوباتن باز می‌کند و «همگام‌سازی» وضعیت (در حال برگزاری/تعداد حاضرین/ضبط‌ها) را از همان سرور می‌خواند.
       </p>
     </div>
   );

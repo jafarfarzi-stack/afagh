@@ -575,6 +575,7 @@ export function demoContractView(input: {
   nationalCode: string;
   staffCode: string;
   academicRank: string;
+  academicBase?: string;
 }): ContractView {
   return {
     contractNo: DEMO_CONTRACT_DOCUMENT_CODE,
@@ -586,6 +587,7 @@ export function demoContractView(input: {
     bankAccountNo: '010123456789',
     staffType: DEMO_CONTRACT_TYPE,
     academicRank: input.academicRank || DEMO_ACADEMIC_RANK,
+    academicBase: input.academicBase || '??',
     degree: 'دکتری مهندسی کامپیوتر',
     departmentName: DEMO_DEPARTMENT_NAME,
     cooperationType: DEMO_CONTRACT_TYPE,

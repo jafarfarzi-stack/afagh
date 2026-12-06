@@ -236,6 +236,7 @@ export default function ProfessorAttendanceClient({
 
   const [offerings, setOfferings] = useState<AttendanceCourseOffering[]>(initialOfferings);
   const pickDefaultAttendance = () => {
+    const normFa = (d: string) => (d || '').replace(/[۰-۹]/g, ch => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch))).trim();
     if (demo) {
       return {
         offeringId: initialOfferings[0]?.id || DEMO_ATTENDANCE_DEFAULT_OFFERING_ID,
@@ -244,17 +245,17 @@ export default function ProfessorAttendanceClient({
     }
     if (defaultOfferingId && initialOfferings.some(o => o.id === defaultOfferingId)) {
       const sessions = initialOfferings.find(o => o.id === defaultOfferingId)?.sessions ?? [];
-      const today = (todayJalali || '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+      const today = normFa(todayJalali || '');
       if (today && sessions.length) {
-        const upcoming = sessions.find(s => s.sessionDate && s.sessionDate >= today);
+        const upcoming = sessions.find(s => normFa(s.sessionDate) && normFa(s.sessionDate) >= today);
         if (upcoming) return { offeringId: defaultOfferingId, sessionNo: upcoming.sessionNo };
-        const past = [...sessions].reverse().find(s => s.sessionDate && s.sessionDate <= today);
+        const past = [...sessions].reverse().find(s => normFa(s.sessionDate) && normFa(s.sessionDate) <= today);
         if (past) return { offeringId: defaultOfferingId, sessionNo: past.sessionNo };
       }
       return { offeringId: defaultOfferingId, sessionNo: sessions[0]?.sessionNo ?? 0 };
     }
 
-    const today = (todayJalali || '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    const today = normFa(todayJalali || '');
     const now = new Date();
     const nowHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
@@ -265,20 +266,21 @@ export default function ProfessorAttendanceClient({
 
       for (const o of initialOfferings) {
         for (const s of o.sessions ?? []) {
-          if (!s.sessionDate) continue;
+          const sessionDate = normFa(s.sessionDate);
+          if (!sessionDate) continue;
           const start = (s.startTime || '00:00').slice(0, 5);
-          if (s.sessionDate === today) {
+          if (sessionDate === today) {
             const cand = { offeringId: o.id, sessionNo: s.sessionNo, start };
             // ترجیح: جلسه جاری/بعدی امروز، سپس آخرین جلسه گذشته امروز
             if (!bestToday) bestToday = cand;
             else if (bestToday.start < nowHHMM && start >= nowHHMM) bestToday = cand;
             else if (bestToday.start >= nowHHMM && start >= nowHHMM && start < bestToday.start) bestToday = cand;
             else if (bestToday.start < nowHHMM && start < nowHHMM && start > bestToday.start) bestToday = cand;
-          } else if (s.sessionDate > today) {
-            const cand = { offeringId: o.id, sessionNo: s.sessionNo, date: s.sessionDate, start };
+          } else if (sessionDate > today) {
+            const cand = { offeringId: o.id, sessionNo: s.sessionNo, date: sessionDate, start };
             if (!bestUpcoming || cand.date < bestUpcoming.date || (cand.date === bestUpcoming.date && cand.start < bestUpcoming.start)) bestUpcoming = cand;
           } else {
-            const cand = { offeringId: o.id, sessionNo: s.sessionNo, date: s.sessionDate, start };
+            const cand = { offeringId: o.id, sessionNo: s.sessionNo, date: sessionDate, start };
             if (!bestPast || cand.date > bestPast.date || (cand.date === bestPast.date && cand.start > bestPast.start)) bestPast = cand;
           }
         }

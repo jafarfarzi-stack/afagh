@@ -333,6 +333,27 @@ export default function RosterTab({ offering, termTitle, lastAutoSaveTime, onReq
           <p className="text-3xs text-slate-400 font-bold mt-1">
             ⏱ ذخیرهٔ خودکار آخرین بار: {faNum(lastAutoSaveTime)}
           </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-3xs font-black ${
+                offering.gradeDeadline
+                  ? 'border-amber-300 bg-amber-50 text-amber-900'
+                  : 'border-slate-300 bg-slate-50 text-slate-600'
+              }`}
+              title={
+                offering.gradeDeadline
+                  ? 'آخرین مهلت ثبت/ویرایش نمرهٔ این درس در سامانه'
+                  : 'مهلت ثبت نمرهٔ این درس نه به‌صورت اختصاصی و نه در سطح نیمسال تعیین نشده است.'
+              }
+            >
+              ⏳ {offering.gradeDeadline ? `مهلت ثبت نمره: ${faNum(offering.gradeDeadline)}` : 'مهلت ثبت نمره در سامانه تعیین نشده است'}
+            </span>
+            {!offering.gradeDeadline && (
+              <span className="text-3xs font-bold text-slate-400">
+                برای تعیین مهلت با مدیر آموزش هماهنگ کنید.
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

@@ -37,6 +37,7 @@ export type ContractDraft = {
   bankAccountNo: string;
   staffType: string;
   academicRank: string;
+  academicBase: string;
   degree: string;
   departmentName: string;
   cooperationType: string;
@@ -178,6 +179,7 @@ export async function buildContractDraft(staffId: number, termId: number): Promi
     bankAccountNo: me.bankAccountNo || '',
     staffType: me.staffType || '',
     academicRank: me.academicRank || '',
+    academicBase: me.academicBase || '',
     degree: me.degree || '',
     departmentName: dep?.name || '',
     cooperationType: me.cooperationType || 'حق‌التدریس',
