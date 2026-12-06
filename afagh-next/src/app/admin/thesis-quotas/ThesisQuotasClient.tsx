@@ -20,7 +20,7 @@ type RequestRow = {
   academicYear: number; createdAt: string | null;
 };
 type Board = {
-  academicYear: number; currentAcademicYear: number; role: string; defaultCapacity: number; requireApproval: boolean;
+  academicYear: number; currentAcademicYear: number; quotaYearBasis: 'ACADEMIC_YEAR' | 'STUDENT_ENTRY_YEAR'; role: string; defaultCapacity: number; requireApproval: boolean;
   departments: { id: number; name: string }[];
   majors: { id: number; name: string; departmentId: number | null; departmentName: string; degreeLevelCode: string; isPostgraduate: boolean }[];
   professors: { id: number; name: string; departmentId: number | null; staffCode: string; academicRank: string }[];
@@ -63,7 +63,7 @@ function reportClientError(where: string, err: unknown, extra?: Record<string, u
 
 export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdjustCapacity, onConfirmRequest, onRefresh }: {
   initial: Board;
-  onPropose: (input: { majorId: number; supervisorStaffId: number; proposedCapacity: number; note?: string }) => Promise<ActionResult<{ quotaId: number }>>;
+  onPropose: (input: { majorId: number; supervisorStaffId: number; proposedCapacity: number; note?: string; academicYear?: number }) => Promise<ActionResult<{ quotaId: number }>>;
   onReview: (input: { quotaId: number; decision: 'APPROVE' | 'REJECT'; approvedCapacity?: number | null; note?: string }) => Promise<ActionResult<{ quotaId: number }>>;
   onAdjustCapacity: (input: { quotaId: number; approvedCapacity: number; note: string }) => Promise<ActionResult<{ quotaId: number }>>;
   onConfirmRequest: (input: { requestId: number; note?: string }) => Promise<ActionResult>;
@@ -190,7 +190,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
     if (!Number.isFinite(cap) || cap < 0) return notify('ظرفیت نامعتبر است.', 'error');
     try {
       markInflight(`propose:${majorId}:${supervisorStaffId}`);
-      const res = await onPropose({ majorId: Number(majorId), supervisorStaffId: Number(supervisorStaffId), proposedCapacity: cap, note: note || undefined });
+      const res = await onPropose({ majorId: Number(majorId), supervisorStaffId: Number(supervisorStaffId), proposedCapacity: cap, note: note || undefined, academicYear: selectedYear });
       clearInflight();
       if (!res.ok) return notify(res.error, 'error');
       notify('سهمیه ثبت شد.', 'success');
@@ -334,7 +334,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
         <Button variant={tab === 'rejected' ? 'primary' : 'secondary'} onClick={() => setTab('rejected')}>ردشده‌ها ({rejectedQuotas.length})</Button>
         <Button variant={tab === 'requests' ? 'primary' : 'secondary'} onClick={() => setTab('requests')}>درخواست‌ها ({activeRequests.length})</Button>
         <label className="flex items-center gap-2 text-sm mr-auto">
-          <span className="text-slate-600">سال تحصیلی:</span>
+          <span className="text-slate-600">{board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? '??? ?????:' : '??? ??????:'}</span>
           <select className="input !py-1 !px-2 w-32" value={selectedYear} onChange={(e) => { const y = Number(e.target.value); setSelectedYear(y); refresh(y); }}>
             {Array.from({ length: 6 }, (_, i) => board.currentAcademicYear - 2 + i).map((y) => (
               <option key={y} value={y}>{`${y}-${y + 1}`}</option>

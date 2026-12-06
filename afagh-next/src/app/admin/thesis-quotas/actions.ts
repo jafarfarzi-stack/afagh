@@ -6,7 +6,7 @@ import { db } from '@/db';
 import { degree_level_configs, departments, majors, staff, users } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
 import { maghtaGroup } from '@/lib/regulations-types';
-import { getBool, getNumber } from '@/lib/settings';
+import { getBool, getNumber, getSetting } from '@/lib/settings';
 import { getSelectedTerm } from '@/lib/term-scope';
 import { THESIS_SETTING_KEYS } from '@/lib/thesis/types';
 import { listAdminRequests, confirmSupervisionRequest } from '@/lib/thesis/request-engine';
@@ -40,10 +40,13 @@ async function scope() {
 }
 
 export async function proposeQuotaAction(input: {
-  majorId: number; supervisorStaffId: number; proposedCapacity: number; note?: string;
+  majorId: number; supervisorStaffId: number; proposedCapacity: number; note?: string; academicYear?: number;
 }) {
   try {
-    const { user, u, academicYear } = await scope();
+    const { user, u, academicYear: currentAcademicYear } = await scope();
+    const academicYear = Number.isInteger(Number(input.academicYear)) && Number(input.academicYear) > 1300
+      ? Number(input.academicYear)
+      : currentAcademicYear;
     if (!user.roles.some((r) => ['ADMIN', 'DEP_HEAD'].includes(r))) return { ok: false as const, error: 'فقط مدیر گروه یا مدیر سامانه می‌تواند سهمیه پیشنهاد دهد.' };
     const requireApproval = await getBool(THESIS_SETTING_KEYS.quotaRequireApproval).catch(() => true);
     const res = await proposeQuota({
@@ -139,11 +142,12 @@ export async function loadBoardAction(input?: { academicYear?: number }) {
         ...(depId ? [eq(staff.departmentId, depId)] : []),
       ));
 
-    const [quotas, requests, defaultCapacity, requireApproval] = await Promise.all([
+    const [quotas, requests, defaultCapacity, requireApproval, quotaYearBasis] = await Promise.all([
       listQuotas({ universityId: u.id, academicYear }),
       listAdminRequests({ universityId: u.id }),
       getNumber(THESIS_SETTING_KEYS.defaultCapacity, 5).catch(() => 5),
       getBool(THESIS_SETTING_KEYS.quotaRequireApproval).catch(() => true),
+      getSetting(THESIS_SETTING_KEYS.quotaYearBasis).catch(() => 'ACADEMIC_YEAR'),
     ]);
 
     const departmentsList = Array.from(
@@ -159,6 +163,7 @@ export async function loadBoardAction(input?: { academicYear?: number }) {
       board: {
         academicYear,
         currentAcademicYear,
+        quotaYearBasis: (quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? 'STUDENT_ENTRY_YEAR' : 'ACADEMIC_YEAR') as 'ACADEMIC_YEAR' | 'STUDENT_ENTRY_YEAR',
         role,
         defaultCapacity,
         requireApproval,
