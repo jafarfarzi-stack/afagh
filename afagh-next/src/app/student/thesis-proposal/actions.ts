@@ -8,6 +8,7 @@ import { getStudentByUser, requireRole } from '@/lib/auth';
 import { getSetting } from '@/lib/settings';
 import { THESIS_SETTING_KEYS } from '@/lib/thesis/types';
 import {
+  evaluateDefenseGates,
   getThesisProgress,
   requestDefense,
   runFinalIrandocCheck,
@@ -140,10 +141,18 @@ export async function submitProposalAction(fileId: number) {
 }
 
 /** فاز ۳ — ثبت درخواست دفاع (پس از تأیید پروپوزال و بارگذاری در ایرانداک) */
+export async function defenseGatesAction() {
+  try {
+    const { auditId } = await ownAudit();
+    const gates = await evaluateDefenseGates(auditId);
+    return { ok: true as const, gates };
+  } catch (e) { return fail(e); }
+}
+
 export async function requestDefenseAction() {
   try {
     const { auditId } = await ownAudit();
-    await requestDefense({ auditId });
+    await requestDefense({ auditId, expertOverride: false });
     revalidatePath(PATH);
     return { ok: true as const, progress: await getThesisProgress(auditId) };
   } catch (e) { return fail(e); }

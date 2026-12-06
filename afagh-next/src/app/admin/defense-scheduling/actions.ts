@@ -20,6 +20,7 @@ import {
   adminOverrideIrandocFinal,
   adminOverrideIrandocPrior,
   approveProposalAndUploadIrandoc,
+  evaluateDefenseGates,
   expertScheduleDefense,
   recordDefenseResult,
   supervisorApproveDefense,
@@ -371,15 +372,26 @@ export async function overrideIrandocFinalAction(input: { auditId: number; note?
 }
 
 /** تعیین وقت دفاع — اتاق و هیأت داوران خودکار از استخرِ داوران رشته انتخاب می‌شود */
-export async function scheduleDefenseAction(input: { auditId: number; scheduledAt: string }) {
+export async function defenseGatesAction(auditId: number) {
+  await guard();
+  try {
+    const scope = await assertAuditInUni(Number(auditId));
+    if (!scope.ok) return { ok: false as const, error: scope.error };
+    const gates = await evaluateDefenseGates(Number(auditId));
+    return { ok: true as const, gates };
+  } catch (e) { return fail(e); }
+}
+
+export async function scheduleDefenseAction(input: { auditId: number; scheduledAt: string; expertOverride?: boolean; overrideReason?: string }) {
   const user = await guard();
   try {
     const scope = await assertAuditInUni(Number(input.auditId));
     if (!scope.ok) return { ok: false as const, error: scope.error };
     const at = new Date(input.scheduledAt);
-    if (Number.isNaN(at.getTime())) return { ok: false as const, error: 'تاریخ و ساعت دفاع را کامل انتخاب کنید.' };
-    if (at.getTime() < Date.now() - 60_000) return { ok: false as const, error: 'زمان دفاع نمی‌تواند در گذشته باشد.' };
-    await expertScheduleDefense({ auditId: Number(input.auditId), expertId: user.id, scheduledAt: at });
+    if (Number.isNaN(at.getTime())) return { ok: false as const, error: '?????/???? ???? ????? ????.' };
+    if (at.getTime() < Date.now() - 60_000) return { ok: false as const, error: '???? ???? ????????? ?? ????? ????.' };
+    const actorRole = ['ADMIN', 'EDU_EXPERT', 'VICE_EDU'].find(r => user.roles.includes(r)) ?? user.roles[0] ?? null;
+    await expertScheduleDefense({ auditId: Number(input.auditId), expertId: user.id, scheduledAt: at, expertOverride: !!input.expertOverride, overrideReason: input.overrideReason, actorRole });
     revalidatePath(PATH);
     return { ok: true as const, board: await loadBoard() };
   } catch (e) { return fail(e); }

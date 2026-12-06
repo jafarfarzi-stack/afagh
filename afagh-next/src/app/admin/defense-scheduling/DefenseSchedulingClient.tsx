@@ -219,8 +219,8 @@ export default function DefenseSchedulingClient({ initial }: { initial: Board })
  'استعلام نهایی ایرانداک به‌صورت دستی تأیید شد.')}
  onSupervisor={approved => run(() => supervisorApproveDefenseAction({ auditId: r.auditId, approved }),
  approved ? 'درخواست دفاع تأیید شد.' : 'درخواست دفاع به دانشجو بازگردانده شد.')}
- onSchedule={() => run(() => scheduleDefenseAction({ auditId: r.auditId, scheduledAt: draftOf(r).scheduledAt }),
- 'وقت دفاع و هیأت داوران تعیین شد.')}
+ onSchedule={(override, reason) => run(() => scheduleDefenseAction({ auditId: r.auditId, scheduledAt: draftOf(r).scheduledAt, expertOverride: override, overrideReason: reason }),
+                    '???? ???? ??? ??.')}
  onResult={() => run(() => recordDefenseResultAction({
  auditId: r.auditId,
  result: draftOf(r).result as 'PASSED' | 'FAILED' | 'CONDITIONAL',
@@ -360,9 +360,11 @@ function Row({
  onOverridePrior: () => void;
  onOverrideFinal: () => void;
  onSupervisor: (approved: boolean) => void;
- onSchedule: () => void;
+ onSchedule: (override: boolean, reason: string) => void;
  onResult: () => void;
 }) {
+ const [overrideGate, setOverrideGate] = useState(false);
+ const [overrideReason, setOverrideReason] = useState('');
  // SIMILARITY_CHECK = استعلام انجام نشده / بررسی دستی؛ کارشناس باید بتواند تأیید کند،
  // وگرنه پرونده برای همیشه در صف می‌ماند (وقتی ایرانداک تنظیم نشده باشد همیشه همین حالت است).
  const proposalOpen =
@@ -472,10 +474,19 @@ function Row({
  </div>
  )}
  <div className="flex flex-wrap gap-2 items-center">
- <JalaliDateTimeInput value={d.scheduledAt} onChange={v => onPatch({ scheduledAt: v })} showPicker={false} />
- <button onClick={onSchedule} disabled={pending}
- className="min-h-9 px-3 py-2 rounded-lg bg-indigo-700 text-white text-xs font-black disabled:opacity-50">ثبت وقت دفاع</button>
- </div>
+          <JalaliDateTimeInput value={d.scheduledAt} onChange={v => onPatch({ scheduledAt: v })} showPicker={false} />
+          <button onClick={() => onSchedule(overrideGate, overrideReason)} disabled={pending}
+            className="min-h-9 px-3 py-2 rounded-lg bg-indigo-700 text-white text-xs font-black disabled:opacity-50">??? ???? ????</button>
+        </div>
+        <label className="flex items-center gap-2 text-2xs text-slate-700">
+          <input type="checkbox" checked={overrideGate} onChange={e => setOverrideGate(e.target.checked)} />
+          ??? ??????/????? ??? ???? ???? ???????
+        </label>
+        {overrideGate && (
+          <input value={overrideReason} onChange={e => setOverrideReason(e.target.value)}
+            placeholder="???? ??? ?????? (?????? ???? ??????)"
+            className="w-full border border-indigo-200 rounded-lg px-3 py-2 text-xs" />
+        )}
  </div>
  )}
 
