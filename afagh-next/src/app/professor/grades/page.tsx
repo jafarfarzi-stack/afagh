@@ -2,6 +2,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { db } from '@/db';
 import { academic_terms, course_offerings, courses, enrollments, grade_unfinalize_requests, universities } from '@/db/schema';
 import { getSetting } from '@/lib/settings';
+import { formatJalaliDateTime } from '@/lib/calendar';
 import { getStaffByUser, requireRole } from '@/lib/auth';
 import {
   coTaughtPartners,
@@ -43,10 +44,7 @@ const APPEAL_STATUS_MAP: Record<string, GradeAppealItem['status']> = {
 };
 
 function faDateTime(d: Date | string | null | undefined): string {
-  if (!d) return '';
-  const date = new Date(d);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('fa-IR');
+  return d ? formatJalaliDateTime(d) : '';
 }
 
 /** اجزای نمره: numeric درایور به‌صورت رشته می‌آید؛ خالی/نامعتبر ⇒ undefined */
@@ -205,7 +203,7 @@ export default async function ProfessorGradesPage({
       .where(inArray(course_offerings.id, offeringIds));
     for (const m of metaRows) {
       const dl = m.customGradeDeadline ?? m.termDeadline ?? null;
-      deadlineByOffering.set(m.id, dl ? new Date(dl).toLocaleString('fa-IR') : null);
+      deadlineByOffering.set(m.id, dl ? formatJalaliDateTime(dl) : null);
       thesisByOffering.set(m.id, (m.isThesis ?? 0) === 1);
     }
     const reqRows = await db

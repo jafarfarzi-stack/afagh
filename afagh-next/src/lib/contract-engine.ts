@@ -7,6 +7,7 @@ import {
   teaching_rates,
 } from '@/db/schema';
 import { getFiscalYear, getSetting } from '@/lib/settings';
+import { formatJalaliDate } from '@/lib/calendar';
 import { isDemoMode } from '@/lib/auth';
 import { logger as log } from '@/lib/logger';
 import { legacyOtpDigest, newOtpCode, otpDigest, otpEqual } from '@/lib/otp';
@@ -168,7 +169,7 @@ export async function buildContractDraft(staffId: number, termId: number): Promi
 
   return {
     contractNo,
-    contractDate: new Date().toLocaleDateString('fa-IR'),
+    contractDate: formatJalaliDate(new Date()),
     termTitle: term.title,
     professorName: '',
     nationalCode: '',

@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { electronic_documents, universities, users } from '@/db/schema';
 import { getSetting } from '@/lib/settings';
+import { formatJalaliDateTime } from '@/lib/calendar';
 import { getStaffByUser, requireRole } from '@/lib/auth';
 import { ensureContractDocument } from '@/lib/contract-engine';
 import { universityTitle } from '@/lib/professor-data';
@@ -101,7 +102,7 @@ export default async function ProfessorContractPage() {
   const contract: ContractView = {
     ...res.contract,
     signatureStatus: res.signed ? 'SIGNED' : 'PENDING',
-    signedAt: doc?.signedAt ? doc.signedAt.toLocaleString('fa-IR') : null,
+    signedAt: doc?.signedAt ? formatJalaliDateTime(doc.signedAt) : null,
     digitalHash: doc?.hash ?? null,
   };
 

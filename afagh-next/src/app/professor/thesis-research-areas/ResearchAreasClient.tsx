@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
+import { faDigits } from '@/lib/calendar';
 import { askConfirm, notify } from '@/lib/ui-feedback';
 
 type Quota = { id: number; majorName: string | null; academicYear: number; status: string };
@@ -15,6 +17,7 @@ export default function ResearchAreasClient({ quotas, areas, onCreate, onUpdate,
   onUpdate: (input: { id: number; title?: string; description?: string | null; keywords?: string | null; isActive?: boolean; sortOrder?: number | null }) => Promise<Res>;
   onDeactivate: (input: { id: number }) => Promise<Res>;
 }) {
+  const router = useRouter();
   const approved = quotas.filter((q) => q.status === 'APPROVED');
   const [pending, start] = useTransition();
   const [quotaId, setQuotaId] = useState<number | ''>(approved[0]?.id ?? '');
@@ -29,14 +32,14 @@ export default function ResearchAreasClient({ quotas, areas, onCreate, onUpdate,
     if (!res.ok) return notify(res.error, 'error');
     notify('حوزهٔ پژوهشی ثبت شد.', 'success');
     setTitle(''); setDescription(''); setKeywords('');
-    window.location.reload();
+    router.refresh();
   });
 
   const toggle = (a: Area) => start(async () => {
     const res = await onUpdate({ id: a.id, isActive: !a.isActive });
     if (!res.ok) return notify(res.error, 'error');
     notify(a.isActive ? 'غیرفعال شد.' : 'فعال شد.', 'success');
-    window.location.reload();
+    router.refresh();
   });
 
   const remove = (a: Area) => start(async () => {
@@ -45,7 +48,7 @@ export default function ResearchAreasClient({ quotas, areas, onCreate, onUpdate,
     const res = await onDeactivate({ id: a.id });
     if (!res.ok) return notify(res.error, 'error');
     notify('حوزه غیرفعال شد.', 'success');
-    window.location.reload();
+    router.refresh();
   });
 
   return (
@@ -62,7 +65,7 @@ export default function ResearchAreasClient({ quotas, areas, onCreate, onUpdate,
             <div className="text-slate-600">سهمیهٔ تأییدشده</div>
             <select className="input w-full" value={quotaId} onChange={(e) => setQuotaId(Number(e.target.value) || '')} disabled={approved.length === 0}>
               <option value="">انتخاب...</option>
-              {approved.map((q) => <option key={q.id} value={q.id}>{q.majorName ?? 'رشته'} — {q.academicYear}</option>)}
+              {approved.map((q) => <option key={q.id} value={q.id}>{q.majorName ?? 'رشته'} — {faDigits(q.academicYear)}</option>)}
             </select>
           </label>
           <label className="text-sm space-y-1">

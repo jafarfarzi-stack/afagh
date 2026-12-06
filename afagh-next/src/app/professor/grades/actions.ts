@@ -27,6 +27,7 @@ import {
 } from '@/db/schema';
 import { getStaffByUser, isDemoMode, requireRole } from '@/lib/auth';
 import { globalCompliance } from '@/lib/compliance-integrations';
+import { formatJalaliDateTime, formatJalaliTime } from '@/lib/calendar';
 import { assertGradeDeadline, assertMidtermGradeWindow } from '@/lib/grades/finalize-lock';
 import { legacyOtpDigest, newOtpCode, otpDigest, otpEqual } from '@/lib/otp';
 import { rateLimit } from '@/lib/rateLimit';
@@ -382,7 +383,7 @@ export async function saveGradeAction(
     return {
       ok: true,
       persisted: true,
-      savedAt: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      savedAt: formatJalaliTime(new Date(), { seconds: true }),
     };
   } catch (err) {
     return fail(err);
@@ -604,7 +605,7 @@ export async function computeFinalFromComponentsAction(
       ok: true,
       persisted: true,
       message: `نمرهٔ نهایی از اجزا محاسبه شد: ${shown} از ۲۰ (پیش‌نویس — برای قطعی‌شدن باید با OTP نهایی شود).`,
-      savedAt: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      savedAt: formatJalaliTime(new Date(), { seconds: true }),
     };
   } catch (err) {
     return fail(err);
@@ -1049,7 +1050,7 @@ export async function getMyUnfinalizeRequests(
       if (!(r.offeringId in out)) {
         out[r.offeringId] = {
           status: r.status,
-          createdAt: r.createdAt ? new Date(r.createdAt).toLocaleString('fa-IR') : '',
+          createdAt: r.createdAt ? formatJalaliDateTime(r.createdAt) : '',
         };
       }
     }

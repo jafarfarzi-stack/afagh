@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm';
 import { db } from '@/db';
 import { classrooms, defense_sessions, students, thesis_progress, users } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
+import { formatJalaliDate, formatJalaliDateTime } from '@/lib/calendar';
 import PanelHero from '@/components/PanelHero';
 import { approveDefenseRequestAction } from './actions';
 import ThesisInboxClient, {
@@ -30,17 +31,11 @@ const RESULT_FA: Record<string, string> = {
 };
 
 function faDateTime(d: Date | string | null | undefined): string {
-  if (!d) return '';
-  const date = new Date(d);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('fa-IR');
+  return d ? formatJalaliDateTime(d) : '';
 }
 
 function faDay(d: Date | string | null | undefined): string {
-  if (!d) return '';
-  const date = new Date(d);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('fa-IR');
+  return d ? formatJalaliDate(d) : '';
 }
 
 function faPercent(v: string | number | null | undefined): string {

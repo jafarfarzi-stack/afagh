@@ -5,6 +5,7 @@ import {
   offering_professors, professor_class_attendance, schedules, student_class_attendance, students, users,
 } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
+import { faDigits, formatJalaliDateTime } from '@/lib/calendar';
 import { jalaliDateOf } from '@/lib/scheduling-core';
 import { formatScheduleLabel } from '@/lib/professor-attendance-display';
 import ProfessorAttendanceClient, { AttendanceCourseOffering, ClassSessionItem, MakeupSessionRecord, StudentInfo } from './ProfessorAttendanceClient';
@@ -24,8 +25,6 @@ import {
 } from '@/lib/demo-professor-data';
 
 export const dynamic = 'force-dynamic';
-
-const faDigits = (s: string) => String(s);
 
 /** صفحهٔ حضور و غیاب استاد — همهٔ داده‌ها واقعی (ارائه‌ها، جلسات، دانشجویان و رکوردهای حضور) */
 export default async function ProfessorAttendancePage({ searchParams }: { searchParams: Promise<{ offeringId?: string }> }) {
@@ -273,7 +272,7 @@ export default async function ProfessorAttendancePage({ searchParams }: { search
           ? {
               verificationMethod: profCheck.verificationMethod,
               ipAddress: profCheck.recordedIpAddress,
-              recordedAt: profCheck.recordedAt ? profCheck.recordedAt.toLocaleString('fa-IR') : null,
+              recordedAt: profCheck.recordedAt ? formatJalaliDateTime(profCheck.recordedAt) : null,
             }
           : null,
         studentStatuses: statuses,

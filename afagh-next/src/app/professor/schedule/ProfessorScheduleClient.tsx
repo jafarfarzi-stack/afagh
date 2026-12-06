@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { hasProfessorSchedule } from '@/lib/professor-week-grid';
 import { collapseCalendarEntries, filterProfessorCalendarByWeek, professorCalendarEntryKey } from '@/lib/professor-calendar-layout';
+import { formatJalaliDate } from '@/lib/calendar';
+import { contractTypeLabel } from '@/lib/professor-labels';
 import ProfessorCalendarGrid, { type ProfessorCalendarEntry } from '../professor-calendar-grid';
 
 export interface ProfessorScheduleOffering {
@@ -91,7 +93,7 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
     merged: o.merged ?? false,
   }));
   const weekFilterLabel = selectedWeekFilter === 'EVEN' ? 'فقط هفته‌های زوج' : selectedWeekFilter === 'ODD' ? 'فقط هفته‌های فرد' : 'همه جلسات (زوج و فرد)';
-  const printDate = new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const printDate = formatJalaliDate(new Date());
 
   const handlePrint = () => {
     window.print();
@@ -158,11 +160,11 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
           </div>
           <div>
             <span className="text-indigo-200 print:text-slate-600 block mb-0.5">کد پرسنلی / مرتبه:</span>
-            <span className="font-extrabold text-white print:text-black">{faNum(professor.staffCode)} · {professor.academicRank}</span>
+            <span className="font-extrabold text-white print:text-black">{faNum(professor.staffCode)}{professor.academicRank ? ` · ${professor.academicRank}` : ''}</span>
           </div>
           <div>
             <span className="text-indigo-200 print:text-slate-600 block mb-0.5">نوع همکاری / گروه:</span>
-            <span className="font-extrabold text-white print:text-black">{professor.contractType} · {professor.departmentName}</span>
+            <span className="font-extrabold text-white print:text-black">{contractTypeLabel(professor.contractType)} · {professor.departmentName || '—'}</span>
           </div>
           <div>
             <span className="text-indigo-200 print:text-slate-600 block mb-0.5">مجموع ساعات و واحدها:</span>

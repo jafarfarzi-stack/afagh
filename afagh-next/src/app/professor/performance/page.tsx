@@ -1,4 +1,5 @@
 import { getStaffByUser, requireRole } from '@/lib/auth';
+import { formatJalaliDate } from '@/lib/calendar';
 import { getProfessorPerformance } from '@/lib/professor-performance';
 import Link from 'next/link';
 
@@ -18,7 +19,7 @@ function CompareBar({ label, mine, peers, unit, max }: { label: string; mine: nu
       <div className="relative h-3 w-full overflow-hidden rounded-full bg-slate-200">
         <div className="h-3 rounded-full bg-indigo-600" style={{ width: w(mine) }} />
         {peers != null && (
-          <div className="absolute top-0 h-3 w-0.5 bg-slate-700" style={{ insetInlineStart: w(peers) }} title={`میانگین همکاران: ${peers}${unit}`} />
+          <div className="absolute top-0 h-3 w-0.5 bg-slate-700" style={{ insetInlineStart: w(peers) }} title={`میانگین همکاران: ${fa(peers)}${unit}`} />
         )}
       </div>
     </div>
@@ -97,11 +98,11 @@ export default async function ProfessorPerformancePage() {
       {/* KPIها */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Kpi
-          icon="⚡" value={fa(perf.desk.mttrHours) + ' ساعت'} title="میانگین زمان رسیدگی (MTTR)"
+          icon="⚡" value={fa(perf.desk.mttrHours) + ' ساعت'} title="میانگین زمان رسیدگی به پرونده‌ها"
           sub={perf.peers.avgMttrHours != null ? `میانگین همکاران: ${fa(perf.peers.avgMttrHours)} ساعت` : 'دادهٔ مقایسه‌ای نداریم'}
         />
         <Kpi
-          icon="⏱️" value={`${fa(perf.desk.slaOnTimePercent)}٪`} title="پایبندی به ضرب‌الاجل (SLA)"
+          icon="⏱️" value={`${fa(perf.desk.slaOnTimePercent)}٪`} title="پایبندی به مهلت پاسخگویی"
           sub={perf.desk.slaBreached > 0 ? `${fa(perf.desk.slaBreached)} مورد نقض/ارجاع` : 'بدون نقض مهلت'}
           tone={perf.desk.slaOnTimePercent != null && perf.desk.slaOnTimePercent >= perf.desk.slaTarget ? 'text-emerald-700' : 'text-rose-700'}
         />
@@ -112,7 +113,7 @@ export default async function ProfessorPerformancePage() {
             : `ماه قبل: ${fa(perf.desk.resolvedPrevMonth)}`}
         />
         <Kpi
-          icon="⭐" value={`★ ${fa(perf.desk.csat)}`} title="رضایت ارباب رجوع (CSAT)"
+          icon="⭐" value={`★ ${fa(perf.desk.csat)}`} title="رضایت مراجعان"
           sub={perf.desk.reviews > 0 ? `بر پایهٔ ${fa(perf.desk.reviews)} نظر ثبت‌شده` : 'نظری ثبت نشده است'}
           tone="text-amber-500"
         />
@@ -145,7 +146,7 @@ export default async function ProfessorPerformancePage() {
           <div className="flex justify-between text-xs text-slate-600"><span>ثبت‌شده</span><b className="font-mono text-emerald-700">{fa(perf.grades.entered)}</b></div>
           <div className="flex justify-between text-xs text-slate-600"><span>در انتظار</span><b className="font-mono text-rose-600">{fa(perf.grades.pending)}</b></div>
           <div className="flex justify-between text-xs text-slate-600"><span>اعتراض باز</span><b className="font-mono">{fa(perf.grades.appealsOpen)}</b></div>
-          <div className="flex justify-between text-xs text-slate-600"><span>مهلت ثبت</span><b className="font-mono">{perf.grades.deadline ?? '—'}</b></div>
+          <div className="flex justify-between text-xs text-slate-600"><span>مهلت ثبت</span><b className="font-mono">{perf.grades.deadline ? formatJalaliDate(perf.grades.deadline) : '—'}</b></div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
             <div className={`h-2 rounded-full ${perf.grades.pending === 0 && perf.grades.total > 0 ? 'bg-emerald-600' : 'bg-amber-500'}`}
               style={{ width: `${Math.max(2, perf.grades.completionPercent ?? 0)}%` }} />
@@ -158,7 +159,7 @@ export default async function ProfessorPerformancePage() {
         <div className="card space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-sm font-black text-slate-900">📈 مقایسهٔ شما با میانگین همکاران (ترم جاری)</h2>
           <div className="space-y-3">
-            <CompareBar label="پایبندی به ضرب‌الاجل (SLA)" mine={perf.desk.slaOnTimePercent} peers={perf.peers.avgSlaOnTimePercent} unit="٪" max={100} />
+            <CompareBar label="پایبندی به مهلت پاسخگویی" mine={perf.desk.slaOnTimePercent} peers={perf.peers.avgSlaOnTimePercent} unit="٪" max={100} />
             <CompareBar label="نمرهٔ ارزشیابی دانشجویان" mine={perf.evaluation.score} peers={perf.peers.avgEvalScore} unit="" max={5} />
             <CompareBar label="نرخ برگزاری جلسات" mine={perf.sessions.heldRate} peers={perf.sessions.holdTarget} unit="٪" max={100} />
           </div>
@@ -175,7 +176,7 @@ export default async function ProfessorPerformancePage() {
         <div className="card space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 text-white shadow-sm">
           <h2 className="flex items-center gap-2 text-sm font-black text-amber-400">🏆 مشوق بهره‌وری آموزشی</h2>
           <p className="text-xs leading-relaxed text-slate-300">
-            طبق تنظیمات سامانه، اساتیدی که هم‌زمان پایبندی SLA بالای {fa(perf.desk.slaTarget)}٪، نمرهٔ ارزشیابی
+            طبق تنظیمات سامانه، اساتیدی که هم‌زمان پایبندی به مهلت پاسخگویی بالای {fa(perf.desk.slaTarget)}٪، نمرهٔ ارزشیابی
             بالای {fa(perf.evaluation.evalTarget)}، نرخ برگزاری جلسات بالای {fa(perf.sessions.holdTarget)}٪ و
             نمرهٔ ثبت‌نشدهٔ صفر داشته باشند، مشمول {fa(perf.incentive.percent)}٪ ضریب ترجیحی در حق‌الزحمهٔ پایان‌ترم می‌شوند.
           </p>

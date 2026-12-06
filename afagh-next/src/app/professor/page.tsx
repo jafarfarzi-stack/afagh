@@ -17,6 +17,8 @@ import {
   universities,
 } from '@/db/schema';
 import { getSetting } from '@/lib/settings';
+import { formatJalaliDate } from '@/lib/calendar';
+import { contractTypeLabel } from '@/lib/professor-labels';
 import { getStaffByUser, requireRole } from '@/lib/auth';
 import VirtualClassroomWidget from '@/components/VirtualClassroomWidget';
 import MessengerOnboardBanner from '@/components/MessengerOnboardBanner';
@@ -36,7 +38,7 @@ export const dynamic = 'force-dynamic';
 const faNum = (n: any) => (n === null || n === undefined ? '—' : String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]));
 
 const faDate = (d: Date | string | null | undefined) =>
-  d ? new Date(d).toLocaleDateString('fa-IR') : null;
+  d ? formatJalaliDate(d) : null;
 
 export default async function ProfessorHome() {
   const user = await requireRole(['PROFESSOR']);
@@ -259,7 +261,7 @@ export default async function ProfessorHome() {
           <div>
             <h3 className="font-extrabold text-2xs sm:text-sm text-slate-900 leading-tight">کلاس آنلاین</h3>
             <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 leading-4">
-              تعریف جلسهٔ BigBlueButton برای هر کلاس و ورود به اتاق
+              تعریف جلسهٔ کلاس مجازی (بیگ‌بلوباتن) برای هر کلاس و ورود به اتاق
             </p>
           </div>
         </Link>
@@ -428,7 +430,7 @@ export default async function ProfessorHome() {
 
       <div className="print:hidden grid gap-6 md:grid-cols-3">
 
-        <div className="hidden sm:block bg-white rounded-3xl p-5 shadow-sm border border-slate-200 md:col-span-2 space-y-4">
+        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 md:col-span-2 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-200">
             <div>
               <h2 className="font-extrabold text-slate-900 text-base">
@@ -488,7 +490,7 @@ export default async function ProfessorHome() {
           </div>
         </div>
 
-        <div className="hidden sm:block bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
           <div className="pb-3 border-b border-slate-200">
             <h2 className="font-extrabold text-slate-900 text-base">قرارداد و وضعیت مالی</h2>
             <p className="text-xs text-slate-500 mt-0.5">محاسبه حق‌التدریس بر اساس احکام مصوب</p>
@@ -536,7 +538,7 @@ export default async function ProfessorHome() {
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">نوع قرارداد:</span>
-                <span className="font-bold text-slate-900">{({ HOUR_RATE: 'ساعتی / حق‌التدریس', FIXED: 'ثابت', FULL_TIME: 'تمام‌وقت', PART_TIME: 'پاره‌وقت' } as Record<string,string>)[String(contract.contractType ?? '')] ?? (contract.contractType ? String(contract.contractType) : '—')}</span>
+                <span className="font-bold text-slate-900">{contractTypeLabel(contract.contractType)}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">وضعیت سند:</span>

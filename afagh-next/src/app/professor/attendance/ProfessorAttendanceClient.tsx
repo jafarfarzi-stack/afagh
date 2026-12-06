@@ -19,6 +19,7 @@ import {
   demoMakeupSessionNo,
 } from '@/lib/demo-professor-data';
 import { notify } from '@/lib/ui-feedback';
+import { verificationMethodLabel } from '@/lib/professor-labels';
 
 export interface StudentInfo {
   id: number;
@@ -1120,7 +1121,7 @@ export default function ProfessorAttendanceClient({
                   </div>
                   <p className="text-indigo-200 text-2xs leading-4">
                     {currentSession.professorCheck
-                      ? `روش تأیید: ${currentSession.professorCheck.verificationMethod} · زمان ثبت: ${
+                      ? `روش تأیید: ${verificationMethodLabel(currentSession.professorCheck.verificationMethod)} · زمان ثبت: ${
                           currentSession.professorCheck.recordedAt ?? 'ثبت نشده'
                         }`
                       : 'برای این جلسه رکورد تأیید حضور استاد در پایگاه داده ثبت نشده است. پس از ثبت برگهٔ حضور، اطلاعات اینجا از سامانه نمایش داده می‌شود.'}
@@ -1138,8 +1139,8 @@ export default function ProfessorAttendanceClient({
             </div>
           ) : currentSession.professorCheck?.ipAddress ? (
             <div className="flex items-center gap-2 shrink-0">
-              <span className="px-2.5 py-1 rounded-lg bg-white/10 text-emerald-300 font-mono text-2xs border border-white/10" dir="ltr">
-                IP: {currentSession.professorCheck.ipAddress}
+              <span className="px-2.5 py-1 rounded-lg bg-white/10 text-emerald-300 font-mono text-2xs border border-white/10">
+                نشانی شبکه (IP): <span dir="ltr">{currentSession.professorCheck.ipAddress}</span>
               </span>
             </div>
           ) : null}

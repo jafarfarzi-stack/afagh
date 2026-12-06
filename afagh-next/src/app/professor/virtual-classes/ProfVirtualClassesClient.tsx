@@ -5,12 +5,14 @@ import {
   upsertVirtualClassroomAction,
   deleteVirtualClassroomAction,
   syncVirtualClassStatusAction,
+  listMyVirtualOfferings,
   type ProfOfferingRow,
 } from './actions';
 import { joinVirtualClassAction } from '@/lib/moodle-bbb-actions';
+import { formatJalaliDateTime } from '@/lib/calendar';
 import { askConfirm } from '@/lib/ui-feedback';
 
-const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleString('fa-IR') : '—');
+const fmtDate = (s: string | null) => (s ? formatJalaliDateTime(s) : '—');
 
 export default function ProfVirtualClassesClient({ rows: initial }: { rows: ProfOfferingRow[] }) {
   const [rows, setRows] = useState(initial);
@@ -19,22 +21,26 @@ export default function ProfVirtualClassesClient({ rows: initial }: { rows: Prof
   const [editId, setEditId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
 
-  const refresh = () => window.location.reload();
+  /** به‌روزرسانی داده‌ها بدون رفرش کامل صفحه (حفظ اسکرول و وضعیت رابط) */
+  const refresh = async () => {
+    const r = await listMyVirtualOfferings();
+    if (r.ok) setRows(r.rows);
+  };
 
   const save = (offeringId: number) => {
     startTransition(async () => {
       const r = await upsertVirtualClassroomAction(offeringId, editName);
-      if (r.ok) { setMsg('✓ کلاس آنلاین ذخیره و در سرور بیگ‌بلوباتن ساخته شد.'); setEditId(null); refresh(); }
+      if (r.ok) { setMsg('✓ کلاس آنلاین ذخیره و در سرور بیگ‌بلوباتن ساخته شد.'); setEditId(null); await refresh(); }
       else setMsg(`✗ ${r.error}`);
     });
   };
 
   const remove = async (id: number) => {
-    const ok = await askConfirm({ title: 'حذف کلاس آنلاین', body: 'کلاس آنلاین حذف شود؟ (جلسه در سرور BBB باقی می‌ماند.)', confirmText: 'حذف کن', danger: true });
+    const ok = await askConfirm({ title: 'حذف کلاس آنلاین', body: 'کلاس آنلاین حذف شود؟ (جلسه در سرور کلاس مجازی باقی می‌ماند.)', confirmText: 'حذف کن', danger: true });
     if (!ok) return;
     startTransition(async () => {
       const r = await deleteVirtualClassroomAction(id);
-      if (r.ok) { setMsg('✓ حذف شد.'); refresh(); }
+      if (r.ok) { setMsg('✓ حذف شد.'); await refresh(); }
       else setMsg(`✗ ${r.error}`);
     });
   };
@@ -42,7 +48,7 @@ export default function ProfVirtualClassesClient({ rows: initial }: { rows: Prof
   const syncOne = (id: number) => {
     startTransition(async () => {
       const r = await syncVirtualClassStatusAction(id);
-      if (r.ok) { setMsg(`✓ وضعیت به‌روز شد (${faNum(r.updated ?? 0)}).`); refresh(); }
+      if (r.ok) { setMsg(`✓ وضعیت به‌روز شد (${faNum(r.updated ?? 0)}).`); await refresh(); }
       else setMsg(`✗ ${r.error}`);
     });
   };
@@ -127,7 +133,7 @@ export default function ProfVirtualClassesClient({ rows: initial }: { rows: Prof
                             <button disabled={pending} onClick={() => join(r.classroom!.meetingId)} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-extrabold text-2xs disabled:opacity-50">
                               {pending ? '…' : '🎥 ورود / شروع جلسه'}
                             </button>
-                            <button disabled={pending} onClick={() => syncOne(r.classroom!.id)} className="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-2xs disabled:opacity-50" title="خواندن وضعیت از سرور BBB">
+                            <button disabled={pending} onClick={() => syncOne(r.classroom!.id)} className="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-2xs disabled:opacity-50" title="خواندن وضعیت از سرور کلاس مجازی">
                               🔄 همگام‌سازی
                             </button>
                             <button disabled={pending} onClick={() => remove(r.classroom!.id)} className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-extrabold text-2xs disabled:opacity-50">

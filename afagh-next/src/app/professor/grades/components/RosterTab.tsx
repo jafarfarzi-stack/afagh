@@ -387,9 +387,9 @@ export default function RosterTab({ offering, termTitle, lastAutoSaveTime, onReq
             <span>
               {offering.isCoTaught && offering.coTaughtDetails
                 ? offering.coTaughtDetails.currentProfRole === 'THEORY'
-                  ? '🔒 قفل و امضای بخش تئوری با OTP'
-                  : '🔒 قفل و امضای بخش عملی با OTP'
-                : '🔒 قفل قطعی نمرات با OTP'}
+                  ? '🔒 قفل و امضای بخش تئوری با رمز یکبارمصرف'
+                  : '🔒 قفل و امضای بخش عملی با رمز یکبارمصرف'
+                : '🔒 قفل قطعی نمرات با رمز یکبارمصرف'}
             </span>
           </button>
         </div>
@@ -435,7 +435,7 @@ export default function RosterTab({ offering, termTitle, lastAutoSaveTime, onReq
                     <ol className="list-decimal pr-5 space-y-0.5">
                       <li>بازگشایی با نام شما در لاگ ممیزی ثبت می‌شود.</li>
                       <li>تا تأیید نهایی معاون آموزشی هیچ تغییری اعمال نمی‌شود.</li>
-                      <li>پس از تأیید، نمرات به «موقت» برمی‌گردند و باید دوباره با OTP نهایی کنید.</li>
+                      <li>پس از تأیید، نمرات به «موقت» برمی‌گردند و باید دوباره با رمز یکبارمصرف نهایی کنید.</li>
                       <li>مهلت ثبت نمره: {offering.gradeDeadline ? faNum(offering.gradeDeadline) : 'تنظیم نشده (ثبت نمره بسته است)'} — ثبت نمره فقط در بازهٔ زمان‌بندی مجاز است؛ کارآموزی/پایان‌نامه (نوع درس) و معرفی به استاد (نحوه ارائه) زمان‌بندی جداگانه دارند.</li>
                     </ol>
                   </div>

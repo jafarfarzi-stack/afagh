@@ -2,6 +2,7 @@
 
 import { professorUniqueOfferings, type ProfessorScheduleRow } from '@/lib/professor-week-grid';
 import { collapseCalendarEntries, professorCalendarEntryKey } from '@/lib/professor-calendar-layout';
+import { formatJalaliDate } from '@/lib/calendar';
 import ProfessorCalendarGrid, { type ProfessorCalendarEntry } from './professor-calendar-grid';
 
 const faNum = (n: any) => (n === null || n === undefined ? '—' : String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]));
@@ -21,7 +22,7 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
   const offerings = professorUniqueOfferings(rows);
   const scheduled = rows.filter(r => r.hasSchedule);
   const unscheduled = rows.filter(r => !r.hasSchedule);
-  const printDate = new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const printDate = formatJalaliDate(new Date());
 
   if (offerings.length === 0) {
     return (

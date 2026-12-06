@@ -10,6 +10,7 @@ import {
   type MyMsgRecord,
 } from './actions';
 import type { Channel } from '@/lib/messaging';
+import { formatJalaliDateTime } from '@/lib/calendar';
 import { askConfirm } from '@/lib/ui-feedback';
 
 const CHANNELS: { key: Channel; label: string }[] = [
@@ -19,7 +20,7 @@ const CHANNELS: { key: Channel; label: string }[] = [
   { key: 'EITAA', label: '🟠 ایتا' },
 ];
 
-const CH_FA: Record<string, string> = { SOROUSH: 'سروش', BALE: 'بله', EITAA: 'ایتا', SMS: 'پیامک' };
+const CH_FA: Record<string, string> = { INAPP: 'داخل پورتال', SOROUSH: 'سروش', BALE: 'بله', EITAA: 'ایتا', SMS: 'پیامک' };
 
 export default function ProfBroadcastClient({ classes }: { classes: MyClass[] }) {
   const [offeringId, setOfferingId] = useState(classes[0] ? String(classes[0].offeringId) : '');
@@ -144,10 +145,10 @@ export default function ProfBroadcastClient({ classes }: { classes: MyClass[] })
           <ul className="mt-1 list-disc pr-5 text-emerald-900">
             <li>📥 صندوق داخل پورتال: <strong>{report.inbox.toLocaleString('fa-IR')} نفر</strong></li>
             {report.sent.map(s => (
-              <li key={s.channel}>🟣 {CH_FA[s.channel] ?? s.channel}: <strong>{s.n.toLocaleString('fa-IR')} ارسال شد</strong></li>
+              <li key={s.channel}>🟣 {CH_FA[s.channel] ?? 'کانال پیام‌رسان'}: <strong>{s.n.toLocaleString('fa-IR')} ارسال شد</strong></li>
             ))}
             {report.noAddress.map(s => (
-              <li key={s.channel}>{CH_FA[s.channel] ?? s.channel}: {s.n.toLocaleString('fa-IR')} نفر عضو نیستند</li>
+              <li key={s.channel}>{CH_FA[s.channel] ?? 'کانال پیام‌رسان'}: {s.n.toLocaleString('fa-IR')} نفر عضو نیستند</li>
             ))}
             {report.failedRequests > 0 && <li className="text-red-700">{report.failedRequests.toLocaleString('fa-IR')} خطا</li>}
           </ul>
@@ -162,7 +163,7 @@ export default function ProfBroadcastClient({ classes }: { classes: MyClass[] })
             <div key={h.eventCode} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-xs leading-6">
               <p className="font-bold text-slate-800">{h.body || '—'}</p>
               <p className="text-2xs text-slate-500">
-                🕐 {h.sentAt ? new Date(h.sentAt).toLocaleString('fa-IR') : '—'} · 👥 {h.total.toLocaleString('fa-IR')} نفر
+                🕐 {formatJalaliDateTime(h.sentAt)} · 👥 {h.total.toLocaleString('fa-IR')} نفر
               </p>
             </div>
           ))}

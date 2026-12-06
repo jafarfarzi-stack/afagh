@@ -7,6 +7,8 @@ import { DEMO_AVAILABILITY_SUMMARY } from '@/lib/demo-professor-data';
 import { buildTimeSlots, DEFAULT_SLOT_CONFIG, parseTimeToMinutes, type TimeSlot } from '@/lib/time-slots';
 import { useToast } from '@/components/ui/Toast';
 import { isEvenWeekday, isOddWeekday } from '@/lib/availability-presets';
+import { faDigits } from '@/lib/calendar';
+import { contractTypeLabel } from '@/lib/professor-labels';
 
 export type SlotStatus = 'PREF' | 'AVAIL' | 'UNAVAIL';
 
@@ -260,7 +262,7 @@ export default function ProfessorAvailabilityClient({ demo = false, professor, t
             <div className="font-extrabold text-white">
               {professor.name}
               {professor.academicRank || professor.contractType || professor.departmentName
-                ? ` (${[professor.academicRank, professor.contractType].filter(Boolean).join(' — ')})`
+                ? ` (${[professor.academicRank, professor.contractType ? contractTypeLabel(professor.contractType) : ''].filter(Boolean).join(' — ')})`
                 : ''}
             </div>
             {professor.departmentName && (
@@ -316,7 +318,7 @@ export default function ProfessorAvailabilityClient({ demo = false, professor, t
                 {slots.map(slot => (
                   <th scope="col" key={slot.id} className="p-3 border border-slate-800 font-extrabold">
                     <div>{slot.label}</div>
-                    <div className="text-3xs text-slate-300 font-normal mt-0.5">{slot.startTime} الی {slot.endTime}</div>
+                    <div className="text-3xs text-slate-300 font-normal mt-0.5">{faDigits(slot.startTime)} الی {faDigits(slot.endTime)}</div>
                   </th>
                 ))}
               </tr>

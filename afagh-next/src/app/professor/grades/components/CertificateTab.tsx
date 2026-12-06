@@ -33,8 +33,8 @@ export default function CertificateTab({ offering, termTitle, professorName, uni
           {universityLogoUrl ? (
             <img src={universityLogoUrl} alt="" width={56} height={56} className="w-14 h-14 object-contain" />
           ) : (
-            <div className="w-14 h-14 rounded-2xl bg-slate-950 text-white flex items-center justify-center font-black text-2xl shadow-md">
-              آ
+            <div className="w-14 h-14 rounded-2xl bg-slate-950 text-white flex items-center justify-center text-2xl shadow-md" title="لوگوی دانشگاه در سامانه ثبت نشده است">
+              🏛️
             </div>
           )}
           <div>
