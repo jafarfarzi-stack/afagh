@@ -54,7 +54,7 @@ export default async function StudentThesisSupervisorPage({
   return (
     <div className="space-y-4">
       <div className="card !p-4 bg-white border-slate-300 shadow-sm">
-        <h1 className="text-base font-extrabold text-slate-900">🧑‍🏫 انتخاب استاد راهنما</h1>
+        <h1 className="text-base font-extrabold text-slate-900">انتخاب استاد راهنما</h1>
         <p className="text-xs text-slate-500 mt-0.5">
           انتخاب استاد، حوزهٔ پژوهشی و ثبت درخواست اولیه — سال مبنا {basisYear}
           {basis === 'STUDENT_ENTRY_YEAR' ? ' (بر اساس سال ورود)' : ' (بر اساس سال تحصیلی)'}

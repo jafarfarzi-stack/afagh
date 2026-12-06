@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { hasProfessorSchedule } from '@/lib/professor-week-grid';
-import { collapseCalendarEntries, filterProfessorCalendarByWeek, professorCalendarEntryKey } from '@/lib/professor-calendar-layout';
+import { collapseCalendarEntries, professorCalendarEntryKey } from '@/lib/professor-calendar-layout';
 import { formatJalaliDate } from '@/lib/calendar';
 import { contractTypeLabel } from '@/lib/professor-labels';
 import ProfessorCalendarGrid, { type ProfessorCalendarEntry } from '../professor-calendar-grid';
@@ -55,7 +55,6 @@ const uniqueIds = (rows: ProfessorScheduleOffering[]) =>
 
 export default function ProfessorScheduleClient({ professor, termTitle, initialOfferings }: Props) {
   const [offerings] = useState<ProfessorScheduleOffering[]>(initialOfferings);
-  const [selectedWeekFilter, setSelectedWeekFilter] = useState<'ALL' | 'EVEN' | 'ODD'>('ALL');
 
   const isScheduled = (o: ProfessorScheduleOffering) =>
     o.hasSchedule ?? hasProfessorSchedule({ dayOfWeek: o.dayOfWeek, startTime: o.startTime, endTime: o.endTime });
@@ -71,7 +70,7 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
   const daysWithClass = new Set(scheduledRows.map(o => o.dayOfWeek as number)).size;
   const unscheduled = offerings.filter(o => !isScheduled(o));
   const sessionsOf = (offeringId: number) => scheduledRows.filter(o => o.id === offeringId).length;
-  const filteredScheduled = filterProfessorCalendarByWeek(collapseCalendarEntries(scheduledRows), selectedWeekFilter);
+  const filteredScheduled = collapseCalendarEntries(scheduledRows);
   const calendarEntries: ProfessorCalendarEntry[] = filteredScheduled.map(o => ({
     key: professorCalendarEntryKey(o),
     id: o.id,
@@ -92,7 +91,6 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
     capacity: o.capacity,
     merged: o.merged ?? false,
   }));
-  const weekFilterLabel = selectedWeekFilter === 'EVEN' ? 'فقط هفته‌های زوج' : selectedWeekFilter === 'ODD' ? 'فقط هفته‌های فرد' : 'همه جلسات (زوج و فرد)';
   const printDate = formatJalaliDate(new Date());
 
   const handlePrint = () => {
@@ -109,7 +107,7 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
           ) : null}
           <div>
             <div className="font-extrabold">{professor.universityTitle ? `${professor.universityTitle} — ` : ''}برنامه هفتگی تدریس — {professor.name} (کد پرسنلی {faNum(professor.staffCode)}{professor.academicRank ? ` · ${professor.academicRank}` : ''})</div>
-            <div><bdi>{termTitle || 'نیمسال جاری'}</bdi> · {weekFilterLabel} · تاریخ چاپ: <span suppressHydrationWarning>{printDate}</span></div>
+            <div><bdi>{termTitle || '?????? ????'}</bdi> ? ????? ???: <span suppressHydrationWarning>{printDate}</span></div>
           </div>
         </div>
       </div>
@@ -213,41 +211,6 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
             <div className="text-xs text-slate-500 font-bold">روزهای حضور در هفته</div>
             <div className="text-lg font-black text-slate-900">{faNum(daysWithClass)} روز در هفته</div>
           </div>
-        </div>
-      </div>
-
-      {/* Filter by Week Type */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-xs print:hidden">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-slate-600">فیلتر نمایش هفته:</span>
-          <button
-            onClick={() => setSelectedWeekFilter('ALL')}
-            className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold transition ${
-              selectedWeekFilter === 'ALL' ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            همه جلسات (زوج و فرد)
-          </button>
-          <button
-            onClick={() => setSelectedWeekFilter('EVEN')}
-            className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold transition ${
-              selectedWeekFilter === 'EVEN' ? 'bg-cyan-700 text-white' : 'bg-cyan-50 text-cyan-800 hover:bg-cyan-100'
-            }`}
-          >
-            🔷 فقط هفته‌های زوج
-          </button>
-          <button
-            onClick={() => setSelectedWeekFilter('ODD')}
-            className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold transition ${
-              selectedWeekFilter === 'ODD' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
-            }`}
-          >
-            🔶 فقط هفته‌های فرد
-          </button>
-        </div>
-
-        <div className="text-xs text-slate-500 font-medium hidden sm:block">
-          🏛️ محل برگزاری هر کلاس از جدول کلاس‌های دانشگاه خوانده می‌شود.
         </div>
       </div>
 
