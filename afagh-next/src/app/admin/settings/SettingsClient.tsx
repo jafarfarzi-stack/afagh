@@ -318,6 +318,7 @@ export default function SettingsClient({ settings, groups, baseData }: Props) {
  );
  const [dirty, setDirty] = useState<Record<string, boolean>>({});
  const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
+ const [savedNote, setSavedNote] = useState<string | null>(null);
  const [pending, startTransition] = useTransition();
 
  const byGroup = useMemo(
@@ -347,11 +348,15 @@ export default function SettingsClient({ settings, groups, baseData }: Props) {
  startTransition(async () => {
  const res = await saveSettingsAction(payload);
  flash(res.ok, res.message);
- if (res.ok) setDirty(prev => {
+ if (res.ok) {
+ setDirty(prev => {
  const next = { ...prev };
  for (const k of Object.keys(payload)) next[k] = false;
  return next;
  });
+ setSavedNote('✓ ذخیره شد');
+ setTimeout(() => setSavedNote(null), 5000);
+ }
  });
  };
 
@@ -519,6 +524,8 @@ export default function SettingsClient({ settings, groups, baseData }: Props) {
  <span className="text-xs text-slate-500">
  {dirtyCount > 0 ? `${dirtyCount} تغییر ذخیره‌نشده` : 'همهٔ تغییرات ذخیره شده‌اند'}
  </span>
+ <div className="flex items-center gap-3">
+ {savedNote && <span className="text-xs font-black text-emerald-700">{savedNote}</span>}
  <button
  onClick={handleSaveGroup}
  disabled={pending || !byGroup.some(s => dirty[s.key])}
@@ -526,6 +533,7 @@ export default function SettingsClient({ settings, groups, baseData }: Props) {
  >
  {pending ? 'در حال ذخیره…' : 'ذخیرهٔ این بخش'}
  </button>
+ </div>
  </div>
  </div>
  )}
