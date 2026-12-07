@@ -291,6 +291,9 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             <th className="p-3 text-right">استاد</th><th className="p-3 text-right">رشته</th>
+            <th className="p-3" title={board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? 'سال ورودی دانشجو' : 'سال تحصیلی'}>
+              {board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? 'سال ورودی' : 'سال تحصیلی'}
+            </th>
             <th className="p-3">پیشنهادی</th><th className="p-3">تأییدشده</th>
             <th className="p-3">مصرف</th><th className="p-3">باقی‌مانده</th>
             <th className="p-3">وضعیت</th><th className="p-3">عملیات</th>
@@ -301,6 +304,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
             <tr key={q.id} className="border-t">
               <td className="p-3">{q.supervisorName ?? '—'}{q.isLegacy && <span className="mr-2 text-xs text-amber-600">(قدیمی)</span>}</td>
               <td className="p-3">{q.majorName ?? '—'}</td>
+              <td className="p-3 text-center font-bold tabular-nums">{q.academicYear.toLocaleString('fa-IR')}</td>
               <td className="p-3 text-center">{q.proposedCapacity.toLocaleString('fa-IR')}</td>
               <td className="p-3 text-center">{q.approvedCapacity?.toLocaleString('fa-IR') ?? '—'}</td>
               <td className="p-3 text-center">{q.used.toLocaleString('fa-IR')}</td>
@@ -321,7 +325,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
               </td>
             </tr>
           ))}
-          {rows.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-500">{emptyText}</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={9} className="p-6 text-center text-slate-500">{emptyText}</td></tr>}
         </tbody>
       </table>
     </div>
