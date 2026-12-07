@@ -21,6 +21,8 @@ export const THESIS_SETTING_KEYS = {
   requiredDocuments: 'THESIS_REQUIRED_DOCUMENTS',
   /** حق‌الزحمهٔ هر پایان‌نامه (ریال) — مبنای تقسیم بین اعضای تیم راهنمایی. */
   supervisionRemuneration: 'THESIS_SUPERVISION_REMUNERATION_RIALS',
+  /** چاپِ کل تیمِ راهنمایی روی کارنامه (پیش‌فرض: فقط استاد راهنمای اول). */
+  transcriptTeamPrint: 'THESIS_TRANSCRIPT_PRINT_TEAM',
 } as const;
 
 export type EnrollmentGateMode = 'STRICT' | 'WARN' | 'OFF';

@@ -5,7 +5,8 @@ import { db, withUserRls } from '@/db';
 import { getStudentByUser, requireRole } from '@/lib/auth';
 import { calculateOfficialGPA, getRegulationConfig } from '@/lib/regulations-engine';
 import { maskNationalCode, issueTranscriptToken } from '@/lib/verification';
-import { getPublicBaseUrl, getSetting } from '@/lib/settings';
+import { getPublicBaseUrl, getSetting, getBool } from '@/lib/settings';
+import { THESIS_SETTING_KEYS } from '@/lib/thesis/types';
 import { objectionDeadlineFor } from '@/lib/compliance-integrations';
 import { qrSvg } from '@/lib/qr';
 import VerifyQrBlock from '@/components/VerifyQrBlock';
@@ -86,7 +87,13 @@ export default async function TranscriptView({
      — راهنمای اول، راهنمای دوم و مشاوران با درصدِ مشارکت. روی کارنامهٔ
      رسمی چاپ می‌شود (سندِ استنادی) و همان تیم، مبنایِ تقسیمِ حق‌الزحمه است. */
   const supervisionTeam = await listSupervisionTeam({ studentId: me.id });
-  const supervisorLines = teamPrintLines(supervisionTeam);
+  const allTeamLines = teamPrintLines(supervisionTeam);
+  /* پیش‌فرض: فقط «استاد راهنمای اول» چاپ می‌شود؛ چاپِ راهنمای دوم/مشاوران
+     اختیاری است و از تنظیمات (THESIS_TRANSCRIPT_PRINT_TEAM) کنترل می‌شود. */
+  const printFullTeam = await getBool(THESIS_SETTING_KEYS.transcriptTeamPrint).catch(() => false);
+  const supervisorLines = printFullTeam
+    ? allTeamLines
+    : allTeamLines.filter((l) => l.role === 'SUPERVISOR');
 
   const demo = await isDemoStudentUser(user.id);
 
@@ -500,8 +507,8 @@ export default async function TranscriptView({
                   <span className="text-slate-500 text-3xs mr-2">({regPolicy})</span>
                 </td>
               </tr>
-              {/* تیمِ راهنمایی — فقط برای دانشجوی تحصیلات تکمیلی که راهنما دارد.
-                  روی کارنامهٔ رسمی چاپ می‌شود (سندِ استنادی). */}
+              {/* استاد راهنما — فقط برای دانشجوی تحصیلات تکمیلی که راهنما دارد.
+                  پیش‌فرض فقط «راهنمای اول»؛ چاپِ راهنمای دوم/مشاوران از تنظیمات. */}
               {supervisorLines.length > 0 && (
                 <tr>
                   <td className="p-1.5 bg-slate-50 font-medium text-slate-600 border-l border-slate-300">
