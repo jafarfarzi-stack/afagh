@@ -195,7 +195,7 @@ export async function getTodayLiveClasses(opts?: {
   const nowHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const timeOf = new Map<number, { start: string; end: string }>();
 
-  // ?????? ?: ????? ????? (????? ?????) ? ?????????? ?? ???? ????
+  // نیمسال جاری: جلسات امروز (در حال برگزاری) — نزدیکترین جلسه به زمان فعلی
   const todaySessionsByOffering = new Map<number, { start: string; end: string }[]>();
   for (const s of sessionsToday) {
     const item = { start: String(s.startTime).slice(0, 5), end: String(s.endTime).slice(0, 5) };
@@ -209,7 +209,7 @@ export async function getTodayLiveClasses(opts?: {
     if (upcoming) timeOf.set(offeringId, upcoming);
   }
 
-  // ?????? ?: ?????????? ????? ??????? ????? (??? ???? + ????)
+  // بازگشتی: نزدیکترین جلسهٔ آینده از جدول برنامه (امروز و روزهای بعد)
   const schedByOffering = new Map<number, { dayOfWeek: number; start: string; end: string }[]>();
   for (const s of scheduleRows) {
     const list = schedByOffering.get(s.offeringId) ?? [];
@@ -236,7 +236,7 @@ export async function getTodayLiveClasses(opts?: {
     courseId: r.offeringId,
     courseCode: r.courseCode,
     courseTitle: r.courseTitle,
-    professorName: r.professorName || '??????',
+    professorName: r.professorName || '—',
     meetingId: r.meetingId,
     startTime: timeOf.get(r.offeringId)?.start ?? '?',
     endTime: timeOf.get(r.offeringId)?.end ?? '?',

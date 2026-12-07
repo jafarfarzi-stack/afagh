@@ -220,7 +220,7 @@ export default function DefenseSchedulingClient({ initial }: { initial: Board })
  onSupervisor={approved => run(() => supervisorApproveDefenseAction({ auditId: r.auditId, approved }),
  approved ? 'درخواست دفاع تأیید شد.' : 'درخواست دفاع به دانشجو بازگردانده شد.')}
  onSchedule={(override, reason) => run(() => scheduleDefenseAction({ auditId: r.auditId, scheduledAt: draftOf(r).scheduledAt, expertOverride: override, overrideReason: reason }),
-                    '???? ???? ??? ??.')}
+                    'زمان دفاع ثبت شد.')}
  onResult={() => run(() => recordDefenseResultAction({
  auditId: r.auditId,
  result: draftOf(r).result as 'PASSED' | 'FAILED' | 'CONDITIONAL',
@@ -476,15 +476,15 @@ function Row({
  <div className="flex flex-wrap gap-2 items-center">
           <JalaliDateTimeInput value={d.scheduledAt} onChange={v => onPatch({ scheduledAt: v })} showPicker={false} />
           <button onClick={() => onSchedule(overrideGate, overrideReason)} disabled={pending}
-            className="min-h-9 px-3 py-2 rounded-lg bg-indigo-700 text-white text-xs font-black disabled:opacity-50">??? ???? ????</button>
+            className="min-h-9 px-3 py-2 rounded-lg bg-indigo-700 text-white text-xs font-black disabled:opacity-50">تعیین زمان دفاع</button>
         </div>
         <label className="flex items-center gap-2 text-2xs text-slate-700">
           <input type="checkbox" checked={overrideGate} onChange={e => setOverrideGate(e.target.checked)} />
-          ??? ??????/????? ??? ???? ???? ???????
+          تأیید دستی و عبور از دروازههای زمان/وضعیت
         </label>
         {overrideGate && (
           <input value={overrideReason} onChange={e => setOverrideReason(e.target.value)}
-            placeholder="???? ??? ?????? (?????? ???? ??????)"
+            placeholder="دلیل عبور از دروازه (مثلاً تأیید شورای دانشکده)"
             className="w-full border border-indigo-200 rounded-lg px-3 py-2 text-xs" />
         )}
  </div>

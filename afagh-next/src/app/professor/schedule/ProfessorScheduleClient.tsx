@@ -107,7 +107,7 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
           ) : null}
           <div>
             <div className="font-extrabold">{professor.universityTitle ? `${professor.universityTitle} — ` : ''}برنامه هفتگی تدریس — {professor.name} (کد پرسنلی {faNum(professor.staffCode)}{professor.academicRank ? ` · ${professor.academicRank}` : ''})</div>
-            <div><bdi>{termTitle || '?????? ????'}</bdi> ? ????? ???: <span suppressHydrationWarning>{printDate}</span></div>
+            <div><bdi>{termTitle || 'نیمسال جاری'}</bdi> · تاریخ چاپ: <span suppressHydrationWarning>{printDate}</span></div>
           </div>
         </div>
       </div>

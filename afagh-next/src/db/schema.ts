@@ -3024,7 +3024,7 @@ export const thesis_progress = pgTable('thesis_progress', {
   defenseNote: text('defenseNote'),
   defenseAttemptCount: integer('defenseAttemptCount').default(0),
 
-  // Scientific output gate (???? ??)
+  //Scientific output gate (خروجی علمی)
   scientificOutputApproved: integer('scientificOutputApproved').default(0),
   scientificOutputNote: text('scientificOutputNote'),
   scientificOutputApprovedAt: timestamp('scientificOutputApprovedAt'),
