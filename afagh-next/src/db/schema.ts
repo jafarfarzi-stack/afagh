@@ -3231,6 +3231,20 @@ export const thesis_supervision_members = pgTable('thesis_supervision_members', 
   index('idx_thesis_member_staff').on(t.staffId, t.isActive),
 ]);
 
+/** پیوست‌های درخواست راهنمایی — فایل‌های دانشجو (پیشینهٔ تحقیق و …) روی یک درخواست */
+export const thesis_request_attachments = pgTable('thesis_request_attachments', {
+  id: serial('id').primaryKey(),
+  universityId: integer('universityId').notNull().references(() => universities.id),
+  requestId: integer('requestId').notNull().references(() => thesis_supervision_requests.id, { onDelete: 'cascade' }),
+  documentId: integer('documentId').notNull().references(() => student_documents.id, { onDelete: 'cascade' }),
+  label: varchar('label', { length: 150 }),
+  createdAt: timestamp('createdAt').defaultNow(),
+}, (t) => [
+  unique('uq_thesis_req_att').on(t.requestId, t.documentId),
+  index('idx_thesis_req_att_request').on(t.requestId),
+  index('idx_thesis_req_att_doc').on(t.documentId),
+]);
+
 /** تاریخچهٔ گذارهای وضعیت درخواست — برای کارتابل و حسابرسی */
 export const thesis_supervision_request_events = pgTable('thesis_supervision_request_events', {
   id: serial('id').primaryKey(),

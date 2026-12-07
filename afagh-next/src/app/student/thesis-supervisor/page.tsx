@@ -7,7 +7,7 @@ import { listAvailableQuotas } from '@/lib/thesis/quota-engine';
 import { listActiveAreasForQuota } from '@/lib/thesis/research-areas';
 import { evaluateThesisEligibility, listStudentRequests } from '@/lib/thesis/request-engine';
 import ThesisSupervisorClient from './ThesisSupervisorClient';
-import { cancelSupervisorRequestAction, submitSupervisorRequestAction } from './actions';
+import { cancelSupervisorRequestAction, submitSupervisorRequestAction, reviseSupervisorRequestAction, attachmentCategoryAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,6 +61,7 @@ export default async function StudentThesisSupervisorPage({
         </p>
       </div>
       <ThesisSupervisorClient
+        studentUserId={user.id}
         quotaEnabled={quotaEnabled}
         eligibility={eligibility}
         supervisors={supervisors}
@@ -71,6 +72,8 @@ export default async function StudentThesisSupervisorPage({
         defaultBasisYear={defaultBasisYear}
         onSubmit={submitSupervisorRequestAction}
         onCancel={cancelSupervisorRequestAction}
+        onRevise={reviseSupervisorRequestAction}
+        onAttachmentCategory={attachmentCategoryAction}
       />
     </div>
   );

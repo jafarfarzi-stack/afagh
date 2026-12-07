@@ -47,7 +47,7 @@ type ActionResult<T = unknown> = { ok: true } & T | { ok: false; error: string }
 const STATUS: Record<string, string> = {
   DRAFT: 'پیش‌نویس', PROPOSED: 'در انتظار تأیید', APPROVED: 'تأییدشده', REJECTED: 'ردشده', SUSPENDED: 'تعلیق',
   SUBMITTED: 'در انتظار استاد', SUPERVISOR_APPROVED: 'تأیید استاد', SUPERVISOR_REJECTED: 'رد استاد',
-  CONFIRMED: 'قطعی‌شده', CANCELLED: 'لغوشده', EXPIRED: 'منقضی', SUPERSEDED: 'جایگزین‌شده',
+  CONFIRMED: 'قطعی‌شده', RETURNED: 'ارجاع‌شده برای اصلاح', CANCELLED: 'لغوشده', EXPIRED: 'منقضی', SUPERSEDED: 'جایگزین‌شده',
 };
 
 /** نشانهٔ «عملیات در جریان» — اگر صفحه وسط کار بازخوانی/ناوبری شود، در بار بعدی گزارش می‌شود. */
@@ -229,9 +229,8 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
   const visibleRequests = requestView === 'active' ? activeRequests : archivedRequests;
 
   /* ── آمار جمعیتی: رشته × سال ورودی ────────────────────────────────────────
-     فیلترِ گروه/رشته (که در بالای صفحه هست) روی این گزارش هم اثر می‌گذارد؛
-     فیلترِ «فقط تحصیلات تکمیلی» عمداً اعمال نمی‌شود چون این آمار باید کلِ
-     جمعیتِ دانشجویانِ رشته را نشان دهد. */
+     همهٔ فیلترهای بالای صفحه (گروه/رشته/سال و «فقط تحصیلات تکمیلی») روی این
+     گزارش هم اثر می‌کنند؛ عددِ تب = جمعِ دانشجویانِ فعالِ ردیف‌های دیده‌شده. */
   const majorById = useMemo(() => new Map(board.majors.map((m) => [m.id, m])), [board.majors]);
 
   const cohortYears = useMemo(() => {
@@ -247,11 +246,14 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
       if (depFilter && m.departmentId !== depFilter) return false;
       if (majorFilter && c.majorId !== majorFilter) return false;
       if (cohortYearFilter && c.entryYear !== cohortYearFilter) return false;
+      /* «فقط تحصیلات تکمیلی» روی این گزارش هم اعمال می‌شود — رشته‌های
+         کاردانی/کارشناسی نباید در آمارِ این تب دیده شوند. */
+      if (postgradOnly && !m.isPostgraduate) return false;
       return true;
     });
     /* بزرگ‌ترین جمعیت‌ها اول — تا مهم‌ترین cohort جلوی چشم باشد. */
     return rows.sort((a, b) => b.activeCount - a.activeCount || b.entryYear - a.entryYear);
-  }, [board.cohorts, majorById, depFilter, majorFilter, cohortYearFilter]);
+  }, [board.cohorts, majorById, depFilter, majorFilter, cohortYearFilter, postgradOnly]);
 
   const cohortTotals = useMemo(() => sumCohort(visibleCohorts), [visibleCohorts]);
 
@@ -465,7 +467,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
         <Button variant={tab === 'quotas' ? 'primary' : 'secondary'} onClick={() => setTab('quotas')}>ظرفیت‌ها ({activeQuotas.length})</Button>
         <Button variant={tab === 'rejected' ? 'primary' : 'secondary'} onClick={() => setTab('rejected')}>ردشده‌ها ({rejectedQuotas.length})</Button>
         <Button variant={tab === 'requests' ? 'primary' : 'secondary'} onClick={() => setTab('requests')}>درخواست‌ها ({activeRequests.length})</Button>
-        <Button variant={tab === 'cohorts' ? 'primary' : 'secondary'} onClick={() => setTab('cohorts')}>آمار دانشجویان ({visibleCohorts.length})</Button>
+        <Button variant={tab === 'cohorts' ? 'primary' : 'secondary'} onClick={() => setTab('cohorts')}>آمار دانشجویان ({cohortTotals.activeCount.toLocaleString('fa-IR')})</Button>
         <label className="flex items-center gap-2 text-sm mr-auto">
           <span className="text-slate-600">{board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? 'سال ورودی:' : 'سال تحصیلی:'}</span>
           <select className="input !py-1 !px-2 w-32" value={selectedYear} onChange={(e) => { const y = Number(e.target.value); setSelectedYear(y); refresh(y); }}>

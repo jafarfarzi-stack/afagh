@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { student_documents } from '@/db/schema';
+import { staff, student_documents, thesis_request_attachments, thesis_supervision_requests } from '@/db/schema';
 import { getSessionUser } from '@/lib/auth';
 import { getSetting } from '@/lib/settings';
 import { ARCHIVE_BUCKET, S3 } from '@/lib/objectStore';
@@ -9,6 +9,27 @@ import fs from 'fs';
 import path from 'path';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * آیا این سند، پیوستِ درخواستِ راهنمایی‌ای است که به استادِ کاربر رسیده است؟
+ * دسترسیِ استاد به پیوست‌های دانشجو را به «درخواست‌های خودِ او» محدود می‌کند.
+ */
+async function supervisorOwnsAttachedDocument(userId: number, docId: number): Promise<boolean> {
+  const [me] = await db.select({ id: staff.id, universityId: staff.universityId })
+    .from(staff).where(eq(staff.userId, userId)).limit(1);
+  if (!me) return false;
+  const [hit] = await db
+    .select({ id: thesis_request_attachments.id })
+    .from(thesis_request_attachments)
+    .innerJoin(thesis_supervision_requests, eq(thesis_supervision_requests.id, thesis_request_attachments.requestId))
+    .where(and(
+      eq(thesis_request_attachments.documentId, docId),
+      eq(thesis_supervision_requests.requestedSupervisorStaffId, me.id),
+      eq(thesis_supervision_requests.universityId, me.universityId ?? -1),
+    ))
+    .limit(1);
+  return !!hit;
+}
 
 // سرو فایل از Object Storage / فایل محلی با لینک امن و واترمارک
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ docId: string }> }) {
@@ -22,8 +43,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ doc
 
     // مالک مدرک یا کارشناس بایگانی/ادمین
     const privileged = user.roles.includes('ADMIN') || user.roles.includes('ARCHIVE_EXPERT');
+    // استاد راهنما: فقط فایل‌های پیوستِ درخواست‌هایی که به او رسیده‌اند
+    let supervisorAccess = false;
     if (!privileged && doc.personUserId !== user.id) {
-      return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+      supervisorAccess = await supervisorOwnsAttachedDocument(user.id, id);
+      if (!supervisorAccess) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
     }
     // کارشناس دانشگاه دیگر با شناسهٔ مستقیم به سند دسترسی ندارد
     if (privileged && doc.personUserId !== user.id) {

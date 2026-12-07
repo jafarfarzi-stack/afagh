@@ -10,8 +10,10 @@ import {
   enrollments,
   majors,
   staff,
+  student_documents,
   students,
   thesis_progress,
+  thesis_request_attachments,
   thesis_supervision_members,
   thesis_supervision_request_events,
   thesis_supervision_requests,
@@ -190,13 +192,15 @@ export async function createSupervisionRequest(input: {
         .where(and(
           eq(thesis_supervision_requests.studentId, input.studentId),
           eq(thesis_supervision_requests.academicYear, q.academicYear),
-          inArray(thesis_supervision_requests.status, ['SUBMITTED', 'SUPERVISOR_APPROVED', 'CONFIRMED']),
+          inArray(thesis_supervision_requests.status, ['SUBMITTED', 'SUPERVISOR_APPROVED', 'CONFIRMED', 'RETURNED']),
         ))
         .limit(1);
       if (active) {
         return fail(active.status === 'CONFIRMED'
           ? 'شما در این سال تحصیلی استاد راهنما دارید؛ برای تغییر استاد با کارشناس آموزش تماس بگیرید.'
-          : 'شما در این سال تحصیلی یک درخواست فعال دارید؛ ابتدا تکلیف آن را مشخص کنید.');
+          : active.status === 'RETURNED'
+            ? 'درخواست فعلی شما توسط استاد برای اصلاح ارجاع شده است؛ از بخش «درخواست‌های فعال» آن را اصلاح و ارسال کنید.'
+            : 'شما در این سال تحصیلی یک درخواست فعال دارید؛ ابتدا تکلیف آن را مشخص کنید.');
       }
 
       const [created] = await tx.insert(thesis_supervision_requests).values({
@@ -291,6 +295,164 @@ export async function decideSupervisionRequest(input: {
     });
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'خطا در ثبت تصمیم استاد.');
+  }
+}
+
+/**
+ * ارجاعِ درخواست به دانشجو جهت اصلاح — به‌جای قبول/رد.
+ * رزروِ ظرفیت حفظ می‌شود (دانشجو همان درخواست را اصلاح و دوباره می‌فرستد)
+ * و دلیلِ ارجاع برای دانشجو نمایش داده می‌شود.
+ */
+export async function returnSupervisionRequest(input: {
+  requestId: number;
+  universityId: number;
+  supervisorStaffId: number;
+  actorUserId: number;
+  note: string | null;
+}): Promise<{ ok: true; status: SupervisionRequestStatus } | { ok: false; error: string }> {
+  try {
+    const note = input.note?.trim() || '';
+    if (note.length < 3) return fail('دلیلِ ارجاع را بنویسید (برای دانشجو نمایش داده می‌شود).');
+    return await db.transaction(async (tx) => {
+      const [req] = await tx
+        .select()
+        .from(thesis_supervision_requests)
+        .where(eq(thesis_supervision_requests.id, input.requestId))
+        .for('update')
+        .limit(1);
+      if (!req) return fail('درخواست یافت نشد.');
+      if (req.universityId !== input.universityId) return fail('درخواست متعلق به دانشگاه دیگری است.');
+      if (req.requestedSupervisorStaffId !== input.supervisorStaffId) return fail('این درخواست برای شما ثبت نشده است.');
+      if (req.status !== 'SUBMITTED') return fail('فقط درخواستِ «در انتظار بررسی» قابل ارجاع است.');
+
+      await tx.update(thesis_supervision_requests).set({
+        status: 'RETURNED',
+        supervisorDecisionByUserId: input.actorUserId,
+        supervisorDecisionAt: new Date(),
+        supervisorDecisionNote: note,
+        updatedAt: new Date(),
+      }).where(eq(thesis_supervision_requests.id, req.id));
+
+      /* رزرو دست‌نخورده می‌ماند — ظرفیت برای همین دانشجو محفوظ است. */
+      await logRequestEvent(tx, {
+        universityId: req.universityId,
+        requestId: req.id,
+        fromStatus: req.status,
+        toStatus: 'RETURNED',
+        actorUserId: input.actorUserId,
+        note,
+      });
+
+      return { ok: true as const, status: 'RETURNED' as SupervisionRequestStatus };
+    });
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : 'خطا در ارجاع درخواست.');
+  }
+}
+
+/**
+ * ویرایشِ عنوانِ درخواست توسط استاد راهنما (پیش از قطعی‌شدن).
+ * تغییرِ عنوان با رویداد ثبت می‌شود تا سابقهٔ عنوانِ اولیه حفظ باشد.
+ */
+export async function editRequestTitleBySupervisor(input: {
+  requestId: number;
+  universityId: number;
+  supervisorStaffId: number;
+  actorUserId: number;
+  titleFa: string;
+}): Promise<{ ok: true; titleFa: string } | { ok: false; error: string }> {
+  try {
+    const title = input.titleFa?.trim() || '';
+    if (title.length < 5) return fail('عنوان فارسی حداقل ۵ نویسه باشد.');
+    return await db.transaction(async (tx) => {
+      const [req] = await tx
+        .select()
+        .from(thesis_supervision_requests)
+        .where(eq(thesis_supervision_requests.id, input.requestId))
+        .for('update')
+        .limit(1);
+      if (!req) return fail('درخواست یافت نشد.');
+      if (req.universityId !== input.universityId) return fail('درخواست متعلق به دانشگاه دیگری است.');
+      if (req.requestedSupervisorStaffId !== input.supervisorStaffId) return fail('این درخواست برای شما ثبت نشده است.');
+      if (!['SUBMITTED', 'SUPERVISOR_APPROVED', 'RETURNED'].includes(req.status)) {
+        return fail('عنوانِ درخواستِ قطعی‌شده/پایانیافته فقط توسط کارشناس آموزش قابل تغییر است.');
+      }
+      if (req.titleFa === title) return { ok: true as const, titleFa: title };
+
+      await tx.update(thesis_supervision_requests).set({
+        titleFa: title,
+        updatedAt: new Date(),
+      }).where(eq(thesis_supervision_requests.id, req.id));
+
+      await logRequestEvent(tx, {
+        universityId: req.universityId,
+        requestId: req.id,
+        fromStatus: req.status,
+        toStatus: req.status,
+        actorUserId: input.actorUserId,
+        note: `ویرایش عنوان توسط استاد: «${req.titleFa ?? '—'}» ← «${title}»`,
+      });
+
+      return { ok: true as const, titleFa: title };
+    });
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : 'خطا در ویرایش عنوان.');
+  }
+}
+
+/**
+ * اصلاح و ارسالِ مجددِ درخواستِ ارجاع‌شده توسط دانشجو.
+ * RETURNED → SUBMITTED با (در صورت تمایل) عنوان/چکیدهٔ اصلاح‌شده.
+ */
+export async function reviseReturnedRequest(input: {
+  requestId: number;
+  universityId: number;
+  studentId: number;
+  actorUserId: number;
+  titleFa?: string | null;
+  titleEn?: string | null;
+  abstractText?: string | null;
+  keywords?: string | null;
+}): Promise<{ ok: true; status: SupervisionRequestStatus } | { ok: false; error: string }> {
+  try {
+    const patch: Record<string, unknown> = { updatedAt: new Date() };
+    const titleFa = input.titleFa?.trim();
+    if (titleFa) {
+      if (titleFa.length < 5) return fail('عنوان فارسی حداقل ۵ نویسه باشد.');
+      patch.titleFa = titleFa;
+    }
+    if (input.titleEn?.trim()) patch.titleEn = input.titleEn.trim();
+    if (input.abstractText?.trim()) patch.abstractText = input.abstractText.trim();
+    if (input.keywords?.trim()) patch.keywords = input.keywords.trim();
+
+    return await db.transaction(async (tx) => {
+      const [req] = await tx
+        .select()
+        .from(thesis_supervision_requests)
+        .where(eq(thesis_supervision_requests.id, input.requestId))
+        .for('update')
+        .limit(1);
+      if (!req) return fail('درخواست یافت نشد.');
+      if (req.studentId !== input.studentId) return fail('این درخواست متعلق به شما نیست.');
+      if (req.universityId !== input.universityId) return fail('درخواست متعلق به دانشگاه دیگری است.');
+      if (req.status !== 'RETURNED') return fail('فقط درخواستِ ارجاع‌شده قابل اصلاح و ارسال مجدد است.');
+
+      await tx.update(thesis_supervision_requests).set({ ...patch, status: 'SUBMITTED' })
+        .where(eq(thesis_supervision_requests.id, req.id));
+
+      await logRequestEvent(tx, {
+        universityId: req.universityId,
+        requestId: req.id,
+        fromStatus: 'RETURNED',
+        toStatus: 'SUBMITTED',
+        actorUserId: input.actorUserId,
+        note: 'اصلاح دانشجو و ارسال مجدد به استاد',
+      });
+
+      return { ok: true as const, status: 'SUBMITTED' as SupervisionRequestStatus };
+    });
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : 'خطا در ارسال مجدد درخواست.');
   }
 }
 
@@ -410,7 +572,11 @@ export async function cancelSupervisionRequest(input: {
       if (req.studentId !== input.studentId) return fail('این درخواست متعلق به شما نیست.');
       if (req.universityId !== input.universityId) return fail('درخواست متعلق به دانشگاه دیگری است.');
       if (req.status === 'CONFIRMED') return fail('درخواست قطعی‌شده را فقط کارشناس آموزش می‌تواند تغییر دهد.');
-      if (!isActiveRequestStatus(req.status)) return fail('این درخواست در وضعیت قابل لغو نیست.');
+      /* پس از تأیید استاد، لغوِ دانشجو ممکن نیست — تغییر استاد فقط با
+           کارشناس آموزش. فقط درخواستِ «در انتظار پاسخ استاد» قابل لغو است. */
+      if (req.status !== 'SUBMITTED') {
+        return fail('این درخواست توسط استاد تأیید شده و قابل لغو نیست؛ برای تغییر استاد با کارشناس آموزش تماس بگیرید.');
+      }
 
       await tx.update(thesis_supervision_requests).set({
         status: 'CANCELLED',
@@ -440,8 +606,99 @@ export async function cancelSupervisionRequest(input: {
   }
 }
 
-export type StudentRequestRow = {
-  id: number;
+/** پیوستِ یک درخواست — برای نمایش به استاد و دانشجو */
+export type RequestAttachmentRow = {
+  documentId: number;
+  label: string | null;
+  fileName: string;
+};
+
+/** پیوست‌های چند درخواست با یک کوئری — کلید = requestId */
+export async function listRequestAttachments(
+  requestIds: number[],
+): Promise<Map<number, RequestAttachmentRow[]>> {
+  const out = new Map<number, RequestAttachmentRow[]>();
+  const ids = requestIds.filter((i) => Number.isInteger(i) && i > 0);
+  if (ids.length === 0) return out;
+  const rows = await db
+    .select({
+      requestId: thesis_request_attachments.requestId,
+      documentId: thesis_request_attachments.documentId,
+      label: thesis_request_attachments.label,
+      fileName: student_documents.fileName,
+    })
+    .from(thesis_request_attachments)
+    .innerJoin(student_documents, eq(student_documents.id, thesis_request_attachments.documentId))
+    .where(inArray(thesis_request_attachments.requestId, ids))
+    .orderBy(asc(thesis_request_attachments.id));
+  for (const r of rows) {
+    const bucket = out.get(r.requestId) ?? [];
+    bucket.push({ documentId: r.documentId, label: r.label ?? null, fileName: r.fileName ?? 'فایل' });
+    out.set(r.requestId, bucket);
+  }
+  return out;
+}
+
+/**
+ * جایگزینیِ پیوست‌های یک درخواست توسط دانشجو (خودِ درخواست).
+ * هر سند باید متعلق به کاربرِ همان دانشجو باشد.
+ */
+export async function setRequestAttachments(input: {
+  requestId: number;
+  studentId: number;
+  universityId: number;
+  items: { documentId: number; label?: string | null }[];
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    return await db.transaction(async (tx) => {
+      const [req] = await tx
+        .select({
+          id: thesis_supervision_requests.id,
+          studentId: thesis_supervision_requests.studentId,
+          universityId: thesis_supervision_requests.universityId,
+          studentUserId: students.userId,
+        })
+        .from(thesis_supervision_requests)
+        .innerJoin(students, eq(students.id, thesis_supervision_requests.studentId))
+        .where(eq(thesis_supervision_requests.id, input.requestId))
+        .for('update', { of: thesis_supervision_requests })
+        .limit(1);
+      if (!req) return fail('درخواست یافت نشد.');
+      if (req.studentId !== input.studentId) return fail('این درخواست متعلق به شما نیست.');
+      if (req.universityId !== input.universityId) return fail('درخواست متعلق به دانشگاه دیگری است.');
+
+      const items = (Array.isArray(input.items) ? input.items : [])
+        .map((i) => ({ documentId: Number(i.documentId), label: i.label?.trim() || null }))
+        .filter((i) => Number.isInteger(i.documentId) && i.documentId > 0);
+      if (items.length > 10) return fail('حداکثر ۱۰ فایل پیوست مجاز است.');
+
+      if (items.length > 0) {
+        const docs = await tx
+          .select({ id: student_documents.id, personUserId: student_documents.personUserId })
+          .from(student_documents)
+          .where(inArray(student_documents.id, items.map((i) => i.documentId)));
+        if (docs.length !== items.length) return fail('یکی از فایل‌های انتخابی یافت نشد.');
+        const foreign = docs.find((d) => d.personUserId !== req.studentUserId);
+        if (foreign) return fail('فقط فایل‌های بارگذاری‌شدهٔ خودتان قابل پیوست‌اند.');
+      }
+
+      await tx.delete(thesis_request_attachments).where(eq(thesis_request_attachments.requestId, input.requestId));
+      for (const i of items) {
+        await tx.insert(thesis_request_attachments).values({
+          universityId: input.universityId,
+          requestId: input.requestId,
+          documentId: i.documentId,
+          label: i.label,
+        }).onConflictDoNothing();
+      }
+      return { ok: true as const };
+    });
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : 'خطا در ثبت پیوست‌ها.');
+  }
+}
+
+export type StudentRequestRow = {  id: number;
   status: string;
   academicYear: number;
   titleFa: string | null;
@@ -449,6 +706,8 @@ export type StudentRequestRow = {
   researchAreaTitle: string | null;
   createdAt: string | null;
   supervisorDecisionNote: string | null;
+  /** فایل‌های پیوستِ درخواست (پیشینهٔ تحقیق و …) */
+  attachments: RequestAttachmentRow[];
 };
 
 export async function listStudentRequests(input: {
@@ -474,6 +733,8 @@ export async function listStudentRequests(input: {
     .where(and(...where))
     .orderBy(desc(thesis_supervision_requests.createdAt));
 
+  const attachments = await listRequestAttachments(rows.map((r) => r.id));
+
   return rows.map((r) => ({
     id: r.id,
     status: r.status,
@@ -483,6 +744,7 @@ export async function listStudentRequests(input: {
     researchAreaTitle: r.researchAreaTitle,
     createdAt: r.createdAt ? r.createdAt.toISOString() : null,
     supervisorDecisionNote: r.supervisorDecisionNote,
+    attachments: attachments.get(r.id) ?? [],
   }));
 }
 
@@ -496,6 +758,8 @@ export type SupervisorInboxRow = {
   academicYear: number;
   createdAt: string | null;
   supervisorDecisionNote: string | null;
+  /** فایل‌های پیوستِ دانشجو (پیشینهٔ تحقیق و …) */
+  attachments: RequestAttachmentRow[];
 };
 
 export async function listSupervisorInbox(input: {
@@ -525,10 +789,13 @@ export async function listSupervisorInbox(input: {
     ))
     .orderBy(asc(thesis_supervision_requests.createdAt));
 
+  const attachments = await listRequestAttachments(rows.map((r) => r.id));
+
   return rows.map((r) => ({
     ...r,
     studentName: r.studentName?.trim() || '',
     createdAt: r.createdAt ? r.createdAt.toISOString() : null,
+    attachments: attachments.get(r.id) ?? [],
   }));
 }
 
