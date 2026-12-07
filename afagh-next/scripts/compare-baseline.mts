@@ -26,7 +26,7 @@ import { resolve } from 'node:path';
 
 type Metric = 'p50' | 'p95' | 'mean';
 const METRICS: Metric[] = ['p50', 'p95', 'mean'];
-type Row = { label: string; value: number; rawCv?: number };
+type Row = { label: string; value: number; rawCv?: number; cv?: number; unit?: string };
 type Meta = Record<string, unknown>;
 type Loaded = { rows: Row[]; meta: Meta | null };
 
@@ -44,6 +44,9 @@ let allowEnvMismatch = false;
 let strictNoise = false;
 // آستانهٔ نویز: ردیفی که اندازه‌گیری‌اش این‌قدر پراکنده است، شایستهٔ «حکم رگرسیون» نیست.
 const NOISE_LIMIT = Number(process.env.BENCH_NOISE_LIMIT || 0.10);
+// نویز ردیفهای زمانسنجی با CV مقاوم (MAD) سنجیده میشود؛ برای ردیفهای شمارشی
+// (unit=count) که MAD صفر میشود، rawCv ملاک است.
+const noiseOf = (row: Row): number | undefined => (row.unit === 'count' ? row.rawCv : (row.cv ?? row.rawCv));
 let strict = false; // پیش‌فرض warn-only
 
 const addCurrent = (value: string): void => {
@@ -114,7 +117,9 @@ function loadRows(path: string, role: string, positiveOnly: boolean): Loaded {
       die(`مقدار ${metric} برای «${record.label}» در فایل ${role} نامعتبر است: ${String(value)}`);
     }
     const rawCv = typeof record.rawCv === 'number' && Number.isFinite(record.rawCv) ? record.rawCv : undefined;
-    return { label: record.label, value, rawCv };
+    const cv = typeof record.cv === 'number' && Number.isFinite(record.cv) ? record.cv : undefined;
+    const unit = typeof record.unit === 'string' ? record.unit : undefined;
+    return { label: record.label, value, rawCv, cv, unit };
   });
   return { rows, meta };
 }
@@ -246,7 +251,8 @@ for (const row of currentRows) {
   const change = base === 0 ? (row.value === 0 ? 0 : 100) : ((row.value - base) / base) * 100;
   const over = change > maxRegression;
   // اگر خود اندازه‌گیری پرنویز باشد، «رگرسیون» گفتن از داده فراتر رفتن است.
-  const noisy = row.rawCv !== undefined && row.rawCv > NOISE_LIMIT;
+  const noiseValue = noiseOf(row);
+  const noisy = noiseValue !== undefined && noiseValue > NOISE_LIMIT;
   const excludedAsNoise = over && noisy && !strictNoise;
   if (excludedAsNoise) noiseSkipped++;
   else if (over) regressions++;
@@ -264,9 +270,9 @@ for (const row of currentRows) {
 }
 console.log('─'.repeat(76));
 
-const noisyRows = currentRows.filter(row => row.rawCv !== undefined && row.rawCv > 0.10);
+const noisyRows = currentRows.filter(row => { const n = noiseOf(row); return n !== undefined && n > NOISE_LIMIT; });
 if (noisyRows.length > 0) {
-  console.log(`⚠ ${noisyRows.length} مورد: اندازه‌گیری فعلی پرنویز است؛ مقایسه ممکن است قابل‌اتکا نباشد (rawCv > 10%؛ این ردیف‌ها در gate حساب نمی‌شوند مگر --strict-noise).`);
+  console.log(`⚠ ${noisyRows.length} مورد: اندازه‌گیری فعلی پرنویز است؛ مقایسه ممکن است قابل‌اتکا نباشد (cv > 10%؛ این ردیف‌ها در gate حساب نمی‌شوند مگر --strict-noise).`);
 }
 
 if (withoutBaseline > 0) {
@@ -276,7 +282,7 @@ console.log(`خلاصه: ${regressions} رگرسیون · ${withoutBaseline} ب�
 console.log(`ℹ مقایسه بر اساس ${metric} است، نه CV. مقایسهٔ dev↔runner تقریبی است؛ baseline فقط signal است و حالت warn-only پیش‌فرض است؛ CV کیفیت اندازه‌گیری است، رگرسیون با mean/p50 سنجیده می‌شود.`);
 
 if (noiseSkipped > 0) {
-  console.log(`⚠ ${noiseSkipped} ردیف به دلیل پرنویزی (rawCv > ${(NOISE_LIMIT * 100).toFixed(0)}%) در gate حساب نشد؛ برای اعمال اجباری: --strict-noise`);
+  console.log(`⚠ ${noiseSkipped} ردیف به دلیل پرنویزی (cv > ${(NOISE_LIMIT * 100).toFixed(0)}%) در gate حساب نشد؛ برای اعمال اجباری: --strict-noise`);
 }
 
 if (regressions === 0) process.exit(0);
