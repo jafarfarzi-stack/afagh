@@ -22,7 +22,7 @@ type RequestRow = {
 type Board = {
   academicYear: number; currentAcademicYear: number; quotaYearBasis: 'ACADEMIC_YEAR' | 'STUDENT_ENTRY_YEAR'; role: string; defaultCapacity: number; requireApproval: boolean;
   departments: { id: number; name: string }[];
-  majors: { id: number; name: string; departmentId: number | null; departmentName: string; degreeLevelCode: string; isPostgraduate: boolean }[];
+  majors: { id: number; name: string; majorCode: string | null; departmentId: number | null; departmentName: string; degreeLevelCode: string; isPostgraduate: boolean }[];
   professors: { id: number; name: string; departmentId: number | null; staffCode: string; academicRank: string }[];
   quotas: Quota[]; requests: RequestRow[];
 };
@@ -75,6 +75,8 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
   const [pending, start] = useTransition();
   const [selectedYear, setSelectedYear] = useState<number>(initial.academicYear);
   const [depFilter, setDepFilter] = useState<number | ''>('');
+  const [majorFilter, setMajorFilter] = useState<number | ''>('');
+  const [textFilter, setTextFilter] = useState('');
   const [postgradOnly, setPostgradOnly] = useState(true);
   const [majorId, setMajorId] = useState<number | ''>('');
   const [supervisorStaffId, setSupervisorStaffId] = useState<number | ''>('');
@@ -136,13 +138,21 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
 
   const filteredQuotas = useMemo(() => {
     const majorById = new Map(board.majors.map((m) => [m.id, m]));
+    const profById = new Map(board.professors.map((p) => [p.id, p]));
+    const needle = textFilter.trim().toLowerCase();
     return board.quotas.filter((q) => {
       const m = majorById.get(q.majorId);
       if (depFilter && m?.departmentId !== depFilter) return false;
       if (postgradOnly && !m?.isPostgraduate) return false;
+      if (majorFilter && q.majorId !== majorFilter) return false;
+      if (needle) {
+        const prof = profById.get(q.supervisorStaffId);
+        const hay = `${q.supervisorName ?? ''} ${prof?.staffCode ?? ''} ${prof?.name ?? ''}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
       return true;
     });
-  }, [board.quotas, board.majors, depFilter, postgradOnly]);
+  }, [board.quotas, board.majors, board.professors, depFilter, postgradOnly, majorFilter, textFilter]);
 
   /* سهمیه‌های ردشده از فهرست اصلی جدا می‌شوند تا کارتابل شلوغ نشود. */
   const activeQuotas = useMemo(() => filteredQuotas.filter((q) => q.status !== 'REJECTED'), [filteredQuotas]);
@@ -357,6 +367,17 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
             {board.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
         </label>
+        <label className="flex items-center gap-2">
+          <span className="text-slate-600">رشته:</span>
+          <select className="input !py-1 !px-2 min-w-52" value={majorFilter} onChange={(e) => setMajorFilter(Number(e.target.value) || '')}>
+            <option value="">همه رشته‌ها</option>
+            {filteredMajors.map((m) => <option key={m.id} value={m.id}>{m.name}{m.majorCode ? ` (${m.majorCode})` : ''}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          <span className="text-slate-600">نام/کد استاد:</span>
+          <input className="input !py-1 !px-2 w-48" value={textFilter} onChange={(e) => setTextFilter(e.target.value)} placeholder="مثلاً ساسان یا ۱۰۲۳" />
+        </label>
         <label className="flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" checked={postgradOnly} onChange={(e) => setPostgradOnly(e.target.checked)} />
           <span>فقط رشته‌های تحصیلات تکمیلی (ارشد/دکتری)</span>
@@ -379,7 +400,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
                     if (!base.some((p) => p.id === supervisorStaffId)) setSupervisorStaffId(base[0]?.id ?? '');
                   }}>
                     <option value="">{filteredMajors.length ? 'انتخاب...' : 'رشته‌ای با این فیلتر یافت نشد'}</option>
-                    {filteredMajors.map((m) => <option key={m.id} value={m.id}>{m.name}{m.departmentName ? ` — ${m.departmentName}` : ''}</option>)}
+                    {filteredMajors.map((m) => <option key={m.id} value={m.id}>{m.name}{m.majorCode ? ` (${m.majorCode})` : ''}{m.departmentName ? ` — ${m.departmentName}` : ''}</option>)}
                   </select>
                 </label>
                 <label className="text-sm space-y-1">

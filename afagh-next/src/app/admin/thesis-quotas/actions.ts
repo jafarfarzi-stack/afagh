@@ -119,7 +119,7 @@ export async function loadBoardAction(input?: { academicYear?: number }) {
     const depId = isDepHead ? me?.departmentId ?? null : null;
 
     const majorRows = await db.select({
-      id: majors.id, name: majors.name, departmentId: majors.departmentId,
+      id: majors.id, name: majors.name, majorCode: majors.majorCode, departmentId: majors.departmentId,
       departmentName: departments.name, degreeLevelCode: degree_level_configs.code,
     }).from(majors)
       .leftJoin(departments, eq(departments.id, majors.departmentId))
@@ -171,7 +171,7 @@ export async function loadBoardAction(input?: { academicYear?: number }) {
         majors: majorRows.map((m) => {
           const g = maghtaGroup(String(m.degreeLevelCode ?? '').replace(/^HAMAVA-/i, ''));
           return {
-            id: m.id, name: m.name, departmentId: m.departmentId,
+            id: m.id, name: m.name, majorCode: m.majorCode ?? '', departmentId: m.departmentId,
             departmentName: m.departmentName ?? '',
             degreeLevelCode: m.degreeLevelCode ?? '',
             isPostgraduate: g === 'MS' || g === 'PHD',
