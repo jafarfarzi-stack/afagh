@@ -87,9 +87,9 @@ jobs:
           if-no-files-found: warn
 
   db:
-    name: DB benchmarks (opt-in)
-    # Heavy and environment-dependent: only on the nightly run or a manual dispatch,
-    # and only when the repository variable BENCH_ENABLE_DB is set to "true".
+    name: DB benchmarks (nightly)
+    # Heavy and environment-dependent: nightly or manual only. Enabled by default;
+    # set the repository variable BENCH_ENABLE_DB=false to skip it.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -119,7 +119,7 @@ jobs:
 
       - name: Check opt-in variable
         id: gate
-        run: echo "enabled=${{ vars.BENCH_ENABLE_DB == 'true' }}" >> "$GITHUB_OUTPUT"
+        run: echo "enabled=${{ vars.BENCH_ENABLE_DB != 'false' }}" >> "$GITHUB_OUTPUT"
 
       - name: Apply schema
         if: steps.gate.outputs.enabled == 'true'
@@ -136,12 +136,13 @@ jobs:
           BENCH_MODE: full
           BENCH_SEED_RESET: '1'
           BENCH_STRICT: '1'
+          BENCH_RUNS: '10'
         run: node scripts/bench-all.mjs --mode=full --strict
 
       - name: Explain why the job did nothing
         if: steps.gate.outputs.enabled != 'true'
         run: |
-          echo "BENCH_ENABLE_DB is not 'true' — DB benchmarks skipped." >> "$GITHUB_STEP_SUMMARY"
+          echo "BENCH_ENABLE_DB=false — DB benchmarks skipped." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -235,9 +236,10 @@ jobs:
           if-no-files-found: warn
 
   scenario:
-    name: HTTP scenario (nightly, opt-in)
-    # Needs a booted app + seeded DB, so it only runs when explicitly enabled.
-    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.BENCH_ENABLE_APP == 'true' }}
+    name: HTTP scenario (nightly)
+    # Needs a booted app + seeded DB. Enabled by default; set
+    # the repository variable BENCH_ENABLE_APP=false to skip it.
+    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.BENCH_ENABLE_APP != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     services:
@@ -337,6 +339,25 @@ jobs:
           LOAD_URL: http://127.0.0.1:3000
         run: node scripts/bench-scenarios.mjs --scenario benchmarks/scenarios/public-pages.json --runs 5 --out benchmarks/out/scenario.json
 
+      - name: Run HTTP harness
+        env:
+          LOAD_URL: http://127.0.0.1:3000
+          LOAD_PATHS: /login,/
+          LOAD_DURATION_SEC: '20'
+          LOAD_CONNECTIONS: '10'
+          LOAD_WARMUP: '3'
+          LOAD_OUT: benchmarks/out/http.json
+        run: npx tsx scripts/http-load-run.mts
+
+      - name: Upload app log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-app-log
+          path: /tmp/bench-app.log
+          retention-days: 7
+          if-no-files-found: ignore
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -345,9 +366,56 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+  pool:
+    name: Pool saturation (nightly)
+    # Read-only SELECT 1 ladder; no schema/seed needed.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: afagh
+          POSTGRES_PASSWORD: afagh
+          POSTGRES_DB: afagh_bench
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U afagh -d afagh_bench"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run pool saturation benchmark
+        env:
+          DATABASE_URL: postgres://afagh:afagh@127.0.0.1:5432/afagh_bench
+          BENCH_OUT: benchmarks/out/pool.json
+          BENCH_POOL_CLIENTS: 5,10,20,40
+          BENCH_POOL_ITERATIONS: '1000'
+          BENCH_POOL_MAX: '20'
+        run: node scripts/bench-pool.mjs
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-out-pool
+          path: benchmarks/out/
+          retention-days: 14
+          if-no-files-found: warn
+
   scenario-notice:
-    name: Scenario opt-in notice
-    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.BENCH_ENABLE_APP != 'true' }}
+    name: Scenario skip notice
+    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.BENCH_ENABLE_APP == 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - run: echo "BENCH_ENABLE_APP is not 'true' — HTTP scenario job skipped." >> "$GITHUB_STEP_SUMMARY"
+      - run: echo "BENCH_ENABLE_APP=false — HTTP scenario job skipped." >> "$GITHUB_STEP_SUMMARY"

@@ -308,13 +308,14 @@ the SDK as an invalid hostname.
 | job | زمان اجرا | شرط |
 |---|---|---|
 | `micro` | هر PR، push، nightly و دستی | همیشه؛ PR warn-only |
-| `db` | nightly / دستی | `BENCH_ENABLE_DB=true` |
+| `db` | nightly / دستی | پیش‌فرض روشن؛ با `BENCH_ENABLE_DB=false` خاموش می‌شود (seed + full bench، `BENCH_RUNS=10`) |
 | `infra` | nightly / دستی | همیشه (service containers: postgres, redis, minio) |
-| `scenario` | nightly / دستی | `BENCH_ENABLE_APP=true` (اپ dev + سناریوی عمومی) |
-| `scenario-notice` | nightly / دستی | وقتی `BENCH_ENABLE_APP` true نیست، دلیل را مینویسد |
+| `scenario` | nightly / دستی | پیش‌فرض روشن؛ با `BENCH_ENABLE_APP=false` خاموش می‌شود (اپ dev + سناریوی عمومی + HTTP harness) |
+| `pool` | nightly / دستی | همیشه (PostgreSQL service؛ نردبان ۵→۴۰ با ۱۰۰۰ کوئری) |
+| `scenario-notice` | nightly / دستی | فقط وقتی `BENCH_ENABLE_APP=false` است، دلیل skip را می‌نویسد |
 
-job سناریو فقط مسیرهای عمومی را میزند؛ سناریوی `admin-readonly` به جلسهٔ احراز
-هویت نیاز دارد و فعلاً فقط روی سرور bench اجرا میشود.
+job سناریو فقط مسیرهای عمومی را می‌زند و HTTP harness را هم اجرا می‌کند؛ سناریوی `admin-readonly`
+به جلسهٔ احراز هویت نیاز دارد و فعلاً فقط روی سرور bench اجرا می‌شود.
 
 ---
 
