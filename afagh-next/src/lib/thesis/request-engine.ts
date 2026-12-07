@@ -532,6 +532,26 @@ export async function listSupervisorInbox(input: {
   }));
 }
 
+/**
+ * شمارِ درخواست‌هایِ «در انتظارِ پاسخِ استاد» برای یک راهنما.
+ *
+ * برای نشانِ کنارِ برچسبِ «درخواستهای راهنمایی» در سایدبارِ کارتابل استاد:
+ * بدونِ آن، استادِ دسکتاپ از صفِ انتظارِ خودش بی‌خبر می‌ماند و درخواست را
+ * «ثبت‌نشده» تصور می‌کند.
+ */
+export async function countPendingSupervisorRequests(input: { supervisorStaffId: number }): Promise<number> {
+  const [row] = await db
+    .select({ c: sql<number>`count(*)::int` })
+    .from(thesis_supervision_requests)
+    .where(
+      and(
+        eq(thesis_supervision_requests.requestedSupervisorStaffId, input.supervisorStaffId),
+        eq(thesis_supervision_requests.status, 'SUBMITTED'),
+      ),
+    );
+  return Number(row?.c ?? 0);
+}
+
 export type AdminRequestRow = {
   id: number;
   status: string;

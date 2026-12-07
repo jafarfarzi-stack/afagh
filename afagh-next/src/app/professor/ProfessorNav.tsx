@@ -18,16 +18,14 @@ export const PROFESSOR_NAV = [
   { href: '/professor/schedule', label: 'برنامهٔ هفتگی تدریس', icon: '🗓️', exact: false },
   { href: '/professor/attendance', label: 'ثبت حضور و غیاب', icon: '📋', exact: false },
   { href: '/professor/grades', label: 'بارم‌بندی و ثبت نمرات', icon: '📝', exact: false },
-  { href: '/professor/contract', label: 'قرارداد تدریس و مالی', icon: '📑', exact: false },
+  { href: '/professor/finance-documents', label: 'قرارداد، مالی و اسناد', icon: '📑', exact: false },
   { href: '/professor/availability', label: 'اعلام ساعات حضور ترم', icon: '⏰', exact: false },
-  { href: '/professor/performance', label: 'کارنامهٔ عملکرد', icon: '📈', exact: false },
-  { href: '/professor/evaluation', label: 'ارزشیابی دانشجویان', icon: '🎯', exact: false },
+  { href: '/professor/performance-evaluation', label: 'عملکرد و ارزشیابی', icon: '📊', exact: false },
   { href: '/professor/thesis', label: 'پایان‌نامه‌های من', icon: '🔬', exact: false },
   { href: '/professor/thesis-research-areas', label: 'حوزه‌های پژوهشی من', icon: '🧭', exact: false },
   { href: '/professor/thesis-requests', label: 'درخواستهای راهنمایی', icon: '📥', exact: false },
   { href: '/professor/broadcast', label: 'پیام به کلاس', icon: '📣', exact: false },
   { href: '/professor/virtual-classes', label: 'کلاس آنلاین', icon: '📡', exact: false },
-  { href: '/professor/documents', label: 'اسناد و امضا', icon: '📄', exact: false },
 ];
 
 const BOTTOM_TABS: { href: string; label: string }[] = [

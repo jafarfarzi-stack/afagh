@@ -143,10 +143,10 @@ export const TOUR_STEPS: Record<Surface, TourStep[]> = {
     {
       id: 'contract',
       anchor: '[data-tour="professor-contract"]',
-      fallback: 'a[href="/professor/contract"]',
-      title: 'قرارداد و مالی',
-      body: 'قرارداد تدریس و وضعیت مالی حق‌التدریس را اینجا پیگیری کنید.',
-      action: 'اقدام: روی «قرارداد تدریس و مالی» بزنید.',
+      fallback: 'a[href="/professor/finance-documents"]',
+      title: 'قرارداد، مالی و اسناد',
+      body: 'قرارداد تدریس، وضعیت مالی حق‌التدریس و اسناد الکترونیک را از یک‌جا پیگیری کنید.',
+      action: 'اقدام: روی کاشی «قرارداد، مالی و اسناد» بزنید.',
       placement: 'bottom',
     },
     {

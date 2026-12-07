@@ -101,6 +101,14 @@ export default function PortalNav({
                     {it.icon}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{it.label}</span>
+                  {typeof it.badge === 'number' && it.badge > 0 && (
+                    <span
+                      aria-label={`${it.badge} مورد در انتظار اقدام`}
+                      className="shrink-0 rounded-full bg-rose-600 px-1.5 py-0.5 text-3xs font-black leading-none text-white tabular-nums"
+                    >
+                      {it.badge.toLocaleString('fa-IR')}
+                    </span>
+                  )}
                 </Link>
               );
             })}

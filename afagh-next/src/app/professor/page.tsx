@@ -232,7 +232,7 @@ export default async function ProfessorHome() {
           و در موبایل معلوم نبود این کاشی‌ها «میان‌بر»اند یا محتوای صفحه. */}
       <div className="print:hidden flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
         <h2 className="text-xs font-extrabold text-slate-900 sm:text-sm">دسترسی سریع</h2>
-        <span className="text-3xs font-bold text-slate-400">۱۲ میان‌بر</span>
+        <span className="text-3xs font-bold text-slate-400">۱۰ میان‌بر</span>
       </div>
 
       <div className="print:hidden grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4">
@@ -311,16 +311,16 @@ export default async function ProfessorHome() {
         </Link>
 
         <Link prefetch={false}
-          href="/professor/contract"
+          href="/professor/finance-documents"
           className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs hover:border-amber-400 hover:shadow-md transition space-y-2 group"
         >
           <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold group-hover:scale-110 transition">
               <Icon emoji="📑" className="h-5 w-5" />
             </div>
           <div>
-            <h3 className="font-extrabold text-2xs sm:text-sm text-slate-900 leading-tight">قرارداد و مالی</h3>
+            <h3 className="font-extrabold text-2xs sm:text-sm text-slate-900 leading-tight">قرارداد، مالی و اسناد</h3>
             <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 leading-4">
-              مشاهده فرم رسمی، جزئیات مالی، نرخ هر ساعت و امضای دیجیتال
+              فرم رسمی قرارداد، جزئیات مالی، امضای دیجیتال و اسناد الکترونیک
             </p>
           </div>
         </Link>
@@ -341,31 +341,16 @@ export default async function ProfessorHome() {
         </Link>
 
         <Link prefetch={false}
-          href="/professor/performance"
+          href="/professor/performance-evaluation"
           className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs hover:border-sky-400 hover:shadow-md transition space-y-2 group"
         >
           <div className="w-10 h-10 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold group-hover:scale-110 transition">
               <Icon emoji="📊" className="h-5 w-5" />
             </div>
           <div>
-            <h3 className="font-extrabold text-2xs sm:text-sm text-slate-900 leading-tight">عملکرد</h3>
+            <h3 className="font-extrabold text-2xs sm:text-sm text-slate-900 leading-tight">عملکرد و ارزشیابی</h3>
             <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 leading-4">
-              کارنامه عملکرد تدریس و ارزیابی‌ها
-            </p>
-          </div>
-        </Link>
-
-        <Link prefetch={false}
-          href="/professor/evaluation"
-          className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs hover:border-rose-400 hover:shadow-md transition space-y-2 group"
-        >
-          <div className="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold group-hover:scale-110 transition">
-              <Icon emoji="📈" className="h-5 w-5" />
-            </div>
-          <div>
-            <h3 className="font-extrabold text-2xs sm:text-sm text-slate-900 leading-tight">ارزشیابی</h3>
-            <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 leading-4">
-              ارزشیابی دانشجویان هر کلاس
+              کارنامهٔ عملکرد تدریس و نتیجهٔ ارزشیابی دانشجویان
             </p>
           </div>
         </Link>
@@ -381,21 +366,6 @@ export default async function ProfessorHome() {
             <h3 className="font-extrabold text-2xs sm:text-sm text-slate-900 leading-tight">پیام به کلاس</h3>
             <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 leading-4">
               ارسال پیام به دانشجویان کلاس‌های شما
-            </p>
-          </div>
-        </Link>
-
-        <Link prefetch={false}
-          href="/professor/documents"
-          className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs hover:border-slate-400 hover:shadow-md transition space-y-2 group"
-        >
-          <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold group-hover:scale-110 transition">
-              <Icon emoji="📄" className="h-5 w-5" />
-            </div>
-          <div>
-            <h3 className="font-extrabold text-2xs sm:text-sm text-slate-900 leading-tight">اسناد و امضا</h3>
-            <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 leading-4">
-              اسناد الکترونیک و امضای دیجیتال
             </p>
           </div>
         </Link>
@@ -527,7 +497,7 @@ export default async function ProfessorHome() {
 
               <div className="pt-2">
                 <Link prefetch={false}
-                  href="/professor/contract"
+                  href="/professor/finance-documents"
                   className="w-full block text-center py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs shadow transition"
                 >
                   مشاهده فرم کامل و امضای دیجیتال ←
@@ -557,7 +527,7 @@ export default async function ProfessorHome() {
 
               <div className="pt-2">
                 <Link prefetch={false}
-                  href="/professor/contract"
+                  href="/professor/finance-documents"
                   className="w-full block text-center py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs shadow transition"
                 >
                   مشاهده فرم کامل و امضای دیجیتال ←
@@ -572,7 +542,7 @@ export default async function ProfessorHome() {
                   : 'برای نیمسال جاری دانشگاه شما قرارداد حق‌التدریسی ثبت نشده است.'}
               </div>
               <Link prefetch={false}
-                href="/professor/documents"
+                href="/professor/finance-documents?tab=documents"
                 className="w-full block text-center py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs transition"
               >
                 مشاهده اسناد الکترونیک من ←

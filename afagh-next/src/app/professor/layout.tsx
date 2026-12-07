@@ -19,6 +19,7 @@ import { PROFESSOR_GROUPS } from '@/lib/portal-nav';
 import RoleTour from '@/components/tour/RoleTour';
 import { professorTermFilter } from '@/lib/professor-term-filter';
 import { getSetting } from '@/lib/settings';
+import { countPendingSupervisorRequests } from '@/lib/thesis/request-engine';
 
 const faNum = (n: any) => (n === null || n === undefined ? '—' : String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]));
 
@@ -47,6 +48,7 @@ export default async function ProfessorLayout({ children }: { children: React.Re
     termFilter,
     uniRow,
     logoSetting,
+    pendingThesisRequests,
   ] = await Promise.all([
     // عکس پرسنلی استاد (برای آواتار هدر) — کلید شیء، نمایش از مسیر امن
     db.select({ photoKey: users.photoKey }).from(users).where(eq(users.id, user.id)).limit(1),
@@ -72,11 +74,24 @@ export default async function ProfessorLayout({ children }: { children: React.Re
       ? db.select({ title: universities.title, logoUrl: universities.logoUrl }).from(universities).where(eq(universities.id, universityId)).limit(1)
       : Promise.resolve([] as { title: string; logoUrl: string | null }[]),
     getSetting('UNIVERSITY_LOGO').catch(() => ''),
+    // شمارِ درخواست‌های در انتظارِ پاسخِ استاد — نشانِ کنارِ برچسبِ سایدبار.
+    me ? countPendingSupervisorRequests({ supervisorStaffId: me.id }).catch(() => 0) : Promise.resolve(0),
   ]);
 
   const [photoRow] = photoRows;
   const deptName = deptRows?.[0]?.name ?? '—';
   const permissionCount = customCodes.length;
+
+  /* نشانِ «درخواست‌های در انتظارِ پاسخ» کنارِ برچسبِ سایدبار — بدونِ آن استاد
+     نمی‌فهمد درخواستی ثبت شده یا نه (همان گزارشی که از سامانه آمد). */
+  const professorNavGroups = pendingThesisRequests > 0
+    ? PROFESSOR_GROUPS.map((g) => ({
+        ...g,
+        items: g.items.map((it) =>
+          it.href === '/professor/thesis-requests' ? { ...it, badge: pendingThesisRequests } : it,
+        ),
+      }))
+    : PROFESSOR_GROUPS;
   const lockOn = await evaluateIdleLock(user.id, lockMin).catch(() => false);
   const termScope = { terms: termFilter.terms, selectedId: termFilter.selectedTerm?.id ?? null };
   const universityLogoUrl = uniRow?.[0]?.logoUrl || logoSetting || null;
@@ -172,7 +187,7 @@ export default async function ProfessorLayout({ children }: { children: React.Re
           اکنون `lg` به بالا سایدبار می‌گیرد و زیرِ آن همان نوار پایین/شیت. */}
       <div className="mx-auto flex w-full max-w-[1600px] items-start gap-4 p-3 pb-24 sm:p-6 lg:gap-6 lg:pb-10">
         <PortalNav
-          groups={PROFESSOR_GROUPS}
+          groups={professorNavGroups}
           surface="professor"
           help={{ href: '/help/professor', label: 'راهنمای استاد' }}
         />

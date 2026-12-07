@@ -11,7 +11,14 @@
  * Tailwind آن‌ها را ببیند.
  */
 
-export type NavItem = { href: string; label: string; icon: string; exact?: boolean };
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: string;
+  exact?: boolean;
+  /** شمارندهٔ کنارِ برچسب (مثلاً درخواست‌های در انتظارِ تأیید استاد). */
+  badge?: number;
+};
 export type NavGroup = { key: string; title: string; items: NavItem[] };
 
 export type PortalSurface = 'professor' | 'group-manager' | 'student';
@@ -58,25 +65,36 @@ export const PROFESSOR_GROUPS: NavGroup[] = [
     title: 'ارزیابی',
     items: [
       { href: '/professor/grades', label: 'بارم‌بندی و ثبت نمرات', icon: '📝' },
+      { href: '/professor/performance-evaluation', label: 'عملکرد و ارزشیابی', icon: '📊' },
+    ],
+  },
+  {
+    /* ⚠ گروهِ جدا برای پایان‌نامه — پیش‌تر فقط «پایان‌نامه‌های من» در گروهِ
+       «ارزیابی» بود و دو مقصدِ حیاتیِ استاد اصلاً در سایدبارِ دسکتاپ نبود:
+       «درخواستهای راهنمایی» (تنها جای تأیید/ردِ تعیینِ استاد راهنما) و
+       «حوزه‌های پژوهشی من» (محلِ اعلامِ حوزه‌ها). در موبایل هر دو بودند؛ در
+       دسکتاپ نبودند — یعنی استادِ دسکتاپ اصلاً راهی به آن‌ها نداشت. */
+    key: 'thesis',
+    title: 'پایان‌نامه و راهنمایی',
+    items: [
+      { href: '/professor/thesis-requests', label: 'درخواستهای راهنمایی', icon: '📥' },
+      { href: '/professor/thesis-research-areas', label: 'حوزه‌های پژوهشی من', icon: '🧭' },
       { href: '/professor/thesis', label: 'پایان‌نامه‌های من', icon: '🔬' },
-      { href: '/professor/evaluation', label: 'ارزشیابی دانشجویان', icon: '🎯' },
-      { href: '/professor/performance', label: 'کارنامهٔ عملکرد', icon: '📈' },
     ],
   },
   {
     key: 'finance',
     title: 'مالی و قرارداد',
     items: [
-      { href: '/professor/contract', label: 'قرارداد تدریس و مالی', icon: '📑' },
+      { href: '/professor/finance-documents', label: 'قرارداد، مالی و اسناد', icon: '📑' },
       { href: '/professor/availability', label: 'اعلام ساعات حضور ترم', icon: '⏰' },
     ],
   },
   {
     key: 'communication',
-    title: 'ارتباطات و اسناد',
+    title: 'ارتباطات',
     items: [
       { href: '/professor/broadcast', label: 'پیام به کلاس', icon: '📣' },
-      { href: '/professor/documents', label: 'اسناد و امضا', icon: '📄' },
     ],
   },
 ];
