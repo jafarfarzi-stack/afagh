@@ -329,10 +329,10 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2 items-center">
-        <Button variant={tab === 'quotas' ? 'primary' : 'secondary'} onClick={() => setTab('quotas')}>سهمیه‌ها ({activeQuotas.length})</Button>
-        <Button variant={tab === 'rejected' ? 'primary' : 'secondary'} onClick={() => setTab('rejected')}>ردشده‌ها ({rejectedQuotas.length})</Button>
-        <Button variant={tab === 'requests' ? 'primary' : 'secondary'} onClick={() => setTab('requests')}>درخواست‌ها ({activeRequests.length})</Button>
+            <div className="flex flex-wrap gap-2 items-center">
+        <Button variant={tab === 'quotas' ? 'primary' : 'secondary'} onClick={() => setTab('quotas')}>???????? ({activeQuotas.length})</Button>
+        <Button variant={tab === 'rejected' ? 'primary' : 'secondary'} onClick={() => setTab('rejected')}>???????? ({rejectedQuotas.length})</Button>
+        <Button variant={tab === 'requests' ? 'primary' : 'secondary'} onClick={() => setTab('requests')}>?????????? ({activeRequests.length})</Button>
         <label className="flex items-center gap-2 text-sm mr-auto">
           <span className="text-slate-600">{board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? '??? ?????:' : '??? ??????:'}</span>
           <select className="input !py-1 !px-2 w-32" value={selectedYear} onChange={(e) => { const y = Number(e.target.value); setSelectedYear(y); refresh(y); }}>
@@ -341,7 +341,8 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
             ))}
           </select>
         </label>
-        <Button variant="secondary" onClick={() => refresh()} disabled={pending}>بازخوانی</Button>
+        <span className="text-xs text-slate-500">?????: {board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? '??? ?????' : '??? ??????'} {board.academicYear.toLocaleString('fa-IR', { useGrouping: false })}</span>
+        <Button variant="secondary" onClick={() => refresh()} disabled={pending}>????????</Button>
       </div>
 
       <div className="card p-3 flex flex-wrap gap-4 items-center text-sm">
