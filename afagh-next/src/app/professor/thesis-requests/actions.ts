@@ -6,14 +6,14 @@ import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope
 import { decideSupervisionRequest, listSupervisorInbox } from '@/lib/thesis/request-engine';
 
 const PATH = '/professor/thesis-requests';
-const fail = (e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : '???? ?????????' });
+const fail = (e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : 'خطای غیرمنتظره' });
 
 async function ctx() {
   const user = await requireRole(['PROFESSOR', 'DEP_HEAD', 'ADMIN']);
   const uni = await getCurrentUniversity().catch(() => null);
-  if (!uni || !isRealUniversityId(uni.id)) throw new Error('??????? ???? ??????? ???.');
+  if (!uni || !isRealUniversityId(uni.id)) throw new Error('دانشگاه فعال نامعتبر است.');
   const staff = await getStaffByUser(user.id);
-  if (!staff) throw new Error('????? ?????/?????? ???? ??? ????? ???? ???.');
+  if (!staff) throw new Error('رکورد استاد/کارمند برای این کاربر پیدا نشد.');
   return { user, uni, staff };
 }
 

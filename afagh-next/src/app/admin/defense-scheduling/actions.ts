@@ -388,8 +388,8 @@ export async function scheduleDefenseAction(input: { auditId: number; scheduledA
     const scope = await assertAuditInUni(Number(input.auditId));
     if (!scope.ok) return { ok: false as const, error: scope.error };
     const at = new Date(input.scheduledAt);
-    if (Number.isNaN(at.getTime())) return { ok: false as const, error: '?????/???? ???? ????? ????.' };
-    if (at.getTime() < Date.now() - 60_000) return { ok: false as const, error: '???? ???? ????????? ?? ????? ????.' };
+    if (Number.isNaN(at.getTime())) return { ok: false as const, error: 'تاریخ/ساعت دفاع معتبر نیست.' };
+    if (at.getTime() < Date.now() - 60_000) return { ok: false as const, error: 'زمان دفاع نمی‌تواند در گذشته باشد.' };
     const actorRole = ['ADMIN', 'EDU_EXPERT', 'VICE_EDU'].find(r => user.roles.includes(r)) ?? user.roles[0] ?? null;
     await expertScheduleDefense({ auditId: Number(input.auditId), expertId: user.id, scheduledAt: at, expertOverride: !!input.expertOverride, overrideReason: input.overrideReason, actorRole });
     revalidatePath(PATH);
