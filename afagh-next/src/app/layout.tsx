@@ -8,7 +8,6 @@ import VersionGuard from '@/components/VersionGuard';
 import RumCollector from '@/components/RumCollector';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ConfirmProvider } from '@/components/ui/Confirm';
-import ReviewOverlay from '@/components/ReviewOverlay';
 
 export const metadata: Metadata = {
   title: 'سامانه جامع آفاق',
@@ -70,8 +69,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ToastProvider>
           <ConfirmProvider>{children}</ConfirmProvider>
         </ToastProvider>
-        {/* لایهٔ کامنتگذاری روی سایت زنده — فقط با ?review=1 فعال میشود و از API ادمین محافظت میشود */}
-        <ReviewOverlay />
       </body>
     </html>
   );
