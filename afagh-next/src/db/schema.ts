@@ -1771,6 +1771,27 @@ export const course_modes = pgTable('course_modes', {
   unique('uq_course_modes_code_uni').on(t.code, t.universityId),
 ]);
 
+/**
+ * کامنتهای بازبینی رابط کاربری روی سایت زنده (ReviewOverlay، aktiv با ?review=1).
+ * فقط ادمین مجاز است کامنت بدهد/ببیند؛ هیچ دادهٔ محرمانهای در آن ذخیره نمیشود —
+ * فقط آدرس صفحه، مسیر CSS المان و متن کامنت.
+ */
+export const ui_review_comments = pgTable('ui_review_comments', {
+  id: serial('id').primaryKey(),
+  pageUrl: varchar('pageUrl', { length: 600 }).notNull(),
+  selector: text('selector').notNull(),
+  elementText: varchar('elementText', { length: 300 }),
+  comment: text('comment').notNull(),
+  authorUserId: integer('authorUserId').references(() => users.id),
+  universityId: integer('universityId').references((): AnyPgColumn => universities.id),
+  status: varchar('status', { length: 20 }).notNull().default('OPEN'), // OPEN | FIXED | DISMISSED
+  resolutionNote: text('resolutionNote'),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  resolvedAt: timestamp('resolvedAt'),
+}, (t) => [
+  index('idx_ui_review_comments_status').on(t.status),
+]);
+
 export const student_ledger = pgTable('student_ledger', {
   id: serial('id').primaryKey(),
   studentId: integer('studentId').notNull().references(() => students.id),
