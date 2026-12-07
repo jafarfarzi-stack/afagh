@@ -6,6 +6,16 @@ import Modal from '@/components/ui/Modal';
 import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
 import { THESIS_REQUEST_TERMINAL_STATUSES, splitActiveArchived } from '@/lib/request-status';
 import { notify } from '@/lib/ui-feedback';
+import {
+  COHORT_STATE_LABELS,
+  coveragePercent,
+  formatAcademicRangeFa,
+  formatYearFa,
+  sumCohort,
+  type CohortState,
+  type CohortStudent,
+  type CohortSummary,
+} from '@/lib/thesis/cohort-stats';
 
 type Quota = {
   id: number; academicYear: number; majorId: number; majorName: string | null;
@@ -25,6 +35,8 @@ type Board = {
   majors: { id: number; name: string; majorCode: string | null; departmentId: number | null; departmentName: string; degreeLevelCode: string; isPostgraduate: boolean }[];
   professors: { id: number; name: string; departmentId: number | null; staffCode: string; academicRank: string }[];
   quotas: Quota[]; requests: RequestRow[];
+  /** آمار جمعیتی دانشجویان: رشته × سال ورودی */
+  cohorts: CohortSummary[];
 };
 type ActionResult<T = unknown> = { ok: true } & T | { ok: false; error: string };
 
@@ -36,6 +48,26 @@ const STATUS: Record<string, string> = {
 
 /** نشانهٔ «عملیات در جریان» — اگر صفحه وسط کار بازخوانی/ناوبری شود، در بار بعدی گزارش می‌شود. */
 const INFLIGHT_KEY = 'thesis-quota-inflight';
+
+/** تعدادِ سطرهای جدولِ آمارِ جمعیتی در نمای «مختصر» (قبل از «نمایش همه»). */
+const COHORT_PAGE_SIZE = 40;
+
+/** کارتِ عددیِ خلاصه (آمار جمعیتی). */
+function StatCard({ label, value, tone = 'slate' }: { label: string; value: number; tone?: 'slate' | 'emerald' | 'amber' | 'rose' }) {
+  const toneCls =
+    tone === 'emerald' ? 'text-emerald-700 bg-emerald-50'
+    : tone === 'amber' ? 'text-amber-700 bg-amber-50'
+    : tone === 'rose' ? 'text-rose-700 bg-rose-50'
+    : 'text-slate-800 bg-slate-50';
+  return (
+    <div className="card p-3 text-center">
+      <div className={`inline-block rounded px-2.5 py-1 text-lg font-extrabold tabular-nums ${toneCls}`}>
+        {value.toLocaleString('fa-IR')}
+      </div>
+      <div className="text-xs text-slate-600 mt-1.5">{label}</div>
+    </div>
+  );
+}
 
 function markInflight(label: string) {
   try { sessionStorage.setItem(INFLIGHT_KEY, JSON.stringify({ label, at: Date.now(), url: location.href })); } catch { /* ignore */ }
@@ -61,16 +93,17 @@ function reportClientError(where: string, err: unknown, extra?: Record<string, u
   } catch { /* ignore */ }
 }
 
-export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdjustCapacity, onConfirmRequest, onRefresh }: {
+export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdjustCapacity, onConfirmRequest, onRefresh, onLoadCohortStudents }: {
   initial: Board;
   onPropose: (input: { majorId: number; supervisorStaffId: number; proposedCapacity: number; note?: string; academicYear?: number }) => Promise<ActionResult<{ quotaId: number }>>;
   onReview: (input: { quotaId: number; decision: 'APPROVE' | 'REJECT'; approvedCapacity?: number | null; note?: string }) => Promise<ActionResult<{ quotaId: number }>>;
   onAdjustCapacity: (input: { quotaId: number; approvedCapacity: number; note: string }) => Promise<ActionResult<{ quotaId: number }>>;
   onConfirmRequest: (input: { requestId: number; note?: string }) => Promise<ActionResult>;
   onRefresh: (input?: { academicYear?: number }) => Promise<ActionResult<{ board: Board }>>;
+  onLoadCohortStudents: (input: { majorId: number; entryYear: number }) => Promise<ActionResult<{ students: CohortStudent[] }>>;
 }) {
   const [board, setBoard] = useState(initial);
-  const [tab, setTab] = useState<'quotas' | 'rejected' | 'requests'>('quotas');
+  const [tab, setTab] = useState<'quotas' | 'rejected' | 'requests' | 'cohorts'>('quotas');
   const [requestView, setRequestView] = useState<RequestListView>('active');
   const [pending, start] = useTransition();
   const [selectedYear, setSelectedYear] = useState<number>(initial.academicYear);
@@ -91,6 +124,16 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
   const [adjustNote, setAdjustNote] = useState('');
   const [confirmTarget, setConfirmTarget] = useState<RequestRow | null>(null);
   const [confirmNote, setConfirmNote] = useState('');
+  /* ── آمار جمعیتی دانشجویان (رشته × سال ورودی) ── */
+  const [cohortYearFilter, setCohortYearFilter] = useState<number | ''>(() => {
+    /* پیش‌فرض: تازه‌ترین سال ورودیِ موجود — همان چیزی که معمولاً پرسیده می‌شود. */
+    const years = initial.cohorts.map((c) => c.entryYear);
+    return years.length ? Math.max(...years) : '';
+  });
+  const [cohortShowAll, setCohortShowAll] = useState(false);
+  const [cohortSelection, setCohortSelection] = useState<{ majorId: number; entryYear: number } | null>(null);
+  const [cohortStudents, setCohortStudents] = useState<CohortStudent[] | null>(null);
+  const [cohortError, setCohortError] = useState<string | null>(null);
   const mountedRef = useRef(false);
 
   const canPropose = ['ADMIN', 'DEP_HEAD'].includes(board.role);
@@ -176,6 +219,45 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
     [filteredRequests],
   );
   const visibleRequests = requestView === 'active' ? activeRequests : archivedRequests;
+
+  /* ── آمار جمعیتی: رشته × سال ورودی ────────────────────────────────────────
+     فیلترِ گروه/رشته (که در بالای صفحه هست) روی این گزارش هم اثر می‌گذارد؛
+     فیلترِ «فقط تحصیلات تکمیلی» عمداً اعمال نمی‌شود چون این آمار باید کلِ
+     جمعیتِ دانشجویانِ رشته را نشان دهد. */
+  const majorById = useMemo(() => new Map(board.majors.map((m) => [m.id, m])), [board.majors]);
+
+  const cohortYears = useMemo(() => {
+    const set = new Set<number>();
+    for (const c of board.cohorts) set.add(c.entryYear);
+    return Array.from(set).sort((a, b) => b - a);
+  }, [board.cohorts]);
+
+  const visibleCohorts = useMemo(() => {
+    const rows = board.cohorts.filter((c) => {
+      const m = majorById.get(c.majorId);
+      if (!m) return false;
+      if (depFilter && m.departmentId !== depFilter) return false;
+      if (majorFilter && c.majorId !== majorFilter) return false;
+      if (cohortYearFilter && c.entryYear !== cohortYearFilter) return false;
+      return true;
+    });
+    /* بزرگ‌ترین جمعیت‌ها اول — تا مهم‌ترین cohort جلوی چشم باشد. */
+    return rows.sort((a, b) => b.activeCount - a.activeCount || b.entryYear - a.entryYear);
+  }, [board.cohorts, majorById, depFilter, majorFilter, cohortYearFilter]);
+
+  const cohortTotals = useMemo(() => sumCohort(visibleCohorts), [visibleCohorts]);
+
+  const shownCohorts = useMemo(
+    () => (cohortShowAll ? visibleCohorts : visibleCohorts.slice(0, COHORT_PAGE_SIZE)),
+    [visibleCohorts, cohortShowAll],
+  );
+
+  /* سه فهرستِ تفکیکیِ cohort انتخاب‌شده */
+  const cohortBuckets = useMemo(() => {
+    const buckets: Record<CohortState, CohortStudent[]> = { ASSIGNED: [], PENDING: [], NONE: [] };
+    for (const s of cohortStudents ?? []) buckets[s.state].push(s);
+    return buckets;
+  }, [cohortStudents]);
 
   const filteredProfs = useMemo(() => {
     const mid = Number(majorId);
@@ -295,13 +377,30 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
 
   const fmtDate = (v: string | null) => v ? new Date(v).toLocaleDateString('fa-IR') : '—';
 
+  /** بارگذاری فهرست دانشجویانِ یک cohort (رشته × سال ورودی) برای فهرست‌های تفکیکی. */
+  const openCohort = (c: { majorId: number; entryYear: number }) => {
+    setCohortSelection({ majorId: c.majorId, entryYear: c.entryYear });
+    setCohortStudents(null);
+    setCohortError(null);
+    start(async () => {
+      try {
+        const res = await onLoadCohortStudents({ majorId: c.majorId, entryYear: c.entryYear });
+        if (!res.ok) { setCohortError(res.error); return; }
+        setCohortStudents(res.students);
+      } catch (e) {
+        reportClientError('cohort', e);
+        setCohortError('خطا در بازخوانی فهرست دانشجویان.');
+      }
+    });
+  };
+
   const renderQuotaTable = (rows: Quota[], emptyText: string) => (
     <div className="card p-0 overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             <th className="p-3 text-right">استاد</th><th className="p-3 text-right">رشته</th>
-            <th className="p-3" title={board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? 'سال ورودی دانشجو' : 'سال تحصیلی'}>
+            <th className="p-3 whitespace-nowrap" title={board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? 'سال ورودیِ دانشجویان — یک شناسهٔ دوره است، نه مبلغ' : 'سال تحصیلیِ سهمیه'}>
               {board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? 'سال ورودی' : 'سال تحصیلی'}
             </th>
             <th className="p-3">پیشنهادی</th><th className="p-3">تأییدشده</th>
@@ -314,7 +413,12 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
             <tr key={q.id} className="border-t">
               <td className="p-3">{q.supervisorName ?? '—'}{q.isLegacy && <span className="mr-2 text-xs text-amber-600">(قدیمی)</span>}</td>
               <td className="p-3">{q.majorName ?? '—'}</td>
-              <td className="p-3 text-center font-bold tabular-nums">{q.academicYear.toLocaleString('fa-IR')}</td>
+              <td className="p-3 text-center">
+                {/* سال = شناسه؛ بدون جداکنندهٔ هزارگان (۱٬۴۰۵ ≠ ۱۴۰۵) و با ظاهرِ متمایز از ستون‌های مبلغ */}
+                <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-xs font-extrabold tracking-wide text-slate-800">
+                  {board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? formatYearFa(q.academicYear) : formatAcademicRangeFa(q.academicYear)}
+                </span>
+              </td>
               <td className="p-3 text-center">{q.proposedCapacity.toLocaleString('fa-IR')}</td>
               <td className="p-3 text-center">{q.approvedCapacity?.toLocaleString('fa-IR') ?? '—'}</td>
               <td className="p-3 text-center">{q.used.toLocaleString('fa-IR')}</td>
@@ -347,6 +451,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
         <Button variant={tab === 'quotas' ? 'primary' : 'secondary'} onClick={() => setTab('quotas')}>ظرفیت‌ها ({activeQuotas.length})</Button>
         <Button variant={tab === 'rejected' ? 'primary' : 'secondary'} onClick={() => setTab('rejected')}>ردشده‌ها ({rejectedQuotas.length})</Button>
         <Button variant={tab === 'requests' ? 'primary' : 'secondary'} onClick={() => setTab('requests')}>درخواست‌ها ({activeRequests.length})</Button>
+        <Button variant={tab === 'cohorts' ? 'primary' : 'secondary'} onClick={() => setTab('cohorts')}>آمار دانشجویان ({visibleCohorts.length})</Button>
         <label className="flex items-center gap-2 text-sm mr-auto">
           <span className="text-slate-600">{board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? 'سال ورودی:' : 'سال تحصیلی:'}</span>
           <select className="input !py-1 !px-2 w-32" value={selectedYear} onChange={(e) => { const y = Number(e.target.value); setSelectedYear(y); refresh(y); }}>
@@ -355,7 +460,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
             ))}
           </select>
         </label>
-        <span className="text-xs text-slate-500">نمایش: {board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? 'سال ورودی' : 'سال تحصیلی'} {board.academicYear.toLocaleString('fa-IR', { useGrouping: false })}</span>
+        <span className="text-xs text-slate-500">نمایش: {board.quotaYearBasis === 'STUDENT_ENTRY_YEAR' ? 'سال ورودی' : 'سال تحصیلی'} {formatYearFa(board.academicYear)}</span>
         <Button variant="secondary" onClick={() => refresh()} disabled={pending}>بازخوانی</Button>
       </div>
 
@@ -497,6 +602,176 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
         </div>
       )}
 
+      {tab === 'cohorts' && (
+        <div className="space-y-3">
+          <div className="card p-3 flex flex-wrap items-center gap-3 text-sm">
+            <span className="font-bold">آمار جمعیتی دانشجویان (رشته × سال ورودی)</span>
+            <label className="flex items-center gap-2">
+              <span className="text-slate-600">سال ورودی:</span>
+              <select className="input !py-1 !px-2 w-32" value={cohortYearFilter} onChange={(e) => {
+                const y = Number(e.target.value) || '';
+                setCohortYearFilter(y);
+                setCohortShowAll(false);
+              }}>
+                <option value="">همه سال‌ها</option>
+                {cohortYears.map((y) => <option key={y} value={y}>{formatYearFa(y)}</option>)}
+              </select>
+            </label>
+            <span className="text-xs text-slate-500">
+              فیلترِ گروه و رشتهٔ بالای صفحه روی این گزارش هم اثر دارد. «فعال» یعنی دانشجوی در حال تحصیل.
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <StatCard label="دانشجوی فعال" value={cohortTotals.activeCount} />
+            <StatCard label="درخواست راهنمایی داده" value={cohortTotals.requestedCount} />
+            <StatCard label="استاد راهنما تعیین شده" value={cohortTotals.assignedCount} tone="emerald" />
+            <StatCard label="در انتظار تأیید" value={cohortTotals.pendingCount} tone="amber" />
+            <StatCard label="بدون اقدام" value={cohortTotals.noActionCount} tone="rose" />
+          </div>
+
+          <div className="card p-0 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-slate-600">
+                <tr>
+                  <th className="p-3 text-right">رشته</th>
+                  <th className="p-3 whitespace-nowrap">سال ورودی</th>
+                  <th className="p-3">فعال</th>
+                  <th className="p-3">درخواست داده</th>
+                  <th className="p-3">استاد تعیین شده</th>
+                  <th className="p-3">در انتظار</th>
+                  <th className="p-3">بدون اقدام</th>
+                  <th className="p-3">پوشش</th>
+                  <th className="p-3">فهرست</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shownCohorts.map((c) => {
+                  const m = majorById.get(c.majorId);
+                  const selected = cohortSelection?.majorId === c.majorId && cohortSelection?.entryYear === c.entryYear;
+                  const pct = coveragePercent(c);
+                  return (
+                    <tr key={`${c.majorId}-${c.entryYear}`} className={`border-t ${selected ? 'bg-emerald-50/70' : ''}`}>
+                      <td className="p-3">
+                        <div className="font-medium">{m?.name ?? '—'}</div>
+                        {m?.majorCode ? <div className="text-xs text-slate-500">کد رشته: {m.majorCode}</div> : null}
+                      </td>
+                      <td className="p-3 text-center">
+                        <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-xs font-extrabold tracking-wide text-slate-800">
+                          {formatYearFa(c.entryYear)}
+                        </span>
+                      </td>
+                      <td className="p-3 text-center font-extrabold tabular-nums">{c.activeCount.toLocaleString('fa-IR')}</td>
+                      <td className="p-3 text-center tabular-nums">{c.requestedCount.toLocaleString('fa-IR')}</td>
+                      <td className="p-3 text-center font-bold tabular-nums text-emerald-700">{c.assignedCount.toLocaleString('fa-IR')}</td>
+                      <td className="p-3 text-center tabular-nums text-amber-700">{c.pendingCount.toLocaleString('fa-IR')}</td>
+                      <td className="p-3 text-center tabular-nums text-rose-700">{c.noActionCount.toLocaleString('fa-IR')}</td>
+                      <td className="p-3 text-center">
+                        <div className="flex items-center gap-2 justify-center">
+                          <div className="w-14 h-1.5 rounded bg-slate-200 overflow-hidden">
+                            <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                          </div>
+                          <span className="text-xs tabular-nums text-slate-600">{pct.toLocaleString('fa-IR')}٪</span>
+                        </div>
+                      </td>
+                      <td className="p-3 text-center">
+                        <Button size="sm" variant="secondary" onClick={() => openCohort(c)} disabled={pending}>
+                          {selected && cohortStudents ? 'نمایش داده شد' : 'مشاهدهٔ فهرست'}
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {visibleCohorts.length === 0 && (
+                  <tr><td colSpan={9} className="p-6 text-center text-slate-500">با این فیلتر، رشته/سال ورودی‌ای یافت نشد.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {visibleCohorts.length > shownCohorts.length && (
+            <div className="text-center">
+              <Button variant="secondary" size="sm" onClick={() => setCohortShowAll(true)}>
+                نمایش همهٔ {visibleCohorts.length.toLocaleString('fa-IR')} رشته/سال ورودی
+              </Button>
+            </div>
+          )}
+          {cohortShowAll && visibleCohorts.length > COHORT_PAGE_SIZE && (
+            <div className="text-center">
+              <Button variant="secondary" size="sm" onClick={() => setCohortShowAll(false)}>
+                نمایش مختصر
+              </Button>
+            </div>
+          )}
+
+          <div className="card p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-bold text-sm">
+                فهرست تفکیکی دانشجویان
+                {cohortSelection ? (
+                  <span className="font-normal text-slate-600">
+                    {' '}— {majorById.get(cohortSelection.majorId)?.name ?? '—'} • سال ورودی {formatYearFa(cohortSelection.entryYear)}
+                  </span>
+                ) : null}
+              </div>
+              {cohortSelection && cohortStudents ? (
+                <span className="text-xs text-slate-500">مجموع {cohortStudents.length.toLocaleString('fa-IR')} دانشجو</span>
+              ) : null}
+            </div>
+
+            {cohortError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm font-bold text-rose-800">{cohortError}</div>
+            )}
+            {!cohortSelection && !cohortError && (
+              <div className="text-sm text-slate-500">
+                برای دیدن فهرست تفکیکی، در سطرِ رشته/سالِ موردنظر «مشاهدهٔ فهرست» را بزنید.
+              </div>
+            )}
+            {cohortSelection && !cohortStudents && !cohortError && (
+              <div className="text-sm text-slate-500">در حال بازخوانی فهرست دانشجویان…</div>
+            )}
+
+            {cohortStudents && (
+              <div className="grid md:grid-cols-3 gap-3">
+                {(['ASSIGNED', 'PENDING', 'NONE'] as CohortState[]).map((state) => (
+                  <div key={state} className="rounded-lg border border-slate-200 overflow-hidden flex flex-col">
+                    <div className={`px-3 py-2 text-xs font-extrabold flex items-center justify-between ${
+                      state === 'ASSIGNED' ? 'bg-emerald-50 text-emerald-800'
+                      : state === 'PENDING' ? 'bg-amber-50 text-amber-800'
+                      : 'bg-rose-50 text-rose-800'
+                    }`}>
+                      <span>{COHORT_STATE_LABELS[state]}</span>
+                      <span className="tabular-nums">{cohortBuckets[state].length.toLocaleString('fa-IR')}</span>
+                    </div>
+                    <ul className="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs flex-1">
+                      {cohortBuckets[state].map((s) => (
+                        <li key={s.studentId} className="px-3 py-2 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-800 truncate">{s.studentName || '—'}</div>
+                            <div className="text-slate-500 truncate">
+                              {s.studentCode}
+                              {s.supervisorName ? ` • ${s.supervisorName}` : ''}
+                            </div>
+                          </div>
+                          {s.requestStatus && (
+                            <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-3xs text-slate-600">
+                              {STATUS[s.requestStatus] ?? s.requestStatus}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                      {cohortBuckets[state].length === 0 && (
+                        <li className="px-3 py-4 text-center text-slate-400">موردی نیست</li>
+                      )}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <Modal
         open={!!reviewTarget}
         onClose={() => { if (!pending) setReviewTarget(null); }}
@@ -514,7 +789,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
         {reviewTarget && (
           <div className="space-y-3 text-sm">
             <p className="text-xs leading-6 text-slate-600">
-              {reviewTarget.q.supervisorName ?? '—'} — {reviewTarget.q.majorName ?? '—'} (سال {reviewTarget.q.academicYear})
+              {reviewTarget.q.supervisorName ?? '—'} — {reviewTarget.q.majorName ?? '—'} (سال {formatYearFa(reviewTarget.q.academicYear)})
             </p>
             {reviewTarget.decision === 'APPROVE' ? (
               <label className="block space-y-1">

@@ -7,5 +7,8 @@ export default async function StudentTranscriptPage({
 }: {
   searchParams: Promise<TranscriptSearchParams>;
 }) {
-  return <TranscriptView searchParams={searchParams} />;
+  /* گیت «searchParams باید await شود»: در Next 15+ مقدار یک Promise است و
+     اگر همین‌جا resolve نشود، پارامترهای URL بی‌صدا نادیده گرفته می‌شوند. */
+  const sp = await searchParams;
+  return <TranscriptView searchParams={sp} />;
 }

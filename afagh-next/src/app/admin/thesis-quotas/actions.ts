@@ -11,6 +11,8 @@ import { getSelectedTerm } from '@/lib/term-scope';
 import { THESIS_SETTING_KEYS } from '@/lib/thesis/types';
 import { listAdminRequests, confirmSupervisionRequest } from '@/lib/thesis/request-engine';
 import { adjustQuotaCapacity, listQuotas, proposeQuota, reviewQuota } from '@/lib/thesis/quota-engine';
+import { listCohortStudents, listCohortSummaries } from '@/lib/thesis/cohort-engine';
+import type { CohortStudent } from '@/lib/thesis/cohort-stats';
 import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope';
 
 const PATH = '/admin/thesis-quotas';
@@ -150,6 +152,13 @@ export async function loadBoardAction(input?: { academicYear?: number }) {
       getSetting(THESIS_SETTING_KEYS.quotaYearBasis).catch(() => 'STUDENT_ENTRY_YEAR'),
     ]);
 
+    /* آمارِ جمعیتی دانشجویان (رشته × سال ورودی) — فقط برای رشته‌هایی که کاربر می‌بیند
+       (مدیرِ گروه فقط رشته‌های گروهِ خودش را می‌بیند). */
+    const cohorts = await listCohortSummaries({
+      universityId: u.id,
+      majorIds: majorRows.map((m) => m.id),
+    }).catch(() => []);
+
     const departmentsList = Array.from(
       new Map(
         majorRows
@@ -186,8 +195,29 @@ export async function loadBoardAction(input?: { academicYear?: number }) {
         })),
         quotas,
         requests: requests.filter((r) => r.academicYear === academicYear),
+        cohorts,
       },
     };
+  } catch (e) { return fail(e); }
+}
+
+/**
+ * فهرست دانشجویانِ یک cohort (رشته × سال ورودی) برای سه فهرستِ تفکیکی:
+ * دارای استاد راهنما / در انتظار تأیید / بدون اقدام.
+ */
+export async function loadCohortStudentsAction(input: { majorId: number; entryYear: number }): Promise<
+  { ok: true; students: CohortStudent[] } | { ok: false; error: string }
+> {
+  try {
+    const { u } = await scope();
+    const majorId = Number(input.majorId);
+    const entryYear = Number(input.entryYear);
+    if (!Number.isInteger(majorId) || majorId <= 0) return { ok: false as const, error: 'شناسهٔ رشته نامعتبر است.' };
+    if (!Number.isInteger(entryYear) || entryYear < 1300 || entryYear > 1600) {
+      return { ok: false as const, error: 'سال ورودی نامعتبر است.' };
+    }
+    const cohortStudents = await listCohortStudents({ universityId: u.id, majorId, entryYear });
+    return { ok: true as const, students: cohortStudents };
   } catch (e) { return fail(e); }
 }
 

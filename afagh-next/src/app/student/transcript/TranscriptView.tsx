@@ -34,7 +34,7 @@ export default async function TranscriptView({
   searchParams,
   forceView,
 }: {
-  searchParams: Promise<TranscriptSearchParams>;
+  searchParams: TranscriptSearchParams | Promise<TranscriptSearchParams>;
   /** مسیر /student/transcript/term همیشه نمای «کارنامهٔ نیمسال» را نشان می‌دهد. */
   forceView?: 'term';
 }) {

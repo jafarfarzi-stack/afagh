@@ -11,5 +11,7 @@ export default async function StudentTermTranscriptPage({
 }: {
   searchParams: Promise<TranscriptSearchParams>;
 }) {
-  return <TranscriptView searchParams={searchParams} forceView="term" />;
+  /* گیت «searchParams باید await شود» — ریشهٔ نادیده‌گرفته‌شدن پارامترهای URL. */
+  const sp = await searchParams;
+  return <TranscriptView searchParams={sp} forceView="term" />;
 }
