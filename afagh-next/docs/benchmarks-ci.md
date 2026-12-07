@@ -373,20 +373,21 @@ docker run --rm --network afagh_dbnet --env-file /root/bench-infra.env \
 
 `benchmarks/baseline.server.json` شامل ۲۷ ردیف است:
 `db:*` ۶ · `sql:*` ۲ · `infra:*` ۵ · `http:*` ۳ · `scn:*` ۸ · `pool:*` ۳.
-متادیتا: git `98658e16` (branch `FINAL`) · Node v22.23.5 · PostgreSQL 16.15 ·
+متادیتا: git `ec244a9d` (branch `FINAL`) · Node v22.23.5 · PostgreSQL 16.15 ·
 اثر انگشت دیتاست `2732ce85f65bb902` (همان ۱۵۰۰ استاد / ۳۳۰۰ ارائه / ۵۳۷۸۸ جلسه).
 
-شاخصهای کلیدی: `db:compute` ≈ ۱٫۷۶s (۱۵۰۰ فیش)، `db:midterm` ≈ ۲۵٫۹s (۵۰۰ استاد)،
-`db:settle` ≈ ۵٫۷s (همه مسدود — مسیر گلوگاه)، `sql:gate.sql` ≈ ۱۴ms،
-`sql:term_load.sql` ≈ ۴۴۷ms، `http:/login` ≈ ۲۲۲ms، `http:all` ≈ ۱۷۵ms،
-`scn:public` ≈ ۱۲۰ms، `scn:admin-readonly` ≈ ۳۰۶ms · `pool:latency` ≈ ۲ms · `pool:active` ≈ ۰٫۶.
+شاخصهای کلیدی: `db:load` ≈ ۳۵۲ms (۱۸ کوئری ثابت) · `db:compute` ≈ ۳٫۹s (۱۵۰۰ فیش) ·
+`db:overview` ≈ ۴۶۳ms · `db:midterm` ≈ ۲۴٫۹s (۵۰۰ استاد) · `db:settle` ≈ ۴٫۸s · `db:report` ≈ ۵۰۷ms ·
+`sql:gate.sql` ≈ ۱۲٫۷ms · `sql:term_load.sql` ≈ ۳۵۴ms · `http:/login` ≈ ۱۸۷ms ·
+`http:all` ≈ ۱۴۸ms · `scn:public` ≈ ۶۸ms · `scn:admin-readonly` ≈ ۱۷۹ms ·
+`pool:latency` ≈ ۱٫۹ms · `pool:active` ≈ ۰٫۶ · `pool:waits` ≈ ۰٫۵.
 
-دروازهٔ N+1 موفق شد: `loadTermPayrollData` در هر دو اجرا دقیقاً ۱۶ کوئری زد
+دروازهٔ N+1 موفق شد: `loadTermPayrollData` در هر دو اجرا دقیقاً ۱۸ کوئری زد
 (`queryCountStable: true`)، مستقل از ۱۵۰۰ استاد.
 
-⚠ این اعداد روی میزبان مشترک با پروداکشن گرفته شده‌اند. وقتی build یا مهاجرت همزمان
-روی همان سرور اجرا می‌شود، `db:load`/`db:overview`/`db:report` پرنویز می‌شوند؛ برای
-baseline معتبر، بازسازی در پنجرهٔ خلوت و بعد از پایان build توصیه می‌شود.
+⚠ baseline در ۷ دسامبر ۲۰۲۶ با همان git sha بازسازی شد. ۱۷ ردیف براساس CV مقاوم پرنویز
+علامت خوردهاند و در gate شمرده نمیشوند. اگر build یا مهاجرت دیگری روی همان سرور اجرا
+شود، دوباره اندازهگیریها پرنویز میشوند؛ در آن صورت بازسازی در پنجرهٔ خلوت تکرار شود.
 
 ### مرحله ۱ — baseline لایههای HTTP و scenario
 
