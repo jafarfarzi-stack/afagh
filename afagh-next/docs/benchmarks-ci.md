@@ -373,7 +373,7 @@ docker run --rm --network afagh_dbnet --env-file /root/bench-infra.env \
 
 `benchmarks/baseline.server.json` شامل ۲۷ ردیف است:
 `db:*` ۶ · `sql:*` ۲ · `infra:*` ۵ · `http:*` ۳ · `scn:*` ۸ · `pool:*` ۳.
-متادیتا: git `f787a4c5` (branch `FINAL`) · Node v22.23.5 · PostgreSQL 16.15 ·
+متادیتا: git `98658e16` (branch `FINAL`) · Node v22.23.5 · PostgreSQL 16.15 ·
 اثر انگشت دیتاست `2732ce85f65bb902` (همان ۱۵۰۰ استاد / ۳۳۰۰ ارائه / ۵۳۷۸۸ جلسه).
 
 شاخصهای کلیدی: `db:compute` ≈ ۱٫۷۶s (۱۵۰۰ فیش)، `db:midterm` ≈ ۲۵٫۹s (۵۰۰ استاد)،
@@ -383,6 +383,10 @@ docker run --rm --network afagh_dbnet --env-file /root/bench-infra.env \
 
 دروازهٔ N+1 موفق شد: `loadTermPayrollData` در هر دو اجرا دقیقاً ۱۶ کوئری زد
 (`queryCountStable: true`)، مستقل از ۱۵۰۰ استاد.
+
+⚠ این اعداد روی میزبان مشترک با پروداکشن گرفته شده‌اند. وقتی build یا مهاجرت همزمان
+روی همان سرور اجرا می‌شود، `db:load`/`db:overview`/`db:report` پرنویز می‌شوند؛ برای
+baseline معتبر، بازسازی در پنجرهٔ خلوت و بعد از پایان build توصیه می‌شود.
 
 ### مرحله ۱ — baseline لایههای HTTP و scenario
 
