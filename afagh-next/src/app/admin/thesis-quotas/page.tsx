@@ -1,7 +1,7 @@
 import { requireRole } from '@/lib/auth';
 import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope';
 import ThesisQuotasClient from './ThesisQuotasClient';
-import { adjustQuotaCapacityAction, confirmRequestAction, loadBoardAction, loadCohortStudentsAction, proposeQuotaAction, reviewQuotaAction } from './actions';
+import { adjustQuotaCapacityAction, confirmRequestAction, loadBoardAction, loadCohortStudentsAction, loadSupervisionTeamAction, proposeQuotaAction, reviewQuotaAction, setSupervisionTeamAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +35,8 @@ export default async function AdminThesisQuotasPage() {
         onConfirmRequest={confirmRequestAction}
         onRefresh={loadBoardAction}
         onLoadCohortStudents={loadCohortStudentsAction}
+        onLoadSupervisionTeam={loadSupervisionTeamAction}
+        onSetSupervisionTeam={setSupervisionTeamAction}
       />
     </div>
   );

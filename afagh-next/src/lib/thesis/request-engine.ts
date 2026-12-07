@@ -555,6 +555,8 @@ export async function countPendingSupervisorRequests(input: { supervisorStaffId:
 export type AdminRequestRow = {
   id: number;
   status: string;
+  /** شناسهٔ دانشجو — برای باز کردن پروندهٔ «تیم راهنمایی» (راهنمای دوم/مشاوران). */
+  studentId: number;
   studentName: string;
   studentCode: string;
   majorName: string | null;
@@ -579,6 +581,7 @@ export async function listAdminRequests(input: {
     .select({
       id: thesis_supervision_requests.id,
       status: thesis_supervision_requests.status,
+      studentId: thesis_supervision_requests.studentId,
       studentName: sql<string>`concat(${studentUser.firstName}, ' ', ${studentUser.lastName})`,
       studentCode: students.studentCode,
       majorName: majors.name,
@@ -599,6 +602,7 @@ export async function listAdminRequests(input: {
   return rows.map((r) => ({
     id: r.id,
     status: r.status,
+    studentId: r.studentId,
     studentName: r.studentName?.trim() || '',
     studentCode: r.studentCode,
     majorName: r.majorName,

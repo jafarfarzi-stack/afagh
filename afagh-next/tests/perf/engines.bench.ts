@@ -104,6 +104,7 @@ function syntheticData(n = 1500): BenchData {
     roleTitles: new Map(),
     payRoleOverride: new Map(),
     repeatCount: new Map(),
+    thesisRemunByStaff: new Map(),
   };
 }
 

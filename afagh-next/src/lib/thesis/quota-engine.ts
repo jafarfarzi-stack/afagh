@@ -40,6 +40,11 @@ export type QuotaRow = {
   proposedAt: string | null;
   reviewedAt: string | null;
   reviewNote: string | null;
+  /**
+   * تعدادِ درخواست‌هایِ «قطعی‌شده» (CONFIRMED) برای همین استاد/رشته/سال.
+   * مبنایِ «بارِ راهنمایی» است و ورودیِ حقوق و دستمزدِ راهنمایی خواهد بود.
+   */
+  supervisedCount: number;
 };
 
 const fail = (error: string) => ({ ok: false as const, error });
@@ -50,6 +55,7 @@ function toRow(r: {
   firstName: string | null;
   lastName: string | null;
   supervisorUserId: number | null;
+  supervisedCount?: number | null;
 }): QuotaRow {
   const q = r.quota;
   const name = [r.firstName, r.lastName].filter(Boolean).join(' ').trim();
@@ -74,6 +80,7 @@ function toRow(r: {
     proposedAt: q.proposedAt ? q.proposedAt.toISOString() : null,
     reviewedAt: q.reviewedAt ? q.reviewedAt.toISOString() : null,
     reviewNote: q.reviewNote,
+    supervisedCount: Number(r.supervisedCount ?? 0),
   };
 }
 
@@ -100,6 +107,16 @@ export async function listQuotas(opts: {
       firstName: users.firstName,
       lastName: users.lastName,
       supervisorUserId: staff.userId,
+      supervisedCount: sql<number>`(
+        select count(distinct tr."id")::int
+          from thesis_supervision_requests tr
+          join thesis_supervision_members m
+            on m."requestId" = tr."id" and m."isActive" = 1
+         where m."staffId" = ${thesis_supervisor_quotas.supervisorStaffId}
+           and tr."majorId" = ${thesis_supervisor_quotas.majorId}
+           and tr."academicYear" = ${thesis_supervisor_quotas.academicYear}
+           and tr."status" = 'CONFIRMED'
+      )`,
     })
     .from(thesis_supervisor_quotas)
     .leftJoin(majors, eq(majors.id, thesis_supervisor_quotas.majorId))
@@ -119,6 +136,16 @@ export async function getQuota(quotaId: number): Promise<QuotaRow | null> {
       firstName: users.firstName,
       lastName: users.lastName,
       supervisorUserId: staff.userId,
+      supervisedCount: sql<number>`(
+        select count(distinct tr."id")::int
+          from thesis_supervision_requests tr
+          join thesis_supervision_members m
+            on m."requestId" = tr."id" and m."isActive" = 1
+         where m."staffId" = ${thesis_supervisor_quotas.supervisorStaffId}
+           and tr."majorId" = ${thesis_supervisor_quotas.majorId}
+           and tr."academicYear" = ${thesis_supervisor_quotas.academicYear}
+           and tr."status" = 'CONFIRMED'
+      )`,
     })
     .from(thesis_supervisor_quotas)
     .leftJoin(majors, eq(majors.id, thesis_supervisor_quotas.majorId))

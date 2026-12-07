@@ -9,6 +9,7 @@ import {
   teaching_coefficients, teaching_rates, teaching_term_rates, users,
 } from '@/db/schema';
 import { loadTermEffectiveDuties } from '@/lib/payroll-roles';
+import { listTermThesisRemuneration } from '@/lib/thesis/remuneration-engine';
 import { pickTeachingHourlyRate, yearlyUnitRateToHourly, UNIT_TO_HOURS, type HourlyRateSource } from '@/lib/rate-match';
 import { getFiscalYear, getNumber, getSetting } from '@/lib/settings';
 import { collapseMergedOfferings, mergedGroupKey } from '@/lib/professor-data';
@@ -447,6 +448,8 @@ type TermData = {
   roleTitles: Map<string, string>;
   payRoleOverride: Map<string, string>;
   repeatCount: Map<string, number>;
+  /** حق‌الزحمهٔ راهنمایی پایان‌نامه (ریال) به تفکیک استاد — منبعِ پرداختِ جدای تدریس */
+  thesisRemunByStaff: Map<number, { rial: number; theses: { requestId: number; studentName: string; amount: number; role: string; contributionPercent: number }[] }>;
 };
 
 /** ترم جاری (یا ترم مشخص‌شده) */
@@ -882,6 +885,9 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
     roleTitles,
     payRoleOverride,
     repeatCount,
+    /* حق‌الزحمهٔ راهنمایی پایان‌نامه — اگر تنظیم نباشد یا خطا بدهد، خاموش است
+       و موتور دقیقاً مثل قبل فقط تدریس را می‌پردازد. */
+    thesisRemunByStaff: await listTermThesisRemuneration({ termId }).catch(() => new Map()),
   };
 }
 
@@ -1076,11 +1082,41 @@ export function calcStaffPayrollFromData(data: TermData, staffId: number): Staff
   // واحد قابل پرداخت (گزارشی، واحد-محور) — مبلغ از مسیر «ساعت × نرخ ساعتی» می‌آید
   const payableInt = Math.max(0, totalEffectiveInt - unitsToInt(dutyUnits));
 
+  // ── حق‌الزحمهٔ راهنمایی پایان‌نامه ──
+  //    منبعِ پرداختِ جدای تدریس: سهمِ هر استاد از «مبلغِ پایهٔ هر پایان‌نامه»
+  //    بر پایهٔ درصدِ مشارکتِ تیم (راهنما/راهنمای دوم/مشاور). مشمول مالیات
+  //    مثل تدریس است، اما ساعت/واحدِ تدریسی و کسرِ موظفی را دست نمی‌زند.
+  const thesisRemun = data.thesisRemunByStaff.get(staffId) ?? null;
+  let thesisRial = 0;
+  if (thesisRemun && thesisRemun.rial > 0) {
+    thesisRial = thesisRemun.rial;
+    for (const t of thesisRemun.theses) {
+      rows.push({
+        offeringId: 0,
+        courseCode: 'THESIS',
+        courseTitle: `حق‌الزحمهٔ راهنمایی پایان‌نامه — ${t.studentName}`,
+        units: 0,
+        groupNumber: null,
+        payRole: 'THESIS',
+        offeringType: 'THESIS',
+        coefficients: `${t.contributionPercent.toLocaleString('fa-IR')}٪`,
+        equivalentUnits: 0,
+        sessions: { planned: 0, held: 0, absents: 0, makeup: 0, netAbsences: 0 },
+        effectiveUnits: 0,
+        absenceDeductionRial: 0,
+        grossRial: t.amount,
+        heldHours: 0,
+        absenceHours: 0,
+        ruleTitle: null,
+      });
+    }
+  }
+
   // ── جمع نهایی: پرداخت بر مبنای «ساعت واقعی تدریس × نرخ ساعتی» ──
   //    موظفی قرارداد هم به ساعت تبدیل می‌شود (واحد موظفی × ۱۶) و از ساعت برگزارشده کسر می‌گردد.
   const dutyHours = dutyUnits * UNIT_TO_HOURS;
   const payableHoursTotal = Math.max(0, totalHeldHours - dutyHours);
-  const gross = toRial(payableHoursTotal * hourlyRate);
+  const gross = toRial(payableHoursTotal * hourlyRate) + thesisRial;
   const absenceTotal = toRial(totalAbsenceHours * hourlyRate);
   // کسر غیبت از قبل در مبنای «ساعت برگزارشده» لحاظ شده است؛ مبلغ مشمول مالیات = ناخالص.
   const taxable = gross;
@@ -1140,7 +1176,9 @@ export async function computeTermPayroll(actorUserId?: number | null, termId?: n
   if (!term) throw new Error('ترم جاری مشخص نیست.');
   const data = await loadTermPayrollData(term.id);
 
-  const staffIds = Array.from(data.offeringsByStaff.keys());
+  const staffIds = new Set(data.offeringsByStaff.keys());
+  // اساتیدی که فقط حق‌الزحمهٔ راهنمایی دارند (بدون ارائهٔ تدریسی) هم باید فیش بگیرند.
+  for (const sid of data.thesisRemunByStaff.keys()) staffIds.add(sid);
   const values: (typeof payroll_statements.$inferInsert)[] = [];
   let computed = 0;
   let skippedNoContract = 0;

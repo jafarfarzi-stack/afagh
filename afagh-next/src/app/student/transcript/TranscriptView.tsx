@@ -1,6 +1,6 @@
-﻿import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+﻿import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { ReactNode } from 'react';
-import { academic_terms, course_offerings, courses, degree_level_configs, educational_regulations, enrollments, grade_objections, majors, process_definitions, student_requests, students, universities, users } from '@/db/schema';
+import { academic_terms, course_offerings, courses, degree_level_configs, educational_regulations, enrollments, grade_objections, majors, process_definitions, staff, student_requests, students, universities, users } from '@/db/schema';
 import { db, withUserRls } from '@/db';
 import { getStudentByUser, requireRole } from '@/lib/auth';
 import { calculateOfficialGPA, getRegulationConfig } from '@/lib/regulations-engine';
@@ -15,6 +15,8 @@ import { COURSE_TYPE_FA } from '@/lib/student-labels';
 import { sortTermsForTranscript, groupTermsByAcademicYear, EQUIVALENCE_GROUP_YEAR } from '@/lib/scheduling-core';
 import PrintTranscriptButton from '@/components/PrintTranscriptButton';
 import GradeObjectionPanel from './GradeObjectionPanel';
+import { listSupervisionTeam } from '@/lib/thesis/team-engine';
+import { teamPrintLines } from '@/lib/thesis/supervision-team';
 
 const statusFa: Record<string, string> = {
   REGISTERED: 'ثبت قطعی',
@@ -78,6 +80,13 @@ export default async function TranscriptView({
   // نام دانشگاه از رکورد دانشگاه و سپس تنظیمات سراسری — هیچ نامی هاردکد نیست
   const universityTitle = uniRow?.title || (await getSetting('UNIVERSITY_NAME').catch(() => '')) || null;
   const [identity] = await db.select({ nationalCode: users.nationalCode }).from(users).where(eq(users.id, user.id)).limit(1);
+
+  /* ── تیمِ راهنمایی (دانشجوی تحصیلات تکمیلی) ───────────────────────────
+     منبعِ حقیقت: عضوهایِ فعالِ پروندهٔ راهنمایی (`thesis_supervision_members`)
+     — راهنمای اول، راهنمای دوم و مشاوران با درصدِ مشارکت. روی کارنامهٔ
+     رسمی چاپ می‌شود (سندِ استنادی) و همان تیم، مبنایِ تقسیمِ حق‌الزحمه است. */
+  const supervisionTeam = await listSupervisionTeam({ studentId: me.id });
+  const supervisorLines = teamPrintLines(supervisionTeam);
 
   const demo = await isDemoStudentUser(user.id);
 
@@ -484,13 +493,30 @@ export default async function TranscriptView({
                 <td className="p-1.5 bg-slate-50 font-medium text-slate-600 border-l border-slate-300">سال ورود / نوع دوره:</td>
                 <td className="p-1.5 font-semibold text-slate-900">{shownEntryYear} / {shownStudyType}</td>
               </tr>
-              <tr>
+              <tr className="border-b border-slate-300">
                 <td className="p-1.5 bg-slate-50 font-medium text-slate-600 border-l border-slate-300">آیین‌نامه ملاک عمل:</td>
                 <td colSpan={3} className="p-1.5 font-semibold text-slate-900">
                   <span className="text-indigo-950 font-bold">{shownRegulation}</span>
                   <span className="text-slate-500 text-3xs mr-2">({regPolicy})</span>
                 </td>
               </tr>
+              {/* تیمِ راهنمایی — فقط برای دانشجوی تحصیلات تکمیلی که راهنما دارد.
+                  روی کارنامهٔ رسمی چاپ می‌شود (سندِ استنادی). */}
+              {supervisorLines.length > 0 && (
+                <tr>
+                  <td className="p-1.5 bg-slate-50 font-medium text-slate-600 border-l border-slate-300">
+                    استاد راهنما{supervisorLines.length > 1 ? ' و همکاران' : ''}:
+                  </td>
+                  <td colSpan={3} className="p-1.5 font-bold text-slate-900">
+                    {supervisorLines.map((l) => (
+                      <span key={l.role} className="inline-block ml-3">
+                        <span className="font-medium text-slate-600">{l.label}: </span>
+                        {l.name}
+                      </span>
+                    ))}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
           </div>

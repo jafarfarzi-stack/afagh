@@ -12,6 +12,8 @@ import { THESIS_SETTING_KEYS } from '@/lib/thesis/types';
 import { listAdminRequests, confirmSupervisionRequest } from '@/lib/thesis/request-engine';
 import { adjustQuotaCapacity, listQuotas, proposeQuota, reviewQuota } from '@/lib/thesis/quota-engine';
 import { listCohortStudents, listCohortSummaries } from '@/lib/thesis/cohort-engine';
+import { listSupervisionTeam, setSupervisionTeam } from '@/lib/thesis/team-engine';
+import { SUPERVISION_MEMBER_ROLES, type SupervisionMemberRole } from '@/lib/thesis/types';
 import type { CohortStudent } from '@/lib/thesis/cohort-stats';
 import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope';
 
@@ -239,6 +241,99 @@ export async function adjustQuotaCapacityAction(input: { quotaId: number; approv
     return res;
   } catch (e) {
     logAction('adjust', 'done', { quotaId: Number(input.quotaId), ok: false, error: e instanceof Error ? e.message : String(e) });
+    return fail(e);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   تیمِ راهنمایی: راهنمای اول، راهنمای دوم و مشاوران + درصدِ مشارکت
+   ───────────────────────────────────────────────────────────────────────── */
+
+export type SupervisionTeamItem = {
+  staffId: number;
+  role: SupervisionMemberRole;
+  contributionPercent: number;
+};
+
+/**
+ * خواندنِ تیمِ راهنماییِ یک دانشجو (به‌همراه مبلغِ حق‌الزحمهٔ پایه).
+ * اگر پروندهٔ پایان‌نامه هنوز ساخته نشده باشد، لیست خالی برگردانده می‌شود
+ * و خودِ اکشنِ ذخیره آن را می‌سازد.
+ */
+export async function loadSupervisionTeamAction(input: { studentId: number }): Promise<
+  | {
+      ok: true;
+      team: { staffId: number; role: SupervisionMemberRole; contributionPercent: number; name: string | null }[];
+      remunerationRials: number;
+      roles: readonly SupervisionMemberRole[];
+    }
+  | { ok: false; error: string }
+> {
+  try {
+    const { u } = await scope();
+    const studentId = Number(input.studentId);
+    if (!Number.isInteger(studentId) || studentId <= 0) return { ok: false as const, error: 'شناسهٔ دانشجو نامعتبر است.' };
+    const [team, remunerationRials] = await Promise.all([
+      listSupervisionTeam({ studentId, universityId: u.id }).catch(() => []),
+      getNumber(THESIS_SETTING_KEYS.supervisionRemuneration, 0).catch(() => 0),
+    ]);
+    return {
+      ok: true as const,
+      team: team.map((t) => ({
+        staffId: t.staffId,
+        role: t.role,
+        contributionPercent: t.contributionPercent,
+        name: t.name ?? null,
+      })),
+      remunerationRials,
+      roles: SUPERVISION_MEMBER_ROLES,
+    };
+  } catch (e) { return fail(e); }
+}
+
+/**
+ * ذخیرهٔ تیمِ راهنمایی (راهنمای دوم/مشاوران + درصدهای مشارکت).
+ * مجموعِ درصدها باید ۱۰۰ باشد — این قاعده در خودِ موتور هم اعمال می‌شود.
+ */
+export async function setSupervisionTeamAction(input: { studentId: number; items: SupervisionTeamItem[] }): Promise<
+  | { ok: true; team: { staffId: number; role: SupervisionMemberRole; contributionPercent: number; name: string | null }[] }
+  | { ok: false; error: string }
+> {
+  logAction('team', 'start', { studentId: Number(input.studentId), count: Array.isArray(input.items) ? input.items.length : 0 });
+  try {
+    const { user, u } = await scope();
+    if (!user.roles.some((r) => ['ADMIN', 'VICE_EDU', 'EDU_EXPERT'].includes(r))) {
+      return { ok: false as const, error: 'فقط کارشناس/معاون آموزش یا مدیر سامانه می‌تواند تیمِ راهنمایی را تعیین کند.' };
+    }
+    const studentId = Number(input.studentId);
+    if (!Number.isInteger(studentId) || studentId <= 0) return { ok: false as const, error: 'شناسهٔ دانشجو نامعتبر است.' };
+    const items: SupervisionTeamItem[] = (Array.isArray(input.items) ? input.items : [])
+      .map((i) => ({
+        staffId: Number(i.staffId),
+        role: i.role,
+        contributionPercent: Number(i.contributionPercent),
+      }))
+      .filter((i) => Number.isFinite(i.staffId) && i.staffId > 0);
+
+    const res = await setSupervisionTeam({ studentId, universityId: u.id, actorUserId: user.id, items });
+    logAction('team', 'done', { studentId, ok: res.ok, error: res.ok ? null : res.error });
+    if (res.ok) {
+      revalidatePath(PATH);
+      revalidatePath('/student/transcript');
+      revalidatePath('/professor/thesis');
+    }
+    if (!res.ok) return { ok: false as const, error: res.error };
+    return {
+      ok: true as const,
+      team: res.team.map((t) => ({
+        staffId: t.staffId,
+        role: t.role,
+        contributionPercent: t.contributionPercent,
+        name: t.name ?? null,
+      })),
+    };
+  } catch (e) {
+    logAction('team', 'done', { studentId: Number(input.studentId), ok: false, error: e instanceof Error ? e.message : String(e) });
     return fail(e);
   }
 }

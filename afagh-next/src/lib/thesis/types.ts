@@ -19,6 +19,8 @@ export const THESIS_SETTING_KEYS = {
   enrollmentGateMode: 'THESIS_ENROLLMENT_GATE_MODE',
   researchAreasEnabled: 'THESIS_RESEARCH_AREAS_ENABLED',
   requiredDocuments: 'THESIS_REQUIRED_DOCUMENTS',
+  /** حق‌الزحمهٔ هر پایان‌نامه (ریال) — مبنای تقسیم بین اعضای تیم راهنمایی. */
+  supervisionRemuneration: 'THESIS_SUPERVISION_REMUNERATION_RIALS',
 } as const;
 
 export type EnrollmentGateMode = 'STRICT' | 'WARN' | 'OFF';

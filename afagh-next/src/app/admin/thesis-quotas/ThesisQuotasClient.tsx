@@ -6,6 +6,8 @@ import Modal from '@/components/ui/Modal';
 import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
 import { THESIS_REQUEST_TERMINAL_STATUSES, splitActiveArchived } from '@/lib/request-status';
 import { notify } from '@/lib/ui-feedback';
+import SupervisionTeamModal, { type TeamMemberRow } from './SupervisionTeamModal';
+import type { SupervisionMemberRole } from '@/lib/thesis/types';
 import {
   COHORT_STATE_LABELS,
   coveragePercent,
@@ -23,9 +25,11 @@ type Quota = {
   approvedCapacity: number | null; reservedCount: number; confirmedCount: number;
   legacyConfirmedCount: number; remaining: number; used: number; status: string;
   isLegacy: boolean; reviewNote: string | null;
+  /** تعدادِ پایان‌نامه‌هایی که این استاد واقعاً راهنمایی/همکاری می‌کند (مبنایِ حق‌الزحمه). */
+  supervisedCount: number;
 };
 type RequestRow = {
-  id: number; status: string; studentName: string; studentCode: string;
+  id: number; status: string; studentId: number; studentName: string; studentCode: string;
   majorName: string | null; supervisorName: string | null; titleFa: string | null;
   academicYear: number; createdAt: string | null;
 };
@@ -93,7 +97,7 @@ function reportClientError(where: string, err: unknown, extra?: Record<string, u
   } catch { /* ignore */ }
 }
 
-export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdjustCapacity, onConfirmRequest, onRefresh, onLoadCohortStudents }: {
+export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdjustCapacity, onConfirmRequest, onRefresh, onLoadCohortStudents, onLoadSupervisionTeam, onSetSupervisionTeam }: {
   initial: Board;
   onPropose: (input: { majorId: number; supervisorStaffId: number; proposedCapacity: number; note?: string; academicYear?: number }) => Promise<ActionResult<{ quotaId: number }>>;
   onReview: (input: { quotaId: number; decision: 'APPROVE' | 'REJECT'; approvedCapacity?: number | null; note?: string }) => Promise<ActionResult<{ quotaId: number }>>;
@@ -101,6 +105,8 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
   onConfirmRequest: (input: { requestId: number; note?: string }) => Promise<ActionResult>;
   onRefresh: (input?: { academicYear?: number }) => Promise<ActionResult<{ board: Board }>>;
   onLoadCohortStudents: (input: { majorId: number; entryYear: number }) => Promise<ActionResult<{ students: CohortStudent[] }>>;
+  onLoadSupervisionTeam: (input: { studentId: number }) => Promise<ActionResult<{ team: TeamMemberRow[]; remunerationRials: number }>>;
+  onSetSupervisionTeam: (input: { studentId: number; items: { staffId: number; role: SupervisionMemberRole; contributionPercent: number }[] }) => Promise<ActionResult>;
 }) {
   const [board, setBoard] = useState(initial);
   const [tab, setTab] = useState<'quotas' | 'rejected' | 'requests' | 'cohorts'>('quotas');
@@ -124,6 +130,8 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
   const [adjustNote, setAdjustNote] = useState('');
   const [confirmTarget, setConfirmTarget] = useState<RequestRow | null>(null);
   const [confirmNote, setConfirmNote] = useState('');
+  /* ── تیمِ راهنمایی: راهنمای دوم و مشاوران + درصدِ مشارکت ── */
+  const [teamTarget, setTeamTarget] = useState<RequestRow | null>(null);
   /* ── آمار جمعیتی دانشجویان (رشته × سال ورودی) ── */
   const [cohortYearFilter, setCohortYearFilter] = useState<number | ''>(() => {
     /* پیش‌فرض: تازه‌ترین سال ورودیِ موجود — همان چیزی که معمولاً پرسیده می‌شود. */
@@ -405,6 +413,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
             </th>
             <th className="p-3">پیشنهادی</th><th className="p-3">تأییدشده</th>
             <th className="p-3">مصرف</th><th className="p-3">باقی‌مانده</th>
+            <th className="p-3 whitespace-nowrap" title="تعدادِ پایان‌نامه‌هایی که این استاد در نقشِ راهنما/راهنمای دوم/مشاور دارد — مبنایِ محاسبهٔ حق‌الزحمه">راهنمایی‌شده</th>
             <th className="p-3">وضعیت</th><th className="p-3">عملیات</th>
           </tr>
         </thead>
@@ -423,6 +432,11 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
               <td className="p-3 text-center">{q.approvedCapacity?.toLocaleString('fa-IR') ?? '—'}</td>
               <td className="p-3 text-center">{q.used.toLocaleString('fa-IR')}</td>
               <td className="p-3 text-center">{q.approvedCapacity === null ? '—' : q.remaining.toLocaleString('fa-IR')}</td>
+              <td className="p-3 text-center">
+                <span className="inline-block rounded bg-indigo-50 px-2 py-0.5 text-xs font-extrabold tabular-nums text-indigo-800">
+                  {q.supervisedCount.toLocaleString('fa-IR')}
+                </span>
+              </td>
               <td className="p-3 text-center"><span className="px-2 py-1 rounded bg-slate-100 text-xs">{STATUS[q.status] ?? q.status}</span></td>
               <td className="p-3 text-center">
                 <div className="flex gap-2 justify-center flex-wrap">
@@ -439,7 +453,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
               </td>
             </tr>
           ))}
-          {rows.length === 0 && <tr><td colSpan={9} className="p-6 text-center text-slate-500">{emptyText}</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-500">{emptyText}</td></tr>}
         </tbody>
       </table>
     </div>
@@ -585,9 +599,16 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
                     <td className="p-3 text-center"><span className="px-2 py-1 rounded bg-slate-100 text-xs">{STATUS[r.status] ?? r.status}</span></td>
                     <td className="p-3 text-center">{fmtDate(r.createdAt)}</td>
                     <td className="p-3 text-center">
-                      {requestView === 'active' && canConfirm && (r.status === 'SUPERVISOR_APPROVED' || r.status === 'SUBMITTED') && (
-                        <Button size="sm" onClick={() => openConfirm(r)} disabled={pending}>نهایی‌سازی</Button>
-                      )}
+                      <div className="flex flex-wrap items-center justify-center gap-1.5">
+                        {requestView === 'active' && canConfirm && (r.status === 'SUPERVISOR_APPROVED' || r.status === 'SUBMITTED') && (
+                          <Button size="sm" onClick={() => openConfirm(r)} disabled={pending}>نهایی‌سازی</Button>
+                        )}
+                        {r.status === 'CONFIRMED' && canConfirm && (
+                          <Button size="sm" variant="secondary" onClick={() => setTeamTarget(r)} disabled={pending}>
+                            تیم راهنمایی
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -866,6 +887,18 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
           </div>
         )}
       </Modal>
+
+      <SupervisionTeamModal
+        open={!!teamTarget}
+        onClose={() => setTeamTarget(null)}
+        studentId={teamTarget?.studentId ?? null}
+        studentName={teamTarget?.studentName ?? ''}
+        studentCode={teamTarget?.studentCode ?? ''}
+        titleFa={teamTarget?.titleFa ?? null}
+        professors={board.professors}
+        onLoadTeam={onLoadSupervisionTeam}
+        onSetTeam={onSetSupervisionTeam}
+      />
     </div>
   );
 }

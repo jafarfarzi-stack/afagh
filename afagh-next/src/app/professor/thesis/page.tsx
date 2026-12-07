@@ -1,8 +1,10 @@
 import { and, asc, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm';
+import Link from 'next/link';
 import { db } from '@/db';
 import { classrooms, defense_sessions, students, thesis_progress, users } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
 import { formatJalaliDate, formatJalaliDateTime } from '@/lib/calendar';
+import { countPendingSupervisorRequests } from '@/lib/thesis/request-engine';
 import PanelHero from '@/components/PanelHero';
 import { approveDefenseRequestAction } from './actions';
 import ThesisInboxClient, {
@@ -210,6 +212,8 @@ export default async function ProfessorThesisPage() {
     at: faDay(r.sessionDefenseDate ?? r.defenseConductedAt ?? r.updatedAt),
   }));
 
+  const pendingSupervisorRequests = await countPendingSupervisorRequests({ supervisorStaffId: meId }).catch(() => 0);
+
   return (
     <div className="space-y-3">
       <PanelHero
@@ -225,6 +229,30 @@ export default async function ProfessorThesisPage() {
           { label: 'بایگانی', value: archive.length.toLocaleString('fa-IR'), tone: 'text-slate-700' },
         ]}
       />
+
+      {/* راهنمای مسیر: درخواست‌های «استاد راهنما شدن» در صفحهٔ دیگری است و
+          از این صفحه دیده نمی‌شود — بدون این راهنما، استاد فکر می‌کند درخواستی ندارد. */}
+      {pendingSupervisorRequests > 0 ? (
+        <Link
+          href="/professor/thesis-requests"
+          prefetch={false}
+          className="block rounded-xl border border-amber-300 bg-amber-50 p-3 transition hover:bg-amber-100"
+        >
+          <span className="text-sm font-extrabold text-amber-900">
+            📥 {pendingSupervisorRequests.toLocaleString('fa-IR')} درخواستِ راهنمایی در انتظارِ پاسخِ شماست
+          </span>
+          <span className="mr-2 text-xs text-amber-800">برای دیدن و تأیید/رد کردن، به «درخواست‌های راهنمایی» بروید.</span>
+        </Link>
+      ) : (
+        <Link
+          href="/professor/thesis-requests"
+          prefetch={false}
+          className="block rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:bg-slate-100"
+        >
+          <span className="text-sm font-bold text-slate-700">📥 درخواست‌های راهنمایی</span>
+          <span className="mr-2 text-xs text-slate-500">درخواست‌هایی که دانشجویان برای راهنماییِ شما فرستاده‌اند.</span>
+        </Link>
+      )}
 
       <ThesisInboxClient
         pending={pending}
