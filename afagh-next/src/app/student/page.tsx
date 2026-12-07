@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import {
   course_offerings,
   courses,
+  degree_level_configs,
   enrollments,
   staff,
   users,
@@ -29,10 +30,23 @@ export default async function StudentDashboardPage() {
   const me = await getStudentByUser(user.id);
   if (!me) return <p className="card p-6 text-center text-slate-500">پروندهٔ دانشجویی یافت نشد.</p>;
 
-  const [termScope, demo] = await Promise.all([
+  const [termScope, demo, levelRows] = await Promise.all([
     getTermScope(me.universityId),
     isDemoStudentUser(user.id),
+    // مقطع تحصیلی — برای اینکه کاشی‌های «استاد راهنما / پایان‌نامه» فقط به
+    // دانشجوی ارشد و دکتری نشان داده شوند (کاردانی/کارشناسی پایان‌نامه ندارند).
+    me.degreeLevelId
+      ? db
+          .select({ title: degree_level_configs.title, isGraduate: degree_level_configs.isGraduate })
+          .from(degree_level_configs)
+          .where(eq(degree_level_configs.id, me.degreeLevelId))
+          .limit(1)
+      : Promise.resolve([] as { title: string | null; isGraduate: number | null }[]),
   ]);
+  const level = levelRows?.[0];
+  const isPostgraduate =
+    level?.isGraduate === 1 ||
+    (level?.isGraduate == null && /ارشد|دکتری|تکمیلی/.test(level?.title ?? ''));
   const { filteredTerm, term } = resolveDashboardTerm(termScope);
 
   if (demo) {
@@ -295,6 +309,50 @@ export default async function StudentDashboardPage() {
               {/* توضیح در hover از طریق title */}
             </div>
           </Link>
+
+          {isPostgraduate && (
+            <>
+              <Link prefetch={false}
+                href="/student/thesis-supervisor"
+                className="card p-4 bg-white hover:bg-teal-50/50 border border-slate-200 hover:border-teal-300 rounded-2xl shadow-xs transition-all group flex flex-col justify-between"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="w-10 h-10 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Icon emoji="🧑‍🏫" className="h-5 w-5" />
+                  </div>
+                  <span className="hidden sm:inline-flex text-3xs bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-bold">
+                    تحصیلات تکمیلی
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-teal-900 transition">
+                    انتخاب استاد راهنما
+                  </h3>
+                  {/* توضیح در hover از طریق title */}
+                </div>
+              </Link>
+
+              <Link prefetch={false}
+                href="/student/thesis-proposal"
+                className="card p-4 bg-white hover:bg-violet-50/50 border border-slate-200 hover:border-violet-300 rounded-2xl shadow-xs transition-all group flex flex-col justify-between"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="w-10 h-10 rounded-2xl bg-violet-100 text-violet-800 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Icon emoji="🔬" className="h-5 w-5" />
+                  </div>
+                  <span className="hidden sm:inline-flex text-3xs bg-violet-100 text-violet-800 px-2 py-0.5 rounded-full font-bold">
+                    پایان‌نامه
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <h3 className="font-black text-slate-900 text-2xs sm:text-sm leading-tight group-hover:text-violet-900 transition">
+                    پایان‌نامه و پروپوزال
+                  </h3>
+                  {/* توضیح در hover از طریق title */}
+                </div>
+              </Link>
+            </>
+          )}
 
           <Link prefetch={false}
             href="/student/documents"
