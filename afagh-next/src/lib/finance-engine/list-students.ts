@@ -7,7 +7,7 @@ import {
 } from '@/db/schema';
 import { computeTermAdjustments, toNum, type TermCharge } from '../finance-rules';
 import { CREDIT_LEDGER_TYPES, DEBT_LEDGER_TYPES, ledgerTypesCsv } from '../ledger-balance';
-import { escapeLikeChars, toEnDigits } from '@/lib/persian-search';
+import { escapeLikeChars, faLikePattern, normCol, toEnDigits } from '@/lib/persian-search';
 import { groupMajorRows, type MajorOption } from './major-groups';
 
 /**
@@ -128,12 +128,22 @@ function buildWhere(filters: FinanceListFilters, universityId?: number): SQL[] {
     where.push(eq(students.universityId, effectiveUniversityId));
   }
   if (filters.search && filters.search.trim()) {
-    const needle = `%${escapeLikeChars(toEnDigits(filters.search.trim()))}%`;
+    const q = filters.search.trim();
+    /**
+     * نرمال‌سازی فارسی — هم‌راستا با «دانشجویان» و «کارت دانشجویی» (`normCol`).
+     * پیش‌تر نام‌ها با `ILIKE` خام سنجیده می‌شدند و «ي/ك/ة» یکسان نمی‌شدند؛
+     * یعنی کاربری که با کیبورد فارسی «ذکریا» می‌زند، دانشجوی «ذكريا» را
+     * پیدا نمی‌کرد (دادهٔ کهن با حروف عربی ذخیره شده است).
+     *  • نام‌ها: `normalizeFa` روی الگو + `normCol` روی ستون.
+     *  • شناسه‌ها (کد ملی/دانشجویی): فقط ارقام (`toEnDigits`)؛ حروف دست‌نخورده.
+     */
+    const nameLike = faLikePattern(q);
+    const codeLike = `%${escapeLikeChars(toEnDigits(q))}%`;
     const searchCond = or(
-      sql`${users.firstName} ILIKE ${needle} ESCAPE '\\'`,
-      sql`${users.lastName} ILIKE ${needle} ESCAPE '\\'`,
-      sql`${users.nationalCode} ILIKE ${needle} ESCAPE '\\'`,
-      sql`${students.studentCode} ILIKE ${needle} ESCAPE '\\'`,
+      sql`${normCol(users.firstName)} ILIKE ${nameLike} ESCAPE '\\'`,
+      sql`${normCol(users.lastName)} ILIKE ${nameLike} ESCAPE '\\'`,
+      sql`${users.nationalCode} ILIKE ${codeLike} ESCAPE '\\'`,
+      sql`${students.studentCode} ILIKE ${codeLike} ESCAPE '\\'`,
     );
     if (searchCond) where.push(searchCond);
   }

@@ -6,7 +6,7 @@ import { degree_level_configs, financial_clearances, majors, students, users } f
 import { requireRole, getSessionUser } from '@/lib/auth';
 import { assertServerActionOrigin } from '@/lib/security';
 import { getCurrentUniversity } from '@/lib/university-scope';
-import { escapeLikeChars, toEnDigits } from '@/lib/persian-search';
+import { escapeLikeChars, faLikePattern, normCol, toEnDigits } from '@/lib/persian-search';
 import { appendAudit } from '@/lib/audit';
 
 /**
@@ -38,6 +38,8 @@ export async function findFinanceStudentsAction(
 
   const needleRaw = String(q ?? '').trim();
   if (needleRaw.length < 2) return { ok: false, error: 'عبارت جستجو باید دست‌کم ۲ کاراکتر باشد.' };
+  // نام‌ها با «ي/ك/ة» یکسان می‌شوند (نرمال‌سازی فارسی) تا «ذکریا» «ذكريا» را پیدا کند.
+  const nameNeedle = faLikePattern(needleRaw);
   const needle = `%${escapeLikeChars(toEnDigits(needleRaw))}%`;
 
   const uni = await getCurrentUniversity().catch(() => null);
@@ -60,8 +62,8 @@ export async function findFinanceStudentsAction(
       .leftJoin(degree_level_configs, sql`${degree_level_configs.id} = ${students.degreeLevelId}`)
       .where(and(
         or(
-          sql`${users.firstName} ILIKE ${needle} ESCAPE '\\'`,
-          sql`${users.lastName} ILIKE ${needle} ESCAPE '\\'`,
+          sql`${normCol(users.firstName)} ILIKE ${nameNeedle} ESCAPE '\\'`,
+          sql`${normCol(users.lastName)} ILIKE ${nameNeedle} ESCAPE '\\'`,
           sql`${users.nationalCode} ILIKE ${needle} ESCAPE '\\'`,
           sql`${students.studentCode} ILIKE ${needle} ESCAPE '\\'`,
         ),

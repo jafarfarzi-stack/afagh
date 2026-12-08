@@ -14,6 +14,9 @@
  *         کلِ جمعیت را نشان می‌داد ⇒ اعدادِ KPI با جمعیت نمی‌خواندند.
  *      ۳) لینک‌های صفحه‌بندی پارامترِ «همهٔ وضعیت‌ها» را دور می‌ریختند ⇒
  *         با یک کلیک روی «بعدی»، دامنهٔ داده عوض می‌شد.
+ *      ۴) جست‌وجوی نام با `ILIKE` خام انجام می‌شد ⇒ «ي/ك/ة» یکسان نمی‌شدند
+ *         و «ذکریا» (کیبورد فارسی) دانشجوی «ذكريا» (دادهٔ کهن) را پیدا
+ *         نمی‌کرد؛ نتیجه: «۰ از ۰» برای نامی که وجود دارد.
  *
  *  این گارد جلوی برگشتِ همان اشکال‌ها را می‌گیرد.
  */
@@ -83,6 +86,28 @@ console.log('\n۶) شمارهٔ صفحه و بازهٔ نمایش');
   ok(/pageWindow/.test(PAGE), 'شمارهٔ صفحه‌ها نمایش داده می‌شود');
   ok(/rangeTo = students\.length \? rangeFrom \+ students\.length - 1/.test(PAGE),
     'بازهٔ «نمایش X تا Y» با تعدادِ واقعیِ ردیف‌ها می‌خواند');
+}
+
+console.log('\n۷) نرمال‌سازیِ فارسی در جست‌وجو (ي/ك/ة ↔ ی/ک/ه)');
+{
+  // بدون این، «ذکریا» (کیبورد فارسی) دانشجوی «ذكريا» (دادهٔ کهن) را پیدا نمی‌کرد.
+  const DESK_PAGE = read('src/app/admin/finance/desk/page.tsx');
+  const DESK_ACTIONS = read('src/app/admin/finance/desk/actions.ts');
+  const files: Array<[string, string]> = [
+    ['کارتابل (موتور)', ENGINE],
+    ['میز کار مالی (صفحه)', DESK_PAGE],
+    ['میز کار مالی (اکشن)', DESK_ACTIONS],
+  ];
+  ok(/normCol\(users\.firstName\)/.test(ENGINE), 'کارتابل: ستونِ نامِ کوچک با normCol نرمال می‌شود');
+  ok(/normCol\(users\.lastName\)/.test(ENGINE), 'کارتابل: ستونِ نامِ خانوادگی با normCol نرمال می‌شود');
+  ok(/faLikePattern/.test(ENGINE), 'کارتابل: الگوی جست‌وجوی نام با faLikePattern ساخته می‌شود');
+  ok(/toEnDigits/.test(ENGINE), 'کارتابل: ارقامِ فارسی برای کدِ ملی/دانشجویی انگلیسی می‌شود');
+  for (const [label, src] of files) {
+    ok(!/`\$\{users\.firstName\} ILIKE/.test(src), `${label}: جست‌وجوی نامِ خام باقی نمانده`);
+    ok(!/`\$\{users\.lastName\} ILIKE/.test(src), `${label}: جست‌وجوی نامِ خانوادگیِ خام باقی نمانده`);
+  }
+  ok(/normCol\(users\.firstName\)/.test(DESK_PAGE), 'میز کار مالی: نام با normCol نرمال می‌شود');
+  ok(/normCol\(users\.firstName\)/.test(DESK_ACTIONS), 'جست‌وجوی سروریِ میز کار مالی: نام با normCol نرمال می‌شود');
 }
 
 console.log(`\nنتیجه: ${pass} موفق، ${fail} ناموفق`);
