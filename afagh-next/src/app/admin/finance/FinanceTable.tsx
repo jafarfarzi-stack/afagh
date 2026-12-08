@@ -48,28 +48,42 @@ export default function FinanceTable({ students }: { students: FinanceStudent[] 
   ];
   const t = useClientTable(students, COLS);
   const sum = (f: (s: FinanceStudent) => number) => t.visible.reduce((a, s) => a + f(s), 0);
+  const activeFilters = Object.entries(t.filters).filter(([, v]) => v.trim());
 
   const initial = (s: FinanceStudent) =>
     ((s.firstName || '').trim()[0] ?? '') + ((s.lastName || '').trim()[0] ?? '');
 
   return (
     <>
+      {/* راهنمای فیلترِ ستونی — بدون این توضیح، کاربر فکر می‌کند فیلترِ ستونی
+          روی کلِ کارتابل اثر دارد، حال آنکه فقط همین صفحه را می‌گردد. */}
+      <p className="mb-2 text-2xs text-slate-500 print:hidden">
+        💡 فیلتر و مرتب‌سازیِ داخلِ جدول فقط روی <b>همین صفحه</b> اثر دارد؛ برای فیلترِ
+        کلِ کارتابل از فیلترهای بالای صفحه استفاده کنید.
+      </p>
+
+      {activeFilters.length > 0 && (
+        <p className="mb-2 text-2xs font-bold text-indigo-700 print:hidden">
+          فیلترِ محلیِ فعال: {activeFilters.map(([k, v]) => `${COLS.find(c => c.key === k)?.label ?? k} = «${v}»`).join(' · ')}
+        </p>
+      )}
+
       <div className="overflow-x-auto rounded-xl border border-slate-200 hidden md:block">
-      <table className="w-full table-fixed text-right text-sm rt">
+      <table className="w-full min-w-[1180px] table-fixed text-right text-sm rt">
         <colgroup>
-          <col style={{ width: 205 }} />
-          <col style={{ width: 108 }} />
-          <col />
-          <col style={{ width: 95 }} />
-          <col style={{ width: 68 }} />
+          <col style={{ width: 215 }} />
+          <col style={{ width: 100 }} />
+          <col style={{ width: 150 }} />
+          <col style={{ width: 92 }} />
+          <col style={{ width: 62 }} />
           <col style={{ width: 100 }} />
           <col style={{ width: 98 }} />
+          <col style={{ width: 100 }} />
           <col style={{ width: 104 }} />
+          <col style={{ width: 100 }} />
+          <col style={{ width: 92 }} />
           <col style={{ width: 104 }} />
-          <col style={{ width: 104 }} />
-          <col style={{ width: 96 }} />
-          <col style={{ width: 104 }} />
-          <col style={{ width: 112 }} />
+          <col style={{ width: 108 }} />
         </colgroup>
         <thead>
           {/* ⚡ `backdrop-blur` حذف شد: سرستون چسبان روی ۵۰ ردیف، هنگام اسکرول
@@ -107,7 +121,7 @@ export default function FinanceTable({ students }: { students: FinanceStudent[] 
                     {initial(s) || '؟'}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <Link prefetch={false} href={`/admin/finance/student/${s.studentId}`} className="block truncate font-bold text-slate-800 hover:text-emerald-700">
+                    <Link prefetch={false} href={`/admin/finance/student/${s.studentId}`} className="block truncate font-bold text-slate-800 hover:text-emerald-700" title={`${s.firstName || ''} ${s.lastName || ''}`}>
                       {`${s.firstName || ''} ${s.lastName || ''}`.trim() || '—'}
                     </Link>
                     <span className="mt-0.5 flex items-center justify-between gap-1">
@@ -124,8 +138,10 @@ export default function FinanceTable({ students }: { students: FinanceStudent[] 
                 </div>
               </td>
               <td className="p-2 font-mono text-xs text-slate-600" dir="ltr">{s.studentCode || '—'}</td>
-              <td className="p-2 text-xs text-slate-600">{s.majorTitle || '—'}</td>
-              <td className="p-2 text-xs text-slate-600">{s.degreeTitle || '—'}</td>
+              <td className="p-2 text-xs text-slate-600">
+                <span className="block truncate" title={s.majorTitle || undefined}>{s.majorTitle || '—'}</span>
+              </td>
+              <td className="p-2 text-xs text-slate-600"><span className="block truncate" title={s.degreeTitle || undefined}>{s.degreeTitle || '—'}</span></td>
               <td className="p-2 text-xs text-slate-600">{faYear(s.entryYear)}</td>
               <td className="p-2 text-xs text-slate-700">{fa(s.charges)}</td>
               <td className="p-2 text-xs text-violet-700">{money(s.discounts)}</td>
@@ -155,7 +171,8 @@ export default function FinanceTable({ students }: { students: FinanceStudent[] 
         </tbody>
         <tfoot>
           <tr className="bg-slate-800 text-xs font-black text-white">
-            <td className="p-2" colSpan={5}>جمع ({fa(t.visible.length)} نفر)</td>
+            {/* «جمعِ این صفحه» — نه جمعِ کل؛ جمعِ کل در نوارِ KPI بالاست. */}
+            <td className="p-2" colSpan={5}>جمعِ این صفحه ({fa(t.visible.length)} نفر)</td>
             <td className="p-2">{fa(sum(s => s.charges))}</td>
             <td className="p-2 text-violet-300">{fa(sum(s => s.discounts))}</td>
             <td className="p-2 text-indigo-300">{fa(sum(s => s.sponsorships))}</td>

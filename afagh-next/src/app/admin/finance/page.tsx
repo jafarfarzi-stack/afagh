@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import PrintButton from '@/components/PrintButton';
 import { requireRole } from '@/lib/auth';
-import { listFinanceStudents, listFinanceFilterOptions, summarizeFinanceStudents } from '@/lib/finance-engine';
+import { getFinanceWorklist, listFinanceFilterOptions } from '@/lib/finance-engine';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { getTermScope } from '@/lib/term-scope';
 import { faId } from '@/lib/calendar';
 import FinanceTable from './FinanceTable';
+import QuickToolsRow from './QuickToolsRow';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,9 +14,12 @@ const FINANCE = ['ADMIN', 'FINANCE_EXPERT', 'FINANCE'];
 
 const fa = (n: number) => Number(n || 0).toLocaleString('fa-IR');
 
-/** ساخت URL صفحه‌بندی با حفظ پارامترهای فیلتر فعلی (رشته/مقطع/ورودی/جستجو/بدهکار). */
+/** ساخت URL صفحه‌بندی با حفظ پارامترهای فیلتر فعلی (همهٔ فیلترها!). */
 function buildFinanceHref(
-  sp: { majorId?: string; degreeLevelId?: string; entryYear?: string; q?: string; debtors?: string; run?: string },
+  sp: {
+    majorId?: string; degreeLevelId?: string; entryYear?: string;
+    q?: string; debtors?: string; all?: string | string[]; run?: string;
+  },
   p: number,
 ): string {
   const params = new URLSearchParams();
@@ -25,9 +29,28 @@ function buildFinanceHref(
   if (sp.entryYear) params.set('entryYear', sp.entryYear);
   if (sp.q) params.set('q', sp.q);
   if (sp.debtors) params.set('debtors', sp.debtors);
+  // ⚠ «همهٔ وضعیت‌ها» هم باید حفظ شود — وگرنه صفحهٔ بعد دامنه را عوض می‌کند.
+  const allList = Array.isArray(sp.all) ? sp.all : sp.all ? [sp.all] : [];
+  if (allList.length) params.set('all', allList.includes('1') ? '1' : '0');
   if (p > 1) params.set('page', String(p));
   const qs = params.toString();
   return qs ? `/admin/finance?${qs}` : '/admin/finance';
+}
+
+/**
+ * پنجرهٔ شمارهٔ صفحه: «۱ … ۴ ۵ ۶ … ۹۰» — با فهرستِ بلند (۹۰ صفحه)
+ * فقط «قبلی/بعدی» کافی نیست و کارشناس مالی راهِ رسیدن به صفحهٔ ۴۰ را ندارد.
+ */
+function pageWindow(page: number, pageCount: number): (number | '…')[] {
+  if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i + 1);
+  const out: (number | '…')[] = [1];
+  const from = Math.max(2, page - 1);
+  const to = Math.min(pageCount - 1, page + 1);
+  if (from > 2) out.push('…');
+  for (let i = from; i <= to; i++) out.push(i);
+  if (to < pageCount - 1) out.push('…');
+  out.push(pageCount);
+  return out;
 }
 
 type KpiTone = 'slate' | 'rose' | 'violet' | 'indigo' | 'emerald' | 'amber' | 'sky';
@@ -81,6 +104,21 @@ function Kpi({ icon, label, value, tone, sub }: { icon: string; label: string; v
   );
 }
 
+const QUICK_TOOLS = [
+  { href: '/admin/finance/desk', icon: '🎯', label: 'میز کار مالی' },
+  { href: '/admin/student-finance', icon: '📒', label: 'دفتر مالی دانشجویان' },
+  { href: '/admin/tuition', icon: '⚙️', label: 'موتور شهریه' },
+  { href: '/admin/course-finance', icon: '📚', label: 'نوع درس مالی' },
+  { href: '/admin/finance/rules', icon: '🧮', label: 'قواعد مالی' },
+  { href: '/admin/finance/course-tuition', icon: '🎯', label: 'شهریهٔ ویژهٔ درس' },
+  { href: '/admin/finance/reconciliation', icon: '🧩', label: 'مغایرت حساب' },
+  { href: '/admin/finance/reports', icon: '📊', label: 'گزارش‌ها' },
+  { href: '/admin/finance/reports/faculty-financial', icon: '🏢', label: 'گزارش مالی دانشکده ها' },
+  { href: '/admin/finance/reports/student-statement', icon: '🧾', label: 'صورت حساب' },
+  { href: '/admin/finance/pos', icon: '💳', label: 'POS' },
+  { href: '/admin/finance/payments', icon: '🌐', label: 'پرداخت آنلاین و درگاهها' },
+];
+
 export default async function FinanceWorklistPage(props: {
   searchParams: Promise<{
     majorId?: string;
@@ -88,7 +126,7 @@ export default async function FinanceWorklistPage(props: {
     entryYear?: string;
     q?: string;
     debtors?: string;
-    all?: string;
+    all?: string | string[];
     page?: string;
     run?: string;
   }>;
@@ -112,44 +150,39 @@ export default async function FinanceWorklistPage(props: {
   const entryYear = Number(sp.entryYear) || null;
   const search = (sp.q || '').trim();
   const onlyDebtors = sp.debtors === '1';
-  // پیش‌فرض فقط دانشجویان فعال؛ با ?all=1 همهٔ وضعیت‌ها (فارغ‌التحصیل/انصرافی…)
-  const statusScope = sp.all === '1' || search !== '' ? 'ALL' : 'ACTIVE';
-  // جستجوی صریح کد/نام هم فارغالتحصیلها را میگنجاند؛ داشبورد بدون کوئری ACTIVE میماند.
+  /**
+   * دامنهٔ وضعیت تحصیلی — سه‌حالته و صریح:
+   *   all=1 → همهٔ وضعیت‌ها · all=0 → فقط در حال تحصیل
+   *   نبودِ all → «جست‌وجو یعنی هرکسی» (پیش‌فرض) وگرنه فقط در حال تحصیل.
+   * پیش‌تر جست‌وجو همیشه ALL می‌کرد و تیکِ «همهٔ وضعیت‌ها» برگشت‌ناپذیر بود:
+   * کاربر تیک را برمی‌داشت ولی نتیجه عوض نمی‌شد.
+   */
+  const allList = Array.isArray(sp.all) ? sp.all : sp.all ? [sp.all] : [];
+  const scopeAll = allList.includes('1') ? true : allList.includes('0') ? false : search !== '';
+  const statusScope = scopeAll ? 'ALL' : 'ACTIVE';
   const page = Math.max(1, Number(sp.page) || 1);
   // ⚡ ۵۰ ردیف در هر صفحه (پیشتر ۱۰۰): `FinanceTable` یک کامپوننت کلاینت است،
-  //    پس ردیفها هم بهعنوان props در payloadـ RSC سریال میشوند و هم **دوبار** در
-  //    HTML رندر (جدول دسکتاپ `hidden md:block` + کارتهای موبایل). با ۱۰۰ ردیف
-  //    صفحه ~۶۰۷KB خام و ۱۶۸ boundary استریم داشت و تا دکمهها کامل بیایند ~۱
-  //    ثانیه طول میکشید. نصفکردن سقف، حجم و تعداد boundaryها را نصف میکند بیآنکه
-  //    چیزی از قابلیتها کم شود — صفحهبندی و آمار سربرگ (روی کل داده) سر جایشاناند.
+  //    پس ردیفها هم به‌عنوان props در payloadـ RSC سریال می‌شوند و هم **دوبار** در
+  //    HTML رندر (جدول دسکتاپ `hidden md:block` + کارتهای موبایل).
   const pageSize = 50;
 
-  // کارتابل صفحهبندی شده است:
-  //   • students → فقط صفحهٔ جاری (۵۰ ردیف) — بار شبکه/پارس ~۱۰برابر کمتر
-  //   • summary  → جمع کل روی همهٔ دانشجویانِ فیلتر‌شده (نوار KPI همچنان درست)
-  //   • count    → تعداد کل برای نوار صفحه‌بندی
-  const emptySummary = {
+  const [options, worklist] = await Promise.all([
+    listFinanceFilterOptions({ universityId: currentUniversityId }),
+    run
+      ? getFinanceWorklist(
+        { majorId, degreeLevelId, entryYear, search, onlyDebtors, status: statusScope, termId: scopeTermId },
+        currentUniversityId ?? undefined,
+        { limit: pageSize, offset: (page - 1) * pageSize },
+      )
+      : null,
+  ]);
+
+  const students = worklist?.rows ?? [];
+  const summary = worklist?.summary ?? {
     studentCount: 0, debtorCount: 0, charges: 0, discounts: 0, sponsorships: 0,
     payments: 0, loans: 0, chequesCleared: 0, pendingCheques: 0, balance: 0,
   };
-  const [options, students, summary] = run
-    ? await Promise.all([
-        listFinanceFilterOptions({ universityId: currentUniversityId }),
-        listFinanceStudents({
-          majorId, degreeLevelId, entryYear, search, onlyDebtors, status: statusScope,
-          limit: pageSize, offset: (page - 1) * pageSize,
-          universityId: currentUniversityId,
-          termId: scopeTermId,
-        }),
-        summarizeFinanceStudents({
-          majorId, degreeLevelId, entryYear, search, onlyDebtors, status: statusScope,
-          universityId: currentUniversityId,
-          termId: scopeTermId,
-        }),
-      ])
-    : [await listFinanceFilterOptions({ universityId: currentUniversityId }), [], emptySummary];
-  // تعداد کل از همان اسکن خلاصه (COUNT(*) OVER) — کوئری شمارش جدا حذف شد
-  const count = summary.studentCount;
+  const count = worklist?.total ?? 0;
 
   const collected = summary.payments + summary.chequesCleared + summary.loans;
   const netDebtBase = summary.charges - summary.discounts - summary.sponsorships;
@@ -158,14 +191,14 @@ export default async function FinanceWorklistPage(props: {
     : collected > 0 ? 100 : 0;
 
   const pageCount = Math.max(1, Math.ceil(count / pageSize));
-  const rangeFrom = (page - 1) * pageSize + 1;
-  const rangeTo = Math.min(page * pageSize, count);
+  // اگر کاربر صفحه‌ایbeyond آخر را (با فیلترِ عوض‌شده) باز کند، روی همان
+  // شماره می‌مانیم ولی داده‌ی آخرین صفحه را نشان می‌دهیم (بیکِ خالی).
+  const effPage = Math.min(page, pageCount);
+  const rangeFrom = (effPage - 1) * pageSize + 1;
+  const rangeTo = students.length ? rangeFrom + students.length - 1 : rangeFrom - 1;
 
   const inputCls =
     'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500';
-  // تنها CTA سربرگ: بقیهٔ عملیات مالی قبلاً هم در `/admin/c/fin` (کاشیهای دستهٔ
-  // مالی) موجوداند و تکرارشان در اینجا فقط سربرگ را شلوغ میکرد. `prefetch=false`
-  // هم از رندر بیمورد RSC در پسزمینه جلوگیری میکند.
   const toolsCtaCls =
     'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/25';
 
@@ -184,7 +217,17 @@ export default async function FinanceWorklistPage(props: {
               <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-2xs font-bold">
                 🏛️ {currentUniversity ? currentUniversity.title : 'بدون دانشگاه'}
               </span>
-              <span className="hidden">{scopeTermTitle ?? ''}</span>
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-2xs font-bold"
+                title="همهٔ اعداد این صفحه فقط از این نیمسال خوانده می‌شوند"
+              >
+                🗓 {scopeTermTitle ?? 'همهٔ نیمسال‌ها'}
+              </span>
+              {scopeAll && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-2xs font-bold text-amber-50">
+                  شاملِ فارغ‌التحصیلان و غیرفعال‌ها
+                </span>
+              )}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -199,91 +242,22 @@ export default async function FinanceWorklistPage(props: {
           پیش‌تر این ابزارها فقط پشتِ صفحهٔ /admin/c/fin بودند و کارشناس مالی
           داخلِ کارتابل هیچ دسترسی مستقیمی نداشت (گلایهٔ کاربر: «فقط کارنامهٔ
           مالی داره»). حالا همان‌جا یک ردیف چسبیده به سربرگ نشسته است. */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-sm print:hidden">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="px-1 text-2xs font-black text-slate-500">دسترسی سریع:</span>
-          {[
-            { href: '/admin/finance/desk', icon: '🎯', label: 'میز کار مالی' },
-            { href: '/admin/student-finance', icon: '📒', label: 'دفتر مالی دانشجویان' },
-            { href: '/admin/tuition', icon: '⚙️', label: 'موتور شهریه' },
-            { href: '/admin/course-finance', icon: '📚', label: 'نوع درس مالی' },
-            { href: '/admin/finance/rules', icon: '🧮', label: 'قواعد مالی' },
-            { href: '/admin/finance/course-tuition', icon: '🎯', label: 'شهریهٔ ویژهٔ درس' },
-            { href: '/admin/finance/reconciliation', icon: '🧩', label: 'مغایرت حساب' },
-            { href: '/admin/finance/reports', icon: '📊', label: 'گزارش‌ها' },
-            { href: '/admin/finance/reports/faculty-financial', icon: '🏢', label: 'گزارش مالی دانشکده ها' },
-            { href: '/admin/finance/reports/student-statement', icon: '🧾', label: 'صورت حساب' },
-            { href: '/admin/finance/pos', icon: '💳', label: 'POS' },
-            { href: '/admin/finance/payments', icon: '🌐', label: 'پرداخت آنلاین و درگاهها' },
-          ].map((l) => (
-            <Link
-              key={l.href}
-              prefetch={false}
-              href={l.href}
-              className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-50 px-2.5 py-1 text-2xs font-bold text-slate-700 transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800"
-            >
-              <span>{l.icon}</span>
-              {l.label}
-            </Link>
-          ))}
-        </div>
-      </div>
+      <QuickToolsRow tools={QUICK_TOOLS} />
 
-      {!run ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-6 text-center print:hidden">
-          <p className="text-sm font-bold text-slate-700">برای نمایش کارتابل مالی، فیلترها را تنظیم کنید و «نمایش» را بزنید.</p>
-          <p className="mt-1 text-xs text-slate-500">برای سرعت بیشتر، دادهٔ سنگین فقط پس از درخواست شما بارگذاری می‌شود.</p>
-        </div>
-      ) : (
-        /* ── نوار KPI ── */
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 print:hidden">
-          <Kpi icon="👥" label="دانشجوی فیلتر‌شده" value={fa(count)} tone="slate" sub={`${fa(summary.debtorCount)} بدهکار`} />
-          <Kpi icon="💸" label="شهریهٔ ناخالص (ریال)" value={fa(summary.charges)} tone="rose" />
-          <Kpi icon="🎁" label="جمع تخفیف (ریال)" value={fa(summary.discounts)} tone="violet" />
-          <Kpi icon="🏛️" label="پوشش بنیادها (ریال)" value={fa(summary.sponsorships)} tone="indigo" />
-          <Kpi icon="💵" label="پرداخت نقدی (ریال)" value={fa(summary.payments)} tone="emerald" sub={`وام: ${fa(summary.loans)}`} />
-          <Kpi icon="🧾" label="چک وصول‌شده (ریال)" value={fa(summary.chequesCleared)} tone="emerald" sub={`در انتظار: ${fa(summary.pendingCheques)}`} />
-          <Kpi icon="⏳" label="چک در انتظار (ریال)" value={fa(summary.pendingCheques)} tone="amber" />
-          <Kpi
-            icon={summary.balance > 0 ? '🔴' : '🟢'}
-            label="ماندهٔ بدهی (ریال)"
-            value={fa(Math.abs(summary.balance))}
-            tone={summary.balance > 0 ? 'rose' : 'emerald'}
-            sub={summary.balance > 0 ? 'بدهکار' : summary.balance < 0 ? 'بستانکار' : 'تسویه'}
-          />
-          {/* نرخ وصول — کارت تمام‌عرض */}
-          <div className="col-span-2 rounded-2xl border border-indigo-200/80 bg-gradient-to-b from-indigo-50 to-white p-3 shadow-e1 md:col-span-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-black text-indigo-800">📈 نرخ وصول شهریه (پرداخت + چک وصولی + وام نسبت به شهریهٔ پس از تخفیف)</span>
-              <span className="text-3xl font-black tabular-nums text-indigo-700">{fa(collectionRate)}٪</span>
-            </div>
-            <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-inset ring-slate-200/70">
-              <div
-                className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-400"
-                style={{ width: `${collectionRate}%` }}
-              />
-            </div>
-            <div className="mt-1.5 flex flex-wrap justify-between gap-2 text-2xs text-slate-500">
-              <span>جمع وصولی: <b className="text-emerald-700">{fa(collected)} ریال</b></span>
-              <span>خالص شهریه پس از تخفیف: <b className="text-rose-700">{fa(Math.max(0, netDebtBase))} ریال</b></span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── فیلترها ── */}
+      {/* ── فیلترها (پیش از KPI و جدول) ── */}
       <form method="get" className="card print:hidden">
         <input type="hidden" name="run" value="1" />
         <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
           <h2 className="text-xs font-black text-slate-700">🔍 فیلترها</h2>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
+              <input type="hidden" name="all" value="0" />
+              <input type="checkbox" name="all" value="1" defaultChecked={scopeAll} className="accent-emerald-700" />
+              همهٔ وضعیت‌ها
+            </label>
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
               <input type="checkbox" name="debtors" value="1" defaultChecked={onlyDebtors} className="accent-emerald-700" />
               فقط دانشجویان بدهکار
-            </label>
-            <label className="flex items-center gap-2 text-xs font-bold text-slate-700" title="پیش‌فرض فقط دانشجویان در حال تحصیل نمایش داده می‌شوند">
-              <input type="checkbox" name="all" value="1" defaultChecked={statusScope === 'ALL'} className="accent-emerald-700" />
-              همهٔ وضعیت‌ها
             </label>
           </div>
         </div>
@@ -293,7 +267,7 @@ export default async function FinanceWorklistPage(props: {
             <select name="majorId" defaultValue={majorId ?? ''} className={inputCls}>
               <option value="">همهٔ رشته‌ها</option>
               {options.majors.map((m) => (
-                <option key={m.id} value={m.id}>{m.title}</option>
+                <option key={m.id} value={m.id}>{m.label}</option>
               ))}
             </select>
           </label>
@@ -334,67 +308,137 @@ export default async function FinanceWorklistPage(props: {
         </div>
       </form>
 
-      {run && (
-        <>
-          {/* فهرست دانشجویان — تنها دکمهٔ باقیمانده (چاپ) در بالای جدول قرار میگیرد */}
-          <div className="card">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-          <div className="min-w-0">
-            <h2 className="font-bold text-slate-800">
-              فهرست دانشجویان ({fa(students.length)} از {fa(count)})
-            </h2>
-            <p className="mt-0.5 text-2xs text-slate-500 print:hidden">
-              برای کارنامهٔ مالی روی نام دانشجو کلیک کنید
-            </p>
-          </div>
-          <PrintButton />
+      {!run ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-6 text-center print:hidden">
+          <p className="text-sm font-bold text-slate-700">برای دیدن کارتابل، فیلترها را تنظیم کنید و «نمایش» را بزنید.</p>
+          <p className="mt-1 text-xs text-slate-500">برای سرعت بیشتر، دادهٔ سنگین فقط پس از درخواست شما بارگذاری می‌شود.</p>
         </div>
-
-        {students.length === 0 ? (
-          <div className="py-8 text-center">
-            <p className="text-xs text-slate-500">دانشجویی با این فیلترها یافت نشد.</p>
-            {search !== '' && sp.all !== '1' && (
-              <p className="mt-1 text-2xs text-amber-700">
-                اگر دانشجو فارغالتحصیل/غیرفعال است، گزینهٔ «همهٔ وضعیتها» را فعال کنید.
-              </p>
-            )}
-          </div>
-        ) : (
-          <FinanceTable students={students} />
-        )}
-
-        {/* نوار صفحه‌بندی */}
-        {count > pageSize && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 print:hidden">
-            <span className="text-2xs text-slate-500">
-              صفحهٔ {fa(page)} از {fa(pageCount)} - نمایش {fa(rangeFrom)} تا {fa(rangeTo)}
-            </span>
-            <div className="flex items-center gap-2">
-              <Link prefetch={false}
-                href={buildFinanceHref(sp, page - 1)}
-                aria-disabled={page <= 1}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-                  page <= 1
-                    ? 'pointer-events-none bg-slate-100 text-slate-400'
-                    : 'bg-emerald-700 text-white hover:bg-emerald-800'
-                }`}
-              >
-                › قبلی
-              </Link>
-              <Link prefetch={false}
-                href={buildFinanceHref(sp, page + 1)}
-                aria-disabled={page >= pageCount}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-                  page >= pageCount
-                    ? 'pointer-events-none bg-slate-100 text-slate-400'
-                    : 'bg-emerald-700 text-white hover:bg-emerald-800'
-                }`}
-              >
-                بعدی ‹
-              </Link>
+      ) : (
+        <>
+          {/* ── نوار KPI ── */}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 print:hidden">
+            <Kpi
+              icon="👥"
+              label={onlyDebtors ? 'دانشجوی بدهکار' : 'دانشجوی فیلتر‌شده'}
+              value={fa(count)}
+              tone="slate"
+              sub={onlyDebtors ? 'فقط ماندهٔ مثبت' : `${fa(summary.debtorCount)} بدهکار`}
+            />
+            <Kpi icon="💸" label="شهریهٔ ناخالص (ریال)" value={fa(summary.charges)} tone="rose" />
+            <Kpi icon="🎁" label="جمع تخفیف (ریال)" value={fa(summary.discounts)} tone="violet" />
+            <Kpi icon="🏛️" label="پوشش بنیادها (ریال)" value={fa(summary.sponsorships)} tone="indigo" />
+            <Kpi icon="💵" label="پرداخت نقدی (ریال)" value={fa(summary.payments)} tone="emerald" sub={`وام: ${fa(summary.loans)}`} />
+            <Kpi icon="🧾" label="چک وصول‌شده (ریال)" value={fa(summary.chequesCleared)} tone="emerald" sub={`در انتظار: ${fa(summary.pendingCheques)}`} />
+            <Kpi icon="⏳" label="چک در انتظار (ریال)" value={fa(summary.pendingCheques)} tone="amber" />
+            <Kpi
+              icon={summary.balance > 0 ? '🔴' : '🟢'}
+              label="ماندهٔ بدهی (ریال)"
+              value={fa(Math.abs(summary.balance))}
+              tone={summary.balance > 0 ? 'rose' : 'emerald'}
+              sub={summary.balance > 0 ? 'بدهکار' : summary.balance < 0 ? 'بستانکار' : 'تسویه'}
+            />
+            {/* نرخ وصول — کارت تمام‌عرض */}
+            <div className="col-span-2 rounded-2xl border border-indigo-200/80 bg-gradient-to-b from-indigo-50 to-white p-3 shadow-e1 md:col-span-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-black text-indigo-800">📈 نرخ وصول شهریه (پرداخت + چک وصولی + وام نسبت به شهریهٔ پس از تخفیف)</span>
+                <span className="text-3xl font-black tabular-nums text-indigo-700">{fa(collectionRate)}٪</span>
+              </div>
+              <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-inset ring-slate-200/70">
+                <div
+                  className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-400"
+                  style={{ width: `${collectionRate}%` }}
+                />
+              </div>
+              <div className="mt-1.5 flex flex-wrap justify-between gap-2 text-2xs text-slate-500">
+                <span>جمع وصولی: <b className="text-emerald-700">{fa(collected)} ریال</b></span>
+                <span>خالص شهریه پس از تخفیف: <b className="text-rose-700">{fa(Math.max(0, netDebtBase))} ریال</b></span>
+              </div>
             </div>
           </div>
-        )}
+
+          {/* ── فهرست دانشجویان ── */}
+          <div className="card">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <div className="min-w-0">
+                <h2 className="font-bold text-slate-800">
+                  فهرست دانشجویان ({fa(students.length)} از {fa(count)})
+                </h2>
+                <p className="mt-0.5 text-2xs text-slate-500 print:hidden">
+                  مرتب‌شده بر اساس مانده (بیشترین بدهی اول) · برای کارنامهٔ مالی روی نام دانشجو کلیک کنید
+                </p>
+              </div>
+              <PrintButton />
+            </div>
+
+            {students.length === 0 ? (
+              <div className="py-8 text-center">
+                <p className="text-xs text-slate-500">دانشجویی با این فیلترها یافت نشد.</p>
+                {search !== '' && !scopeAll && (
+                  <p className="mt-1 text-2xs text-amber-700">
+                    اگر دانشجو فارغالتحصیل/غیرفعال است، گزینهٔ «همهٔ وضعیتها» را فعال کنید.
+                  </p>
+                )}
+                {search !== '' && scopeAll && (
+                  <p className="mt-1 text-2xs text-amber-700">
+                    جست‌وجو در همهٔ وضعیت‌ها انجام شد و نتیجه‌ای نبود؛ عبارت را بررسی کنید.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <FinanceTable students={students} />
+            )}
+
+            {/* نوار صفحه‌بندی */}
+            {count > pageSize && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 print:hidden">
+                <span className="text-2xs text-slate-500">
+                  صفحهٔ {fa(effPage)} از {fa(pageCount)} - نمایش {fa(rangeFrom)} تا {fa(rangeTo)}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Link prefetch={false}
+                    href={buildFinanceHref(sp, effPage - 1)}
+                    aria-disabled={effPage <= 1}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                      effPage <= 1
+                        ? 'pointer-events-none bg-slate-100 text-slate-400'
+                        : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                    }`}
+                  >
+                    › قبلی
+                  </Link>
+                  {pageWindow(effPage, pageCount).map((p, i) =>
+                    p === '…' ? (
+                      <span key={`gap-${i}`} className="px-1 text-xs text-slate-400">…</span>
+                    ) : (
+                      <Link
+                        key={p}
+                        prefetch={false}
+                        href={buildFinanceHref(sp, p)}
+                        aria-current={p === effPage ? 'page' : undefined}
+                        className={`min-w-[30px] rounded-lg px-2 py-1.5 text-center text-xs font-bold ${
+                          p === effPage
+                            ? 'bg-slate-800 text-white'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        {fa(p)}
+                      </Link>
+                    ),
+                  )}
+                  <Link prefetch={false}
+                    href={buildFinanceHref(sp, effPage + 1)}
+                    aria-disabled={effPage >= pageCount}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                      effPage >= pageCount
+                        ? 'pointer-events-none bg-slate-100 text-slate-400'
+                        : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                    }`}
+                  >
+                    بعدی ‹
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
         </>
       )}
