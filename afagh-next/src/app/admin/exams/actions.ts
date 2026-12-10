@@ -7,12 +7,13 @@
 // auditChain + { ok,error } فارسی. هیچ دادهٔ Mock در کلاینت؛ همه از DB.
 // ════════════════════════════════════════════════════════════════════════
 
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
 import {
   academic_terms, course_exam_sessions, course_offerings, courses, exam_attendances,
-  exam_halls, exam_sessions, invigilators, schedules, staff, users,
+  exam_halls,
+  classrooms, exam_sessions, invigilators, schedules, staff, users,
 } from '@/db/schema';
 import { requireRole } from '@/lib/auth';
 import { getCurrentUniversity, universityEq } from '@/lib/university-scope';
@@ -202,6 +203,45 @@ async function loadExamCourses(termId: number, universityId?: number) {
 
 async function loadHalls(universityId?: number) {
   const where = universityEq(exam_halls.universityId, universityId);
+
+  // ????????: ????????? ?? ?? ??????? ???????? ?????? ??????? ????? ?????????
+  // ??? ???? ?? exam_halls ???? ??????? ?????? ????? ??????? (???? ????? ???? ???????).
+  const classWhere = and(
+    eq(classrooms.isExamHall, 1),
+    eq(classrooms.isActive, 1),
+    universityId ? eq(classrooms.universityId, universityId) : isNull(classrooms.universityId),
+  );
+  const examRooms = await db
+    .select({
+      name: classrooms.name,
+      buildingName: classrooms.buildingName,
+      capacity: classrooms.capacity,
+      examCapacity: classrooms.examCapacity,
+      rowsCount: classrooms.rowsCount,
+      colsCount: classrooms.colsCount,
+      universityId: classrooms.universityId,
+    })
+    .from(classrooms)
+    .where(classWhere);
+
+  if (examRooms.length > 0) {
+    const existing = await db.select({ name: exam_halls.name, universityId: exam_halls.universityId }).from(exam_halls).where(where);
+    const existingKeys = new Set(existing.map((r) => `${r.universityId ?? 'n'}::${(r.name || '').trim()}`));
+    for (const r of examRooms) {
+      const key = `${r.universityId ?? 'n'}::${(r.name || '').trim()}`;
+      if (existingKeys.has(key)) continue;
+      await db.insert(exam_halls).values({
+        name: r.name,
+        buildingName: r.buildingName ?? null,
+        totalCapacity: r.examCapacity ?? r.capacity ?? 1,
+        rowsCount: r.rowsCount ?? null,
+        colsCount: r.colsCount ?? null,
+        universityId: r.universityId ?? null,
+      });
+      existingKeys.add(key);
+    }
+  }
+
   const rows = await db
     .select({
       id: exam_halls.id,
