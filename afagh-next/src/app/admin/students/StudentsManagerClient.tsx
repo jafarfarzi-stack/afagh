@@ -1004,7 +1004,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  )}
  {transcript && transcript.length > 0 && (
  <button
- onClick={() => doPrintTranscript('landscape')}
+ onClick={() => doPrintTranscript('landscape', { bw: printOptions.printBw !== false })}
  className="px-2.5 py-1 rounded-lg text-2xs font-bold bg-emerald-700 text-white hover:bg-emerald-800"
  title="چاپ کارنامه در کاغذ افقی (فرمت سما: ۳ نیمسال کنار هم)"
  >
@@ -1013,7 +1013,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  )}
  {transcript && transcript.length > 0 && (
  <button
- onClick={() => doPrintTranscript('portrait')}
+ onClick={() => doPrintTranscript('portrait', { bw: printOptions.printBw !== false })}
  className="px-2.5 py-1 rounded-lg text-2xs font-bold bg-teal-700 text-white hover:bg-teal-800"
  title="چاپ کارنامه در کاغذ عمودی (نیمسال‌ها زیر هم)"
  >
@@ -1057,6 +1057,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  ['showStudyMode', 'شیوه آموزشی'],
  ['showAllQuotas', 'همهٔ انواع سهمیه'],
  ['unverified', 'غیرقابل استناد (واترمارک)'],
+  ['printBw', '??? ??????????'],
  ['thesisQualitative', 'پایان‌نامه کیفی'],
  ] as [keyof Omit<TranscriptPrintOptions, 'layout'>, string][]).map(([k, label]) => (
  <label

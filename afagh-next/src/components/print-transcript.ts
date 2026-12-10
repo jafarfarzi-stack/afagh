@@ -11,8 +11,12 @@
  * این تابع قبلاً داخل StudentsManagerClient بود؛ حالا منبع واحد است و کارنامهٔ
  * مالی هم دقیقاً همان رفتار را دارد تا در چاپ به‌هم نریزد.
  */
-export function doPrintTranscript(orientation: 'landscape' | 'portrait' = 'landscape'): void {
+export function doPrintTranscript(
+  orientation: 'landscape' | 'portrait' = 'landscape',
+  opts?: { bw?: boolean },
+): void {
   if (typeof document === 'undefined') return;
+  const bw = opts?.bw !== false; // ???????: ??? ?????????? (??????? ??? ????????? ??????????)
   const src = document.querySelector('.transcript-print-area');
   const holder = document.createElement('div');
   holder.id = 'transcript-print-root';
@@ -20,6 +24,7 @@ export function doPrintTranscript(orientation: 'landscape' | 'portrait' = 'lands
   document.body.appendChild(holder);
   document.body.classList.add('printing-transcript');
   if (orientation === 'portrait') document.body.classList.add('printing-portrait');
+  if (bw) document.body.classList.add('printing-bw');
   const pageStyle = document.createElement('style');
   pageStyle.id = 'transcript-page-size';
   // حاشیهٔ عمودی عمداً کم است تا فضای کاغذ به جدول برسد (پاصفحهٔ شمارهٔ صفحه ~۵mm می‌خواهد)
@@ -49,7 +54,7 @@ export function doPrintTranscript(orientation: 'landscape' | 'portrait' = 'lands
   document.head.appendChild(pageStyle);
   document.head.appendChild(gradeStyle);
   const done = () => {
-    document.body.classList.remove('printing-transcript', 'printing-portrait');
+    document.body.classList.remove('printing-transcript', 'printing-portrait', 'printing-bw');
     pageStyle.remove();
     gradeStyle.remove();
     holder.remove();

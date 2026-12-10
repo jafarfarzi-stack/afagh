@@ -223,7 +223,9 @@ export type TranscriptPrintOptions = {
   showAllQuotas?: boolean;    // همهٔ انواع سهمیه (سهمیه قبولی و نهایی)
   unverified?: boolean;       // «غیرقابل استناد»: واترمارک روی سند + حذف QR
   thesisQualitative: boolean; // نمرهٔ پایان‌نامه/رساله به‌صورت کیفی
-  layout?: '3col' | '2col'; // تعداد ستون نیمسالها (پیش‌فرض ۳)
+  layout?: '3col' | '2col';
+  /** ??? ??????????: ???/?????? ???? ???? ????????? ?????????? */
+  printBw?: boolean; // تعداد ستون نیمسالها (پیش‌فرض ۳)
 };
 
 export const DEFAULT_PRINT_OPTIONS: TranscriptPrintOptions = {
@@ -239,6 +241,7 @@ export const DEFAULT_PRINT_OPTIONS: TranscriptPrintOptions = {
   showAllQuotas: true,
   unverified: false,
   thesisQualitative: false,
+  printBw: true,
 };
 
 /** دانشگاه مبدا دانشجو برای درج در کارنامه */
