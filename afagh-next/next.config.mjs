@@ -27,6 +27,8 @@ const buildId = process.env.NEXT_PUBLIC_BUILD_ID || `b${Date.now()}`;
 // «Unrecognized key(s) in object: 'eslint'» در لاگ بیلد تولید می‌کرد.
 // (پروژه اسکریپت lint جداگانه ندارد؛ دروازه‌های CI تایپ‌چک و تست‌اند.)
 const nextConfig = {
+  // minio 8.x -> stream-json export resolution breaks Turbopack bundling; keep it external.
+  serverExternalPackages: ['minio'],
   reactStrictMode: true,
   /**
    * ⚡ کشِ سمتِ کلاینتِ RSC (staleTimes).
