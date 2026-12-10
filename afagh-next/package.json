@@ -84,7 +84,6 @@
     "source-map-js": "1.2.2",
     "xmldom": "npm:@xmldom/xmldom@^0.8.11",
     "decode-uri-component": "0.5.1",
-    "fast-xml-parser": "5.12.1",
-    "stream-json": "3.9.0"
+    "fast-xml-parser": "5.12.1"
   }
 }
