@@ -208,10 +208,15 @@ export default function OfficialTranscriptView({
  </tbody>
  </table>
  <div className="tr-term-footer border-t-2 border-slate-400 text-[9px] px-1 py-1 space-y-0.5 bg-slate-50">
- <p><b>نیمسال</b> — اخذشده: <b className="font-mono">{faNum(t.taken, 0)}</b> گذرانده: <b className="font-mono">{faNum(t.passed, 0)}</b> مردودی: <b className="font-mono">{faNum(t.failed, 0)}</b> موثر ترم: <b className="font-mono">{faNum(t.effectiveUnits, 0)}</b> حذف: <b className="font-mono">{faNum(t.droppedUnits, 0)}</b></p>
- <p>معدل: <b className="font-mono">{faNum(t.gpa)}</b> امتیاز: <b className="font-mono">{faNum(t.points, 1)}</b></p>
+ {/* سطر ۱ — برچسب «نیمسال» hanging است و سطر عمداً nowrap: قبلاً این سطر
+     در ستونِ یک‌سوم صفحه دو خط می‌شد و جدول را می‌شکست. */}
+ <p className="tr-term-sum">
+ <b className="tr-hang-label">نیمسال</b>
+ <span>اخذشده: <b className="font-mono">{faNum(t.taken, 0)}</b> گذرانده: <b className="font-mono">{faNum(t.passed, 0)}</b> مردودی: <b className="font-mono">{faNum(t.failed, 0)}</b> موثر: <b className="font-mono">{faNum(t.effectiveUnits, 0)}</b> حذف: <b className="font-mono">{faNum(t.droppedUnits, 0)}</b></span>
+ </p>
+ <p>معدل نیمسال: <b className="font-mono">{faNum(t.gpa)}</b> امتیاز نیمسال: <b className="font-mono">{faNum(t.points, 1)}</b></p>
  <p className="border-t border-slate-300 pt-0.5"><b>کل</b> — اخذشده: <b className="font-mono">{faNum(t.cumTaken, 0)}</b> گذرانده: <b className="font-mono">{faNum(t.cumPassed, 0)}</b> مردودی: <b className="font-mono">{faNum(t.cumFailed, 0)}</b></p>
- <p>معدل: <b className="font-mono">{faNum(t.cumGpa)}</b> امتیاز: <b className="font-mono">{faNum(t.cumPoints, 1)}</b> موثر: <b className="font-mono">{faNum(t.cumEffectiveUnits, 0)}</b></p>
+ <p>معدل کل: <b className="font-mono">{faNum(t.cumGpa)}</b> امتیاز کل: <b className="font-mono">{faNum(t.cumPoints, 1)}</b> موثر: <b className="font-mono">{faNum(t.cumEffectiveUnits, 0)}</b></p>
  </div>
  </section>
  );

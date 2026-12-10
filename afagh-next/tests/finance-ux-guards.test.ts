@@ -213,7 +213,9 @@ console.log('\n— ۵) کارتابل مالی: CTA واحد سربرگ + چاپ
 // سریع مالی» (۱۰ لینک، کامیت db8911bd) بینِ سربرگ و فرمِ فیلتر نشسته و اگر
 // پنجره تا فرم ادامه یابد، لینکهای آن بهاشتباه CTA سربرگ شمرده میشوند.
 const wlHeaderStart = worklist.indexOf('<h1');
-const wlHeaderEnd = worklist.indexOf('{/* ── ابزارهای سریع مالی');
+// ⚠ با regex می‌گیریم نه indexOf: پدِ نیم‌فاصله («ابزارهای» ↔ «ابزار‌های»)
+// سورس را جابه‌جا می‌کند و needleِ ثابتِ بدون ZWNJ همیشه می‌شکند.
+const wlHeaderEnd = worklist.search(/\{\/\* ── ابزار‌?های سریع مالی/);
 ok(wlHeaderStart >= 0 && wlHeaderEnd > wlHeaderStart, 'بازهٔ سربرگِ کارتابل مالی پیدا شد');
 const wlHeader = wlHeaderStart >= 0 && wlHeaderEnd > wlHeaderStart
   ? worklist.slice(wlHeaderStart, wlHeaderEnd)

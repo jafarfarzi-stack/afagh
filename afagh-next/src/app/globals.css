@@ -618,6 +618,23 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
   .transcript-print-area .tr-term-table tr { page-break-inside: avoid; break-inside: avoid; }
   .transcript-print-area .tr-course-title { overflow-wrap: break-word; word-break: break-word; }
   .transcript-print-area .tr-term-footer { font-size: 8pt; }
+  /* ── فوتر نیمسال: برچسب «نیمسال» به‌صورت hanging بیرونِ بلوک متن می‌زند و
+     سطرِ آمار همیشه یک‌خطی می‌ماند (قبلاً دو سطر می‌شد و ستون را می‌شکست) ── */
+  .transcript-print-area .tr-term-sum {
+    display: flex; align-items: baseline; column-gap: 3pt;
+    white-space: nowrap; font-size: 7.5pt; line-height: 1.7;
+  }
+  .transcript-print-area .tr-term-sum > .tr-hang-label {
+    flex: 0 0 auto; margin-inline-start: -6pt; font-weight: 800;
+  }
+  /* ── دکمه‌های ویرایشِ درون کارنامه در چاپ باید متن‌شان چاپ شود، نه حذف:
+     قاعدهٔ سراسری «button { display:none }» در چاپ، عنوان نیمسال و وضعیت را
+     (که دکمه‌اند) کامل حذف می‌کرد و کارنامه بدون عنوان نیمسال چاپ می‌شد ── */
+  .transcript-print-area button {
+    display: inline !important;
+    font: inherit; color: inherit; background: none; border: 0;
+    padding: 0; margin: 0; text-decoration: none; cursor: auto;
+  }
   .transcript-print-area .tr-breakdown { break-inside: avoid; page-break-inside: avoid; }
   /* ── چاپ عمودی: همان ۳ ستونه ولی فشرده‌تر تا در عرض بگنجد ── */
   body.printing-portrait .transcript-print-area .tr-root { font-size: 8pt; }
@@ -626,6 +643,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
   body.printing-portrait .transcript-print-area .tr-term-table th,
   body.printing-portrait .transcript-print-area .tr-term-table td { padding: 1pt 1.5pt !important; }
   body.printing-portrait .transcript-print-area .tr-term-footer { font-size: 7pt; }
+  body.printing-portrait .transcript-print-area .tr-term-sum { font-size: 7pt; }
   /* کارنامهٔ مالی در کاغذ عمودی: بعد از افزودن «واحد نظری/عملی» و کد نوع درس،
      جدول ۱۱ستونۀ ریز دروس در دو کارتِ ~96mm جا نمیشود؛ یک کارتِ تمامعرض (~194mm) چاپ میشود. */
   @media print and (orientation: portrait) {
