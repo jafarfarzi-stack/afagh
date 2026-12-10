@@ -1004,25 +1004,29 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 .transcript-print-area .tr-root { font-family: 'Vazirmatn', Tahoma, 'Segoe UI', Arial, sans-serif; }
 /* ── واترمارک «غیرقابل استناد» (کارنامهٔ ادمین و کارتابل دانشجو) ──
    ریشهٔ سند position:relative می‌گیرد و لایهٔ واترمارک مطلق روی کل سند
-   می‌نشیند؛ رنگ کم‌رنگ با print-color-adjust تقریباً همیشه چاپ می‌شود. */
-.tr-unverified-root { position: relative; }
+   می‌نشیند؛ رنگ کم‌رنگ با print-color-adjust تقریباً همیشه چاپ می‌شود.
+   نکته: overflow روی ریشه الزامی است تا transform:scale واترمارک باعث
+   ایجاد فضای خالی/صفحهٔ اضافی در چاپ نشود. */
+.tr-unverified-root { position: relative; overflow: hidden; }
 .tr-watermark {
-  position: absolute; inset: 0; z-index: 5; overflow: hidden;
+  position: absolute; inset: -15%; z-index: 5; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: space-around;
+  gap: 18mm;
   pointer-events: none; user-select: none;
-  transform: rotate(-24deg) scale(1.35);
+  transform: rotate(-24deg);
   print-color-adjust: exact; -webkit-print-color-adjust: exact;
 }
 .tr-watermark > span {
   display: block; white-space: nowrap;
-  font-size: 40pt; font-weight: 900; line-height: 1.4;
+  font-size: 38pt; font-weight: 900; line-height: 1.6;
   letter-spacing: 2px; color: rgba(190, 18, 60, 0.14);
   border: 3px solid rgba(190, 18, 60, 0.12); border-radius: 10px;
-  padding: 0 14px;
+  padding: 2px 18px;
   print-color-adjust: exact; -webkit-print-color-adjust: exact;
 }
 @media print {
-  .tr-watermark { display: flex !important; }
+  .tr-unverified-root { overflow: hidden !important; }
+  .tr-watermark { display: flex !important; overflow: hidden !important; }
   .transcript-print-area .tr-unverified-band {
     print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important;
   }

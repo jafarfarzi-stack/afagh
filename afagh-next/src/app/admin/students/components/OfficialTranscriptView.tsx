@@ -22,6 +22,8 @@ export default function OfficialTranscriptView({
  codeLabels,
  canEditGrades,
  onEditGrade,
+ canEditTermStatus,
+ onEditTermStatus,
  printOptions = DEFAULT_PRINT_OPTIONS,
  originUniversity = null,
  universityCode = null,
@@ -34,6 +36,8 @@ export default function OfficialTranscriptView({
  codeLabels?: CodeLabels | null;
  canEditGrades?: boolean;
  onEditGrade?: (row: TranscriptRow) => void;
+ canEditTermStatus?: boolean;
+ onEditTermStatus?: (termCode: string, termTitle: string | null, currentStatus: string | null) => void;
  printOptions?: TranscriptPrintOptions;
  originUniversity?: OriginUniversity | null;
  /** کد دانشگاه مالک رکورد (مثل ZARINE) — برای عنوان دقیق وضعیت سما */
@@ -145,7 +149,11 @@ export default function OfficialTranscriptView({
  <section key={t.termCode} className="term-block min-w-0">
  <div className="bg-slate-100 border-b border-slate-300 px-1 py-1 font-extrabold text-3xs text-center">
  {termDisplayTitle(t.termCode, t.termTitle)}
- <span className="block font-normal text-slate-700">وضعیت دانشجو: {t.termStatusTitle || '—'} — <b className={t.probation ? 'text-red-700' : 'text-emerald-700'}>{t.probation ? 'مشروط' : 'عادی'}</b></span>
+ <span className="block font-normal text-slate-700">????? ??????: {canEditTermStatus && onEditTermStatus ? (
+   <button type="button" className="font-bold underline decoration-dotted underline-offset-2 hover:text-indigo-800 print:no-underline" onClick={() => onEditTermStatus(t.termCode, t.termTitle, t.termStatusTitle ?? null)} title="????? ????? ??? ??????">
+    {t.termStatusTitle || '?'}
+   </button>
+  ) : (t.termStatusTitle || '?')} ? <b className={t.probation ? 'text-red-700' : 'text-emerald-700'}>{t.probation ? '?????' : '????'}</b></span>
  </div>
  <table className="tr-term-table w-full text-[9px] rt rt--scroll" style={{ tableLayout: 'fixed' }}>
  <colgroup>
@@ -192,8 +200,8 @@ export default function OfficialTranscriptView({
  </tbody>
  </table>
  <div className="tr-term-footer border-t-2 border-slate-400 text-[9px] px-1 py-1 space-y-0.5 bg-slate-50">
- <p><b>نیمسال</b> — اخذشده: <b className="font-mono">{faNum(t.taken, 0)}</b> گذرانده: <b className="font-mono">{faNum(t.passed, 0)}</b> مردودی: <b className="font-mono">{faNum(t.failed, 0)}</b></p>
- <p>معدل: <b className="font-mono">{faNum(t.gpa)}</b> امتیاز: <b className="font-mono">{faNum(t.points, 1)}</b> موثر ترم: <b className="font-mono">{faNum(t.effectiveUnits, 0)}</b> حذف: <b className="font-mono">{faNum(t.droppedUnits, 0)}</b></p>
+ <p><b>نیمسال</b> — اخذشده: <b className="font-mono">{faNum(t.taken, 0)}</b> گذرانده: <b className="font-mono">{faNum(t.passed, 0)}</b> مردودی: <b className="font-mono">{faNum(t.failed, 0)}</b> موثر ترم: <b className="font-mono">{faNum(t.effectiveUnits, 0)}</b> حذف: <b className="font-mono">{faNum(t.droppedUnits, 0)}</b></p>
+ <p>معدل: <b className="font-mono">{faNum(t.gpa)}</b> امتیاز: <b className="font-mono">{faNum(t.points, 1)}</b></p>
  <p className="border-t border-slate-300 pt-0.5"><b>کل</b> — اخذشده: <b className="font-mono">{faNum(t.cumTaken, 0)}</b> گذرانده: <b className="font-mono">{faNum(t.cumPassed, 0)}</b> مردودی: <b className="font-mono">{faNum(t.cumFailed, 0)}</b></p>
  <p>معدل: <b className="font-mono">{faNum(t.cumGpa)}</b> امتیاز: <b className="font-mono">{faNum(t.cumPoints, 1)}</b> موثر: <b className="font-mono">{faNum(t.cumEffectiveUnits, 0)}</b></p>
  </div>
