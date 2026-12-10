@@ -6,7 +6,7 @@ import { db } from '@/db';
 import { academic_terms, universities } from '@/db/schema';
 import { requireRole } from '@/lib/auth';
 import { termContainsToday } from '@/lib/term-scope';
-import { clearReportFilterCache } from '@/app/admin/reports/actions';
+import { clearReportFilterCache } from '@/app/admin/reports/filter-cache';
 
 export type TermActivationResult =
   | { ok: true; message: string; activated: number; cleared: number; missing: string[] }

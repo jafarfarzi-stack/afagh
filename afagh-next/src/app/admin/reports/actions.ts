@@ -9,6 +9,7 @@ import { parseTermSelection } from '@/lib/term-selection';
 import { calculateOfficialGpaBreakdown } from '@/lib/regulations-engine';
 import { formatReportCell } from '@/lib/report-format';
 import { getReportPrintBrand } from '@/lib/report-print-brand';
+import { clearReportFilterCache, readFilterCache, writeFilterCache } from './filter-cache';
 import {
   NUM,
   PER,
@@ -112,15 +113,10 @@ function reportCenter(kind: string): 'finance' | 'edu' {
  * کش کوتاه‌مدتِ گزینه‌های فیلتر (ترم/مقطع/دانشکده/گروه/رشته/ورودی/برند).
  * این داده به کاربر وابسته نیست و فقط به دانشگاه فعال + فرم امضا؛ کلید هم
  * همان دو مقدار است. ۸ کوئری سریالی در هر بازدید صفحهٔ گزارش‌ها حذف می‌شود.
+ *
+ * ⚠ خودِ کش در `filter-cache.ts` است: این ماژول `'use server'` است و
+ * نمی‌تواند تابعِ همگام export کند («Server Actions must be async functions»).
  */
-const FILTER_OPTIONS_TTL_MS = 5 * 60 * 1000;
-const filterOptionsCache = new Map<string, { at: number; value: FilterOptions }>();
-
-/** پاک کردن کَش فیلترها — استفادهٔ داخلی از سمت Server Actionهای گارددار */
-export function clearReportFilterCache(): void {
-  filterOptionsCache.clear();
-}
-
 /** نسخهٔ قابل فراخوانی از کلاینت — حتماً قبل از پاک کردن کَش، نقش را چک میکند. */
 export async function invalidateReportFilterCache(): Promise<void> {
   await requireRole(ROLES);
@@ -134,8 +130,8 @@ export async function getFilterOptions({ universityId, signerForm = 'edu-report'
   // ترم/دانشکده/گروه/رشته/ورودیِ همهٔ دانشگاه‌ها لو می‌رفت (fail-open).
   const uid = isRealUniversityId(universityId) ? universityId : -1;
   const cacheKey = `${uid}|${signerForm}`;
-  const cached = filterOptionsCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < FILTER_OPTIONS_TTL_MS) return cached.value;
+  const cached = readFilterCache(cacheKey);
+  if (cached) return cached;
   const terms = await db.execute<{ code: string; title: string | null }>(
     uid
       ? sql`SELECT DISTINCT "termCode" AS code, MAX(title) AS title FROM academic_terms WHERE "universityId" = ${uid} GROUP BY "termCode" ORDER BY "termCode" DESC`
@@ -180,7 +176,7 @@ export async function getFilterOptions({ universityId, signerForm = 'edu-report'
     universityLogoUrl: brand.universityLogoUrl,
     signers: brand.signers,
   };
-  filterOptionsCache.set(cacheKey, { at: Date.now(), value: result });
+  writeFilterCache(cacheKey, result);
   return result;
 }
 
