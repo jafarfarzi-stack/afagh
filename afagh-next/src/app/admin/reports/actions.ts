@@ -116,9 +116,15 @@ function reportCenter(kind: string): 'finance' | 'edu' {
 const FILTER_OPTIONS_TTL_MS = 5 * 60 * 1000;
 const filterOptionsCache = new Map<string, { at: number; value: FilterOptions }>();
 
-/** پاک‌کردن کش فیلترها — پس از تغییر ترم/دانشکده/رشته/تنظیمات برند */
-export async function invalidateReportFilterCache(): Promise<void> {
+/** پاک کردن کَش فیلترها — استفادهٔ داخلی از سمت Server Actionهای گارددار */
+export function clearReportFilterCache(): void {
   filterOptionsCache.clear();
+}
+
+/** نسخهٔ قابل فراخوانی از کلاینت — حتماً قبل از پاک کردن کَش، نقش را چک میکند. */
+export async function invalidateReportFilterCache(): Promise<void> {
+  await requireRole(ROLES);
+  clearReportFilterCache();
 }
 
 export async function getFilterOptions({ universityId, signerForm = 'edu-report' }: { universityId?: number; signerForm?: string } = {}): Promise<FilterOptions> {

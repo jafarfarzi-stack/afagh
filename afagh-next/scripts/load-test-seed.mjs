@@ -208,7 +208,16 @@ console.log('🎓 استادان:', staffIds.length);
 
 // ── ۷) دانشجویان ──
 const [deg] = (await c.query(`SELECT id FROM degree_level_configs LIMIT 1`)).rows;
-const [reg] = (await c.query(`SELECT id FROM educational_regulations LIMIT 1`)).rows;
+let [reg] = (await c.query(`SELECT id FROM educational_regulations LIMIT 1`)).rows;
+// seed-base عمداً آییننامه نمیسازد (فقط اسناد ETL معتبراند). دیتابیس bench خالی
+// است، پس یک آییننامهٔ حداقلی مخصوص لوادتست میسازیم تا FK دانشجو شکسته نشود.
+if (!reg) {
+  const [created] = (await c.query(
+    `INSERT INTO educational_regulations (title,"degreeLevelId","effectiveFromYear","rulesConfig","universityId")
+     VALUES ('آییننامهٔ لوادتست',$1,1390,'{}',$2) RETURNING id`,
+    [deg.id, uniId])).rows;
+  reg = created;
+}
 const studentIds = [];
 for (let i = 0; i < STUDENTS; i++) {
   const r = await c.query(`INSERT INTO students ("universityId","userId","studentCode","degreeLevelId","regulationId","entryYear",status) VALUES ($1,$2,$3,$4,$5,1403,'ACTIVE')

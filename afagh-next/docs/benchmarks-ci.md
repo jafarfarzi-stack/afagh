@@ -306,6 +306,9 @@ the SDK as an invalid hostname.
 
 ### jobهایCI
 
+> jobهای بنچمارک active در `.github/workflows/ci.yml` **ریشهٔ مخزن**اند (نه در `afagh-next/.github/`).
+> فایل `afagh-next/.github/workflows/bench.yml` فقط مرجع محلی است و توسط GitHub خوانده نمیشود.
+
 | job | زمان اجرا | شرط |
 |---|---|---|
 | `micro` | هر PR، push، nightly و دستی | همیشه؛ PR warn-only |

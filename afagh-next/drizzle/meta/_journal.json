@@ -1135,6 +1135,20 @@
       "when": 1797710000000,
       "tag": "0157_thesis_request_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1797710000001,
+      "tag": "0158_academic_term_midterm_deadlines",
+      "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1797710000002,
+      "tag": "0159_payroll_rules_degree_level",
+      "breakpoints": true
     }
   ]
 }

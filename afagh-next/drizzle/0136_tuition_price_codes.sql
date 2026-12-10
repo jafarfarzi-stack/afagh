@@ -103,7 +103,10 @@ WHERE NOT EXISTS (
     AND COALESCE(x."degreeLevelId", 0) = 0
     AND x."entryYear" = 1390
     AND x."entryTerm" = 0
-);
+)
+-- رشتهٔ ۱۱۰ فقط در دیتابیسهایی با دادهٔ واقعی وجود دارد؛ در دیتابیس خالی CI
+-- نباید خطای FK بدهد migration را متوقف کند (پس از seed-base دوباره قابل درج است).
+AND EXISTS (SELECT 1 FROM majors WHERE id = 110);
 
 UPDATE tuition_price_code_templates
 SET "fixedPriceCode"           = '221901901',

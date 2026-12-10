@@ -1,3 +1,4 @@
+# INACTIVE — GitHub فقط .github/workflows/ ریشه مخزن را میخواند. jobها به ../../.github/workflows/ci.yml منتقل شدند.
 name: Benchmark gate
 
 on:
