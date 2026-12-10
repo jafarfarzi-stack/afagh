@@ -206,7 +206,7 @@ export default function DocTemplatesClient({
             <h1 className="text-lg sm:text-xl font-black">قالب اسناد — تعریف سراسری</h1>
             <p className="text-2xs sm:text-xs text-indigo-100 mt-1 leading-6 max-w-3xl">
               برای هر نوع سند (گواهی اشتغال به تحصیل، گواهی موقت، دانشنامه، ریزنمرات) قالب مستقل تعریف کنید:
-              متن و چیدمان در HTML یا فایل ورد (mail merge). محل QR را با {'{{qr}}'} (HTML) یا {'{%qr}'} (Word) هرجا بگذارید،
+              متن و چیدمان در HTML یا فایل ورد (mail merge). محل QR را با {'{{qr}}'} (HTML) یا {'{{%qr}}'} (Word) هرجا بگذارید،
               منبع نشانی QR هم از همین‌جا انتخاب می‌شود.
               {universityId ? ` تعریف فعلی مخصوص «${universityName}» است.` : ' در حالت سراسری، تعریف برای همهٔ دانشگاه‌ها اعمال می‌شود.'}
             </p>
@@ -285,7 +285,7 @@ export default function DocTemplatesClient({
               نمونهٔ نشانی: <span dir="ltr" className="font-mono break-all">{qrExample}</span>
             </p>
             <p className="text-3xs text-slate-500 leading-5">
-              محل چاپ QR را خودتان تعیین می‌کنید: در HTML تگ {'{{qr}}'} و در Word تگ {'{%qr}'} را هرجا بگذارید همان‌جا چاپ می‌شود.
+              محل چاپ QR را خودتان تعیین می‌کنید: در HTML تگ {'{{qr}}'} و در Word تگ {'{{%qr}}'} را هرجا بگذارید همان‌جا چاپ می‌شود.
             </p>
           </div>
 
@@ -316,7 +316,7 @@ export default function DocTemplatesClient({
               <div className="space-y-2 text-2xs">
                 <p className="text-slate-600 leading-6">
                   فایل .docx را در Word بسازید و فیلدها را {'{{fullName}}'} بنویسید یا از Insert → Field → MergeField استفاده کنید.
-                  برای QR تگ {'{%qr}'} را هرجا لازم دارید بگذارید. سامانه همین فایل را با دادهٔ واقعی پر می‌کند.
+                  برای QR تگ {'{{%qr}}'} را هرجا لازم دارید بگذارید. سامانه همین فایل را با دادهٔ واقعی پر می‌کند.
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <input ref={fileRef} type="file" accept=".docx" disabled={uploading}
@@ -400,7 +400,7 @@ export default function DocTemplatesClient({
             <p className="text-3xs text-slate-500 leading-5">
               {kind === 'HTML'
                 ? 'فیلد در محل نشانگر متن درج میشود؛ نشانگر را اول داخل بدنهٔ قالب بگذارید.'
-                : 'در قالب ورد فیلد کپی میشود؛ در Word محل دلخواه را انتخاب و Paste کنید. QR را با {%qr} هرجا بگذارید همانجا چاپ میشود.'}
+                : 'در قالب ورد فیلد کپی میشود؛ در Word محل دلخواه را انتخاب و Paste کنید. QR را با {{%qr}} هرجا بگذارید همانجا چاپ میشود.'}
             </p>
           </div>
 

@@ -3342,7 +3342,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
  * دو نوع قالب: HTML (ویرایشگر داخلی) و DOCX (فایل ورد — mail merge).
  * منبع QR: `qrSource` = AUTO | CUSTOM | NONE؛ در حالت CUSTOM نشانی از
  * `qrUrlTemplate` (با placeholder) ساخته می‌شود و محل چاپ آن با `{{qr}}`
- * در HTML یا `{%qr}` در Word تعیین می‌شود — کاملاً جابه‌جاشدنی.
+ * در HTML یا `{{%qr}}` در Word تعیین می‌شود — کاملاً جابه‌جاشدنی.
  *
  * یکتایی: هر نوع سند در هر دانشگاه فقط یک تعریف (ردیف universityId تهی =
  * سراسری). نبودِ ردیف = قالب پیش‌فرض کد (`DEFAULT_DOC_TEMPLATES`).

@@ -5,9 +5,13 @@
  * `{{fullName}}` یا فیلد ادغام Word «نام» می‌سازد و آپلود می‌کند؛ سامانه همان
  * فایل را با دادهٔ واقعی پر می‌کند.
  *
- * QR: با تگ `{%qr}` هر جای سند (بالا/پایین/کنار امضا) جابه‌جا می‌شود؛ موتور
+ * QR: با تگ `{{%qr}}` هر جای سند (بالا/پایین/کنار امضا) جابه‌جا می‌شود؛ موتور
  * تصویر، PNG تولیدشده از «نشانی تنظیم‌شده» را همان‌جا می‌نشاند. `{{qrUrl}}`
  * نسخهٔ متنی نشانی است.
+ *
+ * ⚠ سینتکس: ماژول تصویر تگ را از **درون** جداکنندهٔ `{{ }}` می‌خواند و
+ * فقط وقتی می‌کشد که مقدارش در داده truthy باشد؛ پس `{{%qr}}` درست است و
+ * `{%qr}` (که پیش‌تر در راهنما نوشته شده بود) هرگز رندر نمی‌شد.
  *
  * محدودیت: اگر Word یک فیلد را بین چند run بشکند، تبدیل گیلومه اثر نمی‌کند؛
  * از `{{fullName}}` استفاده شود (docxtemplater تگ‌های شکسته را می‌فهمد).
@@ -121,14 +125,21 @@ function stripImageTags(buffer: Buffer): Buffer {
     if (!DOCX_PART_RE.test(name)) continue;
     const entry = zip.file(name);
     if (!entry || entry.dir) continue;
-    zip.file(name, entry.asText().replace(/\{%\s*[A-Za-z0-9_]+\s*\}/g, ''));
+    zip.file(
+      name,
+      entry
+        .asText()
+        // سینتکس درست: {{%qr}} — و شکل قدیمیِ {%qr} هم برای قالب‌های موجود پاک می‌شود
+        .replace(/\{\{%\s*[A-Za-z0-9_]+\s*\}\}/g, '')
+        .replace(/\{%\s*[A-Za-z0-9_]+\s*\}/g, ''),
+    );
   }
   return zip.generate({ type: 'nodebuffer', compression: 'DEFLATE' }) as Buffer;
 }
 
 /**
  * پرکردن قالب ورد.
- * @param qrPng اگر داده شود، `{%qr}` با تصویر QR جایگزین می‌شود؛ وگرنه تگ حذف می‌شود.
+ * @param qrPng اگر داده شود، `{{%qr}}` با تصویر QR جایگزین می‌شود؛ وگرنه تگ حذف می‌شود.
  */
 export function renderDocxTemplate(
   buffer: Buffer,
@@ -174,6 +185,9 @@ export function renderDocxTemplate(
 
   const safe: Record<string, string> = {};
   for (const [k, v] of Object.entries(vars)) safe[k] = escapeXml(v);
+  // ماژول تصویر فقط وقتی تگ `{{%qr}}` را می‌کشد که مقدارش در داده truthy باشد؛
+  // پیش‌تر این کلید هرگز پاس نمی‌شد و QR در سند چاپ نمی‌شد (تگ خام می‌ماند).
+  if (opts.qrPng) safe.qr = '1';
 
   try {
     doc.render(safe);
