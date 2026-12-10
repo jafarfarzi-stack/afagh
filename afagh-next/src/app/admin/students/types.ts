@@ -241,7 +241,7 @@ export const DEFAULT_PRINT_OPTIONS: TranscriptPrintOptions = {
   showAllQuotas: true,
   unverified: false,
   thesisQualitative: false,
-  printBw: true,
+  printBw: false,
 };
 
 /** دانشگاه مبدا دانشجو برای درج در کارنامه */

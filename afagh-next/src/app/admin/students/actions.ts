@@ -9,7 +9,8 @@ import { hashPassword, requireRole } from '@/lib/auth';
 import { z } from 'zod';
 import { clearPermissionCache } from '@/lib/permissions-enforcer';
 import { getSessionUser } from '@/lib/auth';
-import { getCurrentUniversity } from '@/lib/university-scope';
+import { appendAudit } from '@/lib/audit';
+import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope';
 import { samaStatusToInternal } from '@/lib/student-labels';
 import { requireStudentUniversity } from '@/lib/security';
 import { resolveCityMinistry } from '@/lib/shared-coding';
@@ -106,7 +107,7 @@ export async function getCohortStats(studentId: number, scope: 'year' | 'term' =
   return { scope, rank, total: gpas.length, avgGpa, avgPassed };
 }
 
-/** تغییر آیین‌نامه ملاک دانشجو (از پرونده یا مرکز آیین‌نامه‌ها) + بازمحاسبه کدهای وضعیت همه نمرات */
+/** تغییر آیین‌نامه ملاک دانشجو (از پرونده یا مرکز آیین‌نامه‌ها) + بازمحاسبه کد‌های وضعیت همه نمرات */
 export async function setStudentRegulationAction(
   studentId: number, regulationId: number,
 ): Promise<{ ok: boolean; error?: string; scanned?: number; updated?: number }> {
@@ -162,7 +163,7 @@ export async function setStudentRegulationAction(
       const cur = enr.currentCode?.trim() || null;
       // کد قبولی خاص (مثل ۱۲ جبرانی) که دستی یا تعریفی ثبت شده حفظ شود
       if (cur && cur !== '1' && isPassedStatusCode(cur)) continue;
-      // کدهای منجمد (۵/۶/۷/۲۲) هرگز با آبشار آیین‌نامه عوض نمی‌شوند
+      // کد‌های منجمد (۵/۶/۷/۲۲) هرگز با آبشار آیین‌نامه عوض نمی‌شوند
       if (cur && REGULATION_FROZEN_CODES.has(cur)) continue;
       const correct = await resolveSamaGradeStatusCode(studentId, enr.offeringId, enr.gradeValue, cur);
       if (correct === cur) continue;
@@ -197,7 +198,7 @@ export async function setStudentRegulationAction(
         await syncStudentCourseRegulations(studentId, cid, { actorUserId: user.id, actorRole });
       } catch { /* ادامه با بقیه دروس */ }
     }
-  } catch { /* آیین‌نامه عوض شده؛ خطای بازبینی کدها را گزارش نمی‌کنیم */ }
+  } catch { /* آیین‌نامه عوض شده؛ خطای بازبینی کد‌ها را گزارش نمی‌کنیم */ }
   revalidatePath('/admin/students');
   return { ok: true, scanned, updated };
 }
@@ -440,7 +441,7 @@ export async function getTranscript(studentId: number): Promise<TranscriptRow[]>
 
 /** فعال/غیرفعال‌سازی «کامل» حساب کاربر (دانشجو / استاد / کاربر) — فقط ADMIN
  *  غیرفعال‌سازی = تمام نشست‌ها حذف می‌شوند، پرونده‌های استاف/دانشجو غیرفعال،
- *  کدهای یک‌بار مصرف (OTP) معلق لغو می‌شوند. ورود وب، کارتابل، برنامه‌ریزی
+ *  کد‌های یک‌بار مصرف (OTP) معلق لغو می‌شوند. ورود وب، کارتابل، برنامه‌ریزی
  *  و APIها برای این کاربر قطع می‌شود. */
 export async function setUserActiveAction(
   userId: number, active: boolean,
@@ -558,7 +559,7 @@ export async function bulkResetToNationalCodeAction(
     const rows = execRows<ResetRow>(res);
     let count = 0;
     const affectedIds: number[] = [];
-    // ⚠️ رمزهای تولیدشده فقط یک‌بار به مدیر بازگردانده می‌شوند؛ در دیتابیس فقط هش ذخیره می‌شود.
+    // ⚠️ رمز‌های تولیدشده فقط یک‌بار به مدیر بازگردانده می‌شوند؛ در دیتابیس فقط هش ذخیره می‌شود.
     const generatedPasswords: { nationalCode: string; password: string }[] = [];
     // 🔒 ریست رمز = ابطال نشست‌ها در همان تراکنش (الگوی setUserActiveAction)
     await db.transaction(async (tx) => {
@@ -866,6 +867,127 @@ export async function setStudentTermStatusAction(
 }
 
 /**
+ * تغییر وضعیت یک نیمسالِ مشخصِ دانشجو (با دلیل و گاردِ مرخصی).
+ * - فقط ADMIN / EDU_EXPERT / GRADUATEAFFAIRS.
+ * - اگر رکورد وضعیت ترم وجود ندارد، ساخته می‌شود (فعال‌سازی/ثبت ترم مرخصی).
+ * - تغییر به «مرخصی» وقتی در آن ترم ثبت‌نام (درس) وجود دارد مسدود است.
+ */
+export async function setStudentTermStateAction(input: {
+  studentId: number;
+  termCode: string;
+  statusCode: number;
+  reason: string;
+}): Promise<{ ok: boolean; error?: string; title?: string }> {
+  try {
+    const user = await requireRole(['ADMIN', 'EDU_EXPERT', 'GRADUATEAFFAIRS']);
+    const studentId = Number(input.studentId);
+    const statusCode = Number(input.statusCode);
+    const termCode = String(input.termCode ?? '').trim();
+    const reason = String(input.reason ?? '').trim();
+    if (!Number.isInteger(studentId) || !Number.isInteger(statusCode) || !termCode) {
+      return { ok: false, error: 'ورودی نامعتبر است.' };
+    }
+    if (reason.length < 3) return { ok: false, error: 'دلیل تغییر وضعیت الزامی است.' };
+
+    const uniGate = await requireStudentUniversity(studentId);
+    if (!uniGate.ok) return { ok: false, error: 'دانشجو خارج از دامنهٔ دانشگاه شماست.' };
+
+    const [stu] = await db
+      .select({ id: students.id, universityId: students.universityId })
+      .from(students)
+      .where(eq(students.id, studentId))
+      .limit(1);
+    if (!stu) return { ok: false, error: 'دانشجو یافت نشد.' };
+
+    const [t] = await db
+      .select({ code: term_status_types.code, title: term_status_types.title, isGraduateStatus: term_status_types.isGraduateStatus, allowRegister: term_status_types.allowRegister })
+      .from(term_status_types)
+      .where(eq(term_status_types.code, statusCode))
+      .limit(1);
+    if (!t) return { ok: false, error: 'این کد وضعیت در کدینگ وجود ندارد.' };
+
+    const uni = await getCurrentUniversity().catch(() => null);
+    const termWhere = uni && isRealUniversityId(uni.id)
+      ? and(eq(academic_terms.termCode, termCode), eq(academic_terms.universityId, uni.id))
+      : eq(academic_terms.termCode, termCode);
+    const [term] = await db.select({ id: academic_terms.id, termCode: academic_terms.termCode }).from(academic_terms).where(termWhere).limit(1);
+    if (!term) return { ok: false, error: 'ترم یافت نشد.' };
+
+    // گارد مرخصی: اگر در این ترم ثبت‌نام دارد، اجازهٔ مرخصی نیست.
+    const isLeave = t.title.includes('مرخص');
+    if (isLeave) {
+      const [enr] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(enrollments)
+        .innerJoin(course_offerings, eq(course_offerings.id, enrollments.offeringId))
+        .where(and(eq(enrollments.studentId, studentId), eq(course_offerings.termId, term.id)));
+      if ((enr?.n ?? 0) > 0) {
+        return { ok: false, error: 'این دانشجو در این نیمسال درس ثبت‌شده دارد؛ اول دروس را باید حذف کنید.' };
+      }
+    }
+
+    const [existing] = await db
+      .select({ id: student_term_states.id, statusCode: student_term_states.statusCode, statusTitle: student_term_states.statusTitle })
+      .from(student_term_states)
+      .where(and(eq(student_term_states.studentId, studentId), eq(student_term_states.termId, term.id)))
+      .limit(1);
+
+    const now = new Date();
+    await db.transaction(async (tx) => {
+      if (existing) {
+        await tx.update(student_term_states).set({
+          statusCode: String(t.code),
+          statusTitle: t.title,
+          sourceStatusCode: String(t.code),
+          sourceStatusTitle: t.title,
+          normalizedStatusCode: String(t.code),
+          normalizedStatusTitle: t.title,
+          activatedByUserId: existing.id ? user.id : user.id,
+          activatedAt: now,
+          universityId: stu.universityId ?? null,
+        }).where(eq(student_term_states.id, existing.id));
+      } else {
+        await tx.insert(student_term_states).values({
+          studentId,
+          termId: term.id,
+          termCode: term.termCode,
+          statusCode: String(t.code),
+          statusTitle: t.title,
+          sourceStatusCode: String(t.code),
+          sourceStatusTitle: t.title,
+          normalizedStatusCode: String(t.code),
+          normalizedStatusTitle: t.title,
+          activatedByUserId: user.id,
+          activatedAt: now,
+          universityId: stu.universityId ?? null,
+        } as typeof student_term_states.$inferInsert);
+      }
+      await appendAudit(tx, {
+        actorUserId: user.id,
+        action: existing ? 'STUDENT_TERM_STATUS_CHANGED' : 'STUDENT_TERM_ACTIVATED',
+        entityType: 'student_term_state',
+        entityId: existing?.id ?? studentId,
+        details: JSON.stringify({
+          studentId,
+          termCode: term.termCode,
+          termId: term.id,
+          fromCode: existing?.statusCode ?? null,
+          fromTitle: existing?.statusTitle ?? null,
+          toCode: String(t.code),
+          toTitle: t.title,
+          reason,
+        }),
+      });
+    });
+
+    revalidatePath('/admin/students');
+    return { ok: true, title: t.title };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'خطا در تغییر وضعیت ترم.' };
+  }
+}
+
+/**
  * حذف کاملِ پروندهٔ دانشجو — فقط وقتی هیچ سابقهٔ درسی/مالی/ترمی ندارد.
  * گارد دوم به‌صورت پویا همهٔ FKهای جدول students را چک می‌کند تا حذف،
  * دادهٔ وابسته را یتیم نکند یا با خطای پایگاه‌داده شکست نخورد.
@@ -948,7 +1070,7 @@ export async function saveUserRolesAction(userId: number, roleIds: number[]): Pr
   }
   let added = 0;
   let removed = 0;
-  // 🔒 تغییر نقش = ابطال نشست‌ها در همان تراکنش تا مجوزهای کش‌شدهٔ نشست‌های باز سوءاستفاده نشوند
+  // 🔒 تغییر نقش = ابطال نشست‌ها در همان تراکنش تا مجوز‌های کش‌شدهٔ نشست‌های باز سوءاستفاده نشوند
   await db.transaction(async (tx) => {
     for (const rid of [...want]) {
       if (!have.has(rid)) {
@@ -971,7 +1093,7 @@ export async function saveUserRolesAction(userId: number, roleIds: number[]): Pr
   return { ok: true, added, removed };
 }
 
-/** فیلدهای قابل‌ذخیرهٔ پروندهٔ دانشجو (هم‌گام با تفاوت‌های types.ts) */
+/** فیلد‌های قابل‌ذخیرهٔ پروندهٔ دانشجو (هم‌گام با تفاوت‌های types.ts) */
 export type StudentProfilePatch = {
   firstName?: string | null;
   birthDate?: string | null;
@@ -1287,10 +1409,10 @@ export async function updateStaffProfileAction(
       const nc = clean(patch.nationalCode, 10);
       if (nc !== undefined && nc !== (row.nationalCode ?? null)) {
         // مقدار جدید است → باید کد ملی معتبر ۱۰ رقمی باشد.
-        // قید یکتایی (UNIQUE nationalCode) حذف شده؛ دوقلوها/اشخاص با کد
+        // قید یکتایی (UNIQUE nationalCode) حذف شده؛ دوقلو‌ها/اشخاص با کد
         // مشترک قانونی‌اند و دیگر برخورد (clash) را رد نمی‌کنیم.
-        // اگر کاربر کد را دست نزده (حتی کدهای قدیمی SA/SS/…)، بدون اعتبارسنجی
-        // رد می‌شویم تا ویرایش بقیهٔ فیلدها (موبایل و…) قفل نشود.
+        // اگر کاربر کد را دست نزده (حتی کد‌های قدیمی SA/SS/…)، بدون اعتبارسنجی
+        // رد می‌شویم تا ویرایش بقیهٔ فیلد‌ها (موبایل و…) قفل نشود.
         if (!/^\d{10}$/.test(nc)) return { ok: false, error: 'کد ملی باید ۱۰ رقم باشد.' };
         userSet.nationalCode = nc;
       }
@@ -1344,7 +1466,7 @@ export async function updateStaffProfileAction(
  * خوانده و به کلاینت فرستاده می‌شد؛ نتیجه HTML ۱.۶۶MB و رندر ۶۷۳ms بود.
  * حالا فقط وقتی ادمین تب «استادان» را باز می‌کند یک‌بار واکشی می‌شود.
  *
- * 🔒 همان گاردِ خود صفحه: نقش‌ها/مجوزها + دامنهٔ دانشگاه فعال.
+ * 🔒 همان گاردِ خود صفحه: نقش‌ها/مجوز‌ها + دامنهٔ دانشگاه فعال.
  */
 export async function loadStaffListAction(q?: string): Promise<{
   ok: boolean;
@@ -1370,5 +1492,91 @@ export async function loadStaffListAction(q?: string): Promise<{
     return { ok: true, staffList, userRoleIds, total };
   } catch (e: unknown) {
     return { ok: false, error: e instanceof Error ? e.message : 'فهرست استادان بارگذاری نشد.' };
+  }
+}
+
+
+/**
+ * ???/?????????? ??? ???? ??????? ???? ?????? ????.
+ * - educational_drop: ??? ???? ??????? (?? ???) ???? ???? ?? ????.
+ * - delete_no_grade: ??? ???? ???? ??????? ??? ???? ???? ??????? ??? ????.
+ */
+export async function adminDropEnrollmentAction(input: {
+  studentId: number;
+  enrollmentId: number;
+  reason: string;
+  mode: 'educational_drop' | 'delete_no_grade';
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const user = await requireRole(['ADMIN', 'EDU_EXPERT', 'GRADUATEAFFAIRS']);
+    if (!user.roles.includes('ADMIN') && !user.roles.includes('GRADUATEAFFAIRS')) {
+      const { expertCanEditGrades } = await import('@/lib/expert-scope');
+      if (!(await expertCanEditGrades(user.id))) {
+        return { ok: false, error: '??? ???? ??????/??? ???? ?? ??????.' };
+      }
+    }
+    const studentId = Number(input.studentId);
+    const enrollmentId = Number(input.enrollmentId);
+    const reason = String(input.reason ?? '').trim();
+    const mode = input.mode;
+    if (!Number.isInteger(studentId) || !Number.isInteger(enrollmentId)) return { ok: false, error: '????? ??????? ???.' };
+    if (reason.length < 3) return { ok: false, error: '???? ?????? ???.' };
+
+    const uniGate = await requireStudentUniversity(studentId);
+    if (!uniGate.ok) return { ok: false, error: '?????? ???? ?? ?????? ??????? ?????.' };
+
+    const [row] = await db
+      .select({
+        id: enrollments.id,
+        studentId: enrollments.studentId,
+        gradeValue: enrollments.gradeValue,
+        gradeStatus: enrollments.gradeStatus,
+        samaGradeStatusCode: enrollments.samaGradeStatusCode,
+        offeringId: enrollments.offeringId,
+      })
+      .from(enrollments)
+      .where(and(eq(enrollments.id, enrollmentId), eq(enrollments.studentId, studentId)))
+      .limit(1);
+    if (!row) return { ok: false, error: '??????? ???? ???.' };
+
+    if (mode === 'delete_no_grade') {
+      const hasGrade = row.gradeValue !== null && String(row.gradeValue).trim() !== '';
+      const isFinal = String(row.gradeStatus || '').toUpperCase() === 'FINALIZED';
+      if (hasGrade || isFinal) {
+        return { ok: false, error: '??? ??? ????/????? ????? ????? ????? ????? ?? ????? ???? ??? ??? ????? ????.' };
+      }
+      await db.transaction(async (tx) => {
+        await tx.delete(enrollments).where(eq(enrollments.id, enrollmentId));
+        await appendAudit(tx, {
+          actorUserId: user.id,
+          action: 'ENROLLMENT_DELETED_NO_GRADE',
+          entityType: 'enrollment',
+          entityId: enrollmentId,
+          details: JSON.stringify({ studentId, enrollmentId, offeringId: row.offeringId, reason }),
+        });
+      });
+      revalidatePath('/admin/students');
+      return { ok: true };
+    }
+
+    // educational_drop
+    await db.transaction(async (tx) => {
+      await tx.update(enrollments).set({
+        samaGradeStatusCode: '400',
+        gradeStatus: 'FINALIZED',
+        gradeValue: null,
+      }).where(eq(enrollments.id, enrollmentId));
+      await appendAudit(tx, {
+        actorUserId: user.id,
+        action: 'ENROLLMENT_EDUCATIONAL_DROP',
+        entityType: 'enrollment',
+        entityId: enrollmentId,
+        details: JSON.stringify({ studentId, enrollmentId, offeringId: row.offeringId, reason, code: '400' }),
+      });
+    });
+    revalidatePath('/admin/students');
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : '??? ?? ???/??? ??? ??????.' };
   }
 }

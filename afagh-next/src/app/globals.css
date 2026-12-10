@@ -1031,41 +1031,27 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
     print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important;
   }
 }
-/* ??? ?????????? (????????? ??????????): ???/?????? ???? ? ????? */
+/* ??? ?????????? (????????? ??????????): ??? ??????? ???? ???? QR/????? ?????????? */
 @media print {
   body.printing-bw .transcript-print-area,
   body.printing-bw .transcript-print-area * {
     color: #000 !important;
-    border-color: #333 !important;
     text-shadow: none !important;
     box-shadow: none !important;
+    -webkit-print-color-adjust: economy !important;
+    print-color-adjust: economy !important;
   }
+  /* QR ? ????? ?? ???? ??? */
+  body.printing-bw .transcript-print-area img,
   body.printing-bw .transcript-print-area svg,
   body.printing-bw .transcript-print-area svg * {
-    color: #000 !important;
-    fill: #000 !important;
-    stroke: #000 !important;
-  }
-  body.printing-bw .transcript-print-area img {
-    filter: grayscale(100%) contrast(120%) !important;
-  }
-  body.printing-bw .transcript-print-area .tr-watermark > span {
-    color: rgba(0,0,0,0.18) !important;
-    border-color: rgba(0,0,0,0.15) !important;
+    filter: none !important;
+    color: initial !important;
   }
   body.printing-bw .transcript-print-area .tr-unverified-band {
-    background: #eee !important;
+    background: #f5f5f5 !important;
     color: #000 !important;
-    border-color: #555 !important;
   }
-  /* ???? ??? ???? ?? ?????? ??? ?? ???? print-bw */
-  .print-bw, .print-bw * {
-    color: #000 !important;
-    border-color: #333 !important;
-    text-shadow: none !important;
-    box-shadow: none !important;
-  }
-  .print-bw img { filter: grayscale(100%) contrast(120%) !important; }
 }
 .transcript-print-area .term-grid { width: 100%; }
 .transcript-print-area .tr-term-row {

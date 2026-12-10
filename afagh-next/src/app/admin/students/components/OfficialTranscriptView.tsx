@@ -24,6 +24,8 @@ export default function OfficialTranscriptView({
  onEditGrade,
  canEditTermStatus,
  onEditTermStatus,
+  issuerName,
+  issuerRole,
  printOptions = DEFAULT_PRINT_OPTIONS,
  originUniversity = null,
  universityCode = null,
@@ -38,6 +40,8 @@ export default function OfficialTranscriptView({
  onEditGrade?: (row: TranscriptRow) => void;
  canEditTermStatus?: boolean;
  onEditTermStatus?: (termCode: string, termTitle: string | null, currentStatus: string | null) => void;
+  issuerName?: string;
+  issuerRole?: string;
  printOptions?: TranscriptPrintOptions;
  originUniversity?: OriginUniversity | null;
  /** کد دانشگاه مالک رکورد (مثل ZARINE) — برای عنوان دقیق وضعیت سما */
@@ -148,7 +152,11 @@ export default function OfficialTranscriptView({
  const termCell = (t: TermGroup) => (
  <section key={t.termCode} className="term-block min-w-0">
  <div className="bg-slate-100 border-b border-slate-300 px-1 py-1 font-extrabold text-3xs text-center">
- {termDisplayTitle(t.termCode, t.termTitle)}
+ {canEditTermStatus && onEditTermStatus ? (
+   <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-indigo-800 print:no-underline" onClick={() => onEditTermStatus(t.termCode, t.termTitle, t.termStatusTitle ?? null)} title="????? ????? ??? ??????">
+    {termDisplayTitle(t.termCode, t.termTitle)}
+   </button>
+  ) : termDisplayTitle(t.termCode, t.termTitle)}
  <span className="block font-normal text-slate-700">????? ??????: {canEditTermStatus && onEditTermStatus ? (
    <button type="button" className="font-bold underline decoration-dotted underline-offset-2 hover:text-indigo-800 print:no-underline" onClick={() => onEditTermStatus(t.termCode, t.termTitle, t.termStatusTitle ?? null)} title="????? ????? ??? ??????">
     {t.termStatusTitle || '?'}
@@ -382,6 +390,11 @@ export default function OfficialTranscriptView({
  <span>غیرقابل استناد</span>
  </div>
  )}
- </div>
+   {issuerName && (
+   <div className="mt-2 border-t border-slate-300 px-2 py-1 text-[8px] text-slate-600 print:text-black">
+    ???/???? ????: <span className="font-bold">{issuerName}</span>{issuerRole ? ` ? ${issuerRole}` : ''} ? ??????? ????
+   </div>
+  )}
+</div>
  );
 }

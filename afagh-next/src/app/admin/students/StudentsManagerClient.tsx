@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { backfillRolesAction, bulkForcePasswordChangeAction, bulkResetPasswordsAction, bulkResetToNationalCodeAction, createStaffExpertAction, deleteStudentCompletelyAction, getCohortStats, getTranscript, getTranscriptRegulation, loadStaffListAction, resetUserPasswordAction, saveUserRolesAction, setStudentRegulationAction, setUserActiveAction, updateStaffProfileAction, updateStudentProfileAction, type TranscriptRow, type StudentProfilePatch } from './actions';
+import { backfillRolesAction, bulkForcePasswordChangeAction, bulkResetPasswordsAction, bulkResetToNationalCodeAction, createStaffExpertAction, deleteStudentCompletelyAction, getCohortStats, getTranscript, getTranscriptRegulation, loadStaffListAction, resetUserPasswordAction, saveUserRolesAction, setStudentRegulationAction, setStudentTermStateAction, setUserActiveAction, updateStaffProfileAction, updateStudentProfileAction, adminDropEnrollmentAction, type TranscriptRow, type StudentProfilePatch } from './actions';
 import { askConfirm } from '@/lib/ui-feedback';
 import { requestStepUpAction } from '@/lib/step-up-actions';
 import type { RegulationConfig } from '@/lib/regulations-engine';
@@ -198,6 +198,12 @@ export default function StudentsManagerClient(props: {
  const [autoSamaCode, setAutoSamaCode] = useState<{ code: string | null; title: string }>({ code: null, title: 'در حال محاسبه...' });
  const [selectedSamaCode, setSelectedSamaCode] = useState<string>('AUTO');
 
+  // ?? ????? ????? ?????? (?????/?? ??? ?????/...) ??
+  const [termStatusModal, setTermStatusModal] = useState<{ termCode: string; termTitle: string | null; current: string | null } | null>(null);
+  const [termStatusCode, setTermStatusCode] = useState<string>('');
+  const [termStatusReason, setTermStatusReason] = useState<string>('');
+  const [termStatusSaving, setTermStatusSaving] = useState(false);
+
  // مودال تاریخچه لاگ تغییرات نمره
  const [auditLogModalOpen, setAuditLogModalOpen] = useState(false);
  const [auditLogs, setAuditLogs] = useState<any[]>([]);
@@ -364,6 +370,38 @@ export default function StudentsManagerClient(props: {
  setCreateStaffBusy(false);
  }
  };
+
+  const openTermStatus = (termCode: string, termTitle: string | null, current: string | null) => {
+    const cur = (props.termStatusOptions ?? []).find(o => o.title === current);
+    setTermStatusCode(cur ? String(cur.code) : '');
+    setTermStatusReason('');
+    setTermStatusModal({ termCode, termTitle, current });
+  };
+  const saveTermStatus = async () => {
+    if (!currentStudent || !termStatusModal) return;
+    const code = Number(termStatusCode);
+    if (!Number.isInteger(code) || !termStatusCode) { showToast('????? ?????? ?? ?????? ????.'); return; }
+    if (!termStatusReason.trim()) { showToast('???? ????? ????? ?????? ???.'); return; }
+    setTermStatusSaving(true);
+    try {
+      const res = await setStudentTermStateAction({ studentId: currentStudent.id, termCode: termStatusModal.termCode, statusCode: code, reason: termStatusReason.trim() });
+      if (res.ok) { showToast(`????? ?????? ?? ?${res.title || '?'}? ????? ???.`); setTermStatusModal(null); setTranscriptLoading(true); getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(() => setTranscript([])).finally(() => setTranscriptLoading(false)); }
+      else { showToast(res.error || '??? ?? ????? ????? ??????.'); }
+    } finally { setTermStatusSaving(false); }
+  };
+  const handleDropEnrollment = async (mode: 'educational_drop' | 'delete_no_grade') => {
+    if (!currentStudent || !gradeEditTarget?.enrollmentId) { showToast('??? ???? ??????? ???? ??? ????.'); return; }
+    const reason = gradeReasonInput.trim();
+    if (reason.length < 3) { showToast('???? ???/??? ??????? ???? ?? ?? ???? ????? ?????? ???? ????.'); return; }
+    const label = mode === 'educational_drop' ? '??? ??? ?????? (?? ???)' : '??? ??? ???? ????';
+    if (!window.confirm(`${label} ???? ??? ??? ????? ????`)) return;
+    setGradeSaving(true);
+    try {
+      const res = await adminDropEnrollmentAction({ studentId: currentStudent.id, enrollmentId: gradeEditTarget.enrollmentId, reason, mode });
+      if (res.ok) { showToast(mode === 'educational_drop' ? '??? ?????? ??? ??.' : '??? ???? ???? ??? ??.'); setGradeEditModalOpen(false); setTranscriptLoading(true); getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(() => setTranscript([])).finally(() => setTranscriptLoading(false)); }
+      else { showToast(res.error || '??? ?? ????? ??????.'); }
+    } finally { setGradeSaving(false); }
+  };
 
  const openEditGrade = (row: TranscriptRow) => {
  setGradeEditTarget(row);
@@ -1160,6 +1198,10 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  codeLabels={props.codeLabels}
  canEditGrades={props.canEditGrades}
  onEditGrade={openEditGrade}
+ canEditTermStatus={props.canEditTermStatus}
+ onEditTermStatus={openTermStatus}
+ issuerName={props.issuerName}
+ issuerRole={props.issuerRole}
  printOptions={printOptions}
  originUniversity={originUniversity}
  universityCode={uniCodeOf(currentStudent.universityId)}
