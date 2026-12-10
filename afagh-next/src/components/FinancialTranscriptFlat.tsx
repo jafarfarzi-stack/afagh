@@ -370,6 +370,9 @@ export interface FinancialTranscriptProps {
   leadBlock?: ReactNode;
   /** بلوک رسمیت انتهای سند (مثلاً QR استعلام + مهر در نمای دانشجو) */
   verifyBlock?: ReactNode;
+  /** صادرکنندهٔ نسخه: نام کارشناس چاپ‌کننده (فوتر «چاپ/صدور توسط …») */
+  issuerName?: string;
+  issuerRole?: string;
 }
 
 export default function FinancialTranscriptFlat({
@@ -387,6 +390,8 @@ export default function FinancialTranscriptFlat({
   loans = [],
   leadBlock,
   verifyBlock,
+  issuerName,
+  issuerRole,
 }: FinancialTranscriptProps) {
   const paidTotal = totals.payments + totals.chequesCleared + totals.loans;
   const grand = balanceBadge(totals.balance);
@@ -1132,6 +1137,12 @@ export default function FinancialTranscriptFlat({
                   <div className="border-t border-slate-400 pt-1">نام و امضا</div>
                 </div>
               </div>
+              {/* فوتر صادرکننده — در پاصفحه تکرار می‌شود (درخواست کاربر) */}
+              {issuerName ? (
+                <div className="border-t border-slate-300 px-4 py-1 text-[8px] text-slate-600 print:text-black">
+                  چاپ/صدور توسط: <span className="font-bold">{issuerName}</span>{issuerRole ? ` — ${issuerRole}` : ''} · سامانهٔ آفاق
+                </div>
+              ) : null}
             </td>
           </tr>
         </tfoot>

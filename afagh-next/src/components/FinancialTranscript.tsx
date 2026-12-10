@@ -390,6 +390,9 @@ export interface FinancialTranscriptProps {
   leadBlock?: ReactNode;
   /** بلوک رسمیت انتهای سند (مثلاً QR استعلام + مهر در نمای دانشجو) */
   verifyBlock?: ReactNode;
+  /** صادرکنندهٔ نسخه: نام کارشناس چاپ‌کننده (فوتر «چاپ/صدور توسط …») */
+  issuerName?: string;
+  issuerRole?: string;
 }
 
 export default function FinancialTranscript({
@@ -407,6 +410,8 @@ export default function FinancialTranscript({
   loans = [],
   leadBlock,
   verifyBlock,
+  issuerName,
+  issuerRole,
 }: FinancialTranscriptProps) {
   const paidTotal = totals.payments + totals.chequesCleared + totals.loans;
   const grand = balanceBadge(totals.balance);
@@ -457,14 +462,23 @@ export default function FinancialTranscript({
             <p className="font-semibold text-slate-700">وزارت علوم، تحقیقات و فناوری</p>
             {universityTitle ? <p className="font-extrabold text-slate-900 text-sm">{universityTitle}</p> : null}
             <p className="text-2xs text-slate-500">معاونت اداری و مالی — ادارهٔ امور مالی</p>
+            {issuedAt ? <p className="text-2xs text-slate-600">تاریخ صدور: <b className="font-mono">{issuedAt}</b></p> : null}
           </div>
-          {/* ستون چپ (اطلاعات سند) */}
-          <div className="space-y-1 text-center sm:text-left font-mono text-2xs">
-            {student.documentNo ? <p><span className="font-sans text-slate-500">شماره سند: </span><b>{student.documentNo}</b></p> : null}
-            <p><span className="font-sans text-slate-500">شماره پرونده: </span><b>{faDigits(student.parvandehNo || student.studentCode || '—')}</b></p>
-            {issuedAt ? <p><span className="font-sans text-slate-500">تاریخ صدور: </span><b>{issuedAt}</b></p> : null}
-            <p className="tr-print-hide"><span className="font-sans text-slate-500">صفحه: </span><b>۱ از ۱</b></p>
-            <p><span className="font-sans text-slate-500">وضعیت: </span><b>{(student.status && STATUS_FA[student.status]) || student.status || '—'}</b></p>
+          {/* ستون چپ — عکس دانشجو (چپ‌چین در انتهای سربرگ؛ همان الگوی کارنامهٔ تحصیلی.
+              نسبت ۳×۴ با object-cover قفل شده تا چهره در چاپ کشیده نشود.) */}
+          <div className="flex w-[17mm] shrink-0 justify-end">
+            <div className="h-[22mm] w-[17mm] shrink-0 overflow-hidden border border-slate-400">
+              {student.photoUrl ? (
+                <img
+                  src={student.photoUrl}
+                  alt="عکس دانشجو"
+                  className="h-full w-full object-cover"
+                  style={{ objectFit: 'cover', objectPosition: '50% 30%' }}
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-[9px] text-slate-400">عکس</div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -557,6 +571,16 @@ export default function FinancialTranscript({
                 <span className={`rounded-full border px-2 py-0.5 text-[9px] font-black ${grand.cls}`}>{grand.text}</span>
               </td>
             </tr>
+            {/* شناسه‌های سند — قبلاً در ستون چپ سربرگ بود؛ با انتقال عکس به سربرگ
+                (الگوی کارنامهٔ تحصیلی) به جدول مشخصات منتقل شد */}
+            <tr>
+              <td className="border border-slate-300 bg-slate-100 px-1.5 py-1 font-bold text-slate-700">شمارهٔ سند</td>
+              <td className="border border-slate-300 px-1.5 py-1 font-mono">{student.documentNo || '—'}</td>
+              <td className="border border-slate-300 bg-slate-100 px-1.5 py-1 font-bold text-slate-700">شمارهٔ پرونده</td>
+              <td className="border border-slate-300 px-1.5 py-1 font-mono">{faDigits(student.parvandehNo || student.studentCode || '—')}</td>
+              <td className="border border-slate-300 bg-slate-100 px-1.5 py-1 font-bold text-slate-700">وضعیت</td>
+              <td className="border border-slate-300 px-1.5 py-1">{(student.status && STATUS_FA[student.status]) || student.status || '—'}</td>
+            </tr>
             {student.originUniversityTitle ? (
               <tr>
                 <td className="border border-slate-300 bg-slate-100 px-1.5 py-1 font-bold text-slate-700">دانشگاه مبدأ</td>
@@ -565,22 +589,8 @@ export default function FinancialTranscript({
             ) : null}
           </tbody>
           </table>
-          {/* عکس — چسبیده به سمت چپ جدول مشخصات.
-              ⚠ نسبت ۳×۴ با `object-cover` قفل شده است: اگر `object-fit` در چاپ
-              از دست برود، مرورگر `fill` می‌زند و چهره به‌شدت کشیده می‌شود.
-              به همین دلیل هم کلاس و هم `style` درون‌خطی ست شده‌اند. */}
-          <div className="flex h-[22mm] w-[17mm] shrink-0 items-center justify-center overflow-hidden border border-slate-400">
-            {student.photoUrl ? (
-              <img
-                src={student.photoUrl}
-                alt="عکس دانشجو"
-                className="h-full w-full object-cover"
-                style={{ objectFit: 'cover', objectPosition: '50% 30%' }}
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-[9px] text-slate-400">عکس</div>
-            )}
-          </div>
+          {/* عکس دانشجو به سربرگ منتقل شد (ستون چپ سربرگ — الگوی کارنامهٔ تحصیلی)؛
+              اینجا دیگر تصویر تکراری چاپ نمی‌شود. */}
         </div>
 
         {leadBlock}
@@ -913,6 +923,13 @@ export default function FinancialTranscript({
                   <div className="border-t border-slate-400 pt-1">نام و امضا</div>
                 </div>
               </div>
+              {/* فوتر صادرکننده — در پاصفحه تکرار می‌شود تا روی هر برگهٔ چاپی
+                  معلوم باشد چه کسی سند را صادر/چاپ کرده (درخواست کاربر) */}
+              {issuerName ? (
+                <div className="border-t border-slate-300 px-4 py-1 text-[8px] text-slate-600 print:text-black">
+                  چاپ/صدور توسط: <span className="font-bold">{issuerName}</span>{issuerRole ? ` — ${issuerRole}` : ''} · سامانهٔ آفاق
+                </div>
+              ) : null}
             </td>
           </tr>
         </tfoot>

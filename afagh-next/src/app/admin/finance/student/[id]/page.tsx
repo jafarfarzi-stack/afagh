@@ -37,7 +37,13 @@ function jdate(d: string | Date | null | undefined): string {
 }
 
 export default async function StudentFinancePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ format?: string }> }) {
-  await requireRole(FINANCE);
+  const me = await requireRole(FINANCE);
+  // صادرکنندهٔ کارنامهٔ مالی: نام کاربر جاری + نخستین نقش اداری (الگوی کارنامهٔ تحصیلی)
+  const roleLabels = (await import('@/lib/panel-links')).ROLE_LABELS;
+  const issuerRole = me.roles
+    .filter(r => r !== 'STUDENT')
+    .map(r => roleLabels[r] ?? r)
+    .find(Boolean) ?? 'کارتابل سامانه';
 
   const { id } = await params;
   const studentId = Number(id);
@@ -177,6 +183,8 @@ const fin = await getStudentFinance(studentId, {
           logoUrl={logoUrl}
           issuedAt={jdate(new Date())}
           viewerRole="FINANCE"
+          issuerName={me.name}
+          issuerRole={issuerRole}
           verifyBlock={financeVerify ? <FinanceVerifyBlock url={financeVerify.url} qr={financeVerify.qr} expiresAt={financeVerify.expiresAt} code={financeVerify.code} /> : undefined}
           cheques={fin.cheques.map((c) => ({
             id: c.id, chequeNo: c.chequeNo, bankName: c.bankName,
