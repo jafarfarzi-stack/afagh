@@ -1104,7 +1104,7 @@ export async function updateStudentProfileAction(
   }
   if (!z.coerce.number().int().positive().safeParse(studentId).success) return { ok: false, error: 'شناسهٔ دانشجو یا مقادیر نامعتبر است.' };
   const gated = studentProfilePatchSchema.safeParse(patch);
-  if (!gated.success) return { ok: false, error: gated.error.errors[0]?.message ?? 'مقادیر نامعتبر است.' };
+  if (!gated.success) return { ok: false, error: gated.error.issues[0]?.message ?? 'مقادیر نامعتبر است.' };
   if (!studentId || !patch || typeof patch !== 'object') return { ok: false, error: 'شناسهٔ دانشجو یا مقادیر نامعتبر است.' };
   const uni = await getCurrentUniversity().catch(() => null);
   if (!uni) return { ok: false, error: 'دانشگاه فعال نامشخص است.' };
@@ -1261,7 +1261,7 @@ export async function updateStaffProfileAction(
   }
   if (!z.coerce.number().int().positive().safeParse(staffId).success) return { ok: false, error: 'شناسهٔ پرونده یا مقادیر نامعتبر است.' };
   const gated = staffProfilePatchSchema.safeParse(patch);
-  if (!gated.success) return { ok: false, error: gated.error.errors[0]?.message ?? 'مقادیر نامعتبر است.' };
+  if (!gated.success) return { ok: false, error: gated.error.issues[0]?.message ?? 'مقادیر نامعتبر است.' };
   if (!staffId || !patch || typeof patch !== 'object') return { ok: false, error: 'شناسهٔ پرونده یا مقادیر نامعتبر است.' };
   const uni = await getCurrentUniversity().catch(() => null);
   if (!uni) return { ok: false, error: 'دانشگاه فعال نامشخص است.' };
