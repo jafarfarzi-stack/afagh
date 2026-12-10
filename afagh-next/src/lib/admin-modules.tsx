@@ -513,7 +513,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/weekly-board',
     icon: <Icon emoji="🗓️" />,
-    title: '????? ? ??? ??????? ?????',
+    title: 'تابلو و چاپ برنامهٔ هفتگی',
     desc: 'برنامهٔ هفتگی کلاس‌ها — قابل چاپ برای نصب روی سردر',
     group: 'plan',
     roles: ['ADMIN', 'EDU_EXPERT'],

@@ -153,15 +153,15 @@ export default function OfficialTranscriptView({
  <section key={t.termCode} className="term-block min-w-0">
  <div className="bg-slate-100 border-b border-slate-300 px-1 py-1 font-extrabold text-3xs text-center">
  {canEditTermStatus && onEditTermStatus ? (
-   <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-indigo-800 print:no-underline" onClick={() => onEditTermStatus(t.termCode, t.termTitle, t.termStatusTitle ?? null)} title="????? ????? ??? ??????">
+   <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-indigo-800 print:no-underline" onClick={() => onEditTermStatus(t.termCode, t.termTitle, t.termStatusTitle ?? null)} title="تغییر وضعیت این نیمسال">
     {termDisplayTitle(t.termCode, t.termTitle)}
    </button>
   ) : termDisplayTitle(t.termCode, t.termTitle)}
- <span className="block font-normal text-slate-700">????? ??????: {canEditTermStatus && onEditTermStatus ? (
-   <button type="button" className="font-bold underline decoration-dotted underline-offset-2 hover:text-indigo-800 print:no-underline" onClick={() => onEditTermStatus(t.termCode, t.termTitle, t.termStatusTitle ?? null)} title="????? ????? ??? ??????">
+ <span className="block font-normal text-slate-700">وضعیت نیمسال: {canEditTermStatus && onEditTermStatus ? (
+   <button type="button" className="font-bold underline decoration-dotted underline-offset-2 hover:text-indigo-800 print:no-underline" onClick={() => onEditTermStatus(t.termCode, t.termTitle, t.termStatusTitle ?? null)} title="تغییر وضعیت این نیمسال">
     {t.termStatusTitle || '?'}
    </button>
-  ) : (t.termStatusTitle || '?')} ? <b className={t.probation ? 'text-red-700' : 'text-emerald-700'}>{t.probation ? '?????' : '????'}</b></span>
+  ) : (t.termStatusTitle || '—')} · <b className={t.probation ? 'text-red-700' : 'text-emerald-700'}>{t.probation ? 'مشروط' : 'عادی'}</b></span>
  </div>
  <table className="tr-term-table w-full text-[9px] rt rt--scroll" style={{ tableLayout: 'fixed' }}>
  <colgroup>
@@ -392,7 +392,7 @@ export default function OfficialTranscriptView({
  )}
    {issuerName && (
    <div className="mt-2 border-t border-slate-300 px-2 py-1 text-[8px] text-slate-600 print:text-black">
-    ???/???? ????: <span className="font-bold">{issuerName}</span>{issuerRole ? ` ? ${issuerRole}` : ''} ? ??????? ????
+    چاپ/صدور توسط: <span className="font-bold">{issuerName}</span>{issuerRole ? ` — ${issuerRole}` : ''} · سامانهٔ آفاق
    </div>
   )}
 </div>

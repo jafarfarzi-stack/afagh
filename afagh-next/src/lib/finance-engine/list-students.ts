@@ -100,7 +100,7 @@ const ZERO_SUMMARY: FinanceSummary = {
 const DEBT_ARR = `ARRAY[${ledgerTypesCsv(DEBT_LEDGER_TYPES)}]::text[]`;
 /**
  * «اعتبار» بدونِ پرداخت: در موتورِ JS، `PAYMENT`/`POS_PAYMENT` پیش از
- * بررسیِ اعتبار به کف�� «پرداخت» می‌روند و دیگر جزوِ اعتبار شمرده نمی‌شوند.
+ * بررسیِ اعتبار به کیف «پرداخت» می‌روند و دیگر جزوِ اعتبار شمرده نمی‌شوند.
  * همین تفکیک باید در SQL هم رعایت شود وگرنه پرداخت دوبار کسر می‌شود.
  */
 const CREDIT_EX_PAY_TYPES = CREDIT_LEDGER_TYPES.filter(t => t !== 'PAYMENT' && t !== 'POS_PAYMENT');

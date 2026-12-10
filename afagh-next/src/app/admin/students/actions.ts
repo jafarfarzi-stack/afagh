@@ -1497,9 +1497,9 @@ export async function loadStaffListAction(q?: string): Promise<{
 
 
 /**
- * ???/?????????? ??? ???? ??????? ???? ?????? ????.
- * - educational_drop: ??? ???? ??????? (?? ???) ???? ???? ?? ????.
- * - delete_no_grade: ??? ???? ???? ??????? ??? ???? ???? ??????? ??? ????.
+ * حذف/حذف‌آموزشی یک درس دانشجو توسط کارشناس مجاز.
+ * - educational_drop: ثبت حذف آموزشی (کد ۴۰۰) بدون نیاز به نمره.
+ * - delete_no_grade: حذف کامل درس بدون‌نمره وقتی هنوز نمره‌ای ثبت نشده.
  */
 export async function adminDropEnrollmentAction(input: {
   studentId: number;
@@ -1512,18 +1512,18 @@ export async function adminDropEnrollmentAction(input: {
     if (!user.roles.includes('ADMIN') && !user.roles.includes('GRADUATEAFFAIRS')) {
       const { expertCanEditGrades } = await import('@/lib/expert-scope');
       if (!(await expertCanEditGrades(user.id))) {
-        return { ok: false, error: '??? ???? ??????/??? ???? ?? ??????.' };
+        return { ok: false, error: 'شما مجوز ثبت‌نمره/حذف درس را ندارید.' };
       }
     }
     const studentId = Number(input.studentId);
     const enrollmentId = Number(input.enrollmentId);
     const reason = String(input.reason ?? '').trim();
     const mode = input.mode;
-    if (!Number.isInteger(studentId) || !Number.isInteger(enrollmentId)) return { ok: false, error: '????? ??????? ???.' };
-    if (reason.length < 3) return { ok: false, error: '???? ?????? ???.' };
+    if (!Number.isInteger(studentId) || !Number.isInteger(enrollmentId)) return { ok: false, error: 'شناسه نامعتبر است.' };
+    if (reason.length < 3) return { ok: false, error: 'دلیل الزامی است.' };
 
     const uniGate = await requireStudentUniversity(studentId);
-    if (!uniGate.ok) return { ok: false, error: '?????? ???? ?? ?????? ??????? ?????.' };
+    if (!uniGate.ok) return { ok: false, error: 'دسترسی خارج از دانشگاه مجاز نیست.' };
 
     const [row] = await db
       .select({
@@ -1537,13 +1537,13 @@ export async function adminDropEnrollmentAction(input: {
       .from(enrollments)
       .where(and(eq(enrollments.id, enrollmentId), eq(enrollments.studentId, studentId)))
       .limit(1);
-    if (!row) return { ok: false, error: '??????? ???? ???.' };
+    if (!row) return { ok: false, error: 'درس/ثبت‌نام یافت نشد.' };
 
     if (mode === 'delete_no_grade') {
       const hasGrade = row.gradeValue !== null && String(row.gradeValue).trim() !== '';
       const isFinal = String(row.gradeStatus || '').toUpperCase() === 'FINALIZED';
       if (hasGrade || isFinal) {
-        return { ok: false, error: '??? ??? ????/????? ????? ????? ????? ????? ?? ????? ???? ??? ??? ????? ????.' };
+        return { ok: false, error: 'این درس قبلاً نمره/وضعیت نهایی دارد؛ ابتدا نمره را پاک کنید سپس حذف کنید.' };
       }
       await db.transaction(async (tx) => {
         await tx.delete(enrollments).where(eq(enrollments.id, enrollmentId));
@@ -1577,6 +1577,6 @@ export async function adminDropEnrollmentAction(input: {
     revalidatePath('/admin/students');
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : '??? ?? ???/??? ??? ??????.' };
+    return { ok: false, error: e instanceof Error ? e.message : 'خطا در حذف/ثبت حذف آموزشی.' };
   }
 }

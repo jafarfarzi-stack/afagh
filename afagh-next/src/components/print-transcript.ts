@@ -16,7 +16,7 @@ export function doPrintTranscript(
   opts?: { bw?: boolean },
 ): void {
   if (typeof document === 'undefined') return;
-  const bw = opts?.bw === true; // ??? ?? ?????? ???? ?????
+  const bw = opts?.bw === true; // BW فقط با درخواست صریح فعال می‌شود
   const src = document.querySelector('.transcript-print-area');
   const holder = document.createElement('div');
   holder.id = 'transcript-print-root';

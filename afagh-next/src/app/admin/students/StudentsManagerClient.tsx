@@ -198,7 +198,7 @@ export default function StudentsManagerClient(props: {
  const [autoSamaCode, setAutoSamaCode] = useState<{ code: string | null; title: string }>({ code: null, title: 'در حال محاسبه...' });
  const [selectedSamaCode, setSelectedSamaCode] = useState<string>('AUTO');
 
-  // ?? ????? ????? ?????? (?????/?? ??? ?????/...) ??
+  // ── تغییر وضعیت نیمسال (مرخصی/در حال تحصیل/...) ──
   const [termStatusModal, setTermStatusModal] = useState<{ termCode: string; termTitle: string | null; current: string | null } | null>(null);
   const [termStatusCode, setTermStatusCode] = useState<string>('');
   const [termStatusReason, setTermStatusReason] = useState<string>('');
@@ -380,26 +380,26 @@ export default function StudentsManagerClient(props: {
   const saveTermStatus = async () => {
     if (!currentStudent || !termStatusModal) return;
     const code = Number(termStatusCode);
-    if (!Number.isInteger(code) || !termStatusCode) { showToast('????? ?????? ?? ?????? ????.'); return; }
-    if (!termStatusReason.trim()) { showToast('???? ????? ????? ?????? ???.'); return; }
+    if (!Number.isInteger(code) || !termStatusCode) { showToast('وضعیت نیمسال را انتخاب کنید.'); return; }
+    if (!termStatusReason.trim()) { showToast('دلیل تغییر وضعیت الزامی است.'); return; }
     setTermStatusSaving(true);
     try {
       const res = await setStudentTermStateAction({ studentId: currentStudent.id, termCode: termStatusModal.termCode, statusCode: code, reason: termStatusReason.trim() });
-      if (res.ok) { showToast(`????? ?????? ?? ?${res.title || '?'}? ????? ???.`); setTermStatusModal(null); setTranscriptLoading(true); getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(() => setTranscript([])).finally(() => setTranscriptLoading(false)); }
-      else { showToast(res.error || '??? ?? ????? ????? ??????.'); }
+      if (res.ok) { showToast(`وضعیت نیمسال به «${res.title || '—'}» تغییر کرد.`); setTermStatusModal(null); setTranscriptLoading(true); getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(() => setTranscript([])).finally(() => setTranscriptLoading(false)); }
+      else { showToast(res.error || 'خطا در تغییر وضعیت نیمسال.'); }
     } finally { setTermStatusSaving(false); }
   };
   const handleDropEnrollment = async (mode: 'educational_drop' | 'delete_no_grade') => {
-    if (!currentStudent || !gradeEditTarget?.enrollmentId) { showToast('??? ???? ??????? ???? ??? ????.'); return; }
+    if (!currentStudent || !gradeEditTarget?.enrollmentId) { showToast('این ردیف ثبت‌نام قابل حذف نیست.'); return; }
     const reason = gradeReasonInput.trim();
-    if (reason.length < 3) { showToast('???? ???/??? ??????? ???? ?? ?? ???? ????? ?????? ???? ????.'); return; }
-    const label = mode === 'educational_drop' ? '??? ??? ?????? (?? ???)' : '??? ??? ???? ????';
-    if (!window.confirm(`${label} ???? ??? ??? ????? ????`)) return;
+    if (reason.length < 3) { showToast('برای حذف/حذف آموزشی، دلیل را در کادر «دلیل تغییر» وارد کنید.'); return; }
+    const label = mode === 'educational_drop' ? 'ثبت حذف آموزشی (کد ۴۰۰)' : 'حذف درس بدون نمره';
+    if (!window.confirm(`${label} برای این درس انجام شود؟`)) return;
     setGradeSaving(true);
     try {
       const res = await adminDropEnrollmentAction({ studentId: currentStudent.id, enrollmentId: gradeEditTarget.enrollmentId, reason, mode });
-      if (res.ok) { showToast(mode === 'educational_drop' ? '??? ?????? ??? ??.' : '??? ???? ???? ??? ??.'); setGradeEditModalOpen(false); setTranscriptLoading(true); getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(() => setTranscript([])).finally(() => setTranscriptLoading(false)); }
-      else { showToast(res.error || '??? ?? ????? ??????.'); }
+      if (res.ok) { showToast(mode === 'educational_drop' ? 'حذف آموزشی ثبت شد.' : 'درس بدون نمره حذف شد.'); setGradeEditModalOpen(false); setTranscriptLoading(true); getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(() => setTranscript([])).finally(() => setTranscriptLoading(false)); }
+      else { showToast(res.error || 'خطا در انجام عملیات.'); }
     } finally { setGradeSaving(false); }
   };
 
@@ -1095,7 +1095,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  ['showStudyMode', 'شیوه آموزشی'],
  ['showAllQuotas', 'همهٔ انواع سهمیه'],
  ['unverified', 'غیرقابل استناد (واترمارک)'],
-  ['printBw', '??? ??????????'],
+  ['printBw', 'چاپ سیاه‌وسفید'],
  ['thesisQualitative', 'پایان‌نامه کیفی'],
  ] as [keyof Omit<TranscriptPrintOptions, 'layout'>, string][]).map(([k, label]) => (
  <label
