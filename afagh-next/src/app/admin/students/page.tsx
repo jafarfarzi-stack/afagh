@@ -406,7 +406,13 @@ const [head] = await db.select().from(roles).where(eq(roles.code, 'DEP_HEAD')).l
  const [repOptions, repResult] = await Promise.all([
  getStudentReportOptions(currentUniversityId).catch(() => ({ years: [] as number[], majorNames: [] as string[] })),
  repRan
- ? runStudentReport(repFilters, currentUniversityId, repScope).catch(() => null)
+ ? runStudentReport(
+ repFilters,
+ currentUniversityId,
+ repScope,
+ 200,
+ degrees.find(d => d.id === repFilters.degreeLevelId)?.title ?? null,
+ ).catch(() => null)
  : Promise.resolve(null),
  ]);
  const csvParams = new URLSearchParams();

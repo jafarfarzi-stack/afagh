@@ -1172,7 +1172,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  >
  <input
  type="text"
- placeholder="🔍 جستجو: شماره دانشجویی، کد ملی یا نام..."
+ placeholder="🔍 جستجو: نام و نام خانوادگی (حتی با هم)، شماره دانشجویی یا کد ملی..."
  value={searchQuery}
  onChange={e => setSearchQuery(e.target.value)}
  className="w-full max-w-md bg-slate-50 border border-slate-300 rounded px-3 py-1.5 text-xs"

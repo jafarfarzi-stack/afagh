@@ -140,12 +140,12 @@ function rowsOf<T>(res: unknown): T[] {
   return Array.isArray(r?.rows) ? r.rows : [];
 }
 
-function describeFilters(f: StudentReportFilters): string {
+function describeFilters(f: StudentReportFilters, degreeTitle?: string | null): string {
   const faYear = (y: number) => String(y).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
   const parts: string[] = [];
   if (f.year) parts.push(`ورودی ${faYear(f.year)}`);
   if (f.major) parts.push(`رشتهٔ «${f.major}»`);
-  if (f.degreeLevelId) parts.push('مقطع انتخابی');
+  if (f.degreeLevelId) parts.push(`مقطع ${degreeTitle || 'انتخابی'}`);
   if (f.status) parts.push(`وضعیت ${studentStatusFa(f.status)}`);
   if (f.q) parts.push(`جست‌وجوی «${f.q}»`);
   return parts.length ? parts.join(' · ') : 'همهٔ دانشجویان این دانشگاه';
@@ -160,6 +160,7 @@ export async function runStudentReport(
   universityId: number | null,
   scopeMajorIds: number[] | null = null,
   limit = 200,
+  degreeTitle?: string | null,
 ): Promise<StudentReportResult> {
   const conds = reportConds(f, universityId, scopeMajorIds);
   const where = sql`WHERE ${sql.join(conds, sql` AND `)}`;
@@ -176,7 +177,7 @@ export async function runStudentReport(
   return {
     rows: rowsOf<StudentReportRow>(dataRes),
     total,
-    summary: describeFilters(f),
+    summary: describeFilters(f, degreeTitle),
   };
 }
 
