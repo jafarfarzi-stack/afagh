@@ -13,7 +13,7 @@ import IntegrityClient from './IntegrityClient';
 export const dynamic = 'force-dynamic';
 
 /**
- * «سلامت ثبت‌نام‌ها» — یک تابلوی عیب‌یابی و اصلاح:
+ * «بازبینی و اصلاح ثبت‌نام‌ها» — یک تابلوی عیب‌یابی و اصلاح:
  * ۱) ناهمگامیِ شمارندهٔ صندلی (`enrolledCount` در برابر تعریفِ یکتا)،
  * ۲) گروه‌های تکراری (student, term, course) با ردیف‌های فعالِ متعدد.
  *

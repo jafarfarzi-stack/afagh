@@ -202,7 +202,7 @@ export default function IntegrityClient({ universityName, scopeTermCode, kpi, dr
  <div className="space-y-4" dir="rtl">
  <div className="flex items-start justify-between flex-wrap gap-2">
  <div>
- <h1 className="text-xl font-bold text-slate-800">سلامت ثبت‌نام‌ها</h1>
+ <h1 className="text-xl font-bold text-slate-800">بازبینی و اصلاح ثبت‌نام‌ها</h1>
  <p className="text-xs text-slate-500 mt-0.5">
  {universityName} — یکسان‌سازی شمارندهٔ صندلی و پاک‌سازی ردیف‌های تکراری؛
  هیچ ردیف ثبت‌نامی حذف نمی‌شود (فقط «حذف‌شده» می‌شود تا تاریخچهٔ نمره/حضور حفظ بماند).

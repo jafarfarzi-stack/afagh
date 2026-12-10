@@ -259,8 +259,8 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/enrollment-confirmation',
     icon: <Icon emoji="🖨️" />,
-    title: 'تأییدیه انتخاب واحد',
-    desc: 'صدور برگه چاپی با QR استعلام برای هر دانشجو',
+    title: 'تأییدیهٔ انتخاب واحد و درس انگلیسی',
+    desc: 'صدور برگهٔ چاپی با QR استعلام + بررسی درخواست ثبت‌نام درس انگلیسی',
     group: 'edu',
     roles: ['ADMIN', 'EDU_EXPERT', 'VICE_EDU'],
     accent: 'from-lime-950 to-emerald-950 border-lime-700/50',
@@ -271,14 +271,14 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/enrollment-approvals',
     icon: <Icon emoji="✅" />,
-    title: 'تأییدیه انتخاب واحد انگلیسی',
+    title: 'تأییدیهٔ انتخاب واحد انگلیسی',
     desc: 'درخواست ثبت‌نام درس انگلیسی و تأیید/رد کارشناس',
     group: 'edu',
     roles: ['ADMIN', 'EDU_EXPERT', 'VICE_EDU'],
     accent: 'from-teal-950 to-emerald-950 border-teal-700/50',
     iconBg: 'bg-teal-700/80 border-teal-500/50',
-    inNav: true,
-    inGrid: true,
+    inNav: false,
+    inGrid: false,
   },
   {
     href: '/admin/departments',
@@ -295,7 +295,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/enrollment-integrity',
     icon: <Icon emoji="🧯" />,
-    title: 'سلامت ثبت‌نام‌ها',
+    title: 'بازبینی و اصلاح ثبت‌نام‌ها',
     desc: 'یکسان‌سازی شمارندهٔ صندلی و پاک‌سازی ردیف‌های تکراری — بدون حذف تاریخچه',
     group: 'edu',
     roles: ['ADMIN', 'EDU_EXPERT'],
