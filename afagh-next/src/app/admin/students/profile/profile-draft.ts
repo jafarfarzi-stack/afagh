@@ -5,8 +5,8 @@
 //
 //  قاعده‌های طراحی:
 //    • یک ویرایش + یک ذخیره: کل فرم در یک آبجکت draft نگه‌داری می‌شود؛
-//      دکمهٔ ذخیره فقط «کلیدهای تغییرکرده» را می‌فرستد.
-//    • فقط کلیدهای allow-list اکشن سرور (zod `.strict()`) ارسال می‌شوند؛
+//      دکمهٔ ذخیره فقط «کلید‌های تغییرکرده» را می‌فرستد.
+//    • فقط کلید‌های allow-list اکشن سرور (zod `.strict()`) ارسال می‌شوند؛
 //      هر کلید ناشناخته باعث رد شدن کل وصله می‌شد.
 //    • تاریخ ورود دانشجو در ستون `students.entryDate` «شمسی» ذخیره می‌شود
 //      (YYYY-MM-DD) — نه میلادی؛ پس هیچ تبدیل Date/ISO انجام نمی‌شود.
@@ -22,7 +22,7 @@ export type ProfileDraft = Record<string, string | number | null>;
 /** نتیجهٔ ساخت وصله — یا patch آمادهٔ ارسال، یا خطای اعتبارسنجی */
 export type PatchResult = { patch: Record<string, string | number | null> } | { error: string };
 
-/** کلیدهای متنی مجاز دانشجو (هم‌گام با studentProfilePatchSchema در actions.ts) */
+/** کلید‌های متنی مجاز دانشجو (هم‌گام با studentProfilePatchSchema در actions.ts) */
 export const STUDENT_TEXT_KEYS = [
   'firstName', 'lastName', 'nationalCode', 'status', 'samaStatusCode', 'quotaType', 'acceptanceType', 'studyingMode', 'trainingMethod',
   'address',
@@ -33,10 +33,10 @@ export const STUDENT_TEXT_KEYS = [
   'tuitionType', 'englishExamType', 'englishScore', 'documentDeficiency',
 ] as const satisfies readonly (keyof StudentItem)[];
 
-/** کلیدهای عددیِ همیشه‌عدد دانشجو (۰ پیش‌فرض) */
+/** کلید‌های عددیِ همیشه‌عدد دانشجو (۰ پیش‌فرض) */
 export const STUDENT_NUM_KEYS = ['hasDorm', 'tuitionPayer', 'certIssued3m', 'eqSemesters', 'degreeLevelId', 'majorId'] as const satisfies readonly (keyof StudentItem)[];
 
-/** کلیدهای متنی مجاز استاد (هم‌گام با staffProfilePatchSchema در actions.ts) */
+/** کلید‌های متنی مجاز استاد (هم‌گام با staffProfilePatchSchema در actions.ts) */
 export const STAFF_TEXT_KEYS = [
   'firstName', 'lastName', 'nationalCode', 'mobile', 'email', 'address', 'birthDate',
   'academicRank', 'degree', 'cooperationType', 'staffType', 'personnelNo', 'hireDate',
@@ -142,7 +142,7 @@ export function studentPatchFromDraft(draft: ProfileDraft, initial: ProfileDraft
     const v = Number(draft[k] ?? 0);
     if (v !== Number(initial[k] ?? 0)) patch[k] = v;
   }
-  // صفر = «انتخاب نشده» برای کلیدهای خارجی (اسکیمای سرور فقط مثبت می‌پذیرد)
+  // صفر = «انتخاب نشده» برای کلید‌های خارجی (اسکیمای سرور فقط مثبت می‌پذیرد)
   if (patch.degreeLevelId === 0) patch.degreeLevelId = null;
   if (patch.majorId === 0) patch.majorId = null;
 

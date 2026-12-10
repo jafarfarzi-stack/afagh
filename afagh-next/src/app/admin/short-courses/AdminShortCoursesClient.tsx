@@ -181,7 +181,7 @@ export default function AdminShortCoursesClient({
  const handleCreateCourse = async (e: React.FormEvent) => {
  e.preventDefault();
  if (!newTitle || !newCode || !newInstructor) {
- toast('لطفاً تمامی فیلدهای الزامی دوره را تکمیل فرمایید.', 'error');
+ toast('لطفاً تمامی فیلد‌های الزامی دوره را تکمیل فرمایید.', 'error');
  return;
  }
  const res = await createShortCourseAction({
@@ -354,7 +354,7 @@ export default function AdminShortCoursesClient({
  : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
  }`}
  >
- <span>🎟️ کدهای تخفیف و جشنواره</span>
+ <span>🎟️ کد‌های تخفیف و جشنواره</span>
  </button>
  </div>
  </div>
@@ -663,9 +663,9 @@ export default function AdminShortCoursesClient({
  {activeTab === 'DISCOUNTS' && (
  <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5 max-w-3xl">
  <div className="pb-3 border-b border-slate-100">
- <h3 className="font-black text-slate-900 text-base">مدیریت کدهای تخفیف و کوپن‌های جشنواره</h3>
+ <h3 className="font-black text-slate-900 text-base">مدیریت کد‌های تخفیف و کوپن‌های جشنواره</h3>
  <p className="text-xs text-slate-500 mt-0.5">
- کدهای فعال جهت ارائه به دانشجویان، پرسنل یا کمپین‌های تبلیغاتی.
+ کد‌های فعال جهت ارائه به دانشجویان، پرسنل یا کمپین‌های تبلیغاتی.
  </p>
  </div>
 

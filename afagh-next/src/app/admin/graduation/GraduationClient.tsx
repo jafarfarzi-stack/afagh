@@ -584,7 +584,7 @@ function DeptsTab({ depts, onSave, onDelete, pending }: {
  </table>
  <p className="text-3xs text-slate-500 mt-2 leading-5">
  «از دفتر مالی» یعنی سیستم خودش مانده بدهی را حساب می‌کند و اگر صفر بود بدون دخالت کارشناس سبز می‌شود.
- «سرویس بیرونی» برای کتابخانه/خوابگاه است: نشانی API باید پاسخ JSON با کلیدهای cleared و amountDue بدهد.
+ «سرویس بیرونی» برای کتابخانه/خوابگاه است: نشانی API باید پاسخ JSON با کلید‌های cleared و amountDue بدهد.
  </p>
  </div>
 

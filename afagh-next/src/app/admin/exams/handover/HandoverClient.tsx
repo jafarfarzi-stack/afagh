@@ -120,7 +120,7 @@ export default function HandoverClient({
  <th scope="col" className="p-2.5">تاریخ / ساعت</th>
  <th scope="col" className="p-2.5">سالن</th>
  <th scope="col" className="p-2.5">حضور</th>
- <th scope="col" className="p-2.5">صورتجلسه</th>
+ <th scope="col" className="p-2.5">صورت‌جلسه</th>
  <th scope="col" className="p-2.5">دریافت مخزن</th>
  <th scope="col" className="p-2.5">بسته‌ها</th>
  <th scope="col" className="p-2.5">اقدام</th>

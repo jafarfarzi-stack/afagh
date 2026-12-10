@@ -151,12 +151,12 @@ export default function AttendanceControls({
  onClick={() => { setQ(''); setProf(''); setFaculty(''); setDept(''); }}
  className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
  >
- پاک‌کردن فیلترها
+ پاک‌کردن فیلتر‌ها
  </button>
  )}
  </div>
 
- {/* جستجو و فیلترها */}
+ {/* جستجو و فیلتر‌ها */}
  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
  <input
  type="search"

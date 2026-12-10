@@ -209,7 +209,7 @@ export async function getTodayLiveClasses(opts?: {
     if (upcoming) timeOf.set(offeringId, upcoming);
   }
 
-  // بازگشتی: نزدیکترین جلسهٔ آینده از جدول برنامه (امروز و روزهای بعد)
+  // بازگشتی: نزدیکترین جلسهٔ آینده از جدول برنامه (امروز و روز‌های بعد)
   const schedByOffering = new Map<number, { dayOfWeek: number; start: string; end: string }[]>();
   for (const s of scheduleRows) {
     const list = schedByOffering.get(s.offeringId) ?? [];

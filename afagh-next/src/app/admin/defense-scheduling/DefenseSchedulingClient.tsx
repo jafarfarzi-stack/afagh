@@ -480,7 +480,7 @@ function Row({
         </div>
         <label className="flex items-center gap-2 text-2xs text-slate-700">
           <input type="checkbox" checked={overrideGate} onChange={e => setOverrideGate(e.target.checked)} />
-          تأیید دستی و عبور از دروازههای زمان/وضعیت
+          تأیید دستی و عبور از دروازه‌های زمان/وضعیت
         </label>
         {overrideGate && (
           <input value={overrideReason} onChange={e => setOverrideReason(e.target.value)}

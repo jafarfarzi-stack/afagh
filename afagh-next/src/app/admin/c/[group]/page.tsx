@@ -18,7 +18,7 @@ const ALL_ADMIN_ROLES = [
 
 /**
  * میان‌برهای پرکاربرد «آموزش» که ماژولشان در دستهٔ دیگری ثبت شده است
- * (برنامه‌ریزی درسی و گزارش‌ها). مسیرها فقط از `ADMIN_MODULES` خوانده می‌شوند؛
+ * (برنامه‌ریزی درسی و گزارش‌ها). مسیر‌ها فقط از `ADMIN_MODULES` خوانده می‌شوند؛
  * اگر ماژولی از قبل در همین دسته باشد یا کاربر نقش/مجوزش را نداشته باشد،
  * نمایش داده نمی‌شود — بنابراین هیچ href تکراری ساخته نمی‌شود.
  */
@@ -61,7 +61,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ group
 
  {/* کاشی‌های ماژول — همان الگوی «آیکن + عنوان کوتاه» کارتابل استاد/دانشجو.
  برای دستهٔ مالی، کاشی‌ها بر اساس `subgroup` به سه بخشِ منطقی تقسیم
- می‌شوند (کارتابل / قواعد / ابزارها) تا ۱۰ کاشی مالی درهم نباشند. */}
+ می‌شوند (کارتابل / قواعد / ابزار‌ها) تا ۱۰ کاشی مالی درهم نباشند. */}
  {(() => {
  const renderCard = (m: (typeof g.modules)[number]) => (
  <Link
@@ -135,7 +135,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ group
  <span aria-hidden className="text-base leading-none">🔗</span>
  <h2 className="text-xs font-black text-slate-800 sm:text-sm">میان‌برهای پرکاربرد آموزش</h2>
  <span className="hidden truncate text-2xs font-bold text-slate-400 sm:inline">
- ابزارهای برنامه‌ریزی و گزارش که در دستهٔ دیگری هستند
+ ابزار‌های برنامه‌ریزی و گزارش که در دستهٔ دیگری هستند
  </span>
  </div>
  <span className="ui-chip shrink-0">{shortcuts.length}</span>

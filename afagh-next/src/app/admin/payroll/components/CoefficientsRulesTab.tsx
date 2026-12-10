@@ -58,10 +58,10 @@ const CLASS_MODES: { v: string; fa: string }[] = [
  { v: 'NO_CLASS', fa: 'بدون کلادار/شیفت' },
 ];
 
-/** گروه‌بندی پالت متغیرها برای نمایش خوانا */
+/** گروه‌بندی پالت متغیر‌ها برای نمایش خوانا */
 const VAR_GROUPS: { title: string; vars: string[] }[] = [
  { title: 'ساعات', vars: ['TH', 'PH', 'WH', 'HR'] },
- { title: 'واحدها', vars: ['UN'] },
+ { title: 'واحد‌ها', vars: ['UN'] },
  { title: 'دانشجو', vars: ['ST'] },
  { title: 'نرخ و مبنا', vars: ['RT', 'CF', 'BS'] },
 ];
@@ -86,7 +86,7 @@ function insertAtCursor(input: HTMLTextAreaElement | HTMLInputElement, text: str
  return next;
 }
 
-/** ویرایشگر عبارت فرمول: پالت متغیرها + اعتبارسنجی زنده + آزمون محاسبه */
+/** ویرایشگر عبارت فرمول: پالت متغیر‌ها + اعتبارسنجی زنده + آزمون محاسبه */
 function ExpressionEditor({
  value,
  onChange,
@@ -142,7 +142,7 @@ function ExpressionEditor({
  rows={2}
  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-left"
  />
- {/* پالت متغیرها */}
+ {/* پالت متغیر‌ها */}
  <div className="space-y-2">
  {VAR_GROUPS.map(g => (
  <div key={g.title} className="flex flex-wrap items-center gap-1.5">
@@ -164,7 +164,7 @@ function ExpressionEditor({
  </div>
  ))}
  <details className="text-2xs text-slate-500">
- <summary className="cursor-pointer hover:text-slate-700">متغیرهای قدیمی (سازگار با سما)</summary>
+ <summary className="cursor-pointer hover:text-slate-700">متغیر‌های قدیمی (سازگار با سما)</summary>
  <div className="flex flex-wrap gap-1.5 mt-1.5">
  {FORMULA_VAR_HELP.map(h => (
  <button
@@ -516,7 +516,7 @@ export default function CoefficientsRulesTab({ state, api }: Props) {
  <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-xl">⚙️</div>
  <div>
  <h2 className="font-black text-slate-900 text-base">ضرایب تدریس (Teaching Coefficients)</h2>
- <p className="text-xs text-slate-500">این ضرایب بر روی واحدهای معادل دروس نظری اعمال می‌شوند. مقادیر از جدول teaching_coefficients خوانده می‌شوند.</p>
+ <p className="text-xs text-slate-500">این ضرایب بر روی واحد‌های معادل دروس نظری اعمال می‌شوند. مقادیر از جدول teaching_coefficients خوانده می‌شوند.</p>
  </div>
  </div>
 
@@ -573,7 +573,7 @@ export default function CoefficientsRulesTab({ state, api }: Props) {
  <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center text-xl">📐</div>
  <div>
  <h2 className="font-black text-slate-900 text-base">قوانین محاسبه حق‌التدریس (Calculation Rules)</h2>
- <p className="text-xs text-slate-500">قوانین فرمول‌ساز برای موارد خاص (پایان‌نامه، معرفی به استاد، تدریس ارشد/دکتری). خاص‌ترین قانون (بیشترین فیلدهای پرشده) برنده می‌شود.</p>
+ <p className="text-xs text-slate-500">قوانین فرمول‌ساز برای موارد خاص (پایان‌نامه، معرفی به استاد، تدریس ارشد/دکتری). خاص‌ترین قانون (بیشترین فیلد‌های پرشده) برنده می‌شود.</p>
  </div>
  </div>
 
@@ -813,7 +813,7 @@ export default function CoefficientsRulesTab({ state, api }: Props) {
 
  <div className="p-3 bg-indigo-50 dark:border-indigo-800 dark:bg-indigo-950 rounded-xl border border-indigo-200 text-xs text-indigo-900 dark:text-indigo-200">
  <strong>اولویت تطبیق:</strong> قانون با بیشترین تعداد بُعد مشخص (نوع درس + نقش + مرتبه + …) برنده است.
- <br />• <strong>عبارت فرمول:</strong> ترکیب متغیرهای TH PH WH UN ST RT CF BS HR (خروجی: ریال). بُعد خالی یعنی «همهٔ موارد».
+ <br />• <strong>عبارت فرمول:</strong> ترکیب متغیر‌های TH PH WH UN ST RT CF BS HR (خروجی: ریال). بُعد خالی یعنی «همهٔ موارد».
  <br />• <strong>بازه دانشجو:</strong> قانون فقط وقتی اعمال می‌شود که تعداد دانشجو در بازه باشد (سقف خالی = بی‌نهایت).
  </div>
  </div>

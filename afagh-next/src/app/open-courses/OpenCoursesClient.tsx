@@ -91,7 +91,7 @@ export default function OpenCoursesClient({
     e.preventDefault();
     if (!checkoutCourse) return;
     if (!fullName || !mobile || !nationalId) {
-      notify('لطفاً تمامی فیلدهای الزامی (نام و نام‌خانوادگی، کدملی و شماره همراه) را تکمیل فرمایید.', 'error');
+      notify('لطفاً تمامی فیلد‌های الزامی (نام و نام‌خانوادگی، کدملی و شماره همراه) را تکمیل فرمایید.', 'error');
       return;
     }
 

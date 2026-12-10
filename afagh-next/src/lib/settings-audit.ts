@@ -6,7 +6,7 @@ import { appendAudit } from '@/lib/audit';
 
 /**
  * ذخیرهٔ تنظیمات + ثبت ممیزی در «یک تراکنش» واحد — شکستِ ممیزی، خودِ نوشتن را
- * هم برمی‌گرداند (سند `appendAudit`). فقط کلیدهایی که مقدارشان واقعاً تغییر
+ * هم برمی‌گرداند (سند `appendAudit`). فقط کلید‌هایی که مقدارشان واقعاً تغییر
  * کرده است ردیف ممیزی می‌گیرند (action=setting_update)، با جزئیات {key, from, to}.
  *
  * نکته: منطق نرمال‌سازی مقدار (trim + بازگشت select به پیش‌فرض) همانند
@@ -23,7 +23,7 @@ export async function saveSettingsWithAudit(
     const def = SETTING_BY_KEY[key];
     if (!def || def.envOnly) continue;
     let value = String(raw ?? '').trim();
-    // select: فقط مقدارهای مجاز ذخیره می‌شوند (خارج از فهرست → پیش‌فرض)
+    // select: فقط مقدار‌های مجاز ذخیره می‌شوند (خارج از فهرست → پیش‌فرض)
     if (def.type === 'select' && def.options?.length && !def.options.some(o => o.value === value)) {
       value = def.default;
     }

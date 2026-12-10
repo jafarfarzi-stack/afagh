@@ -3,11 +3,11 @@
  *
  * ══════════════════════════════════════════════════════════════════════
  *  چرا؟
- *  نُه جدولِ پایهٔ مالی (بودجه، پیمانکار، قرارداد، صورتحساب، هزینه، VAT،
+ *  نُه جدولِ پایهٔ مالی (بودجه، پیمانکار، قرارداد، صورت‌حساب، هزینه، VAT،
  *  کالا، گردش کالا، پروندهٔ حقوقی) هر کدام ۶ تا ۱۰ فیلد دارند. نوشتنِ
  *  نُه فرم/اکشن/اعتبارسنجِ جداگانه هم پرحجم است هم مستعدِ ناهم‌راستی.
  *
- *  اینجا فقط **توصیف** می‌کنیم: هر موجودیت چه فیلدهایی دارد، کدام‌ها
+ *  اینجا فقط **توصیف** می‌کنیم: هر موجودیت چه فیلد‌هایی دارد، کدام‌ها
  *  الزامی‌اند، چه نوعی دارند. یک لایهٔ مشترک (validate + route + UI)
  *  از همین توصیف، فرم و اعتبارسنجی می‌سازد.
  *
@@ -92,7 +92,7 @@ const LEGAL_STATUS: SelectOption[] = [
 
 const VAT_SOURCE: SelectOption[] = [
   { value: 'INVOICE', label: 'فاکتور فروش' },
-  { value: 'CONTRACT', label: 'صورتحساب پیمانکار' },
+  { value: 'CONTRACT', label: 'صورت‌حساب پیمانکار' },
   { value: 'EXPENSE', label: 'هزینه' },
 ];
 
@@ -142,7 +142,7 @@ export const ENTITIES: readonly EntitySpec[] = [
   {
     key: 'contracts',
     table: 'financial_contracts',
-    title: 'قراردادها',
+    title: 'قرارداد‌ها',
     icon: '📝',
     feeds: ['contractor-report', 'contractor-settlement', 'balance-sheet'],
     orderBy: 'id',
@@ -162,14 +162,14 @@ export const ENTITIES: readonly EntitySpec[] = [
   {
     key: 'contract-invoices',
     table: 'financial_contract_invoices',
-    title: 'صورتحساب پیمانکاران',
+    title: 'صورت‌حساب پیمانکاران',
     icon: '🧾',
     feeds: ['contractor-settlement', 'vat-report'],
     orderBy: 'id',
     list: ['invoiceNo', 'contractId', 'invoiceDate', 'grossAmount', 'vatAmount', 'paidAmount'],
     fields: [
       { name: 'contractId', label: 'قرارداد', kind: 'ref', ref: 'contracts', required: true },
-      { name: 'invoiceNo', label: 'شمارهٔ صورتحساب', kind: 'text', maxLength: 60 },
+      { name: 'invoiceNo', label: 'شمارهٔ صورت‌حساب', kind: 'text', maxLength: 60 },
       { name: 'invoiceDate', label: 'تاریخ', kind: 'date' },
       { name: 'description', label: 'شرح', kind: 'textarea', maxLength: 2000 },
       { name: 'grossAmount', label: 'مبلغ بدون مالیات (ریال)', kind: 'money', required: true },
@@ -253,7 +253,7 @@ export const ENTITIES: readonly EntitySpec[] = [
   {
     key: 'course-modes',
     table: 'course_modes',
-    title: 'کدهای دوره و شهریهپردازی',
+    title: 'کد‌های دوره و شهریه‌پردازی',
     icon: '🎓',
     feeds: ['tuition-charging', 'finance-desk'],
     orderBy: 'code',
@@ -301,7 +301,7 @@ export function getEntity(key: string): EntitySpec | null {
   return ENTITY_BY_KEY[key] ?? null;
 }
 
-/** فیلدهای قابلِ ارجاع از موجودیت‌های دیگر (برای بارگذاری گزینه‌ها) */
+/** فیلد‌های قابلِ ارجاع از موجودیت‌های دیگر (برای بارگذاری گزینه‌ها) */
 export function refTargetsOf(spec: EntitySpec): RefTarget[] {
   const set = new Set<RefTarget>();
   for (const f of spec.fields) if (f.kind === 'ref' && f.ref) set.add(f.ref);

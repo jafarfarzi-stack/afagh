@@ -49,7 +49,7 @@ import {
 const log = createLogger({ mod: 'graduation' });
 
 export const WORKFLOW_STEPS = [
-  { code: 'CATALOG_REVIEW', title: 'تطبیق سرفصل و بررسی واحدها', actor: 'سیستم' },
+  { code: 'CATALOG_REVIEW', title: 'تطبیق سرفصل و بررسی واحد‌ها', actor: 'سیستم' },
   { code: 'HEAD_APPROVAL', title: 'تأیید مدیر گروه', actor: 'مدیر گروه' },
   { code: 'IRANDOC_VERIFICATION', title: 'استعلام همانندجویی ایرانداک', actor: 'سیستم' },
   { code: 'CLEARANCE', title: 'تسویه‌حساب موازی دپارتمان‌ها', actor: 'سیستم / کارشناسان' },
@@ -152,7 +152,7 @@ export async function auditStudent(studentId: number): Promise<AuditResult | nul
    * بدون احتساب» (۱۲، ۱۶، ۱۷، ۱۸، ۲۳، ۳۲، ۴۴، ۵۳) را نادیده می‌گرفت؛ در نتیجه
    * یک درس منتقل‌شده با کد درست، در «معدل رسمی» وارد نمی‌شد ولی اینجا وارد
    * می‌شد و می‌توانست دانشجو را از زیر آستانهٔ GRAD_MIN_GPA بیرون بیندازد.
-   * واحدهای هر ردیفِ قبولی همچنان شمرده می‌شوند (درس منتقل‌شده واحد می‌دهد).
+   * واحد‌های هر ردیفِ قبولی همچنان شمرده می‌شوند (درس منتقل‌شده واحد می‌دهد).
    */
   const core = aggregateAuditTranscript(taken, passing);
   let passedIds = core.passedIds;
@@ -165,7 +165,7 @@ export async function auditStudent(studentId: number): Promise<AuditResult | nul
    * باشد، A «پاس‌نشده» نیست. تا پیش از این هیچ موتور اجرایی این ستون را
    * نمی‌خواند و ادغامِ درس‌های تکراری، سابقهٔ دانشجو را می‌شکست.
    *
-   * ⚠ واحدها عمداً گسترده نمی‌شوند: `passedUnits` همان واحدهای ثبت‌نام‌های
+   * ⚠ واحد‌ها عمداً گسترده نمی‌شوند: `passedUnits` همان واحد‌های ثبت‌نام‌های
    *   واقعی است، وگرنه یک درس دو بار واحد می‌داد.
    */
   try {
@@ -217,7 +217,7 @@ export async function auditStudent(studentId: number): Promise<AuditResult | nul
   if (gpa == null) reasons.push('هنوز هیچ نمرهٔ عددی قطعیای ثبت نشده است.');
 
   // گام ۴: ارزیابی جامع دکتری (مادهٔ ۴۱) و نمرهٔ کیفی پایاننامه/رساله (مواد ۳۶ و ۴۸).
-  // در نبود جدول/داده، آداپتورها [] برمیگردانند تا مسدودسازی بیدلیل رخ ندهد.
+  // در نبود جدول/داده، آداپتور‌ها [] برمیگردانند تا مسدودسازی بیدلیل رخ ندهد.
   let gateReasons: string[] = [];
   try {
     gateReasons = [
@@ -353,7 +353,7 @@ async function logIrandocCheck(input: {
   }
 }
 
-/** نتیجهٔ استعلام انجام نشده — متن یکسان در همهٔ مسیرهای پایان‌نامه */
+/** نتیجهٔ استعلام انجام نشده — متن یکسان در همهٔ مسیر‌های پایان‌نامه */
 const IRANDOC_INCONCLUSIVE_MSG =
   'استعلام همانندجویی انجام نشد؛ نتیجهٔ قطعی ثبت نشد و پرونده به بررسی کارشناس ارجاع شد.';
 
@@ -426,7 +426,7 @@ export async function runGraduationScan(opts: { studentIds?: number[]; majorId?:
 
 /** ساخت پرونده و رفتن مستقیم به کارتابل مدیر گروه (بدون درخواست دانشجو) */
 export async function openDossier(audit: AuditResult): Promise<number> {
-  // کدهای مقطع از تنظیمات فقط «افزودنی» هستند؛ ارشد/دکتری با کدهای واقعی
+  // کد‌های مقطع از تنظیمات فقط «افزودنی» هستند؛ ارشد/دکتری با کد‌های واقعی
   // (MS/PHD) و معادل‌ها (MSC/MA/MENG) همیشه پایان‌نامه دارند.
   const thesisCodesOverride = await getSetting('GRAD_THESIS_DEGREE_CODES').catch(() => '');
   const thesisRequired = isThesisDegreeCode(audit.degreeCode, thesisCodesOverride);
@@ -453,8 +453,8 @@ export async function openDossier(audit: AuditResult): Promise<number> {
     // پیام تبریک اتمام تحصیل + دعوت به پیگیری تسویه‌حساب (پیامک/پیام‌رسان + درون‌سامانه)
     await notifyUser(stu.userId, 'GRADUATION_STARTED', [
       `${audit.fullName} عزیز، اتمام دوره تحصیلی شما را صمیمانه تبریک می‌گوییم! 🎓`,
-      `بر اساس تکمیل واحدهای سرفصل${audit.gpa == null ? '' : ` (معدل کل ${audit.gpa})`}، پروندهٔ فارغ‌التحصیلی شما به‌صورت خودکار تشکیل شد و نیازی به ثبت درخواست ندارید.`,
-      'مرحلهٔ بعد، تأیید مدیر گروه و سپس تسویه‌حساب با واحدهای دانشگاه است؛ لطفاً وضعیت بدهی مالی، امانت کتاب و خوابگاه خود را پیگیری کنید تا فرآیند بدون وقفه پیش برود.',
+      `بر اساس تکمیل واحد‌های سرفصل${audit.gpa == null ? '' : ` (معدل کل ${audit.gpa})`}، پروندهٔ فارغ‌التحصیلی شما به‌صورت خودکار تشکیل شد و نیازی به ثبت درخواست ندارید.`,
+      'مرحلهٔ بعد، تأیید مدیر گروه و سپس تسویه‌حساب با واحد‌های دانشگاه است؛ لطفاً وضعیت بدهی مالی، امانت کتاب و خوابگاه خود را پیگیری کنید تا فرآیند بدون وقفه پیش برود.',
       'پیگیری لحظه‌ای مراحل: بخش «فارغ‌التحصیلی من» در سامانه.',
     ].join('\n'));
   }
@@ -486,7 +486,7 @@ export async function triggerGraduationCheck(studentIds: number[]): Promise<Scan
  * بود؛ کارشناسِ یک دانشگاه می‌توانست با پیمایش شناسه، پروندهٔ دانشگاه دیگر را
  * بخواند، متوقف کند یا تأیید کند (IDOR بین‌مستأجری).
  *
- * برای مسیرهای پس‌زمینه (کران/اسکن بدون کاربر) این تابع صدا زده **نمی‌شود**؛
+ * برای مسیر‌های پس‌زمینه (کران/اسکن بدون کاربر) این تابع صدا زده **نمی‌شود**؛
  * فقط نقاط ورودیِ کاربر آن را لازم دارند.
  */
 export async function assertDossierTenant(auditId: number): Promise<void> {
@@ -623,7 +623,7 @@ export async function startClearance(auditId: number) {
     await notifyRole(d.responsibleRoleCode, 'CLEARANCE_REQUEST',
       `درخواست تسویه‌حساب «${d.title}» برای یک دانش‌آموخته در انتظار بررسی است.`);
   }
-  if (stu) await notifyUser(stu.userId, 'GRADUATION_CLEARANCE', 'مرحلهٔ تسویه‌حساب پروندهٔ شما به‌صورت هم‌زمان در همهٔ واحدها آغاز شد.');
+  if (stu) await notifyUser(stu.userId, 'GRADUATION_CLEARANCE', 'مرحلهٔ تسویه‌حساب پروندهٔ شما به‌صورت هم‌زمان در همهٔ واحد‌ها آغاز شد.');
 
   return runAutoClearance(auditId);
 }
@@ -749,7 +749,7 @@ export async function advanceDossier(auditId: number): Promise<{ status: string;
     } else if (rows.some(r => r.status !== 'CLEARED' && r.status !== 'WAIVED')) {
       next = 'CLEARANCE';
     } else if (await sajjadPending(a)) {
-      // همهٔ امضاها گرفته شده؛ پیش از ارجاع به کارشناس صدور مدرک، خودِ دانشجو
+      // همهٔ امضا‌ها گرفته شده؛ پیش از ارجاع به کارشناس صدور مدرک، خودِ دانشجو
       // باید در سامانهٔ سجاد درخواست کد صحت ثبت کند و کد رهگیری را وارد کند.
       next = 'SAJJAD_REQUEST';
     } else {
@@ -887,7 +887,7 @@ export async function settleStampFeeByFinance(auditId: number, actorUserId: numb
 const rnd = (n: number) => crypto.randomBytes(n).toString('hex').toUpperCase().slice(0, n * 2);
 
 /**
- * سریال‌سازی قطعی (کلیدهای مرتب) — PostgreSQL در ستون jsonb ترتیب کلیدها را
+ * سریال‌سازی قطعی (کلید‌های مرتب) — PostgreSQL در ستون jsonb ترتیب کلید‌ها را
  * حفظ نمی‌کند، پس هش باید روی شکل نرمال‌شده محاسبه شود تا استعلام بعدی هم بخواند.
  */
 function canonical(v: unknown): string {
@@ -1076,7 +1076,7 @@ export async function verifyDegree(verifyCode: string) {
   };
 }
 
-// ───────────────────── نماها ─────────────────────
+// ───────────────────── نما‌ها ─────────────────────
 
 export type DossierView = Awaited<ReturnType<typeof getDossier>>;
 
@@ -1088,7 +1088,7 @@ export async function getDossier(auditId: number) {
 }
 
 /**
- * نمای پرونده **بدون** گارد دانشگاهی — فقط برای مسیرهایی که پیش‌تر خودشان
+ * نمای پرونده **بدون** گارد دانشگاهی — فقط برای مسیر‌هایی که پیش‌تر خودشان
  * مالکیت را ثابت کرده‌اند (نمای دانشجوی خودش). هرگز از actions فراخوانی نشود.
  */
 async function dossierView(auditId: number) {
@@ -1548,12 +1548,12 @@ export async function evaluateDefenseGates(auditId: number): Promise<{ gates: De
     gates.push({ code: 'IRANDOC_NOT_UPLOADED', level: 'block', message: 'کد رهگیری ایرانداک ثبت نشده است.', overridableByExpert: false });
   }
 
-  // دروازه ۳: خروجی علمی — تأیید دستاورد پژوهشی بر اساس آییننامه
+  // دروازه ۳: خروجی علمی — تأیید دستاورد پژوهشی بر اساس آیین‌نامه
   if (Number(tp.scientificOutputApproved ?? 0) !== 1) {
     gates.push({
       code: 'SCIENTIFIC_OUTPUTS_UNVERIFIED',
       level: 'block',
-      message: 'خروجی علمی: کارشناس مربوطه باید تأیید کند که دستاورد پژوهشی (مقاله، پروژه یا گزارش نهایی) مطابق آییننامه ثبت شده است. بدون تأیید خروجی علمی، درخواست دفاع مسدود میماند.',
+      message: 'خروجی علمی: کارشناس مربوطه باید تأیید کند که دستاورد پژوهشی (مقاله، پروژه یا گزارش نهایی) مطابق آیین‌نامه ثبت شده است. بدون تأیید خروجی علمی، درخواست دفاع مسدود میماند.',
       overridableByExpert: true,
     });
   } else if (tp.scientificOutputNote) {
@@ -1587,7 +1587,7 @@ export async function evaluateDefenseGates(auditId: number): Promise<{ gates: De
     gates.push({
       code: 'DEFENSE_ATTEMPT_LIMIT_WARNING',
       level: 'warn',
-      message: `تعداد تلاشهای دفاع: ${attemptCount}. دانشجو تنها دو تلاش مجاز دارد.`,
+      message: `تعداد تلاش‌های دفاع: ${attemptCount}. دانشجو تنها دو تلاش مجاز دارد.`,
       overridableByExpert: true,
     });
   }
@@ -1617,12 +1617,12 @@ export async function evaluateDefenseGates(auditId: number): Promise<{ gates: De
     }
   }
 
-  // دانشجویانی که دفاع آنها مردود شده (FAILED) تنها با تأیید کارشناس اجازهٔ تلاش مجدد دارند
-  // (دروازهها پیش از رندر هشدارها برگردانده میشوند)
+  // دانشجویانی که دفاع آن‌ها مردود شده (FAILED) تنها با تأیید کارشناس اجازهٔ تلاش مجدد دارند
+  // (دروازه‌ها پیش از رندر هشدار‌ها برگردانده میشوند)
   return { gates, blocks: gates.filter(g => g.level === 'block'), warnings: gates.filter(g => g.level === 'warn') };
 }
 
-/** درخواست دفاع: بررسی دروازهها + ذخیرهٔ تلاش */
+/** درخواست دفاع: بررسی دروازه‌ها + ذخیرهٔ تلاش */
 export async function requestDefense(input: {
   auditId: number;
   expertOverride?: boolean;
@@ -1924,7 +1924,7 @@ export async function runFinalIrandocCheck(input: {
   
   const tp = await getOrCreateThesisProgress(input.auditId);
 
-  // 🔒 پیش‌نیازهای قطعی: فایل پایان‌نامهٔ نهایی و دفاعِ قبول‌شده
+  // 🔒 پیش‌نیاز‌های قطعی: فایل پایان‌نامهٔ نهایی و دفاعِ قبول‌شده
   if (!tp.finalThesisFileId) {
     throw new Error('ابتدا نسخهٔ نهایی پایان‌نامه را بارگذاری کنید؛ استعلام نهایی پیش از آن مجاز نیست.');
   }

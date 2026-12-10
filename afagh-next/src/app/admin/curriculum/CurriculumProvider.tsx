@@ -494,7 +494,7 @@ function useCurriculumWorkspace(
  const courseCount = detail?.courses.length ?? 0;
  const okCopy = await askConfirm({
  title: `کپی عمیق چارت «${src.versionCode}» (${courseCount} درس) به رشتهٔ مقصد «${targetMajor.name}» انجام شود؟`,
- body: 'یک نسخهٔ DRAFT جدید در رشتهٔ مقصد ساخته می‌شود و دروس + پیش‌نیازها + ترم‌بندی کامل کپی می‌شوند.',
+ body: 'یک نسخهٔ DRAFT جدید در رشتهٔ مقصد ساخته می‌شود و دروس + پیش‌نیاز‌ها + ترم‌بندی کامل کپی می‌شوند.',
  confirmText: 'کپی کن',
  cancelText: 'انصراف',
  danger: false,
@@ -628,7 +628,7 @@ function useCurriculumWorkspace(
  };
 
  // ── ویرایش پیش‌نیاز/هم‌نیاز (فقط DRAFT؛ اکشن‌ها گیت می‌زنند + audit) ──
- // درخت فقط از کدهای دروس همین نسخه ساخته می‌شود → کد نامعتبر و خودارجاعی از ریشه غیرممکن است.
+ // درخت فقط از کد‌های دروس همین نسخه ساخته می‌شود → کد نامعتبر و خودارجاعی از ریشه غیرممکن است.
  const openRules = (courseId: number) => {
  const pre = detail?.rules.find(r => r.courseId === courseId && r.ruleType === 'PREREQ');
  const co = detail?.rules.find(r => r.courseId === courseId && r.ruleType === 'COREQ');
@@ -801,7 +801,7 @@ function useCurriculumWorkspace(
  );
  };
 
- /** کدهای وضعیت قبولی/مردودی — پچ محلی همان ردیف */
+ /** کد‌های وضعیت قبولی/مردودی — پچ محلی همان ردیف */
  const handleUpdateGradeStatusCodes = async (courseId: number, passCode: string | null, failCode: string | null) => {
  if (selectedVersionId == null) return;
  await runRowAction(

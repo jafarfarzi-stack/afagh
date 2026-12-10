@@ -22,7 +22,7 @@ export default async function StudentStatementPage(props: { searchParams: Promis
 
   if (!studentId) {
     // انتخاب دانشجو — سربرگ premium + جستجو/فیلتر/مرتب‌سازی سمت کاربر
-    // picker باید فارغالتحصیلها را هم نشان دهد؛ پیشفرض ACTIVE موتور در اینجا مناسب نیست.
+    // picker باید فارغ‌التحصیل‌ها را هم نشان دهد؛ پیش‌فرض ACTIVE موتور در اینجا مناسب نیست.
     // Search is applied server-side BEFORE the 500-row limit so codes past rank 500 are found.
     const students = await listFinanceStudents({ universityId: currentUniversity.id, status: 'ALL', search: q || undefined, limit: 500 });
     return <StudentPicker students={students} universityTitle={currentUniversity.title} initialQuery={q} />;

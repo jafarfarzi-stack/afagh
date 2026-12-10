@@ -6,8 +6,8 @@
  *   rawLine   → خط اصلی فایل، بیت‌به‌بیت
  *   dataJson  → { fields: {targetField}, columns: {"1": …}, meta }
  *
- * چون `columns` همهٔ ستون‌های خام را نگه می‌دارد، تغییر «تطبیق فیلدها» پس از
- * بارگذاری **نیازی به خواندن دوبارهٔ فایل ندارد** — با `remapFileRows` فیلدها
+ * چون `columns` همهٔ ستون‌های خام را نگه می‌دارد، تغییر «تطبیق فیلد‌ها» پس از
+ * بارگذاری **نیازی به خواندن دوبارهٔ فایل ندارد** — با `remapFileRows` فیلد‌ها
  * از همان ستون‌های ذخیره‌شده بازسازی می‌شوند.
  */
 
@@ -76,7 +76,7 @@ async function sha256Hex(buf: Uint8Array): Promise<string> {
 }
 
 /**
- * بارگذاری یک فایل سنجش: پارس → ثبت فایل → ثبت تطبیق فیلدها → ثبت همهٔ ردیف‌ها.
+ * بارگذاری یک فایل سنجش: پارس → ثبت فایل → ثبت تطبیق فیلد‌ها → ثبت همهٔ ردیف‌ها.
  * همهٔ مراحل در یک تراکنش تا فایل نیمه‌کاره نماند.
  */
 export async function ingestSanjeshFile(input: IngestInput): Promise<IngestResult> {
@@ -112,7 +112,7 @@ export async function ingestSanjeshFile(input: IngestInput): Promise<IngestResul
 
     if (picked) {
       template = picked;
-      // پارس دوباره با قالب تشخیص‌داده‌شده تا فیلدها نگاشت شوند
+      // پارس دوباره با قالب تشخیص‌داده‌شده تا فیلد‌ها نگاشت شوند
       const re = parseSanjeshFile(input.buffer, picked, parseOpts);
       Object.assign(parsed, re);
       if (!exact) {
@@ -174,7 +174,7 @@ export async function ingestSanjeshFile(input: IngestInput): Promise<IngestResul
     const fileId = file.id;
     const uniId = input.universityId ?? null;
 
-    // ── ۴. تطبیق فیلدها (یک ردیف برای هر ستون فایل) ──
+    // ── ۴. تطبیق فیلد‌ها (یک ردیف برای هر ستون فایل) ──
     const fieldRows = [];
     for (let c = 1; c <= parsed.colCount; c++) {
       const def = template?.columns.find((x) => x.colIndex === c);
@@ -282,7 +282,7 @@ export async function updateFieldMapping(
 
 /**
  * بازسازی `dataJson.fields` از روی `dataJson.columns` برای همهٔ ردیف‌های فایل.
- * این تابع قلب «تطبیق فیلدها» است: بدون خواندن دوبارهٔ فایل، نگاشت عوض می‌شود.
+ * این تابع قلب «تطبیق فیلد‌ها» است: بدون خواندن دوبارهٔ فایل، نگاشت عوض می‌شود.
  *
  * چون `columns` همهٔ ستون‌های خام را دارد، نگاشت جدید فقط یک `jsonb_object_agg`
  * روی خودِ جدول است — نه خواندن فایل و نه درج مجدد.
@@ -302,7 +302,7 @@ export async function remapFileRows(fileId: number): Promise<{ updatedRows: numb
      WHERE r."fileId" = ${fileId}
   `);
   const updatedRows = Number((result as unknown as { rowCount?: number }).rowCount ?? 0);
-  // ستون‌های هویتیِ ردیف از نگاشت تازه بازسازی می‌شوند؛ وگرنه اصلاح «تطبیق فیلدها»
+  // ستون‌های هویتیِ ردیف از نگاشت تازه بازسازی می‌شوند؛ وگرنه اصلاح «تطبیق فیلد‌ها»
   // هیچ اثری روی کد ملی/نام و وضعیت تطبیق ندارد و ردیف‌ها برای همیشه INVALID می‌مانند.
   await db.execute(sql`
     UPDATE "sanjesh_file_rows" r

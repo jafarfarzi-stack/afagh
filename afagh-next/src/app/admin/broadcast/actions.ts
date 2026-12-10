@@ -283,7 +283,7 @@ function parseBroadcastSender(eventCode: string): number | null {
 /**
  * تاریخچهٔ ارسال‌های همگانی (مدیر/کارشناس و استاد) — چه پیامی، کی، به کجا،
  * با چه نتیجه‌ای. جدیدترین اول. فرستنده از داخل کد رهگیری خوانده می‌شود؛
- * رکوردهای قدیمی فرستنده ندارند و «—» نشان داده می‌شوند.
+ * رکورد‌های قدیمی فرستنده ندارند و «—» نشان داده می‌شوند.
  */
 export async function listBroadcastHistory(
   limit = 20,
@@ -436,7 +436,7 @@ export async function sendBroadcast(
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
-  if (!ids.length) return { ok: false, error: 'هیچ مخاطبی با این فیلترها پیدا نشد.' };
+  if (!ids.length) return { ok: false, error: 'هیچ مخاطبی با این فیلتر‌ها پیدا نشد.' };
 
   // کد رهگیری شامل فرستنده است تا در تاریخچه معلوم باشد کی فرستاده
   const eventCode = `BROADCAST_${me?.id ?? 0}_${Date.now()}`;

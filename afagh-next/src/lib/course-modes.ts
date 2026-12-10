@@ -5,10 +5,10 @@ import { course_modes, students } from '@/db/schema';
 import { tuitionAppliesForMode, type CourseModeRow } from './finance-rules';
 
 /**
- * گیت شمول شهریه (ماتریس ۱ — ستون «شهریهپرداز» کدهای دوره).
+ * گیت شمول شهریه (ماتریس ۱ — ستون «شهریهپرداز» کد‌های دوره).
  *
  * با تراکنش بیرونی هم کار میکند تا شارژ اتمیک بماند. خواندن کد دورهٔ
- * دانشجو + ردیفهای course_modes دانشگاه جاری (سراسری هم دیده میشود) و
+ * دانشجو + ردیف‌های course_modes دانشگاه جاری (سراسری هم دیده میشود) و
  * تصمیم با تابع خالص tuitionAppliesForMode (fail-closed مشمول).
  */
 export async function tuitionAppliesForStudent(

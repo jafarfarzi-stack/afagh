@@ -201,7 +201,7 @@ export default function EnrollmentApprovalsClient() {
  </div>
  )}
 
- {/* فیلترها */}
+ {/* فیلتر‌ها */}
  <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-3">
  <div className="flex flex-wrap items-center justify-between gap-2">
  <RequestArchiveTabs

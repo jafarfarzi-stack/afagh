@@ -208,7 +208,7 @@ async function loadCoefficients(universityId?: number): Promise<Coefs> {
 
 /** قوانین فرمول‌ساز (payroll_calculation_rules) — خاص‌ترین قاعده برنده است.
  * الگوریتم یکپارچه (0092): هر سطر = ابعاد اختیاری (خالی = همه) + یک عبارت
- * ریاضی با متغیرهای N/A/W/U/C/R/K/F/H که مستقیم ریال می‌دهد. */
+ * ریاضی با متغیر‌های N/A/W/U/C/R/K/F/H که مستقیم ریال می‌دهد. */
 type PayRule = {
   id: number; offeringType: string | null; professorRole: string | null; academicRank: string | null;
   classMode: string; minStudents: number | null; maxStudents: number | null;
@@ -281,7 +281,7 @@ export type CoverageRow = {
   overrideCode: string | null; overrideTitle: string | null;
 };
 
-/** علت‌یابی پلکانی: اولین بُعدی که مجموعهٔ نامزدها را خالی می‌کند */
+/** علت‌یابی پلکانی: اولین بُعدی که مجموعهٔ نامزد‌ها را خالی می‌کند */
 export function diagnoseRuleMiss(rules: PayRule[], m: RuleMatch): { dim: string; reason: string } {
   if (rules.length === 0) {
     return { dim: 'none', reason: 'هیچ قانون فرمول فعالی تعریف نشده است — از زبانهٔ قوانین، دست‌کم یک سطر بسازید.' };
@@ -471,7 +471,7 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
       loadCoefficients(universityId),
       loadPayRules(universityId),
 
-      // ۱) قراردادهای ترمی
+      // ۱) قرارداد‌های ترمی
       db.select().from(professor_term_contracts).where(eq(professor_term_contracts.termId, termId)),
 
       // ۲) اساتید + نام کاربری
@@ -743,7 +743,7 @@ export async function loadTermPayrollData(termId: number, universityId?: number)
       hourlyRateByStaff.set(s.id, picked.hourlyRate);
       rateSource.set(s.id, picked.source);
     } else if (contractsMap.get(s.id)?.rateSnapshot != null) {
-      // نرخ اسنپ‌شاتِ قراردادهای قدیمی «هر واحد معادل» ثبت شده بود → به ساعتی تبدیل می‌شود
+      // نرخ اسنپ‌شاتِ قرارداد‌های قدیمی «هر واحد معادل» ثبت شده بود → به ساعتی تبدیل می‌شود
       hourlyRateByStaff.set(s.id, yearlyUnitRateToHourly(contractsMap.get(s.id)!.rateSnapshot as number));
       rateSource.set(s.id, 'SNAPSHOT');
     } else if (picked) {
@@ -1508,11 +1508,11 @@ export async function exportBatch(termId?: number) {
     'سایر کسورات (ریال)',
     'مجموع کسورات (ریال)',
     'مبلغ خالص قابل واریز (ریال)',
-    'واحدهای تدریس (معادل)',
+    'واحد‌های تدریس (معادل)',
     'ساعات تدریس',
     'ساعات غیبت',
-    'واحدهای موظفی (الزامی)',
-    'واحدهای مشمول محاسبه',
+    'واحد‌های موظفی (الزامی)',
+    'واحد‌های مشمول محاسبه',
     'ضریب درس عملی',
     'ضریب مقطع ارشد',
     'ضریب کلاس جمعی',
@@ -1612,11 +1612,11 @@ export async function exportBatch(termId?: number) {
       String(otherDeductions),              // سایر کسورات
       String(totalDeductions),              // مجموع کسورات
       String(amt),                          // مبلغ خالص قابل واریز
-      String(totalTeachingUnits.toFixed(2)), // واحدهای تدریس (معادل)
+      String(totalTeachingUnits.toFixed(2)), // واحد‌های تدریس (معادل)
       String(totalTeachingHours),           // ساعات تدریس
       String(totalAbsenceHours),            // ساعات غیبت
-      String(obligatoryUnits.toFixed(2)),   // واحدهای موظفی (الزامی)
-      String(includedUnits.toFixed(2)),     // واحدهای مشمول محاسبه
+      String(obligatoryUnits.toFixed(2)),   // واحد‌های موظفی (الزامی)
+      String(includedUnits.toFixed(2)),     // واحد‌های مشمول محاسبه
       String(practicalCoef.toFixed(2)),     // ضریب درس عملی
       String(msCoef.toFixed(2)),            // ضریب مقطع ارشد
       String(crowdedCoef.toFixed(2)),       // ضریب کلاس جمعی

@@ -440,7 +440,7 @@ export default async function RoomCheckinPage({
       })()
     : [];
 
-  // استادِ مشترک در همهٔ روزها، نه فقط امروز
+  // استادِ مشترک در همهٔ روز‌ها، نه فقط امروز
   const weeklyOfferingIds = [...new Set(weekly.map(w => w.offeringId))];
   const myShared = new Set<number>();
   if (weeklyOfferingIds.length) {

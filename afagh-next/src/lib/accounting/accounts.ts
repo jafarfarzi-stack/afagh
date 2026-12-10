@@ -38,20 +38,20 @@ export type ChartAccount = {
 export const DEFAULT_CHART: ReadonlyArray<Omit<ChartAccount, 'id'>> = [
   // ── دارایی‌ها ──
   { code: '1001', name: 'صندوق', type: 'ASSET', normalSide: 'DEBIT' },
-  { code: '1002', name: 'بانک و حسابهای نقدی', type: 'ASSET', normalSide: 'DEBIT' },
-  { code: '1101', name: 'حسابهای دریافتنی دانشجویان', type: 'ASSET', normalSide: 'DEBIT' },
-  { code: '1201', name: 'وامهای پرداختی به دانشجویان', type: 'ASSET', normalSide: 'DEBIT' },
+  { code: '1002', name: 'بانک و حساب‌های نقدی', type: 'ASSET', normalSide: 'DEBIT' },
+  { code: '1101', name: 'حساب‌های دریافتنی دانشجویان', type: 'ASSET', normalSide: 'DEBIT' },
+  { code: '1201', name: 'وام‌های پرداختی به دانشجویان', type: 'ASSET', normalSide: 'DEBIT' },
   { code: '1301', name: 'اموال و تجهیزات', type: 'ASSET', normalSide: 'DEBIT' },
   // ── بدهی‌ها ──
-  { code: '2001', name: 'حسابهای پرداختنی', type: 'LIABILITY', normalSide: 'CREDIT' },
-  { code: '2101', name: 'پیشدریافتها', type: 'LIABILITY', normalSide: 'CREDIT' },
-  { code: '2201', name: 'وامهای دریافتی', type: 'LIABILITY', normalSide: 'CREDIT' },
+  { code: '2001', name: 'حساب‌های پرداختنی', type: 'LIABILITY', normalSide: 'CREDIT' },
+  { code: '2101', name: 'پیش‌دریافت‌ها', type: 'LIABILITY', normalSide: 'CREDIT' },
+  { code: '2201', name: 'وام‌های دریافتی', type: 'LIABILITY', normalSide: 'CREDIT' },
   // ── سرمایه ──
   { code: '3001', name: 'سرمایه و مانده انتظامی', type: 'EQUITY', normalSide: 'CREDIT' },
   // ── درآمد ──
   { code: '4001', name: 'درآمد شهریه', type: 'REVENUE', normalSide: 'CREDIT' },
   { code: '4002', name: 'درآمد خدمات آموزشی', type: 'REVENUE', normalSide: 'CREDIT' },
-  { code: '4003', name: 'کمکهای خیرین و حامیان', type: 'REVENUE', normalSide: 'CREDIT' },
+  { code: '4003', name: 'کمک‌های خیرین و حامیان', type: 'REVENUE', normalSide: 'CREDIT' },
   { code: '4101', name: 'تخفیفات و بخشودگی', type: 'REVENUE', normalSide: 'DEBIT' },
   // ── هزینه‌ها ──
   { code: '5001', name: 'هزینهٔ حقوق و دستمزد', type: 'EXPENSE', normalSide: 'DEBIT' },

@@ -39,7 +39,7 @@ const courseTypeLabel = (c: TranscriptCourseView) => courseTypeLabelOf(c);
 /**
  * «نوع درس آموزشی» سند قدیمی: ماهیت درس (courses.courseNature) بههمراه کد
  * نوع سما. اگر ماهیت ثبت نشده باشد، از تفکیک واحد نظری/عملی استنتاج میشود؛
- * هیچ برچسبِ ساختگی ساخته نمیشود و در نبود همهٔ دادهها «—» چاپ میشود.
+ * هیچ برچسبِ ساختگی ساخته نمیشود و در نبود همهٔ داده‌ها «—» چاپ میشود.
  */
 const educationalTypeLabel = (c: TranscriptCourseView): string => {
   const theory = Number(c.theoreticalUnits ?? 0);
@@ -67,7 +67,7 @@ const tuitionSelectionLabel = (c: TranscriptCourseView, studentType?: string | n
     : '—';
 };
 
-/** کدهای سربرگ ترم: عدد از دیتابیس، ارقام فارسی، تهی = «—» (هیچ کُدی سختکد نیست). */
+/** کد‌های سربرگ ترم: عدد از دیتابیس، ارقام فارسی، تهی = «—» (هیچ کُدی سختکد نیست). */
 const priceCode = (v: string | number | null | undefined): string => {
   const s = String(v ?? '').trim();
   return s ? faDigits(s) : '—';
@@ -98,7 +98,7 @@ export interface TranscriptEventView {
   amount: number;
   dateMs: number | null;
   sign: 1 | -1;
-  /** نوع واریز (نقدی، چک، کارت‌خوان سامان، …) — فقط رویدادهای پرداخت */
+  /** نوع واریز (نقدی، چک، کارت‌خوان سامان، …) — فقط رویداد‌های پرداخت */
   depositType?: string | null;
   /** تاریخِ نمایش، تاریخ واقعی واریز است نه زمان ثبت رکورد */
   datedByDeposit?: boolean;
@@ -191,7 +191,7 @@ export interface TranscriptTermView {
   /** «کد گروه تعرفه» (uPriceCode) — همان گروهی که نرخ نوع درس مالی از آن آمد */
   tariffGroupCode?: string | null;
   // ── چهار کد سربرگ ترم نوع الف: «کد ثابت · اولیه · کد متغیر · اولیه» ──
-  /** کد ثابت (FPrice_code) — ثابت در تمام ترمها، از قالب نیمسال ورود */
+  /** کد ثابت (FPrice_code) — ثابت در تمام ترم‌ها، از قالب نیمسال ورود */
   fixedPriceCode?: string | null;
   /** اولیهٔ کد ثابت */
   initialFixedPriceCode?: string | null;
@@ -232,7 +232,7 @@ export interface TranscriptStudentView {
   /** نیمسال ورود: ۱=مهر، ۲=بهمن، ۳=تابستان (students.entryTerm) */
   entryTerm?: number | null;
   status?: string | null;
-  // ── فیلدهای سربرگ (انعکاس سیستم قدیمی) ──
+  // ── فیلد‌های سربرگ (انعکاس سیستم قدیمی) ──
   facultyTitle?: string | null;
   quotaType?: string | null;
   courseType?: string | null;
@@ -377,7 +377,7 @@ export interface FinancialTranscriptProps {
   issuedAt?: string | null;
   /** عنوان بخش جمع (پیش‌فرض: «جمع کل دوره») */
   scopeLabel?: string;
-  /** رویدادهای هر ترم نمایش داده شوند؟ (پیش‌فرض: بله) */
+  /** رویداد‌های هر ترم نمایش داده شوند؟ (پیش‌فرض: بله) */
   showEvents?: boolean;
   /** نقش بیننده: دانشجو فقط ماسک‌شده می‌بیند؛ کارشناس مالی/ادمین مستندات کامل (شماره حساب/کارت) را می‌بیند */
   viewerRole?: 'STUDENT' | 'FINANCE' | 'ADMIN';
@@ -427,7 +427,7 @@ export default function FinancialTranscript({
   // جمعِ شهریهٔ ثابت/متغیرِ کل دوره — برای تفکیکِ خانهٔ «جمع شهریه» در جدول بالا
   const sumFixed = terms.reduce((a, t) => a + (t.tuitionFixed ?? 0), 0);
   const sumVariable = terms.reduce((a, t) => a + (t.tuitionVariable ?? 0), 0);
-  // جمعِ «خالص» کل دوره — از خودِ ردیفهای ترم (تعریفِ موتور: netPayable)، مثل نوع ب
+  // جمعِ «خالص» کل دوره — از خودِ ردیف‌های ترم (تعریفِ موتور: netPayable)، مثل نوع ب
   const totalNet = terms.reduce((a, t) => a + t.netPayable, 0);
 
   return (
@@ -621,7 +621,7 @@ export default function FinancialTranscript({
                             تا کارشناس مالی بداند فیلد وجود دارد و خالی است. */}
                         {/* سربرگ ترم نوع الف — عیناً شش قلم سند قدیمی سما:
                             نیمسال · وضعیت دانشجو · کد ثابت · اولیه · کد متغیر · اولیه
-                            ⚠ کدها همگی از دیتابیس میآیند: ثابت از «قالب نیمسال ورود»،
+                            ⚠ کد‌ها همگی از دیتابیس میآیند: ثابت از «قالب نیمسال ورود»،
                             متغیر از tuition_term_tariff همان سال. پیشتر هر سه کد
                             یک tariffGroupCode تکراری بودند؛ اینجا جدا و درستاند. */}
                         <div className="tr-term-meta grid grid-cols-2 gap-x-2 gap-y-0.5 border-b border-slate-200 bg-white px-2 py-1 text-[9px] leading-tight sm:grid-cols-3 lg:grid-cols-6">
@@ -697,7 +697,7 @@ export default function FinancialTranscript({
                             </table>
                           </div>
                         )}
-                        {/* ردیفهای «بدهی» (CHARGE) عمداً حذف شدهاند: همان مبالغ در
+                        {/* ردیف‌های «بدهی» (CHARGE) عمداً حذف شدهاند: همان مبالغ در
                             خلاصهٔ ترم (شهریه / ثابت / متغیر) بالای همین کارت تفکیک شدهاند و
                             چاپِ دوبارهٔ «بدهی: … (سما)» تکرار بود (شکایت کاربر). */}
                         {showEvents && t.events.some((e) => e.kind !== 'CHARGE') && (
@@ -782,7 +782,7 @@ export default function FinancialTranscript({
           {/* ── ردیف «مجموع»: جدولِ فشردهٔ ریزِ ترم‌ها + جمعِ زیرِ هر ستون ──
               درخواست کاربر: «مجموع زیر هر ستون نیست چرا؟» — جدول فشردهٔ ترم‌به‌ترم
               با ردیفِ «مجموع (کل)» زیرِ هر ستون اینجا میآید؛ همهٔ اعداد از همان
-              پراپهای موتور کانونی (terms/totals) میآیند، محاسبهٔ تازهای نیست. */}
+              پراپ‌های موتور کانونی (terms/totals) میآیند، محاسبهٔ تازهای نیست. */}
           {terms.length > 0 && (
             <tr className="tr-doc-row">
               <td className="tr-doc-cell">
@@ -1035,8 +1035,8 @@ function TermSummary({ t, priorBalance = 0 }: { t: TranscriptTermView; priorBala
   type Cell = { label: string; value: string; cls?: string; bold?: boolean };
 
   /**
-   * شبکهٔ خلاصه الگوی ثابت دارد (درخواست کاربر): عنوانها و ترتیب ردیفها
-   * در تمام ترمها یکسان است؛ هر ردیف یا مبلغِ خودش را میگیرد یا صفر.
+   * شبکهٔ خلاصه الگوی ثابت دارد (درخواست کاربر): عنوان‌ها و ترتیب ردیف‌ها
+   * در تمام ترم‌ها یکسان است؛ هر ردیف یا مبلغِ خودش را میگیرد یا صفر.
    * سه نوع تخفیفِ سما ردیفِ اختصاصی دارد — ردیف بر اساسِ موجود بودنِ نوع
    * اضافه/حذف نمیشود (همان چیزی که جدول را نامرتب مینمود).
    */
@@ -1086,17 +1086,17 @@ function TermSummary({ t, priorBalance = 0 }: { t: TranscriptTermView; priorBala
 }
 
 // ══════════════════════════════════════════════════════════════════════
-//  جدولِ فشردهٔ ریزِ ترم‌ها + شرح تخفیفهای صددرصدی (درخواست کاربر)
+//  جدولِ فشردهٔ ریزِ ترم‌ها + شرح تخفیف‌های صددرصدی (درخواست کاربر)
 // ══════════════════════════════════════════════════════════════════════
 
-/** جمعِ اقلام تخفیف «باتی» (سما) — کلیدهایی که با BATES آغاز میشوند */
+/** جمعِ اقلام تخفیف «باتی» (سما) — کلید‌هایی که با BATES آغاز میشوند */
 function batesDiscountOf(t: TranscriptTermView): number {
   return (t.discountBreakdown || [])
     .filter((d) => String(d.key || '').startsWith('BATES'))
     .reduce((a, d) => a + (Number(d.amount) || 0), 0);
 }
 
-/** آیا تخفیفهای ترم، شهریهٔ همان ترم را کامل پوشش میدهند (تخفیف صددرصدی)؟ */
+/** آیا تخفیف‌های ترم، شهریهٔ همان ترم را کامل پوشش میدهند (تخفیف صددرصدی)؟ */
 function isFullDiscountTerm(t: TranscriptTermView): boolean {
   return t.charges > 0 && t.discounts >= t.charges;
 }
@@ -1243,7 +1243,7 @@ export function TermCompactTable({
 }
 
 /**
- * «شرح تخفیف‌های صددرصدی» — ترمهایی که تخفیفهایشان شهریهٔ همان ترم را کامل
+ * «شرح تخفیف‌های صددرصدی» — ترم‌هایی که تخفیفهایشان شهریهٔ همان ترم را کامل
  * پوشش میدهند (t.discounts >= t.charges). فقط وقتی چنین ترمی باشد رندر
  * میشود؛ اقلامِ تخفیف از discountBreakdown همان موتور کانونی میآید.
  */

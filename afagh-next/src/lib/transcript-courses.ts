@@ -10,7 +10,7 @@ import { computeTariffCourseLinesForTerms } from '@/lib/tuition-tariff';
 import { resolveTuitionPriceCodes } from '@/lib/tuition-price-codes';
 
 /**
- * ریز شهریهٔ متغیر دروس — تنها مسیر ساخت آن برای همهٔ نماها.
+ * ریز شهریهٔ متغیر دروس — تنها مسیر ساخت آن برای همهٔ نما‌ها.
  *
  * سه جا این جدول را نشان میدهند (کارنامهٔ ادمین، صفحهٔ مالی دانشجو، گزارش
  * صورت حساب) و پیشتر هرکدام جداگانه از موتور شهریه میخواندند؛ نتیجه این بود که
@@ -18,9 +18,9 @@ import { resolveTuitionPriceCodes } from '@/lib/tuition-price-codes';
  *
  * منطق یکتا:
  *   ۱) «وزن» هر درس از تعرفهٔ رسمی تفصیلی همان **سال** میآید (نظری×نرخ + عملی×نرخِ
- *      نوع درس مالی) — همان محاسبهٔ سامانهٔ مبدأ؛ اگر تعرفهٔ آن سال نباشد، وزنها از
+ *      نوع درس مالی) — همان محاسبهٔ سامانهٔ مبدأ؛ اگر تعرفهٔ آن سال نباشد، وزن‌ها از
  *      موتور یکپارچهٔ شهریه میآید.
- *   ۲) مبلغ هر درس به تناسب وزنها از جمع «شهریهٔ متغیر» **دفتر کل** تخصیص مییابد؛
+ *   ۲) مبلغ هر درس به تناسب وزن‌ها از جمع «شهریهٔ متغیر» **دفتر کل** تخصیص مییابد؛
  *      مقدار ذخیرهشده در سما سند معتبر است و ممکن است با بازمحاسبهٔ دروس فرق کند
  *      (ترم در جریان، دروس پژوهشی که سما جداگانه نگه میدارد، رُندکردن).
  *      بنابراین جمع ریز همیشه دقیقاً با کارنامه یکی است.
@@ -62,14 +62,14 @@ export interface TranscriptCourseLine {
 
 export interface TranscriptCourses {
   lines: TranscriptCourseLine[];
-  /** منبع وزنها: TARIFF = تعرفهٔ رسمی سال، LEDGER = موتور یکپارچهٔ شهریه */
+  /** منبع وزن‌ها: TARIFF = تعرفهٔ رسمی سال، LEDGER = موتور یکپارچهٔ شهریه */
   basis: 'TARIFF' | 'LEDGER';
   /** «کد گروه تعرفه» (uPriceCode) سالِ همان نیمسال — نگه داشتهشده برای نوع ب */
   tariffGroupCode?: string | null;
   // ── چهار کد سربرگ ترم (نوع الف) ──
   /** کد متغیر همان نیمسال (UPrice_code) — سالبهسال عوض میشود */
   variablePriceCode?: string | null;
-  /** کد ثابت (FPrice_code) — ثابت در تمام ترمها، از قالب نیمسال ورود */
+  /** کد ثابت (FPrice_code) — ثابت در تمام ترم‌ها، از قالب نیمسال ورود */
   fixedPriceCode?: string | null;
   /** اولیهٔ کد ثابت */
   initialFixedPriceCode?: string | null;
@@ -78,8 +78,8 @@ export interface TranscriptCourses {
 }
 
 /**
- * «نوع انتخاب درس» سما. برچسب پیشفرض «انتخاب واحد» است؛ درسِ منتقلشده و
- * درسِ مستقل از روی پرچمهای واقعِ enrollments شناخته میشوند (هیچ کُدی
+ * «نوع انتخاب درس» سما. برچسب پیش‌فرض «انتخاب واحد» است؛ درسِ منتقلشده و
+ * درسِ مستقل از روی پرچم‌های واقعِ enrollments شناخته میشوند (هیچ کُدی
  * در لایهٔ نمایش ساخته نمیشود).
  */
 const selectionTypeOf = (e: {
@@ -113,7 +113,7 @@ export async function buildTranscriptCourses(
     ledgerVar.set(key, (ledgerVar.get(key) ?? 0) + toNum(r.amount));
   }
 
-  // فرادادهٔ تعرفه در همان پرسوجوی نرخها پر میشود (پرسوجوی اضافهای نیست).
+  // فرادادهٔ تعرفه در همان پرسوجوی نرخ‌ها پر میشود (پرسوجوی اضافهای نیست).
   const tariffMeta: { groupCodes: Record<number, string | null> } = { groupCodes: {} };
   const [tariffMap, engineMap, eduRows, priceCodes, coeffRows] = await Promise.all([
     computeTariffCourseLinesForTerms(studentId, ids, tariffMeta),
@@ -155,7 +155,7 @@ export async function buildTranscriptCourses(
   for (const r of eduRows) eduMap.set(`${r.termId}|${String(r.courseCode ?? '').trim()}`, r);
 
   // ضریب ۱ یعنی «بدون تغییر» — همان قرارداد موتور شهریه
-  // (tuition-engine › getCoefficientForTerm) و همان پیشفرض ستون
+  // (tuition-engine › getCoefficientForTerm) و همان پیش‌فرض ستون
   // tuition_coefficients.variable_coefficient ('1.00'). اگر جدول خالی باشد یا
   // برای این نیمسال ردیفی ثبت نشده باشد، نباید ستون «نوع انتخاب شهریه» خط
   // تیره چاپ کند؛ محاسبهای که واقعاً اعمال شده ضریب ۱ نیمسال ورود است.

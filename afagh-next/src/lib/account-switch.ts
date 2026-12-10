@@ -22,7 +22,7 @@ for (const [code, nc] of Object.entries(STAFF_NC_MAP)) {
   else NC_TO_CODES.set(nc, [code]);
 }
 
-/** همهٔ کدملی‌های منتسب به یک کاربر: کدملی خودش + کدملیِ فایل برای کدهای پرسنلی‌اش */
+/** همهٔ کدملی‌های منتسب به یک کاربر: کدملی خودش + کدملیِ فایل برای کد‌های پرسنلی‌اش */
 async function personNCs(userId: number): Promise<Set<string>> {
   const out = new Set<string>();
   const [u] = await db
@@ -77,7 +77,7 @@ async function describeUser(id: number): Promise<SiblingAccount | null> {
 }
 
 /**
- * حساب‌های هم‌شخصِ کاربر جاری (کدهای پرسنلی/دانشجویی دیگرِ همان کدملی).
+ * حساب‌های هم‌شخصِ کاربر جاری (کد‌های پرسنلی/دانشجویی دیگرِ همان کدملی).
  * فقط برای نمایش در بنر «مشاهده با کد دیگر» — ورود به هر حساب رمز خودش را می‌خواهد.
  */
 export async function getSiblingAccounts(): Promise<SiblingAccount[]> {

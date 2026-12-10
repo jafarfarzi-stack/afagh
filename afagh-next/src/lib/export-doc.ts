@@ -127,7 +127,7 @@ ${bodyRows}
 /**
  * ساخت متن سادهٔ UTF-8 (برای .txt).
  * جداکنندهٔ « | » و خط جداکنندهٔ خط‌تیره‌ای — بدون پدینگ ستونی
- * (پدینگ با حروف فارسی/عربی در ادیتورهای مختلف به‌هم می‌ریزد).
+ * (پدینگ با حروف فارسی/عربی در ادیتور‌های مختلف به‌هم می‌ریزد).
  */
 export function buildPlainText(input: ExportDocInput): string {
   const { title, subtitle, meta, columns, rows, footer } = input;
@@ -164,7 +164,7 @@ export function buildCsv(input: Pick<ExportDocInput, 'columns' | 'rows'>): strin
 }
 
 /**
- * نام فایل خروجی ایمن: فقط کاراکترهای مجاز، بدون فاصلهٔ اضافه، با مهر زمانی
+ * نام فایل خروجی ایمن: فقط کاراکتر‌های مجاز، بدون فاصلهٔ اضافه، با مهر زمانی
  * تا دو خروجی پشت‌سرهم جایگزین هم نشوند. پسوند بدون نقطه هم پذیرفته می‌شود.
  */
 export function makeExportFilename(base: string, ext: string): string {

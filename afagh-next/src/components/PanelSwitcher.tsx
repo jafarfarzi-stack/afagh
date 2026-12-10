@@ -26,7 +26,7 @@ export default function PanelSwitcher({
 }: {
   roles: string[];
   current: PanelKey;
-  /** تعداد مجوزهای سفارشی (RBAC) — برای نمایش /admin به نقش‌های غیرسیستمی */
+  /** تعداد مجوز‌های سفارشی (RBAC) — برای نمایش /admin به نقش‌های غیرسیستمی */
   permissionCount?: number;
   /** نام گروه‌های تحت مدیریت — فقط برای لینک مدیر گروه */
   groupTitle?: string;

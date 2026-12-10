@@ -51,7 +51,7 @@ export default function EditVersionModal() {
  );
  // onClose ثابت تا افکت Modal با هر رندر (هر کلید تایپ) دوباره اجرا نشود
  const handleClose = useCallback(() => setModal(null), [setModal]);
- // فرم ممکن است در محیط تست/دمو موجود نباشد؛ دسترسی به فیلدها فقط وقتی امن است
+ // فرم ممکن است در محیط تست/دمو موجود نباشد؛ دسترسی به فیلد‌ها فقط وقتی امن است
  if (!editVersionForm) return null;
 
  return (
@@ -74,7 +74,7 @@ export default function EditVersionModal() {
  <p className="text-2xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2 leading-relaxed">
  این نسخه «{(STATUS_UI[editingVersion?.status ?? ''] ?? { label: editingVersion?.status ?? '' }).label}» است؛
  فقط «ورودی از/تا» قابل تغییر است. علتش این است که اگر «ورودی تا» نامشخص بماند و بعد چارت جدید بیاید،
- دو نسخه روی یک ورودی منطبق می‌شوند و نیم‌سال‌ها تداخل می‌کنند. برای تغییر کد/عنوان/واحدها یا دروس،
+ دو نسخه روی یک ورودی منطبق می‌شوند و نیم‌سال‌ها تداخل می‌کنند. برای تغییر کد/عنوان/واحد‌ها یا دروس،
  «🔁 ایجاد نسخهٔ جدید (R+1)» را بزنید.
  </p>
  )}

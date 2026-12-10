@@ -75,11 +75,11 @@ export default function CompliancePolicyClient({ rows, groups, context, override
  const res = await saveCompliancePolicyOverrideAction({
  key: row.key,
  value: fromText(row.kind, draft[row.key] ?? ''),
- reason: reason.trim() || (row.binding ? '' : 'تغییر پیکربندی از پنل انطباق آییننامه'),
+ reason: reason.trim() || (row.binding ? '' : 'تغییر پیکربندی از پنل انطباق آیین‌نامه'),
  });
  setBusy(null);
  setMsg(res.ok
- ? { ok: true, text: `«${row.label}» ذخیره شد. تغییر با دلیل ثبت گردید و بلافاصله در موتورها اعمال میشود.` }
+ ? { ok: true, text: `«${row.label}» ذخیره شد. تغییر با دلیل ثبت گردید و بلافاصله در موتور‌ها اعمال میشود.` }
  : { ok: false, text: res.error ?? 'خطا در ذخیره.' });
  }
 
@@ -89,7 +89,7 @@ export default function CompliancePolicyClient({ rows, groups, context, override
  const res = await resetCompliancePolicyOverrideAction(row.overrideId);
  setBusy(null);
  setMsg(res.ok
- ? { ok: true, text: `اورراید «${row.label}» حذف شد → بازگشت به پیشفرض قانونی.` }
+ ? { ok: true, text: `اورراید «${row.label}» حذف شد → بازگشت به پیش‌فرض قانونی.` }
  : { ok: false, text: res.error ?? 'خطا در حذف.' });
  }
 
@@ -98,8 +98,8 @@ export default function CompliancePolicyClient({ rows, groups, context, override
  const res = await seed1402GraduateRegulationsAction();
  setBusy(null);
  setMsg(res.ok
- ? { ok: true, text: `ردیفهای ۱۴۰۲ تحصیلات تکمیلی: ${res.created.length} ایجاد، ${res.skipped.length} از پیش موجود.${res.created.length ? ' (' + res.created.join('، ') + ')' : ''}` }
- : { ok: false, text: res.error ?? 'خطا در ایجاد ردیفها.' });
+ ? { ok: true, text: `ردیف‌های ۱۴۰۲ تحصیلات تکمیلی: ${res.created.length} ایجاد، ${res.skipped.length} از پیش موجود.${res.created.length ? ' (' + res.created.join('، ') + ')' : ''}` }
+ : { ok: false, text: res.error ?? 'خطا در ایجاد ردیف‌ها.' });
  }
 
  const changed = (r: PolicyRow) => (draft[r.key] ?? '') !== toText(r.kind, r.value);
@@ -109,9 +109,9 @@ export default function CompliancePolicyClient({ rows, groups, context, override
  <div className="card !p-5 bg-white rounded-2xl shadow-sm border border-slate-200 space-y-3">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div>
- <h1 className="text-lg font-extrabold">انطباق آییننامهٔ ۱۴۰۲ — سیاستهای پیشفرض و قابل تغییر</h1>
+ <h1 className="text-lg font-extrabold">انطباق آیین‌نامهٔ ۱۴۰۲ — سیاست‌های پیش‌فرض و قابل تغییر</h1>
  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
- رفتارِ درست قانونی <b>پیشفرض</b> است. هر مقدار قابل اورراید دامنهدار است؛ برای تغییر احکام لازمالاجرا ثبت دلیل الزامی است.
+ رفتارِ درست قانونی <b>پیش‌فرض</b> است. هر مقدار قابل اورراید دامنهدار است؛ برای تغییر احکام لازمالاجرا ثبت دلیل الزامی است.
  پیکربندی کهنهای که قانون را نقض کند اعمال نمیشود و در همین صفحه بهعنوان «تعارض» دیده میشود.
  </p>
  </div>
@@ -121,13 +121,13 @@ export default function CompliancePolicyClient({ rows, groups, context, override
  </span>
  <button onClick={seed} disabled={busy === '__seed'}
  className="text-2xs font-bold px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50">
- {busy === '__seed' ? 'در حال ایجاد…' : 'ایجاد ردیفهای ۱۴۰۲ ارشد/دکتری'}
+ {busy === '__seed' ? 'در حال ایجاد…' : 'ایجاد ردیف‌های ۱۴۰۲ ارشد/دکتری'}
  </button>
  </div>
  </div>
  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
  <label className="block md:col-span-2">
- <span className="text-2xs font-bold text-slate-600">دلیل تغییر (برای همهٔ ذخیرهها ثبت میشود)</span>
+ <span className="text-2xs font-bold text-slate-600">دلیل تغییر (برای همهٔ ذخیره‌ها ثبت میشود)</span>
  <input value={reason} onChange={e => setReason(e.target.value)}
  placeholder="مثال: بخشنامهٔ معاونت آموزشی شمارهٔ … / مصوبهٔ شورای آموزشی"
  className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-xs" />
@@ -205,7 +205,7 @@ export default function CompliancePolicyClient({ rows, groups, context, override
  <div className="text-2xs text-slate-500 leading-relaxed">{r.help}</div>
  <div className="text-2xs text-slate-400 leading-relaxed">مستند: {r.reference}</div>
  <div className="text-2xs bg-white/70 border border-slate-100 rounded-lg px-2 py-1">
- پیشفرض قانونی: <b>{fmt(r.legal)}</b>
+ پیش‌فرض قانونی: <b>{fmt(r.legal)}</b>
  {r.legalConflict && (
  <span className="text-amber-700"> · مقدار قدیمی کنارگذاشتهشده: <b dir="ltr">{fmt(r.shadowed)}</b></span>
  )}
@@ -221,7 +221,7 @@ export default function CompliancePolicyClient({ rows, groups, context, override
  {r.overrideId != null && (
  <button onClick={() => reset(r)} disabled={busy === r.key}
  className="text-2xs font-bold px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">
- بازگشت به پیشفرض قانونی
+ بازگشت به پیش‌فرض قانونی
  </button>
  )}
  </div>

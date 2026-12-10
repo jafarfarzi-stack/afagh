@@ -313,7 +313,7 @@ export default function ScheduleConflictsClient({ terms }: { terms: Term[] }) {
  </div>
  )}
 
- {/* ── فیلترها ── */}
+ {/* ── فیلتر‌ها ── */}
  <div className="card">
  <div className="flex flex-wrap items-end gap-2">
  <div className="flex rounded-lg border border-slate-300 dark:border-slate-700 p-0.5 text-xs">

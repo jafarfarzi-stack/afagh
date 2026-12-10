@@ -25,7 +25,7 @@ const PER_PAGE = 50;
 // فیلتر کد ملی (دادهٔ حساس) — هرگز در URL، تاریخچهٔ مرورگر یا Referer
 // قرار نمی‌گیرد. مقدار آن در کوکی HttpOnlyِ نشست نگه‌داری می‌شود تا
 // فیلتر سمت سرور همچنان کار کند و با رفرش/جابه‌جایی کلاینتی از بین نرود.
-// سایر فیلترهای غیرحساس مثل قبل در query string می‌مانند.
+// سایر فیلتر‌های غیرحساس مثل قبل در query string می‌مانند.
 // ═══════════════════════════════════════════════════════════════════════
 const NC_FILTER_COOKIE = 'afagh_students_nc_filter';
 const NC_COOKIE_OPTS = {
@@ -98,7 +98,7 @@ export default async function AdminStudentsPage({
  const fMajor = (sp.f_major || '').trim().slice(0, 60);
  const fYear = (sp.f_year || '').trim().slice(0, 4);
 
- // ── فیلترهای مشترک ──
+ // ── فیلتر‌های مشترک ──
  const conds = [];
  conds.push(universityEq(students.universityId, currentUniversityId));
  // دامنهٔ کارشناس آموزش: فقط دانشجویانِ رشته‌های مجازش
@@ -287,7 +287,7 @@ export default async function AdminStudentsPage({
 
  // ── شماره‌های دانشجویی قبلیِ همین اشخاص (بدون مایگریشن) ──
  // هر شخص ممکن است چند رکورد در جدول students داشته باشد (انتقالی، تغییر
- // رشته، ورود مجدد). رکوردهای دیگرِ همان userId — با رشته/سال/وضعیت —
+ // رشته، ورود مجدد). رکورد‌های دیگرِ همان userId — با رشته/سال/وضعیت —
  // به‌عنوان «شمارهٔ قبلی» در سربرگ پرونده نمایش داده می‌شوند.
  const previousByUser = new Map<number, { code: string; major: string; entryYear: number; status: string }[]>();
  try {
@@ -379,7 +379,7 @@ export default async function AdminStudentsPage({
  .groupBy(students.status)
  .orderBy(sql`${count()} DESC`);
 
- // ── برچسب کدهای سما (نحوه ورود/نوع دوره/سهمیه) از میز تطبیق برای کارنامه ──
+ // ── برچسب کد‌های سما (نحوه ورود/نوع دوره/سهمیه) از میز تطبیق برای کارنامه ──
  const codeMaps = await db
  .select({ domain: legacy_code_maps.domain, code: legacy_code_maps.legacyCode, target: legacy_code_maps.targetCode, title: legacy_code_maps.legacyTitle })
  .from(legacy_code_maps)

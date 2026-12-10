@@ -158,7 +158,7 @@ export async function deleteSanjeshFileAction(fileId: number) {
 
 /**
  * جدول‌هایی که ممکن است یک پذیرشِ تازه (قبل از ثبت‌نام/نمره) در آن‌ها ردیف
- * داشته باشد. ترتیب: برگ‌ها قبل از والدها. ستون کلید همه `studentId` است
+ * داشته باشد. ترتیب: برگ‌ها قبل از والد‌ها. ستون کلید همه `studentId` است
  * به‌جز student_subject_fees که `student_id` دارد.
  */
 const PURGE_CHILD_TABLES: { table: string; col: string }[] = [

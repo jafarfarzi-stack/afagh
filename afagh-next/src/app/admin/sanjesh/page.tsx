@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 
 const STATUS_LABEL: Record<string, string> = {
  DRAFT: 'پیش‌نویس',
- FIELDS_READY: 'تطبیق فیلدها',
+ FIELDS_READY: 'تطبیق فیلد‌ها',
  VALUED: 'براورد شده',
  STAGED: 'منتقل به پذیرش',
  DONE: 'تکمیل',
@@ -56,7 +56,7 @@ export default async function SanjeshFilesPage({
  <div>
  <h1 className="text-lg font-bold text-slate-800">تبدیل اطلاعات سازمان سنجش</h1>
  <p className="mt-1 text-xs text-slate-500">
- فایل سنجش را بارگذاری کنید؛ همهٔ ستون‌ها (حتی نگاشت‌نشده‌ها) در دیتابیس ذخیره می‌شوند. سپس تطبیق فیلدها، براورد،
+ فایل سنجش را بارگذاری کنید؛ همهٔ ستون‌ها (حتی نگاشت‌نشده‌ها) در دیتابیس ذخیره می‌شوند. سپس تطبیق فیلد‌ها، براورد،
  تطبیق با دانشجویان و انتقال به صف پذیرش.
  </p>
  </div>

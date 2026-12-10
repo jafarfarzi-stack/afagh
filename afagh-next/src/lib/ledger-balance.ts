@@ -91,7 +91,7 @@ const DEBT_SET: ReadonlySet<string> = new Set(DEBT_LEDGER_TYPES);
 const CREDIT_SET: ReadonlySet<string> = new Set(CREDIT_LEDGER_TYPES);
 
 /**
- * تراز = جمع بدهی‌ها − جمع اعتبارها.
+ * تراز = جمع بدهی‌ها − جمع اعتبار‌ها.
  * ردیف برگشتی (مبلغ منفی، مثل ویدی POS) اعتبار همان نوع را کم می‌کند.
  * انواع ناشناخته نادیده گرفته می‌شوند (fail-closed: در گیت‌ها اثر ندارند).
  */

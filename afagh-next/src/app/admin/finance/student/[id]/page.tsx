@@ -123,7 +123,7 @@ const fin = await getStudentFinance(studentId, {
 
   return (
     <div className="space-y-4" dir="rtl">
-      {/* ── سربرگ premium (بدون دکمه‌های عملیاتی؛ آنها زیر سربرگ با استایل خودشان) ── */}
+      {/* ── سربرگ premium (بدون دکمه‌های عملیاتی؛ آن‌ها زیر سربرگ با استایل خودشان) ── */}
       <div className="print:hidden">
         <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

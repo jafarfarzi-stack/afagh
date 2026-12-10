@@ -57,7 +57,7 @@ export default function PlanningTabsBar() {
  activeMainTab === 'PROF_QUOTAS' ? 'bg-indigo-900 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100'
  }`}
  >
- <span>👨‍🏫 گام ۲: سقف واحدها و ویرایش حضور اساتید</span>
+ <span>👨‍🏫 گام ۲: سقف واحد‌ها و ویرایش حضور اساتید</span>
  <span className="px-1.5 py-0.5 rounded-full text-3xs bg-purple-100 text-purple-900 font-bold">
  ویرایش ساعات
  </span>

@@ -14,7 +14,7 @@ function surfaceFromHelpHref(helpHref: string): Surface | null {
 }
 
 /**
- * خوشهٔ ابزارهای هدر — «راهنما / تم / خروج».
+ * خوشهٔ ابزار‌های هدر — «راهنما / تم / خروج».
  * راهنما و PDF و تور در یک منوی واحد ادغام شده‌اند.
  */
 export default function HeaderActions({

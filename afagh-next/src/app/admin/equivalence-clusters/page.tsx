@@ -48,7 +48,7 @@ export default async function AdminEquivalenceClustersPage() {
  <header className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
  <h1 className="text-lg font-extrabold text-slate-900">🧩 خوشه‌های دروس هم‌ارز</h1>
  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
- دروسی که یک محتوا با کدهای متفاوت دارند در یک خوشه قرار می‌گیرند؛ گذراندن هر عضو، پیش‌نیازهای اعضای دیگر را هم برآورده می‌کند و ظرفیت و امتحان آن‌ها مشترک می‌شود.
+ دروسی که یک محتوا با کد‌های متفاوت دارند در یک خوشه قرار می‌گیرند؛ گذراندن هر عضو، پیش‌نیاز‌های اعضای دیگر را هم برآورده می‌کند و ظرفیت و امتحان آن‌ها مشترک می‌شود.
  </p>
  </header>
 

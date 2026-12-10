@@ -128,7 +128,7 @@ export function DemoDashboard({
 
             <div className="card p-4 sm:p-5 bg-white border border-slate-200 rounded-2xl shadow-xs hover:shadow-md transition flex flex-col justify-between">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-500">واحدهای گذرانده کل</span>
+                <span className="text-xs font-black text-slate-500">واحد‌های گذرانده کل</span>
                 <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm font-black">
                   📚
                 </span>
@@ -151,7 +151,7 @@ export function DemoDashboard({
 
             <div className="card p-4 sm:p-5 bg-white border border-slate-200 rounded-2xl shadow-xs hover:shadow-md transition flex flex-col justify-between">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-500">واحدهای ترم جاری</span>
+                <span className="text-xs font-black text-slate-500">واحد‌های ترم جاری</span>
                 <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-sm font-black">
                   🛒
                 </span>
@@ -367,7 +367,7 @@ export function DemoChart({ filteredTermTitle }: { filteredTermTitle: string | n
                           <th scope="col" className="p-2">عنوان درس</th>
                           <th scope="col" className="p-2 text-center">واحد</th>
                           <th scope="col" className="p-2">نوع</th>
-                          <th scope="col" className="p-2">پیش‌نیازها</th>
+                          <th scope="col" className="p-2">پیش‌نیاز‌ها</th>
                           <th scope="col" className="p-2 text-left">وضعیت شما</th>
                         </tr>
                       </thead>
@@ -415,8 +415,8 @@ export function DemoChart({ filteredTermTitle }: { filteredTermTitle: string | n
           </div>
 
           <div className="rounded-xl bg-amber-50/80 p-3.5 text-xs text-amber-900 border border-amber-200">
-            💡 <b>راهنمای سرفصل:</b> بر اساس چارت مصوب رشته، در صورت تمایل به اخذ دروس ترم‌های بالاتر، رعایت تمامی پیش‌نیازها و
-            سقف واحدهای ترم الزامی است.
+            💡 <b>راهنمای سرفصل:</b> بر اساس چارت مصوب رشته، در صورت تمایل به اخذ دروس ترم‌های بالاتر، رعایت تمامی پیش‌نیاز‌ها و
+            سقف واحد‌های ترم الزامی است.
           </div>
         </>
       )}
@@ -487,7 +487,7 @@ export function DemoFinance({ filteredTermTitle }: { filteredTermTitle: string |
                 </div>
                 <div>
                   <p className="text-lg font-bold text-indigo-700">{fa(0)}</p>
-                  <p className="text-2xs text-slate-500">پوشش بنیادها</p>
+                  <p className="text-2xs text-slate-500">پوشش بنیاد‌ها</p>
                 </div>
                 <div>
                   <p className="text-lg font-bold text-emerald-700">{fa(0)}</p>

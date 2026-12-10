@@ -27,7 +27,7 @@ import {
  *    STUDENT_CARD_DESIGNS            → آرایهٔ طراحی‌ها (حداکثر ۲۰)
  *    STUDENT_CARD_DEFAULT_DESIGN_ID  → طراحی پیش‌فرض هنگام صدور
  *
- *  اگر هیچ طراحیِ JSON ذخیره نشده باشد، از کلیدهای تختِ قبلی
+ *  اگر هیچ طراحیِ JSON ذخیره نشده باشد، از کلید‌های تختِ قبلی
  *  (STUDENT_CARD_TEMPLATE/… ) یک طراحی «پیش‌فرض» ساخته می‌شود تا
  *  نصب‌های موجود بی‌تغییر کار کنند.
  * ─────────────────────────────────────────────────────────────────────
@@ -38,7 +38,7 @@ export const CARD_DEFAULT_DESIGN_KEY = 'STUDENT_CARD_DEFAULT_DESIGN_ID';
 export const CARD_ASSET_PREFIX = 'card-design/';
 export const MAX_CARD_DESIGNS = 20;
 
-/** کلیدهای تختِ نسخهٔ قبل — فقط برای ساخت طراحیِ پیش‌فرض */
+/** کلید‌های تختِ نسخهٔ قبل — فقط برای ساخت طراحیِ پیش‌فرض */
 export const LEGACY_DESIGN_KEYS = [
   'STUDENT_CARD_TEMPLATE',
   'STUDENT_CARD_ACCENT',
@@ -166,7 +166,7 @@ export function parseDesignsJson(raw: string | null | undefined): SavedCardDesig
   }
 }
 
-/** طراحیِ پیش‌فرضِ ساخته‌شده از کلیدهای تختِ قدیمی */
+/** طراحیِ پیش‌فرضِ ساخته‌شده از کلید‌های تختِ قدیمی */
 async function legacyDesign(): Promise<SavedCardDesign> {
   const values = await getSettings(LEGACY_DESIGN_KEYS);
   return {

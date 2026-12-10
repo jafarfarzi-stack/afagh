@@ -32,7 +32,7 @@ export default function InsuranceAdvancesTab({ state, api }: Props) {
  </span>
  </div>
  <p className="text-xs text-slate-500 mt-1">
- محاسبه خودکار ۱ روز بیمه در تاریخ‌های تدریس بدون احتساب تکراری در روزهای چندکلاسه · فعال‌سازی گزینشی مساعده فقط برای اساتید متقاضی
+ محاسبه خودکار ۱ روز بیمه در تاریخ‌های تدریس بدون احتساب تکراری در روز‌های چندکلاسه · فعال‌سازی گزینشی مساعده فقط برای اساتید متقاضی
  </p>
  </div>
 
@@ -64,21 +64,21 @@ export default function InsuranceAdvancesTab({ state, api }: Props) {
  <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-200 space-y-1">
  <span className="text-indigo-900 font-bold block">قانون بیمه روزانه تامین اجتماعی:</span>
  <p className="text-indigo-950 font-bold leading-5">
- اگر استادی در یک روز ۳ کلاس (صبح، ظهر، عصر) داشته باشد، دقیقاً <b>۱ روز بیمه</b> رد می‌شود تا روزهای کارکرد ماهانه از سقف تجاوز نکند.
+ اگر استادی در یک روز ۳ کلاس (صبح، ظهر، عصر) داشته باشد، دقیقاً <b>۱ روز بیمه</b> رد می‌شود تا روز‌های کارکرد ماهانه از سقف تجاوز نکند.
  </p>
  </div>
 
  <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 space-y-1 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
  <span className="text-amber-900 font-bold block">سیاست پرداخت مساعده (Advance):</span>
  <p className="text-amber-950 font-bold leading-5">
- منوی درخواست علی‌الحساب برای عموم اساتید <b>پنهان</b> است تا بار مالی زودرس ایجاد نشود؛ مدیر مالی می‌تواند به صورت موردی آن را برای استاد فعال کند.
+ منوی درخواست علی‌الحساب برای عموم اساتید <b>پنهان</b> است تا بار مالی زودرس ایجاد نشود؛ مدیر مالی می‌تواند به‌صورت موردی آن را برای استاد فعال کند.
  </p>
  </div>
 
  <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
  <span className="text-emerald-900 font-bold block">کسر خودکار در تسویه نهایی:</span>
  <p className="text-emerald-950 font-bold leading-5">
- مبالغ مساعده پرداخت‌شده در میان‌ترم، به طور اتوماتیک از فیش تسویه حساب پایان ترم کسر می‌شوند (جلوگیری از پرداخت مضاعف).
+ مبالغ مساعده پرداخت‌شده در میان‌ترم، به‌طور اتوماتیک از فیش تسویه حساب پایان ترم کسر می‌شوند (جلوگیری از پرداخت مضاعف).
  </p>
  </div>
  </div>
@@ -90,7 +90,7 @@ export default function InsuranceAdvancesTab({ state, api }: Props) {
  <tr className="bg-slate-900 text-white">
  <th scope="col" className="p-3">کد</th>
  <th scope="col" className="p-3">نام عضو هیئت علمی / مدرس</th>
- <th scope="col" className="p-3 text-center">روزهای تدریس ماه جاری</th>
+ <th scope="col" className="p-3 text-center">روز‌های تدریس ماه جاری</th>
  <th scope="col" className="p-3 text-center">بیمه تامین اجتماعی</th>
  <th scope="col" className="p-3 text-center">مالیات تکلیفی ۱۰٪</th>
  <th scope="col" className="p-3 text-center">دسترسی به درخواست مساعده</th>

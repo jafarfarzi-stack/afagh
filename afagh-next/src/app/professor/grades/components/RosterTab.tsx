@@ -250,7 +250,7 @@ export default function RosterTab({ offering, termTitle, lastAutoSaveTime, onReq
       return;
     }
     dispatch({ type: 'SUBMIT_TEMPORARY' });
-    flashToast(dispatch, '✅ نمرات به صورت «موقت» ثبت گردید. کارنامه دانشجویان باز شده و مهلت اعتراض ۳ روزه آغاز شد.', 6000);
+    flashToast(dispatch, '✅ نمرات به‌صورت «موقت» ثبت گردید. کارنامه دانشجویان باز شده و مهلت اعتراض ۳ روزه آغاز شد.', 6000);
     void submitTemporaryAction({ ok: true } as SaveGradeState, {
       offeringId: offering.id,
       offeringCode: offering.code,
@@ -452,7 +452,7 @@ export default function RosterTab({ offering, termTitle, lastAutoSaveTime, onReq
               ) : (
                 <div className="space-y-3 bg-white rounded-xl border border-amber-200 p-3">
                   <div className="rounded-xl bg-slate-900 text-white p-3 text-2xs font-bold leading-6">
-                    <div className="font-black text-amber-300 mb-1">⚠ پیامدهای بازگشایی:</div>
+                    <div className="font-black text-amber-300 mb-1">⚠ پیامد‌های بازگشایی:</div>
                     <ol className="list-decimal pr-5 space-y-0.5">
                       <li>بازگشایی با نام شما در لاگ ممیزی ثبت می‌شود.</li>
                       <li>تا تأیید نهایی معاون آموزشی هیچ تغییری اعمال نمی‌شود.</li>

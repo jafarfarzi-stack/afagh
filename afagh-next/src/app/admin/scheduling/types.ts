@@ -199,7 +199,7 @@ export interface AutoScheduleScenario {
   offerings: DepartmentOffering[];
 }
 export interface SchedulingWorkspace {
-  /** true = فقط اسکلتِ سبک (ترم/رشته/فاز/تقویم)؛ لیستهای سنگین را کلاینت
+  /** true = فقط اسکلتِ سبک (ترم/رشته/فاز/تقویم)؛ لیست‌های سنگین را کلاینت
    *  بعد از اولین paint با getSchedulingWorkspaceAction واکشی میکند */
   partial?: boolean;
   /** نقش‌های نشستِ فعلی — گیتِ مدل «فشرده» (DEP_HEAD/ADMIN) در کلاینت */

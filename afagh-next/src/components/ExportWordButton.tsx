@@ -11,7 +11,7 @@ import { notify } from "@/lib/ui-feedback";
  * باز می‌کند و جدول‌ها/استایل‌ها حفظ می‌شوند.
  *
  * نکته‌های پایداری (رفع «دکمه کار نکرد»):
- *  • از `file-saver` استفاده می‌شود که برای مرورگرهای گوناگون مسیر جایگزین
+ *  • از `file-saver` استفاده می‌شود که برای مرورگر‌های گوناگون مسیر جایگزین
  *    دارد (قبلاً فقط anchor+blob بود و در برخی محیط‌ها بی‌صدا شکست می‌خورد).
  *  • CSS واقعیِ صفحه (Tailwind کامپایل‌شده) داخل فایل درج می‌شود؛ قبلاً
  *    فایل بدون استایل ذخیره می‌شد و جدول‌ها به‌هم می‌ریختند.
@@ -41,7 +41,7 @@ export default function ExportWordButton({
 
     try {
       const clone = el.cloneNode(true) as HTMLElement;
-      // نوارهای ابزار/دکمه‌هایی که فقط برای صفحه‌اند در فایل ورد نباشند.
+      // نوار‌های ابزار/دکمه‌هایی که فقط برای صفحه‌اند در فایل ورد نباشند.
       clone.querySelectorAll('[class~="print:hidden"]').forEach(n => n.remove());
       clone.querySelectorAll('script, noscript').forEach(n => n.remove());
 

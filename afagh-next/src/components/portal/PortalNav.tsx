@@ -17,7 +17,7 @@ import { PORTAL_THEME, type NavGroup, type PortalSurface } from '@/lib/portal-na
  *
  * تطبیقِ مقصد فعال: بلندترین پیشوند برنده است تا در `/professor/grades/123`
  * ردیفِ «نمرات» روشن بماند و نه «داشبورد». اسلشِ پایانی قبل از مقایسه حذف
- * می‌شود و مقصدهای `exact` فقط با برابریِ کامل فعال می‌شوند.
+ * می‌شود و مقصد‌های `exact` فقط با برابریِ کامل فعال می‌شوند.
  */
 
 const strip = (href: string) => (href.length > 1 ? href.replace(/\/+$/, '') : href);

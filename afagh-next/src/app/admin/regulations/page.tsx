@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 export default async function AdminRegulationsPage() {
  await requireRole(['ADMIN', 'EDU_EXPERT']);
 
- // دانشگاه فعال — آیین‌نامه و مقطع‌های همین دانشگاه + رکوردهای سراسری (universityId=null)
+ // دانشگاه فعال — آیین‌نامه و مقطع‌های همین دانشگاه + رکورد‌های سراسری (universityId=null)
  const uniId = (await getCurrentUniversity()).id;
 
  let degreeLevelsList: DegreeLevelItem[] = [];

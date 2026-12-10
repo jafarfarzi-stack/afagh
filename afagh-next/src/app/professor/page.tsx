@@ -246,7 +246,7 @@ export default async function ProfessorHome() {
           <div>
             <h3 className="font-extrabold text-2xs sm:text-sm text-slate-900 leading-tight">برنامه هفتگی</h3>
             <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 leading-4">
-              مشاهده روزها، ساعات تشکیل، شماره کلاس فیزیکی و تواتر زوج/فرد
+              مشاهده روز‌ها، ساعات تشکیل، شماره کلاس فیزیکی و تواتر زوج/فرد
             </p>
           </div>
         </Link>
@@ -406,7 +406,7 @@ export default async function ProfessorHome() {
               <h2 className="font-extrabold text-slate-900 text-base">
                 کلاس‌های آموزشی {termTitle}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">فهرست دروس تخصیص‌یافته به همراه عملیات سریع</p>
+              <p className="text-xs text-slate-500 mt-0.5">فهرست دروس تخصیص‌یافته به‌همراه عملیات سریع</p>
             </div>
             <Link prefetch={false} href="/professor/schedule" className="text-xs font-bold text-indigo-700 hover:underline">
               مشاهده تقویم هفتگی ←

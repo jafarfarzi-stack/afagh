@@ -19,7 +19,7 @@ import type {
   StudentGradeItem,
 } from './types';
 
-/** الگوهای آمادهٔ بارم‌بندی (مجموع هر کدام دقیقاً ۲۰) */
+/** الگو‌های آمادهٔ بارم‌بندی (مجموع هر کدام دقیقاً ۲۰) */
 export const RUBRIC_PRESETS: Record<RubricPreset, RubricWeights> = {
   STANDARD_THEORY: { midterm: 6, homework: 4, participation: 0, practical: 0, finalExam: 10 },
   BALANCED:        { midterm: 5, homework: 3, participation: 2, practical: 0, finalExam: 10 },
@@ -76,7 +76,7 @@ export function midtermFinalTotalOf(rubric: RubricWeights): number {
  *
  * مثال‌ها:
  *   target = 20 → بارم DEFAULT_RUBRIC (۵+۱۰=۱۵) رد می‌شود.
- *   target = 15 → بارم پیش‌فرض پذیرفته می‌شود، ولی الگوهایی مثل
+ *   target = 15 → بارم پیش‌فرض پذیرفته می‌شود، ولی الگو‌هایی مثل
  *                 PRACTICAL_HEAVY (۳+۵=۸) رد می‌شوند.
  *
  * ⚠ تغییر این هدف در میانهٔ ترم می‌تواند بارم و نمرات درس‌های جاری را
@@ -92,7 +92,7 @@ export function isMidtermFinalValid(
   return midtermFinalTotalOf(rubric) === t;
 }
 
-/** فیلدهای نمره‌ای که مستقیماً توسط استاد وارد می‌شوند */
+/** فیلد‌های نمره‌ای که مستقیماً توسط استاد وارد می‌شوند */
 export const SCORE_FIELDS: StudentGradeField[] = [
   'midtermScore', 'homeworkScore', 'participationScore', 'practicalScore',
   'finalExamScore', 'theoryProfScore', 'labProfScore',
@@ -186,10 +186,10 @@ export function canEditScore(
   if (!offering.isCoTaught || !offering.coTaughtDetails) return { ok: true };
   const role = offering.coTaughtDetails.currentProfRole;
   if (role === 'THEORY' && field === 'labProfScore') {
-    return { ok: false, reason: 'شما به عنوان استاد بخش تئوری وارد شده‌اید و اجازه ویرایش نمره عملی استاد همکار را ندارید.' };
+    return { ok: false, reason: 'شما به‌عنوان استاد بخش تئوری وارد شده‌اید و اجازه ویرایش نمره عملی استاد همکار را ندارید.' };
   }
   if (role === 'LAB' && field === 'theoryProfScore') {
-    return { ok: false, reason: 'شما به عنوان استاد بخش عملی وارد شده‌اید و اجازه ویرایش نمره تئوری استاد همکار را ندارید.' };
+    return { ok: false, reason: 'شما به‌عنوان استاد بخش عملی وارد شده‌اید و اجازه ویرایش نمره تئوری استاد همکار را ندارید.' };
   }
   return { ok: true };
 }

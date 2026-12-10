@@ -23,7 +23,7 @@ import { askConfirm, notify } from '@/lib/ui-feedback';
 import { dropCourseAction } from '../actions';
 
 const CONFIRM_BODY =
-  'این درس از کارنامهٔ نیمسال حذف می‌شود و شهریه/واحدهای آن آزاد می‌شود. ادامه می‌دهید؟';
+  'این درس از کارنامهٔ نیمسال حذف می‌شود و شهریه/واحد‌های آن آزاد می‌شود. ادامه می‌دهید؟';
 
 const NOT_REGISTERED_HINT = 'حذف فقط برای دروسی ممکن است که وضعیت «ثبت‌شده» دارند (دروس ذخیره/در انتظار شورا/قطعی‌شده قابل حذف نیستند).';
 
@@ -49,7 +49,7 @@ export default function DropCourseButton({
   const canDrop = String(status ?? '').toUpperCase() === 'REGISTERED';
 
   if (!canDrop) {
-    /* `<span title>` دورِ دکمهٔ disabled: بعضی مرورگرها tooltipِ خودِ عنصرِ
+    /* `<span title>` دورِ دکمهٔ disabled: بعضی مرورگر‌ها tooltipِ خودِ عنصرِ
        disabled را نشان نمی‌دهند؛ متنِ دلیل هم در aria-label آمده است. */
     return (
       <span className="inline-flex max-w-full" title={NOT_REGISTERED_HINT}>

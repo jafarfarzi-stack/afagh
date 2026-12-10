@@ -100,7 +100,7 @@ export default function TermPlanTab() {
     setLoading(true); setProposal(null);
     try {
       const res = await listTranscriptPlanCandidatesAction(Number(versionId));
-      if (!res.ok) { showToast?.('خطا در دریافت کاندیدها', 'warning'); return; }
+      if (!res.ok) { showToast?.('خطا در دریافت کاندید‌ها', 'warning'); return; }
       setCandidates(res.candidates as any);
       if (!res.candidates.length) showToast?.('کاندید مناسبی با پوشش کافی پیدا نشد.', 'info');
     } finally { setLoading(false); }
@@ -226,7 +226,7 @@ export default function TermPlanTab() {
 
       {candidates.length > 0 && (
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-          <h4 className="font-extrabold text-sm mb-2">کاندیدهای کارنامهٔ مرجع (پوشش ≥ ۶۰٪)</h4>
+          <h4 className="font-extrabold text-sm mb-2">کاندید‌های کارنامهٔ مرجع (پوشش ≥ ۶۰٪)</h4>
           <div className="overflow-x-auto">
             <table className="w-full text-xs rt rt--scroll">
               <thead><tr className="text-slate-500 text-right"><th className="p-2">دانشجو</th><th className="p-2">ورودی</th><th className="p-2">پوشش</th><th className="p-2">معدل</th><th className="p-2"></th></tr></thead>

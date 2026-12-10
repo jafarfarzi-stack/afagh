@@ -59,13 +59,13 @@ export async function getSchedulingState(termId: number) {
   return st ?? { termId, phase: 'SUPPLY' as const };
 }
 
-/** گذار فازها: SUPPLY → ALLOCATION → REVIEW → PUBLISHED (پلهای، نه پرشی) */
+/** گذار فاز‌ها: SUPPLY → ALLOCATION → REVIEW → PUBLISHED (پل‌های، نه پرشی) */
 export async function transitionSchedulingPhase(actorUserId: number | null, termId: number, to: 'ALLOCATION' | 'REVIEW' | 'PUBLISHED') {
   return db.transaction(async tx => {
     await advisoryLock(tx, 'sched_phase', termId);
     const st = await stateInTx(tx, termId);
     if (!canTransition(st.phase as any, to)) {
-      throw new Error(`گذار فاز ${st.phase} → ${to} مجاز نیست (فازها پلهای‌اند).`);
+      throw new Error(`گذار فاز ${st.phase} → ${to} مجاز نیست (فاز‌ها پل‌های‌اند).`);
     }
     if (st.id) {
       await tx.update(term_scheduling_states).set({
@@ -559,9 +559,9 @@ export async function getSmartSuggestions(px: {
    * (همهٔ فراخوانی‌های موجود بدون تغییر می‌مانند).
    */
   model?: AutoModelId;
-  /** روزهای استفاده‌شدهٔ رشته/کوهورت — فقط برای مدل COMPACT */
+  /** روز‌های استفاده‌شدهٔ رشته/کوهورت — فقط برای مدل COMPACT */
   usedDays?: number[];
-  /** سقف روزهای فشرده — پیش‌فرض ۳ */
+  /** سقف روز‌های فشرده — پیش‌فرض ۳ */
   dayCeiling?: number;
 }) {
   const duration = px.durationMinutes ?? WEEKLY_DURATION_MIN;
@@ -683,7 +683,7 @@ export interface ScheduleModelDemand extends ModelDemandInput {
 export interface ScheduleModelPreview {
   id: AutoModelId;
   title: string;
-  /** تعداد روزهای هفتهٔ متمایز در چیدمان این مدل */
+  /** تعداد روز‌های هفتهٔ متمایز در چیدمان این مدل */
   days: number;
   /** تعداد جلسه‌هایی که موتور توانست واقعاً جای دهد */
   sessions: number;

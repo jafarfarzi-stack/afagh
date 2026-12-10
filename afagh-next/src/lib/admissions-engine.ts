@@ -29,8 +29,8 @@ import {
   users,
 } from '@/db/schema';
 
-// خطاهای خام Postgres می‌توانند مقدار نقض‌شده (کد ملی) را در پیام داشته باشند؛
-// پس همهٔ خطاها از لاگر ماسک‌دار عبور می‌کنند.
+// خطا‌های خام Postgres می‌توانند مقدار نقض‌شده (کد ملی) را در پیام داشته باشند؛
+// پس همهٔ خطا‌ها از لاگر ماسک‌دار عبور می‌کنند.
 const log = createLogger({ mod: 'admissions' });
 
 /** جنسیت سنجش: هم کد (۱=زن، ۲=مرد طبق قالب‌های رسمی) و هم متن. */
@@ -218,7 +218,7 @@ export async function ensureDefaultSanjeshMappings() {
         if (!major) {
           // به‌جای نسبت دادن بی‌صدا به «اولین رشتهٔ دیتابیس» (که می‌تواند رشتهٔ کاملاً
           // نامرتبط باشد)، از ایجاد نگاشت صرف‌نظر می‌کنیم و هشدار می‌دهیم؛
-          // رکوردهای سنجشِ بدون نگاشت با وضعیت PENDING_MAPPING می‌مانند و
+          // رکورد‌های سنجشِ بدون نگاشت با وضعیت PENDING_MAPPING می‌مانند و
           // کارشناس بعداً می‌تواند به‌صورت دستی نگاشت کند.
           log.warn('sanjesh_mapping_missing', { majorName: sm.majorName, sanjeshCode: sm.sanjeshCode });
           continue;
@@ -267,7 +267,7 @@ async function maxSeqForDegree(q: any, degreeLevelId: number): Promise<number> {
 }
 
 async function maxSeqForMajor(q: any, majorId: number, codePrefix?: string): Promise<number> {
-  // بیشینهٔ سریالِ در استفاده. اگر codePrefix داده شود فقط کدهای هم‌پیشوند
+  // بیشینهٔ سریالِ در استفاده. اگر codePrefix داده شود فقط کد‌های هم‌پیشوند
   // (همان سال و همان رشته) لحاظ می‌شوند تا شماره‌گذاری هر سال مستقل باشد.
   const res: any = codePrefix
     ? await q.execute(sql`
@@ -439,7 +439,7 @@ export async function generateStudentId(
       quotaCode: params.quotaCode,
     });
 
-    // تداخل فقط در محدودهٔ همین دانشگاه (یا رکوردهای بدون دانشگاه) معنا دارد.
+    // تداخل فقط در محدودهٔ همین دانشگاه (یا رکورد‌های بدون دانشگاه) معنا دارد.
     const clashScope = params.universityId != null
       ? or(eq(students.universityId, params.universityId), isNull(students.universityId))
       : isNull(students.universityId);
@@ -472,7 +472,7 @@ export function renderStudentCode(
     majorCode?: string;
     seq: number;
     quotaCode?: number;
-    /** متغیرهای تکمیلی از دادهٔ سنجش (جنسیت، استان، بومی‌گری، دیپلم، ترم) */
+    /** متغیر‌های تکمیلی از دادهٔ سنجش (جنسیت، استان، بومی‌گری، دیپلم، ترم) */
     extra?: Record<string, string>;
   },
 ): string {
@@ -629,7 +629,7 @@ export async function parseAndStageSanjeshData(rawText: string, entryYear = 1405
     }
     existingCodes.add(nationalCode);
 
-    // تطبیق با جدول نگاشت کدهای سنجش
+    // تطبیق با جدول نگاشت کد‌های سنجش
     const match = mappings.find(m => m.sanjeshCode === sanjeshCode);
     const mappedMajorId = match ? match.internalMajorId : null;
     const status = mappedMajorId ? 'RESOLVED' : 'PENDING_MAPPING';
@@ -681,16 +681,16 @@ export async function parseAndStageSanjeshData(rawText: string, entryYear = 1405
 }
 
 // ============================================================================
-// تبدیل رکوردهای Staging به دانشجو و کاربر نهایی (Batch Import to Users & Students)
+// تبدیل رکورد‌های Staging به دانشجو و کاربر نهایی (Batch Import to Users & Students)
 // ============================================================================
 
 /**
- * تبدیل رکوردهای staging به کاربر + دانشجو.
+ * تبدیل رکورد‌های staging به کاربر + دانشجو.
  *
  * هر رکورد در یک **تراکنش مستقل** پردازش می‌شود: ایجاد کاربر، تولید شمارهٔ
  * دانشجویی، ایجاد پرونده و به‌روزرسانی staging یا کاملاً موفق است یا کاملاً
  * برمی‌گردد — کاربر بدون پروندهٔ دانشجویی (یا شمارهٔ سوزانده‌شده) باقی نمی‌ماند.
- * شکست یک رکورد، بقیهٔ رکوردهای دسته را از کار نمی‌اندازد و در خروجی گزارش می‌شود.
+ * شکست یک رکورد، بقیهٔ رکورد‌های دسته را از کار نمی‌اندازد و در خروجی گزارش می‌شود.
  */
 export async function assignStudentNumbers(
   stagingIds: number[],
@@ -726,7 +726,7 @@ export async function assignStudentNumbers(
       if (row.rawSanjeshData) parsed = JSON.parse(row.rawSanjeshData);
     } catch (_) {}
 
-    // متغیرهای تکمیلی فرمول از دادهٔ سنجش — فقط اگر واقعاً موجود باشند
+    // متغیر‌های تکمیلی فرمول از دادهٔ سنجش — فقط اگر واقعاً موجود باشند
     // (مقدار خالی در applyFormula خطا می‌دهد، نه صفر جعلی).
     let pf: Record<string, string> = {};
     try {
@@ -964,7 +964,7 @@ export async function assignStudentNumbers(
             universityId: row.universityId ?? null,
             majorId: mappedMajorId,
             degreeLevelId,
-            // مادهٔ ۵۳: آییننامه بر اساس سال ورود + مقطع + دانشگاه حل میشود، نه «اولین ردیف»
+            // مادهٔ ۵۳: آیین‌نامه بر اساس سال ورود + مقطع + دانشگاه حل میشود، نه «اولین ردیف»
             regulationId: (await resolveRegulationIdForAdmission({
               entryYear: Number(entryYear || 1405),
               degreeLevelId: Number(degreeLevelId),
@@ -975,7 +975,7 @@ export async function assignStudentNumbers(
             entryTerm: 1,
             status: 'ACTIVE',
             quotaType: mapQuota(pf.quotaAdmitTitle || pf.quotaFinalTitle || pf.quotaRegTitle || quotaType),
-            // انتقال کامل فیلدهای سنجش به پرونده (هیچ فیلد موجودی دور ریخته نمی‌شود)
+            // انتقال کامل فیلد‌های سنجش به پرونده (هیچ فیلد موجودی دور ریخته نمی‌شود)
             diplomaType: pf.diplomaTypeCode || null,
             diplomaPlace: pf.provinceDiplomaTitle || null,
             diplomaYear: pf.diplomaYear || null,
@@ -1101,7 +1101,7 @@ export async function registerManualStudent(params: {
     
     // Get universityId from params or current user's university
     const universityId = params.universityId ?? (await getCurrentUniversity())?.id ?? 1;
-    // مادهٔ ۵۳: حل هوشمند آییننامهٔ حاکم (SMART پیشفرض؛ FIRST_ROW فقط اورراید عیبیابی)
+    // مادهٔ ۵۳: حل هوشمند آیین‌نامهٔ حاکم (SMART پیش‌فرض؛ FIRST_ROW فقط اورراید عیبیابی)
     const admissionPolicy = await globalCompliance(universityId).catch(() => null);
     const resolvedReg = await resolveRegulationIdForAdmission({
       entryYear: Number(entryYear || 1405),
@@ -1228,7 +1228,7 @@ export async function findExistingRecordsForStaging(universityId: number | null)
   }
 
   // نام رشتهٔ «نگاشت‌شدهٔ» ردیف صف — برای تطبیق نام‌محور لازم است، چون جدول
-  // majors رکوردهای هم‌نام با شناسهٔ متفاوت دارد.
+  // majors رکورد‌های هم‌نام با شناسهٔ متفاوت دارد.
   const mappedIds = [...new Set(
     rows.map(r => r.mappedMajorId).filter((x): x is number => x != null),
   )];

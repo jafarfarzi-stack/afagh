@@ -23,14 +23,14 @@ export default function BiRefreshButtons() {
  onClick={() => run(biRefreshDashboardsAction, r => `✅ داشبورد و امکانات بازسازی شد (${r.staff} استاد، ${r.rooms} کلاس)`)}
  className="rounded-lg bg-indigo-700 px-3 py-1.5 text-sm font-bold text-white hover:bg-indigo-600 disabled:opacity-50"
  >
- 🔄 محاسبهٔ دوبارهٔ داشبوردها
+ 🔄 محاسبهٔ دوبارهٔ داشبورد‌ها
  </button>
  <button
  type="button"
  disabled={pending}
  onClick={() => run(biRefreshAction, r => `✅ بازسازی کامل انجام شد (${r.staff} استاد، ${r.rooms} کلاس، ${r.wordClouds} ابر کلمه، ${r.durationMs} میلی‌ثانیه)`)}
  className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white hover:bg-slate-700 disabled:opacity-50"
- title="بازسازی داشبوردها + ابر کلمات همهٔ اساتید — معمولاً توسط job زمان‌بندی‌شده اجرا می‌شود"
+ title="بازسازی داشبورد‌ها + ابر کلمات همهٔ اساتید — معمولاً توسط job زمان‌بندی‌شده اجرا می‌شود"
  >
  🌙 بازسازی کامل (job)
  </button>

@@ -11,7 +11,7 @@ import { createLogger } from '@/lib/logger';
 //  لایهٔ درگاه پرداخت آنلاین
 //
 //  سه قطعه دارد:
-//   ۱) آداپتورها (MOCK و ZARINPAL) که با درگاه حرف می‌زنند
+//   ۱) آداپتور‌ها (MOCK و ZARINPAL) که با درگاه حرف می‌زنند
 //   ۲) شروع تراکنش  (start) → نشانی ریدایرکت + Authority
 //   ۳) تأیید       (verify) → نتیجهٔ نهایی پرداخت
 //
@@ -131,10 +131,10 @@ export function normalizeGatewayAmount(amount: unknown): GatewayAmountResult {
 }
 
 // ══════════════════════════════════════════════════════════════════════
-//  ابزارهای کمکی
+//  ابزار‌های کمکی
 // ══════════════════════════════════════════════════════════════════════
 
-/** افزودن پارامترهای پرس‌وجو به نشانی (اگر از قبل پرس‌وجو دارد، با & اضافه می‌شود) */
+/** افزودن پارامتر‌های پرس‌وجو به نشانی (اگر از قبل پرس‌وجو دارد، با & اضافه می‌شود) */
 function withQuery(base: string, params: Record<string, string>): string {
   const qs = new URLSearchParams(params).toString();
   return base.includes('?') ? `${base}&${qs}` : `${base}?${qs}`;
@@ -150,7 +150,7 @@ function redact(text: string, secrets: (string | null | undefined)[]): string {
   return out;
 }
 
-/** پیام خطای درگاه را از ساختارهای مختلف پاسخ ZarinPal بیرون می‌کشد */
+/** پیام خطای درگاه را از ساختار‌های مختلف پاسخ ZarinPal بیرون می‌کشد */
 function gatewayMessage(json: any): string {
   const candidates: unknown[] = [
     json?.data?.errors?.message,
@@ -434,7 +434,7 @@ function createZarinpalAdapter(config: GatewayConfig = {}): PaymentGatewayAdapte
 }
 
 // ══════════════════════════════════════════════════════════════════════
-//  کارخانهٔ آداپتورها
+//  کارخانهٔ آداپتور‌ها
 // ══════════════════════════════════════════════════════════════════════
 
 /** ساخت آداپتور با پیکربندی صریح (ردیف `payment_gateways`) */
@@ -455,7 +455,7 @@ export function getGatewayAdapter(code: string): PaymentGatewayAdapter | null {
   return adapterForCode(code);
 }
 
-/** کلیدهای متداول در JSON پیکربندی درگاه */
+/** کلید‌های متداول در JSON پیکربندی درگاه */
 const CONFIG_KEYS = {
   merchantId: ['merchantId', 'merchant_id', 'mid', 'MID', 'merchant'],
   terminalId: ['terminalId', 'terminal_id', 'tid', 'TID', 'terminal'],

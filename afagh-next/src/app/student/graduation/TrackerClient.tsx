@@ -159,7 +159,7 @@ export default function TrackerClient({ initial, userId }: { initial: Tracker; u
       {/* تسویه‌حساب */}
       {!!d.checklist.length && (
         <div className="card p-4">
-          <h2 className="text-sm font-black text-slate-800 mb-2">تسویه‌حساب واحدها (هم‌زمان)</h2>
+          <h2 className="text-sm font-black text-slate-800 mb-2">تسویه‌حساب واحد‌ها (هم‌زمان)</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {d.checklist.map(c => (
               <div key={c.id} className="border border-slate-200 rounded-xl p-2 bg-white">
@@ -181,7 +181,7 @@ export default function TrackerClient({ initial, userId }: { initial: Tracker; u
         <div className="card p-4 border-2 border-indigo-300 bg-indigo-50/60 space-y-3">
           <h2 className="text-sm font-black text-indigo-900">اقدام لازم: ثبت درخواست «کد صحت» در سامانهٔ سجاد</h2>
           <p className="text-xs text-indigo-900 leading-6">
-            همهٔ امضاها و تسویه‌حساب‌های شما کامل شد. طبق مقررات وزارت علوم، پیش از ارجاع پرونده به
+            همهٔ امضا‌ها و تسویه‌حساب‌های شما کامل شد. طبق مقررات وزارت علوم، پیش از ارجاع پرونده به
             کارشناس صدور مدرک، باید خودتان در سامانهٔ سجاد درخواست «تأیید مدرک / کد صحت» را ثبت کنید و
             کد رهگیری آن را اینجا وارد نمایید.
           </p>
@@ -295,7 +295,7 @@ function ChannelsCard() {
     <div className="card p-4 space-y-2">
       <h2 className="text-sm font-black text-slate-800">اطلاع‌رسانی مراحل فارغ‌التحصیلی</h2>
       <p className="text-2xs text-slate-500 leading-5">
-        همهٔ رویدادهای پرونده (تبریک شروع فرآیند، تسویه‌حساب، درخواست سجاد و صدور مدرک) علاوه بر
+        همهٔ رویداد‌های پرونده (تبریک شروع فرآیند، تسویه‌حساب، درخواست سجاد و صدور مدرک) علاوه بر
         پیام درون‌سامانه‌ای، از این کانال‌ها هم برای شما ارسال می‌شود.
       </p>
       {externals.map(ch => (

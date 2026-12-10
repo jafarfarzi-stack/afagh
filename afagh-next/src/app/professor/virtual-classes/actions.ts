@@ -324,7 +324,7 @@ export async function syncVirtualClassStatusAction(classroomId?: number | null):
       updated++;
     }
     if (rows.length > 0 && updated === 0) {
-      return { ok: false, error: lastError || 'هیچ کلاسی بهروزرسانی نشد؛ لطفاً وضعیت سرویس BBB و دسترسیها را بررسی کنید.' };
+      return { ok: false, error: lastError || 'هیچ کلاسی به‌روزرسانی نشد؛ لطفاً وضعیت سرویس BBB و دسترسی‌ها را بررسی کنید.' };
     }
     return { ok: true, updated };
   } catch (e) {
@@ -531,7 +531,7 @@ export async function upsertVirtualClassroomAction(offeringId: number, meetingNa
     const memberIds = members.length ? members : [offeringId];
     const primaryId = Math.min(...memberIds);
     const meetingId = `afagh-off-${primaryId}`;
-    // رمزها: از تنظیمات؛ اگر خالی بود، مقدار پایدار بر پایهٔ جلسه (BBB رمز خالی را رد می‌کند)
+    // رمز‌ها: از تنظیمات؛ اگر خالی بود، مقدار پایدار بر پایهٔ جلسه (BBB رمز خالی را رد می‌کند)
     const modPw = (cfg.moderatorPw || `mod-${primaryId}`).slice(0, 50);
     const attPw = (cfg.attendeePw || `att-${primaryId}`).slice(0, 50);
 

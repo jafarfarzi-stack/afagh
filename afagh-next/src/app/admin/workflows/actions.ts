@@ -224,14 +224,14 @@ export async function adminSaveProcessDefinitionAction(data: {
     });
   }
 
-  // (بازبینی ۵) کش محلی فرآیندها حذف شد — موتور در هر فراخوانی وضعیت واقعی DB را می‌خواند؛
+  // (بازبینی ۵) کش محلی فرآیند‌ها حذف شد — موتور در هر فراخوانی وضعیت واقعی DB را می‌خواند؛
   // تغییر این‌جا در همهٔ نمونه‌ها بلافاصله اثر می‌کند.
   revalidatePath('/admin/workflows');
   revalidatePath('/student/requests');
   return { ok: true, processId };
 }
 
-/** رویدادهای شلیک‌شدهٔ یک پرونده (اثر تجاری هندلرها) — برای شفافیت کارتابل */
+/** رویداد‌های شلیک‌شدهٔ یک پرونده (اثر تجاری هندلر‌ها) — برای شفافیت کارتابل */
 export async function adminRequestEventsAction(requestId: number) {
   await requireRole(['ADMIN', 'EDU_EXPERT']);
   const scope = await assertWorkflowRequestInUni(requestId);
@@ -252,7 +252,7 @@ export async function adminRequestEventsAction(requestId: number) {
   };
 }
 
-/** اجرای دوبارهٔ رویدادهای ناموفق (اثر تجاری که وسط کار خطا داد) */
+/** اجرای دوبارهٔ رویداد‌های ناموفق (اثر تجاری که وسط کار خطا داد) */
 export async function adminRetryWorkflowEventsAction(limit = 50) {
   await requireRole(['ADMIN']);
   const res = await retryPendingWorkflowEvents(limit);

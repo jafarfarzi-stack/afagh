@@ -107,7 +107,7 @@ export function gradesReducer(state: GradesState, action: GradesAction): GradesS
       return {
         ...state,
         offerings,
-        toastMessage: `دیدگاه تغییر یافت: اکنون در حال ورود نمرات به عنوان استاد ${profTitle} هستید.`,
+        toastMessage: `دیدگاه تغییر یافت: اکنون در حال ورود نمرات به‌عنوان استاد ${profTitle} هستید.`,
       };
     }
 
@@ -192,7 +192,7 @@ export function gradesReducer(state: GradesState, action: GradesAction): GradesS
           ...off,
           students: off.students.map(s => ({ ...s, status: 'TEMPORARY' })),
         })),
-        toastMessage: '✅ نمرات به صورت «موقت» ثبت گردید. کارنامه دانشجویان باز شده و مهلت اعتراض ۳ روزه آغاز شد.',
+        toastMessage: '✅ نمرات به‌صورت «موقت» ثبت گردید. کارنامه دانشجویان باز شده و مهلت اعتراض ۳ روزه آغاز شد.',
       };
     }
 

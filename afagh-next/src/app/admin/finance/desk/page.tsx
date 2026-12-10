@@ -57,19 +57,19 @@ const DEPOSIT_FA: Record<string, string> = {
   SPONSOR: 'طرح/مبدأ', LOAN: 'وام',
 };
 
-/** کاشیهای تنظیمات — همان منوهای سیستم قدیمی، هرکدام ماژول خودش را دارد */
+/** کاشی‌های تنظیمات — همان منو‌های سیستم قدیمی، هرکدام ماژول خودش را دارد */
 const SETTINGS_TILES: { href: string; icon: string; title: string }[] = [
-  { href: '/admin/finance/rules', icon: '🧮', title: 'فرمولهای شهریه (تخصیص)' },
+  { href: '/admin/finance/rules', icon: '🧮', title: 'فرمول‌های شهریه (تخصیص)' },
   { href: '/admin/finance/student-formula', icon: '🎯', title: 'فرمول ویژهٔ دانشجو' },
   { href: '/admin/finance/course-tuition', icon: '📚', title: 'شهریهٔ ویژهٔ درس و دانشجو' },
   { href: '/admin/finance/coefficients', icon: '⚙️', title: 'ضرایب شهریه' },
   { href: '/admin/finance/subject-fees', icon: '🏷️', title: 'مبالغ موضوعی (گروهی/فردی)' },
   { href: '/admin/finance/time-control', icon: '⏱️', title: 'کنترل زمانی و وضعیت مالی نیمسال' },
   { href: '/admin/finance/reconciliation', icon: '✅', title: 'تطبیق بانکی' },
-  { href: '/admin/finance/base-data', icon: '🏛️', title: 'کدهای مبنا و انواع تخفیف/بنیادها' },
-  { href: '/admin/finance/base-data?entity=course-modes', icon: '🎓', title: 'کدهای دوره و شهریهپردازی (معافیت)' },
+  { href: '/admin/finance/base-data', icon: '🏛️', title: 'کد‌های مبنا و انواع تخفیف/بنیاد‌ها' },
+  { href: '/admin/finance/base-data?entity=course-modes', icon: '🎓', title: 'کد‌های دوره و شهریه‌پردازی (معافیت)' },
   { href: '/admin/finance/pos', icon: '💳', title: 'کارتخوان (POS)' },
-  { href: '/admin/finance/reports', icon: '📊', title: 'گزارشهای مالی' },
+  { href: '/admin/finance/reports', icon: '📊', title: 'گزارش‌های مالی' },
 ];
 
 type SearchParams = { q?: string; student?: string; pay?: string };
@@ -222,7 +222,7 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
 function SettingsTiles() {
   return (
     <div className="card p-4 print:hidden">
-      <h3 className="mb-3 text-sm font-black text-slate-800">⚙️ تنظیمات و ماژولهای مالی</h3>
+      <h3 className="mb-3 text-sm font-black text-slate-800">⚙️ تنظیمات و ماژول‌های مالی</h3>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {SETTINGS_TILES.map((t) => (
           <Link
@@ -243,7 +243,7 @@ function SettingsTiles() {
 // ══════════════════════════════════════════════════════════════════════
 //  نمای پرداخت سریع — فقط هویت + فرم فیش، بدون پروندهٔ تحصیلی کامل
 //  (معادل فرم «ثبت پرداختی شهریه بدون تحصیل دانشجو» سیستم قدیمی:
-//   پرداخت به هر دانشجو — حتی بدون ثبتنام نیمسال — در همان مسیر یکتای
+//   پرداخت به هر دانشجو — حتی بدون ثبت‌نام نیمسال — در همان مسیر یکتای
 //   دفتر مالی ثبت میشود.)
 // ══════════════════════════════════════════════════════════════════════
 
@@ -321,7 +321,7 @@ async function StudentDesk({ studentId, uniId }: { studentId: number; uniId?: nu
   const formulaCalc = currentTerm ? await computeFormulaTuition(studentId, currentTerm.id) : null;
   const enhancedTuition = currentTerm ? await computeTermTuition(studentId, currentTerm.id) : null;
 
-  // صندوقهای رفاه فعال برای فرم وام
+  // صندوق‌های رفاه فعال برای فرم وام
   const activeFunds = await db
     .select({ id: welfare_funds.id, title: welfare_funds.title })
     .from(welfare_funds)

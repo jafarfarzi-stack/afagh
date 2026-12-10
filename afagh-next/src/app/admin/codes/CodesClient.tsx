@@ -16,7 +16,7 @@ const PAGE = 200;
 /** جدول‌هایی که با فرم عمومی ویرایش می‌شوند (دانشکده، گروه، رشته، درس) */
 const GENERIC_EDIT_TABLES: CodeTable[] = ['faculty', 'department', 'major', 'course'];
 
-/** 'YYYY-MM-DD' میلادی → 'YYYY/MM/DD' شمسی — برای فیلدهای نوع jdate */
+/** 'YYYY-MM-DD' میلادی → 'YYYY/MM/DD' شمسی — برای فیلد‌های نوع jdate */
 const isoToJalali = (v: string): string => {
  if (!v) return '';
  const [y, m, d] = v.split('-').map(Number);
@@ -526,7 +526,7 @@ setForm(Object.fromEntries(editFields.map(f => {
  <button
  disabled={pending}
  onClick={() => startEditDegree(r)}
- title="ویرایش همهٔ فیلدهای مقطع (نمره‌ها، سقف واحد، تعداد ترم، تکمیلی)"
+ title="ویرایش همهٔ فیلد‌های مقطع (نمره‌ها، سقف واحد، تعداد ترم، تکمیلی)"
  className="rounded border border-indigo-200 px-2 py-1 text-2xs font-bold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
  >
  ویرایش

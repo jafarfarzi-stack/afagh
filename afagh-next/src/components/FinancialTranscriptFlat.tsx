@@ -20,7 +20,7 @@ import { courseTypeFa } from '@/lib/student-labels';
  *        | [کد ملی/شمارهٔ دانشجویی/تاریخ تولد/وضعیت] | [عکس]
  *     ② نوارِ جمع (خلاصهٔ مالی) درست زیر سربرگ
  *     ③ **جدول‌های تخت و فشرده**: ریزِ شهریهٔ متغیرِ دروس،
- *        خلاصهٔ ترم‌به‌ترم، و دفترِ رویدادهای مالی
+ *        خلاصهٔ ترم‌به‌ترم، و دفترِ رویداد‌های مالی
  *     ④ پانوشتِ حقوقی + نوارِ امضا و مهر در پاصفحهٔ چاپ
  *
  *  چرا تخت و فشرده؟ کارشناسِ مالی باید بتواند کلِ سند را روی یک برگ ببیند و
@@ -68,7 +68,7 @@ export interface TranscriptEventView {
   amount: number;
   dateMs: number | null;
   sign: 1 | -1;
-  /** نوع واریز (نقدی، چک، کارت‌خوان سامان، …) — فقط رویدادهای پرداخت */
+  /** نوع واریز (نقدی، چک، کارت‌خوان سامان، …) — فقط رویداد‌های پرداخت */
   depositType?: string | null;
   /** تاریخِ نمایش، تاریخ واقعی واریز است نه زمان ثبت رکورد */
   datedByDeposit?: boolean;
@@ -196,7 +196,7 @@ export interface TranscriptStudentView {
   /** نیمسال ورود: ۱=مهر، ۲=بهمن، ۳=تابستان (students.entryTerm) */
   entryTerm?: number | null;
   status?: string | null;
-  // ── فیلدهای سربرگ (انعکاس سیستم قدیمی) ──
+  // ── فیلد‌های سربرگ (انعکاس سیستم قدیمی) ──
   facultyTitle?: string | null;
   quotaType?: string | null;
   courseType?: string | null;
@@ -357,7 +357,7 @@ export interface FinancialTranscriptProps {
   issuedAt?: string | null;
   /** عنوان بخش جمع (پیش‌فرض: «جمع کل دوره») */
   scopeLabel?: string;
-  /** رویدادهای هر ترم نمایش داده شوند؟ (پیش‌فرض: بله) */
+  /** رویداد‌های هر ترم نمایش داده شوند؟ (پیش‌فرض: بله) */
   showEvents?: boolean;
   /** نقش بیننده: دانشجو فقط ماسک‌شده می‌بیند؛ کارشناس مالی/ادمین مستندات کامل (شماره حساب/کارت) را می‌بیند */
   viewerRole?: 'STUDENT' | 'FINANCE' | 'ADMIN';
@@ -413,7 +413,7 @@ export default function FinancialTranscriptFlat({
   // تا با تعریفِ موتور مالی (netPayable) سنت برابر بماند.
   const totalNet = terms.reduce((a, t) => a + t.netPayable, 0);
 
-  // جمعِ واحدهای نظری/عملیِ ریزِ دروس — برای نوارِ پایانی (ستون «واحد» حذف شد)
+  // جمعِ واحد‌های نظری/عملیِ ریزِ دروس — برای نوارِ پایانی (ستون «واحد» حذف شد)
   const totalTheoryUnits = courseRows.reduce((a, r) => a + (Number(r.c.theoreticalUnits) || 0), 0);
   const totalPracticalUnits = courseRows.reduce((a, r) => a + (Number(r.c.practicalUnits) || 0), 0);
   const totalListedAmount = courseRows.reduce((a, r) => a + (Number(r.c.amount) || 0), 0);
@@ -439,9 +439,9 @@ export default function FinancialTranscriptFlat({
     );
   }
 
-  // همهٔ رویدادهای مالی در یک دفترِ پیوسته (مثل دفترِ کل) — بدونِ ردیفهای «بدهی»:
+  // همهٔ رویداد‌های مالی در یک دفترِ پیوسته (مثل دفترِ کل) — بدونِ ردیف‌های «بدهی»:
   // شهریهٔ ثابت/متغیرِ هر ترم در جدولِ خلاصهٔ بالا تفکیک شده و چاپِ دوبارهٔ
-  // «بدهی: … (سما)» تکرار بود (شکایت کاربر: «دو ردیف در حالی که بالاتر همانها به تفکیک هستند»).
+  // «بدهی: … (سما)» تکرار بود (شکایت کاربر: «دو ردیف در حالی که بالاتر همان‌ها به تفکیک هستند»).
   const allEvents = terms.flatMap(t => t.events.filter(e => e.kind !== 'CHARGE').map(e => ({ term: t, e })));
 
   return (
@@ -502,7 +502,7 @@ export default function FinancialTranscriptFlat({
                     </div>
                     <div className="flex gap-1">
                       <dt className="shrink-0 text-slate-500">شمارهٔ پرونده:</dt>
-                      {/* شمارهٔ پروندهٔ سما (parvandehNo)؛ studentCode فقط پشتیبان رکوردهای بدون پرونده */}
+                      {/* شمارهٔ پروندهٔ سما (parvandehNo)؛ studentCode فقط پشتیبان رکورد‌های بدون پرونده */}
                       <dd className="truncate font-mono font-bold" dir="ltr">{faDigits(student.parvandehNo || student.studentCode || '—')}</dd>
                     </div>
                     <div className="flex gap-1 items-center">
@@ -833,7 +833,7 @@ export default function FinancialTranscriptFlat({
 
                 {/* ── ⑤′ ریز جزئیات فشردهٔ ترم‌ها + شرح تخفیف‌های صددرصدی ──
                     جدولِ فشردهٔ ترم‌به‌ترم با ردیفِ «مجموع (کل)» زیرِ هر ستون
-                    (درخواست کاربر) + ترمهای با پوشش کامل تخفیف؛ هر دو از
+                    (درخواست کاربر) + ترم‌های با پوشش کامل تخفیف؛ هر دو از
                     تعریفِ مشترکِ نوع الف میآیند تا دو چیدمان یک شکل باشند. */}
                 <div className="tr-fin-block break-inside-avoid mt-3">
                   <TermCompactTable
@@ -847,11 +847,11 @@ export default function FinancialTranscriptFlat({
                   <FullDiscountSection terms={terms} />
                 </div>
 
-                {/* ── ⑥ دفترِ رویدادهای مالی ── */}
+                {/* ── ⑥ دفترِ رویداد‌های مالی ── */}
                 {showEvents && allEvents.length > 0 && (
                   <div className="tr-fin-block break-inside-avoid mt-3">
                     <h3 className="tr-fin-block-title border-b-2 border-slate-900 pb-0.5 text-[8.5pt] font-black">
-                      دفترِ رویدادهای مالی — به ریال
+                      دفترِ رویداد‌های مالی — به ریال
                     </h3>
                     <table className="tr-fin-table w-full border-collapse text-[7.5pt]">
                       <colgroup>
@@ -1021,7 +1021,7 @@ export default function FinancialTranscriptFlat({
                   {/* ── ⑦ نوارِ جمع (خلاصهٔ مالیِ کل دوره) ──
                       ⚠ در سندِ سما این بلوک **آخرین** بخشِ سند است (درخواستِ
                       صریحِ کاربر: جمعِ کل باید در پایانِ کارنامه بیاید). اینجا
-                      دقیقاً بعد از دفترِ رویدادها و چک‌ها/وام‌ها می‌نشیند و
+                      دقیقاً بعد از دفترِ رویداد‌ها و چک‌ها/وام‌ها می‌نشیند و
                       قبل از پاصفحهٔ امضا. */}
                   <div className="tr-fin-breakdown break-inside-avoid mt-3 border border-slate-900">
                     <h3 className="border-b border-slate-900 bg-slate-100 px-2 py-1 text-[8pt] font-black">

@@ -30,12 +30,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       {/* پیش‌بارگذاری فونت فارسیِ محلی: چون «font-display: swap» است، بدون preload
           مرورگر اول متن را با Tahoma (فونتِ جانشین) می‌کشد و بعد به Vazirmatn می‌پرد —
           همان چیزی که کاربر «فونت اشتباه» گزارش می‌کند. وزن ۴۰۰ متن اصلی، ۷۰۰
-          تیترهای متوسط و ۹۰۰ تیترهای `font-black`. */}
+          تیتر‌های متوسط و ۹۰۰ تیتر‌های `font-black`. */}
       <link rel="preload" href="/fonts/vazirmatn-arabic-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       <link rel="preload" href="/fonts/vazirmatn-latin-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       <link rel="preload" href="/fonts/vazirmatn-arabic-700.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       <link rel="preload" href="/fonts/vazirmatn-latin-700.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-      {/* وزن ۹۰۰ هم پیش‌بارگذاری می‌شود: تیترهای `font-black` در همهٔ پنل‌ها
+      {/* وزن ۹۰۰ هم پیش‌بارگذاری می‌شود: تیتر‌های `font-black` در همهٔ پنل‌ها
           به آن نیاز دارند و اگر دیر برسد، متن ابتدا با ۷۰۰ و بعد با ۹۰۰
           کشیده می‌شود (همان «جهش فونت»). */}
       <link rel="preload" href="/fonts/vazirmatn-900.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
@@ -61,7 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PwaRegister />
         {/* تشخیص «باندل کهنه» بعد از هر deploy — بدون آن، دکمه‌ها بی‌صدا کار نمی‌کنند */}
         <VersionGuard />
-        {/* سنجهٔ میدانی تجربهٔ کاربر (LCP/INP/CLS) — پیشفرض خاموش است و فقط
+        {/* سنجهٔ میدانی تجربهٔ کاربر (LCP/INP/CLS) — پیش‌فرض خاموش است و فقط
             با NEXT_PUBLIC_RUM_ENABLED=1 دادهٔ بی‌نام میفرستد. */}
         <RumCollector />
         {/* لایهٔ بازخورد سراسری: توست (جانشین alert) و دیالوگ تأیید (جانشین

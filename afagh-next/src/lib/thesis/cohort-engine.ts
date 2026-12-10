@@ -22,7 +22,7 @@ const ACTIVE_REQ_STATUSES = "('SUBMITTED','SUPERVISOR_APPROVED','CONFIRMED')";
 /**
  * خلاصهٔ جمعیتی هر «رشته × سال ورودی» برای دانشجویانِ فعال.
  *
- * معیارها:
+ * معیار‌ها:
  *   • فعال        → students.status = 'ACTIVE'
  *   • درخواست‌داده → حداقل یک درخواستِ باز
  *   • تعیین‌شده   → درخواستِ CONFIRMED یا استادِ ثبت‌شده در thesis_progress

@@ -105,7 +105,7 @@ function isExemptGradeWindowCourse(courseNature: string | null | undefined, offe
  * مهلت اختصاصی ارائه (`customGradeDeadline`) بر مهلت ترم (`academic_terms.gradeEntryDeadline`)
  * اولویت دارد. اگر هیچ بازه‌ای تنظیم نشده باشد، ثبت نمره بسته است (نه همیشه باز).
  *
- * استثناهای دارای زمان‌بندی جدا: کارآموزی/پایان‌نامه/رساله (از نوع/ماهیت درس)
+ * استثنا‌های دارای زمان‌بندی جدا: کارآموزی/پایان‌نامه/رساله (از نوع/ماهیت درس)
  * و معرفی به استاد (از نحوه ارائه درس در ترم: DIRECTED_READING). این دروس هم فقط در
  * بازهٔ زمان‌بندی خودشان باز هستند؛ معمولاً از `customGradeDeadline` استفاده می‌کنند.
  */
@@ -292,7 +292,7 @@ export async function consumeUnfinalizeApproval(offeringId: number): Promise<boo
  *   اگر نهایی شده → فقط با درخواست تأییدشده، و در همان تراکنش مصرف می‌شود.
  *
  * این تابع را هر نویسنده‌ای که `gradeValue`/`gradeStatus` را تغییر می‌دهد
- * باید صدا بزند — به‌جای شرط‌های پراکنده که فقط در بعضی مسیرها بودند.
+ * باید صدا بزند — به‌جای شرط‌های پراکنده که فقط در بعضی مسیر‌ها بودند.
  */
 export async function guardFinalizedGradeWrite(
   tx: Pick<typeof db, 'execute'>,

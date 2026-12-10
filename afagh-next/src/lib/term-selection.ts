@@ -17,15 +17,15 @@
 import { toEnDigits } from './persian-search';
 
 export type TermSelectionResult = {
-  /** کدهای معتبر و یکتا (صعودی) — آمادهٔ ارسال به سرور */
+  /** کد‌های معتبر و یکتا (صعودی) — آمادهٔ ارسال به سرور */
   codes: string[];
   /** توکن‌هایی که کد ترم نیستند (مثل «abc» یا «12») */
   invalid: string[];
-  /** کدهای خوش‌شکل که در فهرست ترم‌های همین دانشگاه نیستند */
+  /** کد‌های خوش‌شکل که در فهرست ترم‌های همین دانشگاه نیستند */
   unknown: string[];
   /** آیا بازه‌ای باز شده است؟ */
   usedRange: boolean;
-  /** آیا سقفِ تعداد کدها اعمال شد؟ */
+  /** آیا سقفِ تعداد کد‌ها اعمال شد؟ */
   truncated: boolean;
 };
 
@@ -39,7 +39,7 @@ const TERM_CODE = /^\d{5,6}$/;
  * تجزیهٔ ورودیِ آزاد کاربر.
  *
  * @param raw   متنِ تایپ‌شده (هر ترکیبی از ارقام فارسی/عربی و جداکننده‌ها)
- * @param known فهرستِ کدهای موجودِ همین دانشگاه؛ اگر بدهید، کدهای ناشناخته
+ * @param known فهرستِ کد‌های موجودِ همین دانشگاه؛ اگر بدهید، کد‌های ناشناخته
  *              در `unknown` برمی‌گردند و در `codes` نمی‌آیند.
  */
 export function parseTermSelection(
@@ -71,7 +71,7 @@ export function parseTermSelection(
     },
   );
 
-  // ── گام ۲: کدهای تک ──
+  // ── گام ۲: کد‌های تک ──
   for (const token of rest.split(/[,\s]+/)) {
     if (!token) continue;
     if (TERM_CODE.test(token)) collected.push(token);
@@ -79,7 +79,7 @@ export function parseTermSelection(
     // واژه‌های بی‌عدد (مثل «ترم») نادیده گرفته می‌شوند
   }
 
-  // ── گام ۳: یکتا + صعودی + فیلترِ موجودها ──
+  // ── گام ۳: یکتا + صعودی + فیلترِ موجود‌ها ──
   const unique = [...new Set(collected)].sort((a, b) => Number(a) - Number(b));
   const unknown = knownSet ? unique.filter((c) => !knownSet.has(c)) : [];
   const codes = (knownSet ? unique.filter((c) => knownSet.has(c)) : unique).slice(0, MAX_TERM_CODES);

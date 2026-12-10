@@ -4,7 +4,7 @@
  * یافته‌های اسکیما (src/db/schema.ts):
  * - زمان هفتگی کلاس در course_offerings نیست؛ در جدول schedules است
  *   (scheduleType='CLASS'، dayOfWeek، startTime/endTime از نوع time).
- *   class_sessions فقط رخدادهای تاریخ‌دار (sessionDate) همان برنامه است.
+ *   class_sessions فقط رخداد‌های تاریخ‌دار (sessionDate) همان برنامه است.
  * - امتحان هر ارائه درس هم در schedules است (scheduleType='EXAM' با examDate)؛
  *   exam_sessions لایهٔ سالن/صندلی (seat_allocations) است نه برنامهٔ هر درس.
  * - پیش‌نیاز/هم‌نیاز در course_rules (ruleType ‏PREREQ/COREQ‏، logicTree از نوع
@@ -205,7 +205,7 @@ async function prereqViolations(f: ExtFilters): Promise<ReportResult> {
   }
   if (!ruleByCourse.size) return empty(columns, `قاعدهٔ پیش‌نیاز/هم‌نیاز قابل ارزیابی یافت نشد${badRules ? ` (${badRules} قاعدهٔ خراب نادیده گرفته شد)` : ''}`);
 
-  // اخذهای ترم هدف فقط برای دروسی که قاعده دارند
+  // اخذ‌های ترم هدف فقط برای دروسی که قاعده دارند
   const codes = [...ruleByCourse.keys()];
   const target = await db.execute<Record<string, unknown>>(sql`
     SELECT e."studentId" AS sid, s."studentCode" AS code, u."firstName" || ' ' || u."lastName" AS name,
@@ -291,7 +291,7 @@ async function prereqViolations(f: ExtFilters): Promise<ReportResult> {
   };
 }
 
-/** ۴) وضعیت درس و نمره: فهرست اخذها با فیلتر ترم + تطبیق دقیق وضعیت نمره و کد سما */
+/** ۴) وضعیت درس و نمره: فهرست اخذ‌ها با فیلتر ترم + تطبیق دقیق وضعیت نمره و کد سما */
 async function gradeStatusList(f: ExtFilters): Promise<ReportResult> {
   const term = await effectiveTerm(f);
   const columns = [

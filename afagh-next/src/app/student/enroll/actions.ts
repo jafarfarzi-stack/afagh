@@ -136,7 +136,7 @@ export type CartSnapshot = {
 
 /**
  * پاسخ مشترک عملیات‌های سبد: در موفقیت، سبدِ تازه؛ در خطا فقط پیام.
- * فیلدهای `{ ok, error }` قبلی حفظ شده‌اند تا فراخوانی‌های موجود کامپایل شوند.
+ * فیلد‌های `{ ok, error }` قبلی حفظ شده‌اند تا فراخوانی‌های موجود کامپایل شوند.
  */
 export type CartActionResult = ({ ok: true } & CartSnapshot) | { ok: false; error: string };
 
@@ -378,7 +378,7 @@ export async function autoFillCartFromChartAction(): Promise<{
   const gate = await assertEnrollmentWrite(term.id, 'ADD');
   if (!gate.ok) return { ok: false, count: 0, units: 0, message: gate.error };
 
-  // ── سقف واحد از موتور آیین‌نامه (شامل ممتازی و واحدهای جبرانی) ──
+  // ── سقف واحد از موتور آیین‌نامه (شامل ممتازی و واحد‌های جبرانی) ──
   // پیش از این عدد ۲۰ سخت‌کد بود؛ دانشجوی ارشد/ممتاز/جبرانی چیدمان نادرست می‌گرفت.
   let maxUnitsLimit = 20;
   let minAllowedUnits = 0;

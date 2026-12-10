@@ -23,7 +23,7 @@ export const PROFESSOR_NAV = [
   { href: '/professor/performance-evaluation', label: 'عملکرد و ارزشیابی', icon: '📊', exact: false },
   { href: '/professor/thesis', label: 'پایان‌نامه‌های من', icon: '🔬', exact: false },
   { href: '/professor/thesis-research-areas', label: 'حوزه‌های پژوهشی من', icon: '🧭', exact: false },
-  { href: '/professor/thesis-requests', label: 'درخواستهای راهنمایی', icon: '📥', exact: false },
+  { href: '/professor/thesis-requests', label: 'درخواست‌های راهنمایی', icon: '📥', exact: false },
   { href: '/professor/broadcast', label: 'پیام به کلاس', icon: '📣', exact: false },
   { href: '/professor/virtual-classes', label: 'کلاس آنلاین', icon: '📡', exact: false },
 ];

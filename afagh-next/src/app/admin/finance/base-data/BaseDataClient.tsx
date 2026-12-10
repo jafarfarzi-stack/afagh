@@ -228,7 +228,7 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
               انصراف
             </button>
             <span className="text-2xs text-slate-500">
-              فیلدهای ستاره‌دار الزامی‌اند · مبلغ‌ها به ریالِ صحیح ذخیره می‌شوند
+              فیلد‌های ستاره‌دار الزامی‌اند · مبلغ‌ها به ریالِ صحیح ذخیره می‌شوند
             </span>
           </div>
         </div>

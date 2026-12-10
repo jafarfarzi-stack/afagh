@@ -48,7 +48,7 @@ const TABLES: Record<
   contracts: {
     table: financial_contracts,
     blockedBy: [
-      { table: financial_contract_invoices, column: financial_contract_invoices.contractId, label: 'صورتحساب' },
+      { table: financial_contract_invoices, column: financial_contract_invoices.contractId, label: 'صورت‌حساب' },
     ],
   },
   'contract-invoices': { table: financial_contract_invoices },
@@ -162,7 +162,7 @@ export async function GET(req: NextRequest) {
       }));
     }
 
-    // ── نیمسال‌ها (برای فیلدهای term / termCode) ──
+    // ── نیمسال‌ها (برای فیلد‌های term / termCode) ──
     let terms: { value: string; label: string }[] = [];
     if (spec.fields.some((f) => f.kind === 'term' || f.kind === 'termCode')) {
       const ts = await db
@@ -172,7 +172,7 @@ export async function GET(req: NextRequest) {
         .orderBy(desc(academic_terms.termCode))
         .limit(200);
       terms = ts.map((x) => ({ value: String(x.termCode), label: String(x.termCode) }));
-      // نگاشت کد → شناسه برای فیلدهای kind='term'
+      // نگاشت کد → شناسه برای فیلد‌های kind='term'
       (refs as any).__termIds = ts.map((x) => ({ value: x.id, label: String(x.termCode) }));
     }
 

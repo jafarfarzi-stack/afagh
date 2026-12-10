@@ -11,7 +11,7 @@ import { loadLegacyFinancial, sumTotals, withBalance } from '@/app/admin/finance
 /**
  * عدد فارسی با جداکنندهٔ هزارگان — هم‌تراز با خروجی formatReportCell.
  * به‌جای `toLocaleString('fa-IR')` که به ICU محیط اجرا گره خورده و بین
- * سرور/بیلد ناسازگار است؛ «عدد en-US + faNum» در همهٔ محیطها یکسان است.
+ * سرور/بیلد ناسازگار است؛ «عدد en-US + faNum» در همهٔ محیط‌ها یکسان است.
  */
 const faAmount = (n: number): string =>
   faNum(Math.round(Number(n) || 0).toLocaleString('en-US'));
@@ -150,7 +150,7 @@ const TXN_FA: Record<string, string> = {
  * است (معادل `dbo.moshgel` در UEMS) — نه صرفاً دفتر مالی. بههمین دلیل شمارش
  * دانشجو و مبالغ دقیقاً همان چیزی است که Procedure `SumTermAms_PerDanReshte`
  * چاپ میکند. تمام مبالغ بهصورت زنده از `student_ledger` جمع میشوند؛ جدول
- * moshgel فقط «عضویت دانشجو در نیمسال» را میدهد (دادهٔ ثبتنام، نه مبلغ ثابت).
+ * moshgel فقط «عضویت دانشجو در نیمسال» را میدهد (دادهٔ ثبت‌نام، نه مبلغ ثابت).
  */
 async function runQSumTa(f: ReportFilters, detailed: boolean, group: 'major' | 'faculty' = 'major'): Promise<ReportResult> {
   const facultyMode = group === 'faculty';
@@ -166,7 +166,7 @@ async function runQSumTa(f: ReportFilters, detailed: boolean, group: 'major' | '
     { key: 'discVar', title: 'تخفیفات متغیر', format: 'AMOUNT' as const, pair: 'p2', line: 'top' as const },
     { key: 'discFixed', title: 'تخفیفات ثابت', format: 'AMOUNT' as const, pair: 'p2', line: 'bottom' as const },
     { key: 'discAmount', title: 'تخفیفات مبلغی', format: 'AMOUNT' as const, pair: 'p3', line: 'top' as const },
-    { key: 'paid', title: 'پرداختیها', format: 'AMOUNT' as const, pair: 'p3', line: 'bottom' as const },
+    { key: 'paid', title: 'پرداختی‌ها', format: 'AMOUNT' as const, pair: 'p3', line: 'bottom' as const },
     { key: 'loan', title: 'مساعده', format: 'AMOUNT' as const, pair: 'p4', line: 'top' as const },
     { key: 'subject', title: 'مبالغ موضوعی', format: 'AMOUNT' as const, pair: 'p4', line: 'bottom' as const },
     { key: 'debit', title: 'جمع بدهکار', format: 'AMOUNT' as const, pair: 'p5', line: 'top' as const },
@@ -179,7 +179,7 @@ async function runQSumTa(f: ReportFilters, detailed: boolean, group: 'major' | '
       columns, rows: [], total: 0, page: 1, per: PER, totalPages: 1,
       summary: !f.universityId
         ? 'دانشگاه فعال مشخص نیست؛ ابتدا دانشگاه خود را انتخاب کنید.'
-        : 'برای اینreports ابتدا یک نیمسال را در فیلترها انتخاب کنید.',
+        : 'برای اینreports ابتدا یک نیمسال را در فیلتر‌ها انتخاب کنید.',
     };
   }
 
@@ -262,7 +262,7 @@ async function runQSumTa(f: ReportFilters, detailed: boolean, group: 'major' | '
   total.debtBalance = Math.max(total.debit - total.credit - total.subject, 0);
   total.creditBalance = Math.max(total.credit + total.subject - total.debit, 0);
 
-  // حالت دانشکده‌ای: تجمیع رشتههای هر دانشکده در یک ردیف (دانشکده × ترم ورود)
+  // حالت دانشکده‌ای: تجمیع رشته‌های هر دانشکده در یک ردیف (دانشکده × ترم ورود)
   const rowGroups = facultyMode
     ? (() => {
         const m = new Map<string, typeof groups[number]>();
@@ -584,7 +584,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
     );
     // جمعِ سند روی **همهٔ** اسناد (همان `from` + همان `conds`) است، نه صفحهٔ
     // جاری. هر دو طرف از یک مجموعهٔ ردیف و یک طبقه‌بندیِ مکمل (`CHARGE` /
-    // `CREDIT`) می‌آیند؛ بنابراین «بدهکار» و «بستانکار» دیگر با فیلترهای
+    // `CREDIT`) می‌آیند؛ بنابراین «بدهکار» و «بستانکار» دیگر با فیلتر‌های
     // مختلف (که یک نوع را در یک طرف جا می‌انداخت) ساخته نمی‌شوند.
     // جدولِ سندِ دوطرفه در schema وجود ندارد؛ منبع فقط `student_ledger` است.
     const agg = await db.execute<{ debit: string; credit: string; other: string }>(sql`
@@ -829,7 +829,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
         columns, rows: [], total: 0, page: 1, per: PER, totalPages: 1,
         summary: !f.universityId
           ? 'دانشگاه فعال مشخص نیست؛ ابتدا دانشگاه خود را انتخاب کنید.'
-          : 'برای این گزارش ابتدا یک نیمسال را در فیلترها انتخاب کنید.',
+          : 'برای این گزارش ابتدا یک نیمسال را در فیلتر‌ها انتخاب کنید.',
       };
     }
 
@@ -839,9 +839,9 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
       ORDER BY id DESC LIMIT 1)`;
 
     /**
-     * ترمهای «قبل» را بر اساس **کد ترم** میگیریم نه شناسهٔ ردیف: شناسهها
+     * ترم‌های «قبل» را بر اساس **کد ترم** میگیریم نه شناسهٔ ردیف: شناسه‌ها
      * ترتیب تقویمی ندارند (مثلاً ۱۴۰۲۱ با id=۱۱۳ بعد از ۱۴۰۵۱ با id=۱۱۱
-     * درج شده است). مقایسهٔ `termId < termId` آن ترمها را از «نقل از ترم
+     * درج شده است). مقایسهٔ `termId < termId` آن ترم‌ها را از «نقل از ترم
      * قبل» حذف میکرد ⇒ اختلاف چند میلیاردی با فرم سام.
      */
     const priorTermIds = sql`(SELECT id FROM academic_terms
@@ -914,8 +914,8 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
     // «کد» = شمارهٔ ردیف در همان فرم (پیوسته در صفحه‌بندی، نه از ۱ در هر صفحه).
     r.rows = r.rows.map((row, i) => ({ n: (r.page - 1) * r.per + i + 1, ...row }));
 
-    // دانشکدههای تکراری دیتابیس (اعقاب مختلف «اقتصاد»/«فنی») و انواع نگارش
-    // «ی/ي» در مقطعها را به یک کلید canonical تبدیل میکنیم، سپس شمارش را از
+    // دانشکده‌های تکراری دیتابیس (اعقاب مختلف «اقتصاد»/«فنی») و انواع نگارش
+    // «ی/ي» در مقطع‌ها را به یک کلید canonical تبدیل میکنیم، سپس شمارش را از
     // اسنپشات PDF قدیمی (جدول legacy_semester_counts) میگیریم — همان الگوی
     // count(mo.stno) از moshgel در فرم fqTrDaTe2 سام.
     const canonFaculty = (v: unknown): string => {
@@ -1012,11 +1012,11 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
   //  ستونهای منطقی/فیزیکیِ فرم (همان ۱۶ ستون منطقی، ۱۱ ستون فیزیکی):
   //    کد | رشته | ورودی | تعداد دانشجو |
   //    شهریه متغیر / شهریه ثابت | تخفیفات متغیر / تخفیفات ثابت |
-  //    تخفیفات مبلغی / پرداختیها | مساعده / مبالغ موضوعی |
+  //    تخفیفات مبلغی / پرداختی‌ها | مساعده / مبالغ موضوعی |
   //    جمع بدهکار / جمع بستانکار | مانده بدهکار | مانده بستانکار
   //  هر گروهِ عددی در یک ستونِ فیزیکیِ دوخطی میآید (بالا = عنوانِ خطِ اول،
   //  پایین = عنوانِ خطِ دوم) و همان گروه همان دو مقدار را نشان میدهد.
-  //  همهٔ جمعها ترازند: جمع بدهکار − جمع بستانکار = ماندهِ هر گروه.
+  //  همهٔ جمع‌ها ترازند: جمع بدهکار − جمع بستانکار = ماندهِ هر گروه.
   // ══════════════════════════════════════════════════════════════════════
   if (kind === 'semester-major-detail') {
     if (!f.term || !f.universityId) {
@@ -1024,7 +1024,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
         columns: [], rows: [], total: 0, page: 1, per: PER, totalPages: 1,
         summary: !f.universityId
           ? 'دانشگاه فعال مشخص نیست؛ ابتدا دانشگاه خود را انتخاب کنید.'
-          : 'برای این گزارش ابتدا یک نیمسال را در فیلترها انتخاب کنید.',
+          : 'برای این گزارش ابتدا یک نیمسال را در فیلتر‌ها انتخاب کنید.',
       };
     }
 
@@ -1039,7 +1039,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
       { key: 'discVar', title: 'تخفیفات متغیر', format: 'AMOUNT' as const, pair: 'p2', line: 'top' as const },
       { key: 'discFixed', title: 'تخفیفات ثابت', format: 'AMOUNT' as const, pair: 'p2', line: 'bottom' as const },
       { key: 'discAmount', title: 'تخفیفات مبلغی', format: 'AMOUNT' as const, pair: 'p3', line: 'top' as const },
-      { key: 'paid', title: 'پرداختیها', format: 'AMOUNT' as const, pair: 'p3', line: 'bottom' as const },
+      { key: 'paid', title: 'پرداختی‌ها', format: 'AMOUNT' as const, pair: 'p3', line: 'bottom' as const },
       { key: 'loan', title: 'مساعده', format: 'AMOUNT' as const, pair: 'p4', line: 'top' as const },
       { key: 'subject', title: 'مبالغ موضوعی', format: 'AMOUNT' as const, pair: 'p4', line: 'bottom' as const },
       { key: 'debit', title: 'جمع بدهکار', format: 'AMOUNT' as const, pair: 'p5', line: 'top' as const },

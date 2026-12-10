@@ -43,7 +43,7 @@ export interface CurriculumCheckInput {
     autoCorequisiteAllowed: number;
     clusterId: number | null; // خوشهٔ هم‌ارزی (NULL = درس مستقل)
     passGradeStatusCode?: string | null; // کد وضع نمرهٔ قبولی (12 = جبرانی)
-    /** کدهای هم‌ارز بانک (کاما) — برای «خارج از نسخه» نساختنِ کدِ دارای هم‌ارز */
+    /** کد‌های هم‌ارز بانک (کاما) — برای «خارج از نسخه» نساختنِ کدِ دارای هم‌ارز */
     equivalentCourseCodes?: string | null;
     /** نوع درس بانک («تخصصی»، «عمومی»، …) */
     courseType?: string | null;
@@ -54,13 +54,13 @@ export interface CurriculumCheckInput {
     ruleType: string;
     logicTree: LogicNode;
   }[];
-  /** کدهای موجود در بانک دروس (courses.code) */
+  /** کد‌های موجود در بانک دروس (courses.code) */
   existingCodes: Set<string>;
 }
 
 /**
  * پارس امن سهم واحد نقش‌ها (ستون minRoleUnits نسخه: رشتهٔ JSON یا آبجکت).
- * کلیدها بزرگ و فقط حروف/زیرخط‌خط؛ مقادیر عدد متناهی ≥ ۰. ورودی نامعتبر → {}.
+ * کلید‌ها بزرگ و فقط حروف/زیرخط‌خط؛ مقادیر عدد متناهی ≥ ۰. ورودی نامعتبر → {}.
  * هم سرور (buildCheckInput) و هم کلاینت (فرم سهم‌ها) از همین تابع استفاده می‌کنند.
  */
 export function parseRoleUnitTargets(raw: unknown): Record<string, number> {
@@ -98,7 +98,7 @@ export function defaultMinRoles(_opts: { isGraduate?: boolean | null } = {}): Re
   return {};
 }
 
-/** کدهای هم‌ارز یک ردیف درس (کاما/فاصله/لوله) */
+/** کد‌های هم‌ارز یک ردیف درس (کاما/فاصله/لوله) */
 function equivList(c: { equivalentCourseCodes?: string | null }): string[] {
   return String(c.equivalentCourseCodes ?? '')
     .split(/[,،|\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
@@ -188,13 +188,13 @@ export function validateCurriculumCore(input: CurriculumCheckInput): CheckResult
     results.push(err(
       'UNITS_COVER_MIN',
       requiredSum === 0
-        ? `هیچ درس الزامی‌ای در نسخه تعریف نشده است (کل واحدهای لازم برنامه: ${input.totalRequiredUnits}).`
-        : `مجموع واحدهای ارائه‌شده در نسخه (${offeredSum}) از کل واحدهای لازم برنامه (${input.totalRequiredUnits}) کمتر است.`,
+        ? `هیچ درس الزامی‌ای در نسخه تعریف نشده است (کل واحد‌های لازم برنامه: ${input.totalRequiredUnits}).`
+        : `مجموع واحد‌های ارائه‌شده در نسخه (${offeredSum}) از کل واحد‌های لازم برنامه (${input.totalRequiredUnits}) کمتر است.`,
       input.courses.filter((c) => c.isRequired === 1).map((c) => c.code)
     ));
   }
 
-  // ── ۲) اعتبار ارجاع پیش‌نیازها: هر کد داخل درخت باید در بانک دروس تعریف شده باشد ──
+  // ── ۲) اعتبار ارجاع پیش‌نیاز‌ها: هر کد داخل درخت باید در بانک دروس تعریف شده باشد ──
   const unknownRefs = new Set<string>();
   for (const r of input.rules) {
     if (r.ruleType !== 'PREREQ' && r.ruleType !== 'COREQ') continue;
@@ -205,23 +205,23 @@ export function validateCurriculumCore(input: CurriculumCheckInput): CheckResult
   if (unknownRefs.size > 0) {
     results.push(err(
       'PREREQ_REFERENCES_VALID',
-      `کدهای درسیِ ناموجود در بانک دروس: ${[...unknownRefs].join('، ')}`,
+      `کد‌های درسیِ ناموجود در بانک دروس: ${[...unknownRefs].join('، ')}`,
       [...unknownRefs]
     ));
   }
 
-  // ── ۳) آزادی از دور: گراف پیش‌نیازها نباید حلقهٔ دورانی داشته باشد ──
+  // ── ۳) آزادی از دور: گراف پیش‌نیاز‌ها نباید حلقهٔ دورانی داشته باشد ──
   const edges = prereqEdges(input);
   const cycle = hasCycle(new Set(input.courses.map((c) => c.code)), edges);
   if (cycle) {
     results.push(err(
       'PREREQ_CYCLE_FREE',
-      `حلقهٔ دورانی در گراف پیش‌نیازها یافت شد: ${cycle}`,
+      `حلقهٔ دورانی در گراف پیش‌نیاز‌ها یافت شد: ${cycle}`,
       cycle.split(' ← ')
     ));
   }
 
-  // ── ۴) ترتیب ترمی پیش‌نیازها: پیش‌نیاز باید در ترمی زودتر از درس باشد (هم‌ترم هم غلط است) ──
+  // ── ۴) ترتیب ترمی پیش‌نیاز‌ها: پیش‌نیاز باید در ترمی زودتر از درس باشد (هم‌ترم هم غلط است) ──
   const semOf = new Map(input.courses.map((c) => [c.code, c.recommendedSemester]));
   const semIssues: string[] = [];
   for (const e of edges) {
@@ -233,7 +233,7 @@ export function validateCurriculumCore(input: CurriculumCheckInput): CheckResult
   if (semIssues.length > 0) {
     results.push(warn(
       'PREREQ_SEMESTER_ORDER',
-      `پیش‌نیازهایی که در ترمی دیرتر یا هم‌ترم با درس وابسته چیده شده‌اند: ${semIssues.join('، ')}`,
+      `پیش‌نیاز‌هایی که در ترمی دیرتر یا هم‌ترم با درس وابسته چیده شده‌اند: ${semIssues.join('، ')}`,
       semIssues
     ));
   }
@@ -259,7 +259,7 @@ export function validateCurriculumCore(input: CurriculumCheckInput): CheckResult
     ));
   }
 
-  // ── ۵) هم‌نیازها: در همین نسخه تعریف و هم‌ترم یا در ترمی زودتر باشند (یا هم‌نیاز خودکار مجاز) ──
+  // ── ۵) هم‌نیاز‌ها: در همین نسخه تعریف و هم‌ترم یا در ترمی زودتر باشند (یا هم‌نیاز خودکار مجاز) ──
   const codesInVersion = new Set(input.courses.map((c) => c.code));
   const coreqIssues: string[] = [];
   const coreqEquiv: string[] = [];
@@ -286,14 +286,14 @@ export function validateCurriculumCore(input: CurriculumCheckInput): CheckResult
   if (coreqIssues.length > 0) {
     results.push(warn(
       'COREQ_PRESENT',
-      `هم‌نیازهایی که باید هم‌ترم یا در ترمی زودتر باشند و در نسخه تعریف شوند: ${coreqIssues.join('، ')}`,
+      `هم‌نیاز‌هایی که باید هم‌ترم یا در ترمی زودتر باشند و در نسخه تعریف شوند: ${coreqIssues.join('، ')}`,
       coreqIssues
     ));
   }
   if (coreqEquiv.length > 0) {
     results.push(warn(
       'COREQ_EQUIVALENT',
-      `هم‌نیازهایی که کدشان در این چارت نیست، ولی درس هم‌ارزشان ارائه شده است (با گذراندن هم‌ارز، شرط برآورده می‌شود): ${coreqEquiv.join('، ')}`,
+      `هم‌نیاز‌هایی که کدشان در این چارت نیست، ولی درس هم‌ارزشان ارائه شده است (با گذراندن هم‌ارز، شرط برآورده می‌شود): ${coreqEquiv.join('، ')}`,
       coreqEquiv
     ));
   }
@@ -320,14 +320,14 @@ export function validateCurriculumCore(input: CurriculumCheckInput): CheckResult
   if (prereqEquiv.length > 0) {
     results.push(warn(
       'PREREQ_EQUIVALENT',
-      `پیش‌نیازهایی که کدشان در چارت نیست، ولی درس هم‌ارزشان در همین چارت ارائه شده است: ${capList(prereqEquiv)}`,
+      `پیش‌نیاز‌هایی که کدشان در چارت نیست، ولی درس هم‌ارزشان در همین چارت ارائه شده است: ${capList(prereqEquiv)}`,
       prereqEquiv.slice(0, 40)
     ));
   }
   if (prereqOutside.length > 0) {
     results.push(warn(
       'PREREQ_OUTSIDE_VERSION',
-      `پیش‌نیازهایی که نه خودشان و نه هم‌ارزشان در این چارت نیست — دانشجو نمی‌تواند آن‌ها را در این برنامه بگذراند: ${capList(prereqOutside)}`,
+      `پیش‌نیاز‌هایی که نه خودشان و نه هم‌ارزشان در این چارت نیست — دانشجو نمی‌تواند آن‌ها را در این برنامه بگذراند: ${capList(prereqOutside)}`,
       prereqOutside.slice(0, 40)
     ));
   }
@@ -448,7 +448,7 @@ export function validateCurriculumCore(input: CurriculumCheckInput): CheckResult
     if (members.length > 1) {
       results.push(warn(
         'EQUIVALENCY_DISJOINT',
-        `دروس هم‌ارز «${members.map((m) => m.title).join('» و «')}» (خوشهٔ ${clusterId}) هر دو در این نسخه‌اند؛ گذراندن یکی باید دیگری را پوشش دهد وگرنه واحدها دوبار شمرده می‌شوند.`,
+        `دروس هم‌ارز «${members.map((m) => m.title).join('» و «')}» (خوشهٔ ${clusterId}) هر دو در این نسخه‌اند؛ گذراندن یکی باید دیگری را پوشش دهد وگرنه واحد‌ها دوبار شمرده می‌شوند.`,
         members.map((m) => m.code)
       ));
     }

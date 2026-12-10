@@ -398,7 +398,7 @@ export default function BroadcastClient({ filters }: { filters: BroadcastFilters
  onClick={() => setHistoryOpen(v => !v)}
  className="flex w-full items-center justify-between p-4 text-sm font-black text-slate-900"
  >
- <span>🗂️ چه پیام‌هایی قبلاً به کجاها ارسال شده ({history.length.toLocaleString('fa-IR')})</span>
+ <span>🗂️ چه پیام‌هایی قبلاً به کجا‌ها ارسال شده ({history.length.toLocaleString('fa-IR')})</span>
  <span>{historyOpen ? '▴' : '▾'}</span>
  </button>
  {historyOpen && (

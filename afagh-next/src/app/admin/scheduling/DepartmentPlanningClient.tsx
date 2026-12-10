@@ -5,7 +5,7 @@
  *
  * ساختار پس از جراحی این دور (فایل قبلی ۲۳۵۸ خط بود):
  * types.ts قرارداد داده (بدون React)
- * planning-core.ts منطق خالص: نگاشت‌ها، بار واحد، فیلترها، KPI — قابل Unit Test
+ * planning-core.ts منطق خالص: نگاشت‌ها، بار واحد، فیلتر‌ها، KPI — قابل Unit Test
  * PlanningProvider.tsx تنها جای وضعیت: ۴۰ useState + Server Actionها + مشتقات
  * components/* ۷ تب + بنر/نوار تب/توست/مودال — هر فایل فقط رندر خودش
  *

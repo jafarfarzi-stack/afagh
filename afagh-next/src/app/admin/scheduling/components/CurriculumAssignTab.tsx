@@ -46,7 +46,7 @@ export default function CurriculumAssignTab() {
  </h3>
  </div>
  <p className="text-xs text-slate-500 mt-0.5">
- برای هر درس چارت، نام استاد مدرس و تعداد گروه‌ها را مشخص فرمایید. کنترل سقف واحد مجاز اساتید به صورت زنده انجام می‌شود.
+ برای هر درس چارت، نام استاد مدرس و تعداد گروه‌ها را مشخص فرمایید. کنترل سقف واحد مجاز اساتید به‌صورت زنده انجام می‌شود.
  </p>
  <p className={`mt-1 text-2xs font-black ${chartRange ? 'text-emerald-700' : 'text-amber-700'}`}>
  {chartRange

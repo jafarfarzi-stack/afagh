@@ -100,11 +100,11 @@ export default function CodeMapTab({ domains, sourceCode }: { domains: DomainDef
  <div className="space-y-4">
  <div className="card space-y-3">
  <div>
- <h3 className="font-bold">میز تطبیق کدها</h3>
+ <h3 className="font-bold">میز تطبیق کد‌ها</h3>
  <p className="mt-1 text-xs leading-6 text-slate-500">
  سیستم قدیمی هر چیزی را با کد خودش می‌شناسد (رشتهٔ «۱۱۰۲»، مقطع «K»، ترم «۹۹۱»). اینجا هر کد قدیمی
  به موجودیت سامانهٔ جدید وصل می‌شود. موتور واردسازی نمرات، مالی و دانشجو از همین جدول می‌خواند —
- یک‌بار تطبیق، همه‌جا درست. کدهای دیده‌شده در فایل‌ها خودکار به این جدول اضافه می‌شوند.
+ یک‌بار تطبیق، همه‌جا درست. کد‌های دیده‌شده در فایل‌ها خودکار به این جدول اضافه می‌شوند.
  </p>
  </div>
 
@@ -166,7 +166,7 @@ export default function CodeMapTab({ domains, sourceCode }: { domains: DomainDef
 
  <div className="card overflow-x-auto">
  <div className="mb-2 flex flex-wrap items-center gap-2">
- <h3 className="text-sm font-bold">کدهای «{cur?.title}» ({fmt(shown.length)})</h3>
+ <h3 className="text-sm font-bold">کد‌های «{cur?.title}» ({fmt(shown.length)})</h3>
  <div className="ms-auto flex gap-2">
  <input className="input w-32 text-xs" placeholder="کد قدیمی" value={newCode.legacyCode} onChange={e => setNewCode(s => ({ ...s, legacyCode: e.target.value }))} />
  <input className="input w-40 text-xs" placeholder="عنوان قدیمی" value={newCode.legacyTitle} onChange={e => setNewCode(s => ({ ...s, legacyTitle: e.target.value }))} />
@@ -215,7 +215,7 @@ export default function CodeMapTab({ domains, sourceCode }: { domains: DomainDef
  </div>
 
  <div className="card">
- <Stat label="کل کدهای این مبدأ" value={stats.reduce((s, x) => s + x.total, 0)} />
+ <Stat label="کل کد‌های این مبدأ" value={stats.reduce((s, x) => s + x.total, 0)} />
  </div>
  </div>
  );

@@ -39,7 +39,7 @@ const faNum = (n: any) =>
  *
  * ⚠ آیین‌نامه‌هایی که با seed-base یا نسخه‌های قدیمی‌تر ساخته شده‌اند ممکن است
  * بعضی بخش‌ها (مثلاً grading_and_gpa یا probation_and_tenure) را نداشته باشند.
- * فرم به این کلیدها مستقیم دسترسی می‌گیرد و نبودشان کل صفحه را با
+ * فرم به این کلید‌ها مستقیم دسترسی می‌گیرد و نبودشان کل صفحه را با
  * «Cannot read properties of undefined» کرش می‌کرد (۵۰۰). اینجا هر بخش گمشده
  * از قالب پیش‌فرض پر می‌شود و مقادیر واقعی آیین‌نامه دست‌نخورده می‌مانند.
  */
@@ -389,7 +389,7 @@ export default function RegulationsClient(props: {
  </div>
  <p className="leading-relaxed text-slate-700">
  سیستم به هنگام <b>انتخاب واحد</b> و <b>تولید کارنامه رسمی</b>، بدون نیاز به تغییر کد
- برنامه، قوانین ورودی دانشجو را از این جدول خوانده و به صورت داینامیک ارزیابی می‌کند.
+ برنامه، قوانین ورودی دانشجو را از این جدول خوانده و به‌صورت داینامیک ارزیابی می‌کند.
  </p>
  </div>
  </div>
@@ -552,7 +552,7 @@ export default function RegulationsClient(props: {
  </div>
  </div>
 
- {/* Presets Button Bar — الگوهای آماده به تفکیک مقطع */}
+ {/* Presets Button Bar — الگو‌های آماده به تفکیک مقطع */}
  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
  <span className="text-xs font-bold text-slate-500">کارشناسی/کاردانی:</span>
  <button
@@ -659,7 +659,7 @@ export default function RegulationsClient(props: {
  <code className="text-rose-700 bg-rose-50 px-1 py-0.5 rounded font-mono">
  BLOCKED_COMMISSION
  </code>{' '}
- تغییر کرده و پرونده دادخواست سجاد برای وی به صورت خودکار باز می‌شود.
+ تغییر کرده و پرونده دادخواست سجاد برای وی به‌صورت خودکار باز می‌شود.
  </p>
 
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1024,7 +1024,7 @@ export default function RegulationsClient(props: {
  className="text-emerald-600 focus:ring-emerald-500"
  />
  <span className="font-bold text-xs text-emerald-950">
- EXCLUDE_IF_PASSED (آییننامه مصوب ۱۳۹۷ به بعد) · EXCLUDE_ALWAYS (بخشنامهٔ ۱۴۰۳/۱۰/۱۶)
+ EXCLUDE_IF_PASSED (آیین‌نامه مصوب ۱۳۹۷ به بعد) · EXCLUDE_ALWAYS (بخشنامهٔ ۱۴۰۳/۱۰/۱۶)
  </span>
  </div>
  <p className="text-2xs text-slate-600 leading-relaxed pr-6">
@@ -1213,7 +1213,7 @@ export default function RegulationsClient(props: {
  </h2>
  <p className="text-xs text-slate-600 leading-relaxed">
  قوانین این بخش برای دانشجویان دارای سهمیه ثبت‌شده در پرونده، بر قوانین عمومی تقدم
- داشته و به صورت خودکار اعمال می‌گردد.
+ داشته و به‌صورت خودکار اعمال می‌گردد.
  </p>
 
  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
@@ -1290,7 +1290,7 @@ export default function RegulationsClient(props: {
  <span>شبیه‌ساز و تست زنده موتور آیین‌نامه‌ها (Sandbox)</span>
  </h2>
  <p className="text-xs text-indigo-200 mt-0.5">
- با تغییر مقادیر زیر، تصمیمات موتور هوشمند آیین‌نامه‌ها را برای سناریوهای مختلف
+ با تغییر مقادیر زیر، تصمیمات موتور هوشمند آیین‌نامه‌ها را برای سناریو‌های مختلف
  تست و اعتبارسنجی نمایید.
  </p>
  </div>
@@ -1302,7 +1302,7 @@ export default function RegulationsClient(props: {
  {/* Simulation Inputs */}
  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white/10 p-4 rounded-xl backdrop-blur-sm text-xs">
  <div>
- <label className="block font-bold text-indigo-200 mb-1">واحدهای گذرانده:</label>
+ <label className="block font-bold text-indigo-200 mb-1">واحد‌های گذرانده:</label>
  <input
  type="number"
  value={simPassedUnits}
@@ -1311,7 +1311,7 @@ export default function RegulationsClient(props: {
  />
  </div>
  <div>
- <label className="block font-bold text-indigo-200 mb-1">کل واحدهای چارت:</label>
+ <label className="block font-bold text-indigo-200 mb-1">کل واحد‌های چارت:</label>
  <input
  type="number"
  value={simTotalUnits}

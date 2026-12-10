@@ -103,13 +103,13 @@ export default function RegulationCheckClient() {
  return (
  <div className="max-w-7xl mx-auto p-4 space-y-4" dir="rtl">
  <h1 className="text-xl font-extrabold text-slate-800 border-b-2 border-slate-700 pb-2">
- بررسی کدهای وضعیت نمره سما (آیین‌نامه)
+ بررسی کد‌های وضعیت نمره سما (آیین‌نامه)
  </h1>
 
  <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
  <b>توضیح:</b> این ابزار تمام نمرات تثبیت‌شده را با محاسبه مجدد آیین‌نامه مقایسه می‌کند.
  اگر کد وضعیت فعلی با کد صحیح آیین‌نامه متفاوت باشد، آن را نشان می‌دهد.
- کدهای قدیمی ممکن است از داده‌های اولیه سما کپی شده باشند و صحیح نباشند.
+ کد‌های قدیمی ممکن است از داده‌های اولیه سما کپی شده باشند و صحیح نباشند.
  </div>
 
  <div className="flex items-center gap-3">
@@ -230,7 +230,7 @@ export default function RegulationCheckClient() {
 
  {!scanning && rows.length === 0 && !msg && (
  <div className="text-center text-slate-400 py-12">
- دکمه «اسکن همه نمرات» را بزنید تا کدهای وضعیت بررسی شوند.
+ دکمه «اسکن همه نمرات» را بزنید تا کد‌های وضعیت بررسی شوند.
  </div>
  )}
 

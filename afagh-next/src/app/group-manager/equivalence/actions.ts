@@ -91,7 +91,7 @@ export async function submitEquivalenceMappingAction(
   const equivMin = await effectiveEquivMinGrade(Number(req.studentId ?? 0)).catch(() => EQUIV_MIN_GRADE);
   const badGrade = valid.find(i => i.sourceGrade === null || i.sourceGrade < equivMin);
   if (badGrade) {
-    return { ok: false, error: `بر اساس آییننامه، نمرهٔ «${badGrade.sourceTitle}» باید ${equivMin} یا بالاتر باشد.` };
+    return { ok: false, error: `بر اساس آیین‌نامه، نمرهٔ «${badGrade.sourceTitle}» باید ${equivMin} یا بالاتر باشد.` };
   }
   if (ownDepts) {
     const [owner] = await db.select({ departmentId: majors.departmentId })

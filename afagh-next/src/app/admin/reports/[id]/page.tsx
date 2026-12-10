@@ -8,9 +8,9 @@ import ReportsClient from '../ReportsClient';
 export const dynamic = 'force-dynamic';
 
 /**
- * صفحهٔ اختصاصی هر گزارش: کلیک روی کارت در مرکز گزارشها به این مسیر میآید.
- * فیلترها و دکمهٔ اجرا در همان صفحهاند و نیازی به رفتن به پایین/برگشتن به بالا
- * یا اجرای خودکار قبل از تنظیم فیلترها نیست.
+ * صفحهٔ اختصاصی هر گزارش: کلیک روی کارت در مرکز گزارش‌ها به این مسیر میآید.
+ * فیلتر‌ها و دکمهٔ اجرا در همان صفحهاند و نیازی به رفتن به پایین/برگشتن به بالا
+ * یا اجرای خودکار قبل از تنظیم فیلتر‌ها نیست.
  */
 export default async function SingleReportPage({
   params,
@@ -27,7 +27,7 @@ export default async function SingleReportPage({
   if (!ALL_REPORT_KINDS.includes(id)) notFound();
 
   const sp = await searchParams;
-  // لینکهای قدیمی ?kind=... هنوز کار میکنند؛ اسکوپ مالی از طریق query حفظ میشود.
+  // لینک‌های قدیمی ?kind=... هنوز کار میکنند؛ اسکوپ مالی از طریق query حفظ میشود.
   const scope: 'edu' | 'finance' = sp?.scope === 'finance' ? 'finance' : 'edu';
   const initialAuto = sp?.auto === '1';
 

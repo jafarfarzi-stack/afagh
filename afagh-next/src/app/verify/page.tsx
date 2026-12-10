@@ -5,7 +5,7 @@ import { getSetting } from '@/lib/settings';
 // قبل کش ۱۵ ثانهای دارد؛ بنابراین dynamic باقی میماند تا بیلد به DB وابسته نشود.
 export const dynamic = 'force-dynamic';
 
-// 🔒 صفحهٔ استعلام نباید در موتورهای جست‌وجو ایندکس شود (کدها نباید عمومی شوند).
+// 🔒 صفحهٔ استعلام نباید در موتور‌های جست‌وجو ایندکس شود (کد‌ها نباید عمومی شوند).
 export const metadata = {
   robots: { index: false, follow: false },
 };

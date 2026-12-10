@@ -44,8 +44,8 @@ const HOUR_ROWS = TOTAL_MINUTES / 60;
 
 /**
  * چیدمان جدول هفتگی:
- *  • `days-columns` — مدل الف (پیش‌فرض): ستون‌ها روز، سطرها ساعت (ساعت محورِ عمودی).
- *  • `days-rows` — مدل ب: ستون‌ها ساعت، سطرها روز (ساعت محورِ افقی). در کارتابل
+ *  • `days-columns` — مدل الف (پیش‌فرض): ستون‌ها روز، سطر‌ها ساعت (ساعت محورِ عمودی).
+ *  • `days-rows` — مدل ب: ستون‌ها ساعت، سطر‌ها روز (ساعت محورِ افقی). در کارتابل
  *    دانشجو و استاد استفاده می‌شود تا مثل «مدل ب» تابلوی هفتگیِ ادمین باشد.
  */
 export type ProfessorCalendarOrientation = 'days-columns' | 'days-rows';
@@ -236,7 +236,7 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
    * مدل ب: ساعت روی محور افقی (راست→چپ در RTL) و هر روز یک سطر.
    * اسپنِ زمانی همان `topPercent/heightPercent`ِ layoutProfessorCalendarDay است
    * که این‌جا افقی می‌شود و اسپنِ هم‌پوشانی (`leftPercent/widthPercent`) عمودی.
-   * اگر چند کلاس هم‌زمان در یک روز باشد، همهٔ سطرها به اندازهٔ بیشترین تعداد
+   * اگر چند کلاس هم‌زمان در یک روز باشد، همهٔ سطر‌ها به اندازهٔ بیشترین تعداد
    * هم‌پوشانی بلند می‌شوند تا کارت‌ها روی هم نیفتند.
    */
   const rowUnits = Math.max(
@@ -263,7 +263,7 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
 
       <div className="prof-week-scroll overflow-x-auto rounded-2xl border border-slate-200">
         {orientation === 'days-rows' ? (
-          /* ─── مدل ب: سطرها روز، ستون‌ها ساعت ─── */
+          /* ─── مدل ب: سطر‌ها روز، ستون‌ها ساعت ─── */
           <div className="prof-cal-b min-w-[1100px]" dir="rtl" style={{ '--cal-row': '76px' } as CSSProperties}>
             <div className="grid sticky top-0 z-20 bg-slate-900 text-white text-center" style={{ gridTemplateColumns: bTemplate }}>
               <div className="p-2 border border-slate-800 font-extrabold bg-slate-900 text-2xs">روز / ساعت</div>
@@ -342,7 +342,7 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
             ))}
           </div>
         ) : (
-          /* ─── مدل الف (پیش‌فرض): ستون‌ها روز، سطرها ساعت ─── */
+          /* ─── مدل الف (پیش‌فرض): ستون‌ها روز، سطر‌ها ساعت ─── */
           <div className="prof-cal min-w-[960px]" dir="rtl" style={{ '--cal-hour': '56px' } as CSSProperties}>
             <div className="prof-cal-head grid sticky top-0 z-20 bg-slate-900 text-white text-center" style={{ gridTemplateColumns: '56px repeat(7, minmax(0, 1fr))' }}>
               <div className="prof-cal-sticky prof-cal-gutter-head sticky right-0 z-30 p-2 border border-slate-800 font-extrabold bg-slate-900 text-2xs">ساعت</div>

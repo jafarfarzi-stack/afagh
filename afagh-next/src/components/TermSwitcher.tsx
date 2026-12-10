@@ -42,9 +42,9 @@ export default function TermSwitcher({
         <span className="max-w-16 sm:max-w-36 truncate">{current ? current.title : 'همهٔ نیمسال‌ها'}</span>
         <span className="text-3xs opacity-70">▾</span>
       </summary>
-      {/* در موبایل پنل «تمام‌عرضِ زیر ردیف سوییچرها» باز می‌شود: خودِ `details`
+      {/* در موبایل پنل «تمام‌عرضِ زیر ردیف سوییچر‌ها» باز می‌شود: خودِ `details`
           تا md موقعیت‌دار نیست، پس پنل به نزدیک‌ترین والدِ `relative` (ردیف
-          سوییچرها) می‌چسبد و با `inset-x-0` همیشه داخل صفحه می‌ماند. پیش‌تر
+          سوییچر‌ها) می‌چسبد و با `inset-x-0` همیشه داخل صفحه می‌ماند. پیش‌تر
           `absolute` نسبت به خودِ دکمه بود و در RTL بسته به جای دکمه از یک لبه
           بیرون می‌زد و عنوان ترم‌ها بریده می‌شد. */}
       <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl md:inset-x-auto md:right-0 md:left-auto md:min-w-56 md:w-auto">

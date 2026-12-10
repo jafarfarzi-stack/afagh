@@ -90,7 +90,7 @@ export default function GradeCodesClient({
  const [bankMsg, setBankMsg] = useState('');
  const [bankSaving, setBankSaving] = useState(false);
 
- // ─── کدهای وضعیت نمره ───
+ // ─── کد‌های وضعیت نمره ───
  const [majors, setMajors] = useState<Major[]>([]);
  const [versions, setVersions] = useState<Version[]>([]);
  const [courses, setCourses] = useState<Course[]>([]);
@@ -131,7 +131,7 @@ export default function GradeCodesClient({
  }, []);
 
  useEffect(() => {
- // فقط فیلترها را ریست می‌کنیم، اولین صفحه از سرور آمده
+ // فقط فیلتر‌ها را ریست می‌کنیم، اولین صفحه از سرور آمده
  fetch('/api/admin/curriculum/majors').then(r => r.json()).then(d => setMajors(d.majors ?? [])).catch(() => {});
  }, []);
 
@@ -336,7 +336,7 @@ export default function GradeCodesClient({
  <div className="flex items-center gap-3">
  <span className="text-3xl">🏷️</span>
  <div>
- <h1 className="text-lg font-extrabold">مدیریت دروس و کدهای وضعیت نمره</h1>
+ <h1 className="text-lg font-extrabold">مدیریت دروس و کد‌های وضعیت نمره</h1>
  <p className="text-xs text-amber-200 mt-0.5">تعریف، ویرایش و کدگذاری وضعیت نمره دروس بانک و چارت</p>
  </div>
  </div>
@@ -349,7 +349,7 @@ export default function GradeCodesClient({
  📘 بانک دروس
  </button>
  <button onClick={() => setTab('grade')} className={`flex-1 px-4 py-3 text-sm font-extrabold transition-colors ${tab === 'grade' ? 'bg-amber-50 text-amber-900 border-b-2 border-amber-600' : 'text-slate-500 hover:bg-slate-50'}`}>
- 🏷️ کدهای وضعیت نمره در چارت
+ 🏷️ کد‌های وضعیت نمره در چارت
  </button>
  <button onClick={() => setTab('qual')} className={`flex-1 px-4 py-3 text-sm font-extrabold transition-colors ${tab === 'qual' ? 'bg-amber-50 text-amber-900 border-b-2 border-amber-600' : 'text-slate-500 hover:bg-slate-50'}`}>
  🎓 نمره کیفی (عالی/خوب/مردود)
@@ -435,7 +435,7 @@ export default function GradeCodesClient({
  </div>
  )}
 
- {/* ═══ تب کدهای وضعیت نمره ═══ */}
+ {/* ═══ تب کد‌های وضعیت نمره ═══ */}
  {tab === 'grade' && (
  <div className="p-4 space-y-4">
  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -598,7 +598,7 @@ export default function GradeCodesClient({
  {/* ═══ تب دروس ارائه‌شده ═══ */}
  {tab === 'offered' && (
  <div className="p-4 space-y-4">
- {/* فیلترها */}
+ {/* فیلتر‌ها */}
  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
  <div>
  <label className="block text-xs font-bold text-slate-600 mb-1">جستجو (کد/عنوان درس)</label>
@@ -719,7 +719,7 @@ export default function GradeCodesClient({
  </div>
  </div>
 
- {/* ردیف ۲: واحدها */}
+ {/* ردیف ۲: واحد‌ها */}
  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
  <div>
  <label className="block text-xs font-bold text-slate-600 mb-1">واحد نظری *</label>
@@ -801,7 +801,7 @@ export default function GradeCodesClient({
  </div>
  </div>
 
- {/* ردیف ۵: کدهای وضعیت + حداقل نمره */}
+ {/* ردیف ۵: کد‌های وضعیت + حداقل نمره */}
  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
  <div>
  <label className="block text-xs font-bold text-slate-600 mb-1">کد وضعیت قبولی (سما)</label>
@@ -854,7 +854,7 @@ export default function GradeCodesClient({
 
  {/* ردیف ۶.۵: پیش‌نیاز — منبع قواعد چارت */}
  <div>
- <label className="block text-xs font-bold text-slate-600 mb-1">پیش‌نیاز (کدها)</label>
+ <label className="block text-xs font-bold text-slate-600 mb-1">پیش‌نیاز (کد‌ها)</label>
  <input
  name="prereqText"
  dir="ltr"
@@ -868,10 +868,10 @@ export default function GradeCodesClient({
  </p>
  </div>
 
- {/* ردیف ۷: همنیاز + ساعات چهره‌به‌چهره */}
+ {/* ردیف ۷: هم‌نیاز + ساعات چهره‌به‌چهره */}
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
  <div>
- <label className="block text-xs font-bold text-slate-600 mb-1">همنیاز (کدها با کاما)</label>
+ <label className="block text-xs font-bold text-slate-600 mb-1">هم‌نیاز (کد‌ها با کاما)</label>
  <input name="coRequisites" defaultValue={editingCourse?.coRequisites ?? ''} placeholder="مثلاً 10001,10002" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold bg-white" />
  </div>
  <div>
@@ -882,7 +882,7 @@ export default function GradeCodesClient({
 
  {/* ردیف ۷.۵: دروس هم‌ارز */}
  <div>
- <label className="block text-xs font-bold text-slate-600 mb-1">دروس هم‌ارز (کدها با کاما)</label>
+ <label className="block text-xs font-bold text-slate-600 mb-1">دروس هم‌ارز (کد‌ها با کاما)</label>
  <input name="equivalentCourseCodes" defaultValue={editingCourse?.equivalentCourseCodes ?? ''} placeholder="مثلاً 101,102,103" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold bg-white" />
  </div>
 

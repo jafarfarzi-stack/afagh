@@ -29,7 +29,7 @@ export default async function AdminWorkflowsPage() {
 
  const now = new Date();
 
- // دریافت تمام فرآیندها با محافظت در برابر خطای ستون‌های احتمالی
+ // دریافت تمام فرآیند‌ها با محافظت در برابر خطای ستون‌های احتمالی
  let rawProcesses: any[] = [];
  let rawSteps: any[] = [];
  try {

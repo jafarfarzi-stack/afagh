@@ -24,7 +24,7 @@ export default function MultipliersTab({ state, api }: Props) {
  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
  <div>
  <h2 className="font-black text-slate-900 text-base">
- موتور ضرایب پویا و آیین‌نامه محاسبه واحدهای معادل (Dynamic Coefficients)
+ موتور ضرایب پویا و آیین‌نامه محاسبه واحد‌های معادل (Dynamic Coefficients)
  </h2>
  <p className="text-xs text-slate-500 mt-0.5">
  فرمولاسیون هوشمند: واحد درس × ضریب نوع درس (عملی ۱.۵) × ضریب مقطع (ارشد ۱.۲ / دکتری ۱.۵) × ضریب جمعیت کلاس

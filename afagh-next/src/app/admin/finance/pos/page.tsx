@@ -38,7 +38,7 @@ export default async function PosPage() {
         {terminals.length === 0 && (
           <div className="col-span-full card p-6 text-center text-slate-500 border-dashed border-slate-300">
             <p className="font-medium text-slate-700">هیچ ترمینال POS فعالی تعریف نشده</p>
-            <p className="text-xs text-slate-500 mt-1">از منوی «⚙️ انواع تخفیف، بنیادها و فرمول‌ها» → تب درگاه‌ها، ترمینال اضافه کنید</p>
+            <p className="text-xs text-slate-500 mt-1">از منوی «⚙️ انواع تخفیف، بنیاد‌ها و فرمول‌ها» → تب درگاه‌ها، ترمینال اضافه کنید</p>
           </div>
         )}
       </div>

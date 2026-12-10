@@ -1,6 +1,6 @@
 'use client';
 
-// گام ۲: سقف واحدها و فرم درٔ دسترس بودن اساتید
+// گام ۲: سقف واحد‌ها و فرم درٔ دسترس بودن اساتید
 import { usePlanning } from '../PlanningProvider';
 import Link from 'next/link';
 import { faNum } from '../planning-core';
@@ -22,7 +22,7 @@ export default function ProfessorQuotasTab() {
  <div className="flex items-center gap-2">
  <span className="text-xl">👨‍🏫</span>
  <h3 className="font-extrabold text-slate-900 text-base">
- مدیریت سقف واحدها و ویرایش مستقیم ساعات حضور اساتید توسط مدیر گروه
+ مدیریت سقف واحد‌ها و ویرایش مستقیم ساعات حضور اساتید توسط مدیر گروه
  </h3>
  </div>
  <p className="text-xs text-slate-500 mt-0.5">
@@ -75,7 +75,7 @@ export default function ProfessorQuotasTab() {
  </div>
 
  <div className="flex items-center justify-between pt-1 border-t border-slate-200">
- <span className="text-slate-600 font-bold">واحدهای اختصاص‌یافته فعلی:</span>
+ <span className="text-slate-600 font-bold">واحد‌های اختصاص‌یافته فعلی:</span>
  <span className={`font-extrabold ${isOver ? 'text-rose-700' : 'text-emerald-800'}`}>
  {faNum(assignedUnits)} واحد
  </span>

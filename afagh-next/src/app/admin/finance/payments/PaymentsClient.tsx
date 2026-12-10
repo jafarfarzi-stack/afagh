@@ -37,8 +37,8 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 /**
- * فهرست تراکنشها + 관리 درگاهها — فقط خواندن و اقدامات صریح ادمین.
- * 🚫 بدون window.print / alert (قواعد پروژه)؛ وضعیتها با notify نشان داده میشود.
+ * فهرست تراکنش‌ها + 관리 درگاه‌ها — فقط خواندن و اقدامات صریح ادمین.
+ * 🚫 بدون window.print / alert (قواعد پروژه)؛ وضعیت‌ها با notify نشان داده میشود.
  */
 export default function PaymentsClient({ rows, gateways }: { rows: Row[]; gateways: Gateway[] }) {
   const [status, setStatus] = useState('');
@@ -76,7 +76,7 @@ export default function PaymentsClient({ rows, gateways }: { rows: Row[]; gatewa
   return (
     <div className="space-y-4">
       <section className="card p-4">
-        <h2 className="text-sm font-extrabold text-slate-800">تراکنشها</h2>
+        <h2 className="text-sm font-extrabold text-slate-800">تراکنش‌ها</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           <input
             type="search"
@@ -90,7 +90,7 @@ export default function PaymentsClient({ rows, gateways }: { rows: Row[]; gatewa
             onChange={e => setStatus(e.target.value)}
             className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold"
           >
-            <option value="">همهٔ وضعیتها</option>
+            <option value="">همهٔ وضعیت‌ها</option>
             {Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
@@ -157,7 +157,7 @@ export default function PaymentsClient({ rows, gateways }: { rows: Row[]; gatewa
 
       <section className="card p-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-slate-800">درگاههای پرداخت</h2>
+          <h2 className="text-sm font-extrabold text-slate-800">درگاه‌های پرداخت</h2>
           <button
             type="button"
             onClick={() => openEditor(null)}

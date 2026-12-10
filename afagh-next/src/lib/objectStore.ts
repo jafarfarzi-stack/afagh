@@ -11,7 +11,7 @@ import {
 // MinIO (سازگار با S3) — در پروداکشن همان کد به S3/Cloudine وصل می‌شود.
 //
 // ═══ سخت‌ترشدن (بازبینی امنیتی ۱۴۰۵) ═══
-// ۱) کلیدهای حساب سرویس (MINIO_ACCESS_KEY/MINIO_SECRET_KEY) بر کلید روت مقدم‌اند؛
+// ۱) کلید‌های حساب سرویس (MINIO_ACCESS_KEY/MINIO_SECRET_KEY) بر کلید روت مقدم‌اند؛
 //    اگر اپ با کلید روت بالا بیاید، یک هشدار فارسی (بدون هیچ رمزی) ثبت می‌شود.
 // ۲) باکت پشتیبان از باکت اسناد جدا شد (BACKUP_BUCKET) — پشتیبان‌ها دیگر کنار
 //    مدارک دانشجویان نمی‌نشینند.
@@ -29,7 +29,7 @@ type MinioGlobal = {
 const g = globalThis as unknown as MinioGlobal;
 
 /**
- * کلیدهای اتصال Object Storage — fail-closed در پروداکشن.
+ * کلید‌های اتصال Object Storage — fail-closed در پروداکشن.
  *
  * پیش‌تر `afagh` / `afagh-secret` (پیش‌فرض عمومیِ داکر-کامپوز) جای کلید واقعی
  * می‌نشست و `secret-guard` فقط `console.warn` می‌کرد ⇒ نصب ناامن در سکوت بالا
@@ -62,12 +62,12 @@ function checkResolvedCredentials(
   if (!accessKey || !secretKey) {
     return allowWeak
       ? { ok: true, weak: true }
-      : { ok: false, reason: 'کلیدهای Object Storage تنظیم نشده‌اند (MINIO_ACCESS_KEY/MINIO_SECRET_KEY)' };
+      : { ok: false, reason: 'کلید‌های Object Storage تنظیم نشده‌اند (MINIO_ACCESS_KEY/MINIO_SECRET_KEY)' };
   }
   if (accessKey === S3_DEV_DEFAULT_ACCESS_KEY || secretKey === S3_DEV_DEFAULT_SECRET_KEY) {
     return allowWeak
       ? { ok: true, weak: true }
-      : { ok: false, reason: 'کلیدهای Object Storage یکی از پیش‌فرض‌های عمومی توسعه (afagh / afagh-secret) است — در پروداکشن پذیرفته نمی‌شود' };
+      : { ok: false, reason: 'کلید‌های Object Storage یکی از پیش‌فرض‌های عمومی توسعه (afagh / afagh-secret) است — در پروداکشن پذیرفته نمی‌شود' };
   }
   return { ok: true };
 }
@@ -82,7 +82,7 @@ function resolveS3Credentials(): ResolvedS3Credentials {
   const allowWeak = process.env.ALLOW_WEAK_SECRETS === '1';
 
   if (isProd) {
-    // گاردِ repo فقط وقتی معنا دارد که کلیدها از نام‌های قدیمی آمده باشند؛
+    // گاردِ repo فقط وقتی معنا دارد که کلید‌ها از نام‌های قدیمی آمده باشند؛
     // در حالت نام‌های تازه، همان قواعد روی مقادیرِ واقعی اعمال می‌شود.
     const verdicts: ({ ok: true; weak?: boolean } | { ok: false; reason: string })[] = [
       checkResolvedCredentials(accessKey, secretKey, allowWeak),
@@ -166,7 +166,7 @@ export async function isBucketAvailable(bucket: string): Promise<boolean> {
   return exists;
 }
 
-/** خطای «باکت وجود ندارد» — مسیرهای API این را به پیام فارسی ۵۰۳ تبدیل می‌کنند. */
+/** خطای «باکت وجود ندارد» — مسیر‌های API این را به پیام فارسی ۵۰۳ تبدیل می‌کنند. */
 export class ObjectStoreBucketMissingError extends Error {
   readonly bucket: string;
   constructor(bucket: string) {
@@ -216,7 +216,7 @@ export function ensureBackupBucket(): Promise<void> {
 }
 
 // ── رمزنگاری در حالت استراحت (SSE-S3 / AES256) ──
-// minio-js هدرهای `x-amz-*` را در متادیتای putObject دست‌نخورده پاس می‌دهد
+// minio-js هدر‌های `x-amz-*` را در متادیتای putObject دست‌نخورده پاس می‌دهد
 // (helper.prependXAMZMeta) — همان معادل S3 `ServerSideEncryption: 'AES256'`.
 const SSE_AES256_HEADER = 'x-amz-server-side-encryption';
 const warnedSseBuckets = new Set<string>();
@@ -254,10 +254,10 @@ const baseClient: Minio.Client = g.__afaghMinio ?? new Minio.Client({
  *
  * پشتیبان‌ها به باکت اختصاصی (BACKUP_BUCKET) منتقل شده‌اند، اما مسیر دانلود
  * `/api/admin/backup/download` (بیرون از دامنهٔ این تغییر) شیء را با
- * `ARCHIVE_BUCKET` می‌خواند. این پوستهٔ نازک همان خواندن را برای کلیدهای
+ * `ARCHIVE_BUCKET` می‌خواند. این پوستهٔ نازک همان خواندن را برای کلید‌های
  * `afagh-backup/` شفاف به باکت پشتیبان هدایت می‌کند و اگر شیء آنجا نبود، مکان
  * قدیمی (داخل باکت اسناد) را می‌خواند ⇒ دانلود و بازیابی بکاپ‌های موجود نمی‌شکند.
- * عمداً فقط getObject/statObject؛ بقیهٔ متدها بدون تغییر به کلاینت اصلی می‌رسند
+ * عمداً فقط getObject/statObject؛ بقیهٔ متد‌ها بدون تغییر به کلاینت اصلی می‌رسند
  * (و همه با promise صدا زده می‌شوند، نه callback).
  */
 function routedBuckets(bucket: string, key: unknown): string[] {

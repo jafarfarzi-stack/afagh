@@ -43,7 +43,7 @@ const STATUS_BADGE: Record<string, string> = {
  FINAL_SETTLED: 'bg-emerald-600 text-white',
 };
 const CONTRACT_FA: Record<string, string> = { FULL_TIME: 'هیئت علمی', ADJUNCT: 'مدعو', FULL_TIME_FACULTY: 'هیئت علمی' };
-/** منشأ نرخ ساعتی — کجا آمده؟ (جدول ترمی: رتبه+پایه؛ کلیدهای قدیمی برای فیش‌های قبلی) */
+/** منشأ نرخ ساعتی — کجا آمده؟ (جدول ترمی: رتبه+پایه؛ کلید‌های قدیمی برای فیش‌های قبلی) */
 const RATE_SOURCE_FA: Record<string, string> = {
  TERM_STAFF: 'نرخ ترمی استاد',
  TERM_RANK: 'نرخ ترمی رتبه',
@@ -814,7 +814,7 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-xl">⚙️</div>
  <div>
  <h2 className="font-black text-slate-900 text-base">ضرایب تدریس (Teaching Coefficients)</h2>
- <p className="text-xs text-slate-500">این ضرایب بر روی واحدهای معادل دروس نظری اعمال می‌شوند. مقادیر از جدول teaching_coefficients خوانده می‌شوند.</p>
+ <p className="text-xs text-slate-500">این ضرایب بر روی واحد‌های معادل دروس نظری اعمال می‌شوند. مقادیر از جدول teaching_coefficients خوانده می‌شوند.</p>
  </div>
  </div>
 
@@ -1034,7 +1034,7 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center text-xl">📐</div>
  <div>
  <h2 className="font-black text-slate-900 text-base">قوانین محاسبه حق‌التدریس (Calculation Rules)</h2>
- <p className="text-xs text-slate-500">قوانین فرمول‌ساز برای موارد خاص (پایان‌نامه، معرفی به استاد، تدریس ارشد/دکتری). خاص‌ترین قانون (بیشترین فیلدهای پرشده) برنده می‌شود.</p>
+ <p className="text-xs text-slate-500">قوانین فرمول‌ساز برای موارد خاص (پایان‌نامه، معرفی به استاد، تدریس ارشد/دکتری). خاص‌ترین قانون (بیشترین فیلد‌های پرشده) برنده می‌شود.</p>
  </div>
  </div>
 
@@ -1187,7 +1187,7 @@ function CoefficientsRulesLiveTab({ term, onToast, busy }: CoefficientsRulesLive
  </div>
 
  <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200 text-xs text-indigo-900">
- <strong>اولویت تطبیق:</strong> قانون با بیشترین تعداد فیلدهای مشخص (offeringType + professorRole + academicRank) برنده است.
+ <strong>اولویت تطبیق:</strong> قانون با بیشترین تعداد فیلد‌های مشخص (offeringType + professorRole + academicRank) برنده است.
  <br />• <strong>FlatFee:</strong> مبلغ ثابت برای هر واحد/دانشجو (مثلا پایان‌نامه)
  <br />• <strong>MultiplierPerStudent:</strong> نرخ پایه × واحد × تعداد دانشجویان × ضریب
  <br />• <strong>MultiplierUnit:</strong> نرخ پایه × واحد × ضریب (بدون وابستگی به تعداد دانشجو)

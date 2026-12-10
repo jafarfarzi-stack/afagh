@@ -53,7 +53,7 @@ const STATUS: Record<string, string> = {
 /** نشانهٔ «عملیات در جریان» — اگر صفحه وسط کار بازخوانی/ناوبری شود، در بار بعدی گزارش می‌شود. */
 const INFLIGHT_KEY = 'thesis-quota-inflight';
 
-/** تعدادِ سطرهای جدولِ آمارِ جمعیتی در نمای «مختصر» (قبل از «نمایش همه»). */
+/** تعدادِ سطر‌های جدولِ آمارِ جمعیتی در نمای «مختصر» (قبل از «نمایش همه»). */
 const COHORT_PAGE_SIZE = 40;
 
 /** کارتِ عددیِ خلاصه (آمار جمعیتی). */
@@ -229,7 +229,7 @@ export default function ThesisQuotasClient({ initial, onPropose, onReview, onAdj
   const visibleRequests = requestView === 'active' ? activeRequests : archivedRequests;
 
   /* ── آمار جمعیتی: رشته × سال ورودی ────────────────────────────────────────
-     همهٔ فیلترهای بالای صفحه (گروه/رشته/سال و «فقط تحصیلات تکمیلی») روی این
+     همهٔ فیلتر‌های بالای صفحه (گروه/رشته/سال و «فقط تحصیلات تکمیلی») روی این
      گزارش هم اثر می‌کنند؛ عددِ تب = جمعِ دانشجویانِ فعالِ ردیف‌های دیده‌شده. */
   const majorById = useMemo(() => new Map(board.majors.map((m) => [m.id, m])), [board.majors]);
 

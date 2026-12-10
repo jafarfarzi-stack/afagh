@@ -258,7 +258,7 @@ export async function submitGradeObjectionAction(
   if (text.length < 5) return { ok: false, error: 'متن اعتراض بسیار کوتاه است.' };
 
   try {
-    // مادهٔ ۸: مهلت = تاریخ اعلام نمرهٔ نهایی + ۱۰/۲۰ روز (پیشفرض قانونی،
+    // مادهٔ ۸: مهلت = تاریخ اعلام نمرهٔ نهایی + ۱۰/۲۰ روز (پیش‌فرض قانونی،
     // بر حسب مقطع). مهلت صریح مدیر در لایهٔ سیاست بر آن مقدم است.
     const [brief] = await db
       .select({ offeringId: enrollments.offeringId })

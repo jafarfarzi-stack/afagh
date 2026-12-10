@@ -127,7 +127,7 @@ export default async function HelpTopicPage(props: { params: Promise<{ role: str
         </section>
 
         {(t.related ?? []).length > 0 && (
-          <section aria-label="پیوندهای مرتبط" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <section aria-label="پیوند‌های مرتبط" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h2 className="text-sm font-black text-slate-900">🔗 صفحات مرتبط</h2>
             <div className="mt-2 flex flex-wrap gap-2">
               {(t.related ?? []).map(r => (

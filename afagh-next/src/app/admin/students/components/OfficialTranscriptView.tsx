@@ -356,7 +356,7 @@ export default function OfficialTranscriptView({
  </div>
  </td></tr>
  )}
- {/* امضاها — فقط یکبار در پایان سند (نه تکرار در هر صفحه) */}
+ {/* امضا‌ها — فقط یکبار در پایان سند (نه تکرار در هر صفحه) */}
  <tr><td className="tr-doc-cell">
  <div className="tr-signatures flex justify-between px-3 py-2 text-3xs">
  <span>امضاء رئیس خدمات آموزش</span>

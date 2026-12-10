@@ -66,7 +66,7 @@ export default async function ProfessorAvailabilityPage() {
     );
   }
 
-  // کنترلِ ادمین: کدام ترمها برای اعلام حضور بازند؟ (پیشفرض فقط ترم فعال)
+  // کنترلِ ادمین: کدام ترم‌ها برای اعلام حضور بازند؟ (پیش‌فرض فقط ترم فعال)
   const avMode = (await getSettings(['AVAILABILITY_TERM_MODE'] as const)).AVAILABILITY_TERM_MODE?.trim() || 'ACTIVE';
   const curTerm = terms.find(t => t.isCurrent === 1) ?? null;
   let openTerms = terms;

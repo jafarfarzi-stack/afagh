@@ -7,33 +7,33 @@ const HUB: { href: string; icon: string; title: string; desc: string; accent: st
  {
  href: '/admin/codes',
  icon: '🔑',
- title: 'مرکز کدها',
+ title: 'مرکز کد‌ها',
  desc: 'تعریف و بازبینی کد دانشکده، گروه، رشته، مقطع و درس',
  accent: 'from-amber-950 to-slate-950 border-amber-700/50',
  },
  {
  href: '/admin/grade-status-codes',
  icon: '🏷️',
- title: 'مدیریت دروس و کدهای وضعیت نمره',
+ title: 'مدیریت دروس و کد‌های وضعیت نمره',
  desc: 'تعریف، ویرایش و کدگذاری وضعیت نمره دروس بانک و چارت',
  accent: 'from-orange-950 to-slate-950 border-orange-700/50',
  },
  {
  href: '/admin/regulation-check',
  icon: '🔍',
- title: 'بررسی کدهای وضعیت نمره',
- desc: 'تشخیص و اصلاح خودکار کدهای وضعیت نمره سما بر اساس آیین‌نامه',
+ title: 'بررسی کد‌های وضعیت نمره',
+ desc: 'تشخیص و اصلاح خودکار کد‌های وضعیت نمره سما بر اساس آیین‌نامه',
  accent: 'from-rose-950 to-slate-950 border-rose-700/50',
  },
 ];
 
-/** هاب یکپارچهٔ «کدها و وضعیت نمره» — جایگزینی برای سه کاشیِ پراکنده در داشبورد آموزش */
+/** هاب یکپارچهٔ «کد‌ها و وضعیت نمره» — جایگزینی برای سه کاشیِ پراکنده در داشبورد آموزش */
 export default async function CodeHubPage() {
  await requireRole(['ADMIN', 'EDU_EXPERT', 'VICE_EDU']);
  return (
  <div className="space-y-4" dir="rtl">
  <div className="card">
- <h1 className="font-black text-lg">🧩 کدها و وضعیت نمره</h1>
+ <h1 className="font-black text-lg">🧩 کد‌ها و وضعیت نمره</h1>
  <p className="text-xs text-slate-500 mt-1">
  سه ابزار کُدگذاری در یک جا جمع شدند تا شبکهٔ داشبورد خلوت بماند؛ هر کدام مستقیم از منوی
  مدیریت هم در دسترس‌اند.

@@ -237,10 +237,10 @@ export async function adminSetGradeAction(
 
     // 🔒 کد دستی سما فقط از فهرست شناخته‌شدهٔ grade-status-codes مجاز است؛
     // کد ناشناس (تزریق دلخواه) رد می‌شود. مسیر خودکار resolveSamaGradeStatusCode
-    // دست‌نخورده می‌ماند (همان منطق آیین‌نامهٔ دانشجو + کدهای منجمد REGULATION_FROZEN_CODES).
+    // دست‌نخورده می‌ماند (همان منطق آیین‌نامهٔ دانشجو + کد‌های منجمد REGULATION_FROZEN_CODES).
     const rawCustomCode = payload.customSamaStatusCode?.trim() || null;
     if (rawCustomCode !== null && !GRADE_STATUS_CODES.some(g => g.code === rawCustomCode)) {
-      return { ok: false, error: `کد وضعیت سما (${rawCustomCode}) در فهرست کدهای شناخته‌شده نیست؛ از فهرست معتبر انتخاب کنید.` };
+      return { ok: false, error: `کد وضعیت سما (${rawCustomCode}) در فهرست کد‌های شناخته‌شده نیست؛ از فهرست معتبر انتخاب کنید.` };
     }
 
     // محاسبه کد وضعیت سما: اولویت با کد دستی تعیین‌شده توسط ادمین، در غیر اینصورت حل هوشمند از روی درس و آیین‌نامه
@@ -576,7 +576,7 @@ export async function resolveSamaCodeForGradeAction(
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  بازمحاسبه دسته‌ای کدهای وضعیت سما بر اساس آیین‌نامه
+//  بازمحاسبه دسته‌ای کد‌های وضعیت سما بر اساس آیین‌نامه
 // ═══════════════════════════════════════════════════════════════════
 
 export interface MismatchRow {
@@ -680,7 +680,7 @@ export async function scanMismatchedSamaCodes(universityId?: number): Promise<{ 
 }
 
 /**
- * اعمال کدهای صحیح روی نمرات نادرست (بچ اصلاح)
+ * اعمال کد‌های صحیح روی نمرات نادرست (بچ اصلاح)
  */
 export async function applyCorrectedSamaCodes(enrollmentIds: number[], universityId?: number): Promise<{ applied: number }> {
   const og = await assertServerActionOrigin();
@@ -870,7 +870,7 @@ export async function reviewUnfinalizeAction(
       return { ok: false, error: 'درخواست متعلق به دانشگاه دیگری است.' };
     }
     // دفاع‌عمقی NULL-uni: مالکیت دانشگاهی خود ارائه هم راستی‌آزمایی شود
-    // (رکوردهای قدیمی/دستی بدون universityId نباید از دانشگاه دیگر تأیید شوند)
+    // (رکورد‌های قدیمی/دستی بدون universityId نباید از دانشگاه دیگر تأیید شوند)
     const [offUni] = await db.select({ universityId: course_offerings.universityId })
       .from(course_offerings).where(eq(course_offerings.id, req.offeringId)).limit(1);
     if (!offUni) return { ok: false, error: 'ارائهٔ درخواست یافت نشد.' };

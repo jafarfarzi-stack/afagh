@@ -102,7 +102,7 @@ export async function deactivateOfferingAction(fd: FormData) {
   const id = num(fd, 'id');
   if (!(await offeringInDept(id, deptId))) back('/group-manager/offerings', 'err', 'این ارائه متعلق به گروه شما نیست.');
   const [cur] = await db.select().from(course_offerings).where(eq(course_offerings.id, id)).limit(1);
-  // سبدهای کهنه حاوی این ارائه در هر دو مسیر پاک می‌شوند (G4): ثبت نهایی
+  // سبد‌های کهنه حاوی این ارائه در هر دو مسیر پاک می‌شوند (G4): ثبت نهایی
   // دیگر isActive=0 را قبول نمی‌کند و سبد نباید ردیف مرده نگه دارد.
   await db.delete(cart_items).where(eq(cart_items.offeringId, id));
   if (cur.enrolledCount > 0) {

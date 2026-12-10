@@ -45,7 +45,7 @@ import {
 
 const ROLES = ['ADMIN', 'EDU_EXPERT', 'FINANCE_EXPERT', 'FINANCE', 'CASHIER'];
 
-// ── برچسب فارسی «نوع» ردیفهای صورت مالی ──
+// ── برچسب فارسی «نوع» ردیف‌های صورت مالی ──
 // پیشتر کد خام انگلیسی (HEAD/ITEM/TOTAL) در ستون «نوع» چاپ میشد؛ همیشه
 // معادل فارسی نشان داده شود و مقادیر انگلیسی به کاربر نرسد.
 const STATEMENT_KIND_FA: Record<'HEAD' | 'ITEM' | 'TOTAL', string> = {
@@ -54,7 +54,7 @@ const STATEMENT_KIND_FA: Record<'HEAD' | 'ITEM' | 'TOTAL', string> = {
   TOTAL: 'جمع',
 };
 
-// ── واژگان فارسی وضعیتها و منبعها (مبنای CHECK constraintهای schema.ts) ──
+// ── واژگان فارسی وضعیت‌ها و منبع‌ها (مبنای CHECK constraintهای schema.ts) ──
 // هر مقدار ناشناخته عیناً خام برنمیگردد؛ «—» میگیرد تا انگلیسی لو نرود.
 const CONTRACT_STATUS_FA: Record<string, string> = {
   DRAFT: 'پیش‌نویس',
@@ -78,7 +78,7 @@ const LEGAL_STATUS_FA: Record<string, string> = {
 };
 const VAT_SOURCE_FA: Record<string, string> = {
   INVOICE: 'فاکتور فروش',
-  CONTRACT: 'صورتحساب پیمانکار',
+  CONTRACT: 'صورت‌حساب پیمانکار',
   EXPENSE: 'هزینهٔ شرکت',
 };
 
@@ -90,8 +90,8 @@ const faEnum = (map: Record<string, string>, v: unknown): string =>
  * مبلغ/شمار فارسی با جداکنندهٔ هزارگان — هم‌تراز با خروجی formatReportCell.
  *
  * چرا به‌جای `toLocaleString('fa-IR')`؟ خروجی آن به ICU محیط اجرا گره خورده
- * و بین محیطها (سرور/بیلد) ناسازگار است؛ الگوی پروژه «عدد en-US + faNum»
- * است که در همهٔ محیطها یکسان رندر میشود.
+ * و بین محیط‌ها (سرور/بیلد) ناسازگار است؛ الگوی پروژه «عدد en-US + faNum»
+ * است که در همهٔ محیط‌ها یکسان رندر میشود.
  */
 const faAmount = (n: number): string =>
   faNum(Math.round(Number(n) || 0).toLocaleString('en-US'));
@@ -120,7 +120,7 @@ export const CARDS = [
   // ── E) نقدینگی ──
   { kind: 'cash-flow', icon: '💧', title: 'صورت جریان نقدی (دریافت و پرداخت)' },
   // ── F) پیمانکاری ──
-  { kind: 'contractor-report', icon: '🏗️', title: 'گزارش پیمانکاران و قراردادها' },
+  { kind: 'contractor-report', icon: '🏗️', title: 'گزارش پیمانکاران و قرارداد‌ها' },
   { kind: 'contractor-settlement', icon: '🧮', title: 'ماه‌حساب پیمانکاران' },
   // ── G) بیمه / حقوقی / مالیات ──
   { kind: 'insurance-report', icon: '🛡️', title: 'بیمه و کسورات حق‌التدریس' },
@@ -150,7 +150,7 @@ const CREDIT_TYPES = ledgerTypesCsv(['CREDIT']);
  *
  * منبعِ واژگان: `src/lib/ledger-balance.ts` = همان ۲۰ نوعِ مجازِ
  * `ck_student_ledger_txn_type` (DB). هیچ نوعی نباید بی‌صدا حذف شود؛ هر نوعی که
- * در سبدهای زیر نباشد در سبدِ «سایر/طبقه‌بندی‌نشده» ظاهر می‌شود و شمارش و
+ * در سبد‌های زیر نباشد در سبدِ «سایر/طبقه‌بندی‌نشده» ظاهر می‌شود و شمارش و
  * مبلغش در `unmappedTxnTypes()` گزارش می‌شود.
  *
  * | نوع | سبدِ صورت‌ها |
@@ -172,7 +172,7 @@ const CREDIT_TYPES = ledgerTypesCsv(['CREDIT']);
  */
 const TUITION_RECEIPT_TYPES = ['PAYMENT', 'POS_PAYMENT', 'CREDIT'] as const;
 const REFUND_OUTFLOW_TYPES = ['POS_REFUND'] as const;
-/** سبدهای نقدی — بقیهٔ انواعِ بدهکار/تخفیف عمداً «غیرنقدی» هستند. */
+/** سبد‌های نقدی — بقیهٔ انواعِ بدهکار/تخفیف عمداً «غیرنقدی» هستند. */
 const NONCASH_CHARGE_TYPES = DEBT_LEDGER_TYPES.filter((t) => t !== 'POS_REFUND');
 
 const TUITION_RECEIPT_CSV = ledgerTypesCsv(TUITION_RECEIPT_TYPES);
@@ -212,7 +212,7 @@ END`;
 
 /**
  * سبدِ نقدیِ هر ردیف — **یک** CASE با ترتیبِ انحصاری، تا هر ردیف دقیقاً در یک
- * سبد بیفتد. سبدهای بدهکار/تخفیف عمداً «غیرنقدی» هستند و در جمع دریافت/پرداخت
+ * سبد بیفتد. سبد‌های بدهکار/تخفیف عمداً «غیرنقدی» هستند و در جمع دریافت/پرداخت
  * نمی‌آیند (فقط در یادداشتِ صورت نمایش داده می‌شوند).
  */
 const CASH_BUCKET = sql.raw(`CASE
@@ -300,7 +300,7 @@ async function unmappedTxnTypes(uni: number, f: ReportFilters) {
   }));
 }
 
-/** ساختِ خروجیِ یک گزارشِ «صورت» (سطرهای قلم/مبلغ) */
+/** ساختِ خروجیِ یک گزارشِ «صورت» (سطر‌های قلم/مبلغ) */
 function statement(
   title: string,
   rows: { label: string; value: number; kind?: 'HEAD' | 'ITEM' | 'TOTAL'; note?: string }[],
@@ -380,7 +380,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
       cols,
       sql`ORDER BY at."sortOrder" NULLS LAST, fc.name, m.name`,
       f,
-      // GROUP BY فروش: گروه‌بندی با کلیدهای اصلی (at/fc/m) — وابستگی تابعیِ PK
+      // GROUP BY فروش: گروه‌بندی با کلید‌های اصلی (at/fc/m) — وابستگی تابعیِ PK
       // اجازهٔ SELECTِ COALESCEها و ORDER BY روی ستونهای خام را میدهد. نبودِ
       // این پارامتر خطای «column "at.termCode" must appear in the GROUP BY»
       // و بنر سرخ React #441 در مرورگر میداد.
@@ -432,8 +432,8 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
         { label: 'کسر: تخفیف‌ها', value: -st.revenue.discount, kind: 'ITEM', note: '' },
         { label: 'فروش خالص', value: st.revenue.tuitionNet, kind: 'ITEM', note: 'جمع دو ردیف بالا' },
         { label: 'درآمد پوشش بنیاد/خیرین', value: st.revenue.sponsorship, kind: 'ITEM', note: '' },
-        { label: 'سایر درآمد', value: st.revenue.other, kind: 'ITEM', note: 'بستانکاری و سایر واریزها' },
-        { label: 'جمع درآمدها', value: st.revenue.total, kind: 'TOTAL', note: '' },
+        { label: 'سایر درآمد', value: st.revenue.other, kind: 'ITEM', note: 'بستانکاری و سایر واریز‌ها' },
+        { label: 'جمع درآمد‌ها', value: st.revenue.total, kind: 'TOTAL', note: '' },
         { label: 'هزینهٔ حق‌التدریس', value: -st.costs.teaching, kind: 'ITEM', note: '' },
         { label: 'سایر هزینه‌ها (شرکت/پیمانکاری)', value: -st.costs.other, kind: 'ITEM', note: '' },
         { label: 'جمع هزینه‌ها', value: -st.costs.total, kind: 'TOTAL', note: '' },
@@ -448,7 +448,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
 
     rows.push(
       { label: '══ جمع کل دوره ══', value: 0, kind: 'HEAD', note: '' },
-      { label: 'جمع درآمدها', value: sumRev, kind: 'TOTAL', note: '' },
+      { label: 'جمع درآمد‌ها', value: sumRev, kind: 'TOTAL', note: '' },
       { label: 'جمع هزینه‌ها', value: -sumCost, kind: 'TOTAL', note: '' },
       { label: sumRev - sumCost >= 0 ? 'سود خالص دوره' : 'زیان خالص دوره', value: sumRev - sumCost, kind: 'TOTAL', note: '' },
     );
@@ -610,7 +610,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
         label: 'گردش نقدی ثبت نشده است',
         value: 0,
         kind: 'ITEM',
-        note: 'واریزها باید تاریخِ واریز (depositDate) داشته باشند.',
+        note: 'واریز‌ها باید تاریخِ واریز (depositDate) داشته باشند.',
       }]);
     }
     const unmappedNote = unmapped.length
@@ -627,7 +627,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
   }
 
   // ══════════════════════════════════════════════════════════════════
-  //  F-1) گزارش پیمانکاران و قراردادها
+  //  F-1) گزارش پیمانکاران و قرارداد‌ها
   // ══════════════════════════════════════════════════════════════════
   if (kind === 'contractor-report') {
     const r = await runPaged(
@@ -669,7 +669,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
     const r = await runPaged(
       [
         { key: 'name', title: 'پیمانکار' },
-        { key: 'invoiceNo', title: 'شمارهٔ صورتحساب' },
+        { key: 'invoiceNo', title: 'شمارهٔ صورت‌حساب' },
         { key: 'date', title: 'تاریخ', format: 'DATE' },
         { key: 'term', title: 'نیمسال' },
         { key: 'gross', title: 'مبلغ ناخالص', format: 'MONEY' },
@@ -694,7 +694,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
       sql`ORDER BY i."invoiceDate" DESC NULLS LAST`,
       f,
     );
-    r.summary = 'ماه‌حساب = صورتحساب − پرداخت‌شده (با احتساب مالیات ارزش افزوده)' + pagedNote(r);
+    r.summary = 'ماه‌حساب = صورت‌حساب − پرداخت‌شده (با احتساب مالیات ارزش افزوده)' + pagedNote(r);
     return r;
   }
 
@@ -792,7 +792,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
     );
     // منبعِ خام انگلیسی (INVOICE/CONTRACT/EXPENSE) فارسی میشود
     r.rows = r.rows.map((x) => ({ ...x, source: faEnum(VAT_SOURCE_FA, x.source) }));
-    r.summary = 'مالیات بر ارزش افزودهٔ اسناد (فاکتورها و صورتحساب پیمانکاران)' + pagedNote(r);
+    r.summary = 'مالیات بر ارزش افزودهٔ اسناد (فاکتور‌ها و صورت‌حساب پیمانکاران)' + pagedNote(r);
     return r;
   }
 
@@ -971,10 +971,10 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
         label: 'دادهٔ تخصیص موجود نیست',
         value: 0,
         kind: 'ITEM',
-        note: 'مبنای تخصیص: واحدهای اخذشده به تفکیک دانشکده؛ استخر هزینه: هزینه‌های شرکت و پیمانکاری.',
+        note: 'مبنای تخصیص: واحد‌های اخذشده به تفکیک دانشکده؛ استخر هزینه: هزینه‌های شرکت و پیمانکاری.',
       }]);
     }
-    return statement('تخصیص هزینه‌های مشترک', rows as never, 'تخصیص به نسبت واحدهای اخذشده');
+    return statement('تخصیص هزینه‌های مشترک', rows as never, 'تخصیص به نسبت واحد‌های اخذشده');
   }
 
   // ══════════════════════════════════════════════════════════════════
@@ -1225,7 +1225,7 @@ async function allocationPoolByTerm(uni: number, f: ReportFilters) {
   return m;
 }
 
-/** وزنِ تخصیص: واحدهای اخذشده به تفکیک دانشکده در هر ترم */
+/** وزنِ تخصیص: واحد‌های اخذشده به تفکیک دانشکده در هر ترم */
 async function allocationWeightsByTerm(uni: number, f: ReportFilters) {
   const m = new Map<string, { unit: string; weight: number }[]>();
   const data = await db.execute<{ term: string | null; unit: string; weight: string }>(sql`
@@ -1251,7 +1251,7 @@ async function allocationWeightsByTerm(uni: number, f: ReportFilters) {
   return m;
 }
 
-/** واحدهای ارائه‌شده (اخذشده) به تفکیک ترم */
+/** واحد‌های ارائه‌شده (اخذشده) به تفکیک ترم */
 async function unitsByTerm(uni: number, f: ReportFilters) {
   const m = new Map<string, number>();
   const data = await db.execute<{ term: string | null; units: string }>(sql`
@@ -1334,8 +1334,8 @@ async function balanceSheetData(uni: number, f: ReportFilters) {
       ${f.term ? sql`AND c."termId" = (SELECT id FROM academic_terms WHERE "termCode" = ${f.term} LIMIT 1)` : sql``}
   `).catch((e: unknown) => { console.error('[finance-statements] query failed', e); throw e; });
 
-  // بدهی به پیمانکاران (صورتحساب − پرداخت) — هم‌ترازِ فیلتر ترمِ بقیهٔ اجزای
-  // ترازنامه: با پیوند به قرارداد، فقط صورتحسابهای همان نیمسال شمرده میشود
+  // بدهی به پیمانکاران (صورت‌حساب − پرداخت) — هم‌ترازِ فیلتر ترمِ بقیهٔ اجزای
+  // ترازنامه: با پیوند به قرارداد، فقط صورت‌حساب‌های همان نیمسال شمرده میشود
   // (الگوی همان فیلترِ تعهداتِ حق‌التدریس).
   const supplier = await db.execute<{ payable: string }>(sql`
     SELECT COALESCE(SUM(GREATEST(i."grossAmount" + COALESCE(i."vatAmount", 0) - COALESCE(i."paidAmount", 0), 0)), 0)::text AS payable
@@ -1368,7 +1368,7 @@ async function balanceSheetData(uni: number, f: ReportFilters) {
   };
 }
 
-/** برچسب فارسی ماههای شمسی — برای سربرگِ ماههای صورت جریان نقدی */
+/** برچسب فارسی ماه‌های شمسی — برای سربرگِ ماه‌های صورت جریان نقدی */
 const JALALI_MONTH_FA = [
   'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
   'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند',
@@ -1378,9 +1378,9 @@ const JALALI_MONTH_FA = [
  * برچسب شمسیِ ماه از کلیدِ میلادیِ 'YYYY-MM' — مثلاً «فروردین ۱۴۰۴».
  *
  * چرا کلیدِ گروه‌بندی میلادی میماند و فقط نمایش شمسی میشود؟ هر دو کوئریِ
- * (دریافتهای دانشجو و پرداختِ حق‌التدریس) با **همان** کلیدِ 'YYYY-MM'
+ * (دریافت‌های دانشجو و پرداختِ حق‌التدریس) با **همان** کلیدِ 'YYYY-MM'
  * گروه‌بندی/ JOIN میشوند، پس ترازِ دریافت/پرداختِ هر ماه حفظ میشود؛ تبدیل
- * جلالی فقط در آخرین مرحله و فقط برای نمایش انجام میشود. ترتیب ماهها هم
+ * جلالی فقط در آخرین مرحله و فقط برای نمایش انجام میشود. ترتیب ماه‌ها هم
  * دستنخورده میماند چون تبدیل یکبهیک و صعودی است.
  *
  * روزِ ۱۵ عمدی است: همیشه میانهٔ ماه میلادی است و ماهِ جلالیِ متناظر را
@@ -1429,7 +1429,7 @@ async function cashFlowRows(
     ORDER BY month DESC
   `).catch((e: unknown) => { console.error('[finance-statements] query failed', e); throw e; });
 
-  // پرداختِ حق‌التدریس — عمداً با همان کلیدِ 'YYYY-MM'ِ کوئریِ دریافتها
+  // پرداختِ حق‌التدریس — عمداً با همان کلیدِ 'YYYY-MM'ِ کوئریِ دریافت‌ها
   // گروه‌بندی میشود تا joinِ دریافت/پرداختِ هر ماه دقیق بماند؛ برچسب شمسی
   // فقط در jalaliMonthLabel() (لایهٔ نمایش) ساخته میشود.
   const pay = await db.execute<{ month: string; amount: string }>(sql`

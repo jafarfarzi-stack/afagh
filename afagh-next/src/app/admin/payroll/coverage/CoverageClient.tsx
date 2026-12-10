@@ -113,7 +113,7 @@ export default function CoverageClient() {
  </div>
 
  <p className="text-xs text-gray-500">
- برای جلوگیری از محاسبهٔ سنگین، پوشش فقط با دکمهٔ «بررسی پوشش» محاسبه می‌شود؛ تغییر ترم یا فیلترها به‌تنهایی کوئری نمی‌زند.
+ برای جلوگیری از محاسبهٔ سنگین، پوشش فقط با دکمهٔ «بررسی پوشش» محاسبه می‌شود؛ تغییر ترم یا فیلتر‌ها به‌تنهایی کوئری نمی‌زند.
  </p>
  <p className="text-xs text-gray-500">
  «بدون قانون سفارشی» یعنی فرمول اختصاصی برای آن ارائه تعریف نشده؛ نه اینکه حقوق صفر شود. در این حالت موتور از مسیر ضرایب استاندارد استفاده می‌کند.
@@ -166,7 +166,7 @@ export default function CoverageClient() {
  </div>
  )}
 
- {/* فیلترها */}
+ {/* فیلتر‌ها */}
  <div className="flex flex-wrap items-center gap-3 text-sm">
  <label className={`flex items-center gap-1.5 ${loaded ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
  <input type="checkbox" checked={onlyMissing} disabled={!loaded} onChange={e => setOnlyMissing(e.target.checked)} />

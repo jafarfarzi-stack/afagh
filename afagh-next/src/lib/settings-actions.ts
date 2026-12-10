@@ -33,7 +33,7 @@ export async function saveSettingsAction(values: Record<string, string>): Promis
     if (def.type === 'url' && v.trim() && !/^https?:\/\//i.test(v.trim())) {
       return { ok: false, message: `نشانی «${def.label}» باید با http:// یا https:// شروع شود.` };
     }
-    // گارد SSRF: همهٔ کلیدهای نشانی/وب‌هوک باید https بدون userinfo باشند؛
+    // گارد SSRF: همهٔ کلید‌های نشانی/وب‌هوک باید https بدون userinfo باشند؛
     // برای مقاصد fetch سرور، DNS هم باید به IP عمومی تفکیک شود.
     if ((def.type === 'url' || /(_BASE_URL|_URL|WEBHOOK)$/i.test(key)) && v.trim()) {
       const { assertSafeUrl, LINK_ONLY_KEYS } = await import('@/lib/ssrf-guard');

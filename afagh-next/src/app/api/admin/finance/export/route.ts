@@ -27,7 +27,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-// کلیدهای مجوز — عیناً از مسیر مالی موجود (api/admin/finance/reports/student-statement)
+// کلید‌های مجوز — عیناً از مسیر مالی موجود (api/admin/finance/reports/student-statement)
 const ROLES: string[] = ['ADMIN', 'FINANCE_EXPERT', 'FINANCE', 'CASHIER'];
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

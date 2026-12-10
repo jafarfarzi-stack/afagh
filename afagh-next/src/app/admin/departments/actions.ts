@@ -36,7 +36,7 @@ export type DeptRow = {
 /** فهرست گروه‌ها با مدیر، تعداد اعضا، دروس و رشته‌ها */
 export async function listDepartments(): Promise<DeptRow[]> {
   await requireRole(['ADMIN', 'VICE_EDU']);
-  // دانشگاه فعال — گروه‌های همین دانشگاه + رکوردهای سراسری (universityId=null)
+  // دانشگاه فعال — گروه‌های همین دانشگاه + رکورد‌های سراسری (universityId=null)
   const uniId = (await getCurrentUniversity()).id;
   const rows = await db
     .select({
@@ -146,7 +146,7 @@ export async function listStaffPicks(): Promise<StaffPick[]> {
 
 export async function listFaculties() {
   await requireRole(['ADMIN', 'VICE_EDU']);
-  // دانشگاه فعال — دانشکده‌های همین دانشگاه + رکوردهای سراسری (universityId=null)
+  // دانشگاه فعال — دانشکده‌های همین دانشگاه + رکورد‌های سراسری (universityId=null)
   const uniId = (await getCurrentUniversity()).id;
   return db
     .select({ id: faculties.id, name: faculties.name, code: faculties.facultyCode })

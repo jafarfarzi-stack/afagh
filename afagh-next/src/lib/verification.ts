@@ -54,7 +54,7 @@ const unb64u = (s: string) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'
 /**
  * 🔒 استعلام‌های عمومی (توکن/QR): فیلد `nationalId` در نتایج زیر **فقط ماسک‌شده**
  * برگردانده می‌شود. کد ملی کامل هرگز روی صفحهٔ عمومی (verify-*، /id، exam-ticket)
- * نمایش داده نمی‌شود؛ مصرف‌کننده‌های داخلی باید از مسیرهای احرازشده استفاده کنند.
+ * نمایش داده نمی‌شود؛ مصرف‌کننده‌های داخلی باید از مسیر‌های احرازشده استفاده کنند.
  */
 /** کد ملی ماسک‌شده — فقط سه رقم اول و دو رقم آخر */
 export function maskNationalCode(code: string | null | undefined): string {
@@ -1009,7 +1009,7 @@ export async function issuerUserIdOfRequest(requestId: number): Promise<number |
 }
 
 /**
- * استعلام برخط کارنامهٔ تحصیلی — خلاصهٔ رسمی (هویت + واحدها + معدل).
+ * استعلام برخط کارنامهٔ تحصیلی — خلاصهٔ رسمی (هویت + واحد‌ها + معدل).
  * ارقام زنده از موتور قوانین آموزشی (`calculateOfficialGPA`) خوانده می‌شود، پس
  * استعلام هیچ‌وقت با کارنامهٔ چاپی واگرا نمی‌شود.
  */
@@ -1283,7 +1283,7 @@ export async function verifyExamHandover(rawToken: string): Promise<ExamHandover
       { label: 'سالن', value: `${row.hallName ?? '—'}${row.buildingName ? ` (${row.buildingName})` : ''}` },
       { label: 'تاریخ/ساعت', value: `${row.examDate} — ${row.startTime} تا ${row.endTime}` },
       { label: 'حضور ثبت‌شده', value: `${row.present} از ${row.total}` },
-      { label: 'صورتجلسه', value: row.minutesSigned ? 'امضا شده ✓' : 'امضا نشده ✗' },
+      { label: 'صورت‌جلسه', value: row.minutesSigned ? 'امضا شده ✓' : 'امضا نشده ✗' },
       { label: 'دریافت مخزن', value: row.vaultReceived ? 'ثبت شده ✓' : 'ثبت نشده ✗' },
       { label: 'بسته‌های اوراق', value: `${row.packets} بسته (${row.delivered} تحویل‌شده)` },
     );
@@ -1293,7 +1293,7 @@ export async function verifyExamHandover(rawToken: string): Promise<ExamHandover
 }
 
 // ─────────────────── د) اصالت‌سنجی گواهینامهٔ دوره‌های آزاد ───────────────────
-/** اثر انگشت SHA-256 روی فیلدهای اساسی گواهینامه — برای کشف دستکاری */
+/** اثر انگشت SHA-256 روی فیلد‌های اساسی گواهینامه — برای کشف دستکاری */
 export function certificateFingerprint(input: {
   certificateNumber: string; learnerId: number; courseId: number; grade: string | number; totalHours: number; issueDate: string;
 }): string {

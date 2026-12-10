@@ -26,7 +26,7 @@ export default async function ReportBuilderPage({
     getCatalogOptions(),
     getCurrentUniversity().catch(() => null),
   ]);
-  // چاپ پیشنمایشِ گزارشساز همان موتور چاپ گزارشهای مالی/آموزشی را میگیرد
+  // چاپ پیش‌نمایشِ گزارشساز همان موتور چاپ گزارش‌های مالی/آموزشی را میگیرد
   const brand = await getReportPrintBrand('custom-report', uni?.id);
 
   return (

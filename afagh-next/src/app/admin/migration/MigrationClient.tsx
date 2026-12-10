@@ -35,7 +35,7 @@ export default function MigrationClient(props: {
 
  const tabs = [
  { id: 'core', title: '📦 دادهٔ پایه' },
- { id: 'codes', title: '🔗 تطبیق کدها' },
+ { id: 'codes', title: '🔗 تطبیق کد‌ها' },
  { id: 'photos', title: '🖼 عکس افراد' },
  { id: 'tuition', title: '💰 شهریه و مالی' },
  { id: 'grades', title: '🎯 نمرات' },
@@ -52,7 +52,7 @@ export default function MigrationClient(props: {
  <h3 className="text-sm font-black text-indigo-900">🏛️ انتقال برای کدام دانشگاه است؟</h3>
  <p className="mt-0.5 text-2xs leading-5 text-indigo-800/80">
  {uniList.length > 1
- ? 'سامانه چنددانشگاهی است — پیش از هر انتقال، دانشگاه مقصد را انتخاب کنید. تطبیق رشته و ثبت رکوردها فقط داخل همین دانشگاه انجام می‌شود.'
+ ? 'سامانه چنددانشگاهی است — پیش از هر انتقال، دانشگاه مقصد را انتخاب کنید. تطبیق رشته و ثبت رکورد‌ها فقط داخل همین دانشگاه انجام می‌شود.'
  : 'تنها یک دانشگاه در سامانه ثبت شده و انتقال برای همان انجام می‌شود.'}
  </p>
  </div>
@@ -121,12 +121,12 @@ function CoreTab({ entities, sourceCode, universityId }: { entities: Entity[]; s
  <h3 className="font-bold">دادهٔ پایه: ساختار سازمانی، دانشجو، درس، ترم، ثبت‌نام و مالی</h3>
  <p className="mt-1 text-xs leading-6 text-slate-500">
  فایل <b>اکسل (xlsx)</b> یا CSV خروجی سیستم قدیمی را انتخاب کنید. اول <b>تحلیل اولیه</b> بگیرید
- (چیزی نوشته نمی‌شود)، پس از رفع خطاها <b>ثبت نهایی</b>. تکرار بی‌خطر است؛ ردیف‌های موجود دوباره ثبت نمی‌شوند.
+ (چیزی نوشته نمی‌شود)، پس از رفع خطا‌ها <b>ثبت نهایی</b>. تکرار بی‌خطر است؛ ردیف‌های موجود دوباره ثبت نمی‌شوند.
  </p>
  <p className="mt-1 rounded-lg bg-slate-50 px-2 py-1.5 text-2xs leading-6 text-slate-500">
  <b>ترتیب درست انتقال:</b> دانشکده‌ها ← گروه‌های آموزشی ← رشته‌ها و گرایش‌ها ← استادان ← دانشجویان ←
  دروس ← ترم‌ها ← نمرات ← مالی. هر لایه به لایهٔ پیش از خود تکیه دارد؛ اگر دانشکده یا گروهی در فایل
- باشد که هنوز تعریف نشده، خودکار ساخته می‌شود و در هشدارها گزارش می‌گردد.
+ باشد که هنوز تعریف نشده، خودکار ساخته می‌شود و در هشدار‌ها گزارش می‌گردد.
  </p>
  </div>
  <div className="grid gap-2 md:grid-cols-12 md:items-center">
@@ -154,10 +154,10 @@ function CoreTab({ entities, sourceCode, universityId }: { entities: Entity[]; s
  <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-indigo-100 bg-indigo-50/50 p-2">
  <input type="checkbox" className="mt-1" checked={rewriteCodes} onChange={e => setRewriteCodes(e.target.checked)} />
  <span className="text-2xs leading-6 text-slate-600">
- <b>🔁 جایگزینی کد قدیمی با کد جدید هنگام ثبت</b> — کدهایی که در سربرگ «تطبیق کدها» برایشان
+ <b>🔁 جایگزینی کد قدیمی با کد جدید هنگام ثبت</b> — کد‌هایی که در سربرگ «تطبیق کد‌ها» برایشان
  <b> کد جدید</b> ثبت و وضعیتشان <b>تأییدشده</b> است، در لحظهٔ انتقال با کد جدید ذخیره می‌شوند
  (فایل قدیمی دست‌نخورده می‌ماند). نگاشت‌های تأییدنشده هیچ اثری ندارند.
- فهرست جایگزینی‌های انجام‌شده در هشدارهای گزارش می‌آید.
+ فهرست جایگزینی‌های انجام‌شده در هشدار‌های گزارش می‌آید.
  </span>
  </label>
  </div>
@@ -173,13 +173,13 @@ function CoreTab({ entities, sourceCode, universityId }: { entities: Entity[]; s
  </div>
  {report.errors?.length > 0 && (
  <Msg kind="err">
- <p className="mb-1 font-bold">خطاها:</p>
+ <p className="mb-1 font-bold">خطا‌ها:</p>
  {report.errors.slice(0, 8).map((e, i) => <p key={i}>{e.row ? `خط ${e.row}: ` : ''}{e.msg}</p>)}
  </Msg>
  )}
  {report.warnings?.length > 0 && (
  <Msg kind="warn">
- <p className="mb-1 font-bold">هشدارها:</p>
+ <p className="mb-1 font-bold">هشدار‌ها:</p>
  {report.warnings.slice(0, 6).map((w, i) => <p key={i}>{w.row ? `خط ${w.row}: ` : ''}{w.msg}</p>)}
  </Msg>
  )}

@@ -22,7 +22,7 @@ export const NAV_ITEMS = [
   { href: '/student/thesis-proposal', label: 'پایان‌نامه و پروپوزال من', icon: '🔬', exact: false },
 ];
 
-/** مقصدهای نوار پایین موبایل — حداکثر ۵ مقصد پرتکرار + دکمهٔ منو.
+/** مقصد‌های نوار پایین موبایل — حداکثر ۵ مقصد پرتکرار + دکمهٔ منو.
  *  «کارت آزمون» از منوی کامل قابل دسترس است؛ جایش دسترسی سریع
  *  «میز خدمات و کمیسیون» آمده چون درخواست‌ها پرتکرارترند. */
 const BOTTOM_TAB_HREFS = ['/student', '/student/enroll', '/student/requests', '/student/transcript', '/student/finance'];
@@ -40,7 +40,7 @@ const TAB_LABELS: Record<string, string> = {
 export default function StudentNav({ isPostgraduate = true }: { isPostgraduate?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  // مقصدهای پایان‌نامه فقط برای مقاطع تحصیلات تکمیلی (ارشد/دکتری)
+  // مقصد‌های پایان‌نامه فقط برای مقاطع تحصیلات تکمیلی (ارشد/دکتری)
   const navItems = isPostgraduate
     ? NAV_ITEMS
     : NAV_ITEMS.filter(n => n.href !== '/student/thesis-proposal' && n.href !== '/student/thesis-supervisor');

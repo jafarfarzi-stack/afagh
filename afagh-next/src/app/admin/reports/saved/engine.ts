@@ -53,7 +53,7 @@ const OP_SQL: Record<FilterOp, string> = {
   like: 'ILIKE', in: 'IN', between: 'BETWEEN', isnull: 'IS NULL', notnull: 'IS NOT NULL',
 };
 
-/** عملگرهایی که مقدار می‌خواهند */
+/** عملگر‌هایی که مقدار می‌خواهند */
 const NEEDS_VALUE: FilterOp[] = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'like', 'in', 'between'];
 
 /** اعتبارسنجیِ شناسه (alias) — تنها جایی که یک شناسه از سمت ما می‌آید */
@@ -131,7 +131,7 @@ export async function runCatalogReport(
   let groupBy: SQL | null = null;
   if (hasAgg) {
     const parts: string[] = [];
-    // کلیدهای طبیعیِ منبع (مثل s.id برای «یک ردیف به‌ازای هر دانشجو»)
+    // کلید‌های طبیعیِ منبع (مثل s.id برای «یک ردیف به‌ازای هر دانشجو»)
     for (const g of source.groupKeys ?? []) parts.push(g);
     // گروه‌بندیِ انتخابیِ کاربر
     for (const g of config.groupBy ?? []) {
@@ -167,7 +167,7 @@ export async function runCatalogReport(
   const totalRaw = Number(cnt.rows[0]?.n ?? 0);
   const total = Math.min(totalRaw, cap);
   if (totalRaw > cap) {
-    notes.push(`خروجی به سقفِ ${cap.toLocaleString('fa-IR')} ردیف محدود شد (کلِ رکوردهای منطبق: ${totalRaw.toLocaleString('fa-IR')}).`);
+    notes.push(`خروجی به سقفِ ${cap.toLocaleString('fa-IR')} ردیف محدود شد (کلِ رکورد‌های منطبق: ${totalRaw.toLocaleString('fa-IR')}).`);
   }
   const totalPages = Math.max(1, Math.ceil(total / per));
   const safePage = Math.min(page, totalPages);
@@ -254,10 +254,10 @@ function resolveColumns(source: ReportSource, config: SavedReportConfig, notes: 
  *
  * قاعده:
  *  • `count` / `count_distinct` روی هر ستونِ **سطح‌ردیف** مجازند (شمارشِ
- *    مقدارهای غیر-NULL) — به همین دلیل در `agg` هر فیلد لازم نیست تکرار شوند.
+ *    مقدار‌های غیر-NULL) — به همین دلیل در `agg` هر فیلد لازم نیست تکرار شوند.
  *  • `sum`/`avg`/`min`/`max` فقط اگر فیلد در فهرستِ `agg` خودش آن‌ها را داشته باشد
  *    (یعنی عددی باشد).
- *  • فیلدهایی که `aggSql` دارند (مثل «ماندهٔ بدهی») خودشان یک محاسبهٔ ثابت‌اند؛
+ *  • فیلد‌هایی که `aggSql` دارند (مثل «ماندهٔ بدهی») خودشان یک محاسبهٔ ثابت‌اند؛
  *    جمع/میانگینِ ساده روی عبارتِ پایه‌شان گمراه‌کننده است، پس رد می‌شوند.
  */
 function buildAgg(kind: AggKind, field: ReportField): string | null {
@@ -286,7 +286,7 @@ function aggTitle(kind: AggKind): string {
   }
 }
 
-/** WHERE: اسکوپِ دانشگاه + شرطِ ثابتِ منبع + فیلترهای کاربر */
+/** WHERE: اسکوپِ دانشگاه + شرطِ ثابتِ منبع + فیلتر‌های کاربر */
 function buildWhere(source: ReportSource, config: SavedReportConfig, universityId: number): SQL {
   const conds: SQL[] = [];
 
@@ -343,7 +343,7 @@ function buildWhere(source: ReportSource, config: SavedReportConfig, universityI
   return sql`WHERE ${sql.join(conds, sql` AND `)}`;
 }
 
-/** ORDER BY — فقط روی ستون‌های انتخاب‌شده یا فیلدهای گروه‌بندی‌پذیر */
+/** ORDER BY — فقط روی ستون‌های انتخاب‌شده یا فیلد‌های گروه‌بندی‌پذیر */
 function buildOrderBy(source: ReportSource, config: SavedReportConfig, columns: ResolvedColumn[]): SQL {
   const order = config.orderBy ?? [];
   const parts: SQL[] = [];

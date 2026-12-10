@@ -491,7 +491,7 @@ export async function processQueuedSubmit(userId: number, studentId: number, acc
     }
   }
 
-  // کدهای «همین ترم» برای بررسی هم‌نیاز: ثبت‌شدهٔ فعلی (REGISTERED/PENDING_COUNCIL)
+  // کد‌های «همین ترم» برای بررسی هم‌نیاز: ثبت‌شدهٔ فعلی (REGISTERED/PENDING_COUNCIL)
   // + همهٔ درس‌های سبدِ همین ارسال (دستهٔ یکجا).
   const codesThisTerm = new Set<string>([
     ...current.map(c => c.code),
@@ -531,7 +531,7 @@ export async function processQueuedSubmit(userId: number, studentId: number, acc
 
     const allAttempted = missingCodes.length > 0 && missingCodes.every(c => prereq.attempted?.has(c) ?? false);
     if (policy === 'WAIVED' && allAttempted) {
-      // پیش‌نیازهای ناقص سابقهٔ تلاش دارند → بدون درخواستِ گذر پذیرفته می‌شود (قابل ردگیری)
+      // پیش‌نیاز‌های ناقص سابقهٔ تلاش دارند → بدون درخواستِ گذر پذیرفته می‌شود (قابل ردگیری)
       out.policyAdmissions!.push({ offeringId: o.id, title: o.title, code: o.code, policy: 'WAIVED' });
       continue;
     }
@@ -658,7 +658,7 @@ export async function processQueuedSubmit(userId: number, studentId: number, acc
       const takenUnits = ((takenNow.rows ?? []) as { units: string | number | null }[])
         .reduce((s, r) => s + parseUnits(r.units), 0);
 
-      // واحدهای درخواست‌های باز نیز در سقف حساب می‌شوند (در صورت وجود جدول)
+      // واحد‌های درخواست‌های باز نیز در سقف حساب می‌شوند (در صورت وجود جدول)
       let pendingUnitsNow = 0;
       await tx.execute(sql.raw('SAVEPOINT bypass_units'));
       try {

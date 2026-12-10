@@ -154,7 +154,7 @@ export default function VirtualClassroomWidget({ user, initialSessions, recordin
                       onClick={() => setActiveModalRoom(sess.meetingId)}
                       className="w-full py-1 text-3xs text-indigo-900 hover:text-indigo-950 font-bold text-center block"
                     >
-                      🎥 مشاهده آرشیو ویدیوهای ضبط‌شده ({faNum(sess.recordingsCount)} جلسه)
+                      🎥 مشاهده آرشیو ویدیو‌های ضبط‌شده ({faNum(sess.recordingsCount)} جلسه)
                     </button>
                   )}
                 </div>
@@ -170,7 +170,7 @@ export default function VirtualClassroomWidget({ user, initialSessions, recordin
           <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-slate-200 space-y-4 text-slate-900 animate-scaleUp">
             <div className="flex items-center justify-between pb-2 border-b border-slate-200">
               <h3 className="font-black text-sm text-slate-900">
-                آرشیو ویدیوهای ضبط‌شده در سرور بیگ‌بلوباتن (Moodle Cloud)
+                آرشیو ویدیو‌های ضبط‌شده در سرور بیگ‌بلوباتن (Moodle Cloud)
               </h3>
               <button onClick={() => setActiveModalRoom(null)} className="text-slate-400 hover:text-slate-700">
                 ✕
@@ -180,7 +180,7 @@ export default function VirtualClassroomWidget({ user, initialSessions, recordin
             <div className="space-y-2 text-xs">
               {!recordings || recordings.length === 0 ? (
                 <p className="p-4 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-2xs text-slate-500 font-bold">
-                  فهرست ویدیوهای ضبط‌شدهٔ این اتاق در سامانه ثبت نشده است.
+                  فهرست ویدیو‌های ضبط‌شدهٔ این اتاق در سامانه ثبت نشده است.
                 </p>
               ) : (
                 recordings.map(r => (

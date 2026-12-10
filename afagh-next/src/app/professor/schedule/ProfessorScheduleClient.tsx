@@ -165,7 +165,7 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
             <span className="font-extrabold text-white print:text-black">{contractTypeLabel(professor.contractType)} · {professor.departmentName || '—'}</span>
           </div>
           <div>
-            <span className="text-indigo-200 print:text-slate-600 block mb-0.5">مجموع ساعات و واحدها:</span>
+            <span className="text-indigo-200 print:text-slate-600 block mb-0.5">مجموع ساعات و واحد‌ها:</span>
             <span className="font-extrabold text-amber-300 print:text-indigo-900">{faNum(totalUnits)} واحد ({faNum(totalClasses)} گروه درسی)</span>
           </div>
         </div>
@@ -188,7 +188,7 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
             ⚡
           </div>
           <div>
-            <div className="text-xs text-slate-500 font-bold">مجموع واحدهای تدریس</div>
+            <div className="text-xs text-slate-500 font-bold">مجموع واحد‌های تدریس</div>
             <div className="text-lg font-black text-slate-900">{faNum(totalUnits)} واحد</div>
           </div>
         </div>
@@ -208,7 +208,7 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
             📅
           </div>
           <div>
-            <div className="text-xs text-slate-500 font-bold">روزهای حضور در هفته</div>
+            <div className="text-xs text-slate-500 font-bold">روز‌های حضور در هفته</div>
             <div className="text-lg font-black text-slate-900">{faNum(daysWithClass)} روز در هفته</div>
           </div>
         </div>

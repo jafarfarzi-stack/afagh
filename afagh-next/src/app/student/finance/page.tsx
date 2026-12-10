@@ -36,7 +36,7 @@ function jdate(d: string | Date | null | undefined): string {
 }
 
 /**
- * رویدادهای مالی که برای دانشجو نمایش داده می‌شوند.
+ * رویداد‌های مالی که برای دانشجو نمایش داده می‌شوند.
  *
  * تنها FINANCE_CHEQUE_DUE در سامانه تولید می‌شود (توسط پویش یادآوری چک).
  * اگر رویداد مالی تازه‌ای اضافه شد، باید اینجا هم ثبت شود.
@@ -111,7 +111,7 @@ export default async function StudentFinancePage({ searchParams }: { searchParam
     : null;
 
   // ── پرداخت آنلاین: وضعیت قفلِ انتخاب واحد + تراکنش‌های خودِ دانشجو ──
-  // خطاها نباید کل صفحهٔ مالی را بشکنند (پرداخت قابلیتِ تازه‌ای است).
+  // خطا‌ها نباید کل صفحهٔ مالی را بشکنند (پرداخت قابلیتِ تازه‌ای است).
   const paymentTermId = selectedTerm?.id ?? await resolveCurrentTermId(me.universityId).catch(() => null);
   const paymentTermTitle = selectedTerm?.title
     ?? scope.terms.find(t => t.id === paymentTermId)?.title

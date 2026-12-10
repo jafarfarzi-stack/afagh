@@ -6,7 +6,7 @@
  * - تایپ‌ها و دادهٔ اولیه: payrollData.ts
  * - هر تب: components/*Tab.tsx (فقط رندر منطق خودش)
  * اتصال به دادهٔ واقعی (Server Actions در ../actions + payroll-engine) توسط
- * LivePayrollClient انجام می‌شود؛ این شبیه‌ساز برای سناریوهای آموزشی است.
+ * LivePayrollClient انجام می‌شود؛ این شبیه‌ساز برای سناریو‌های آموزشی است.
  */
 'use client';
 
@@ -208,7 +208,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle }: { un
  </span>
  </div>
  <div className="p-2.5 bg-indigo-900/60 rounded-xl border border-indigo-700/40">
- <span className="text-indigo-300 block text-2xs">مجموع واحدهای معادل:</span>
+ <span className="text-indigo-300 block text-2xs">مجموع واحد‌های معادل:</span>
  <span className="text-base font-black text-amber-300 font-mono">
  {totalEquivalentUnitsCount.toFixed(2)} واحد
  </span>
@@ -326,7 +326,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle }: { un
  : 'text-slate-600 hover:bg-slate-100'
  }`}
  >
- <span>📝 قراردادها و سقف موظفی</span>
+ <span>📝 قرارداد‌ها و سقف موظفی</span>
  </button>
 
  <button
@@ -537,7 +537,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle }: { un
  {/* Course Breakdown Table */}
  <div>
  <h4 className="font-black text-slate-900 text-xs mb-2">
- 📚 ریز دروس تدریس‌شده و محاسبه واحدهای معادل (Coefficients & Equivalent Units):
+ 📚 ریز دروس تدریس‌شده و محاسبه واحد‌های معادل (Coefficients & Equivalent Units):
  </h4>
  <div className="overflow-x-auto border border-slate-200 rounded-xl">
  <table className="w-full text-right text-xs border-collapse rt rt--scroll">
@@ -583,7 +583,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle }: { un
  💵 کارکرد و حق‌التدریس ناخالص:
  </h4>
  <div className="flex justify-between text-xs">
- <span className="text-slate-600">مجموع کل واحدهای معادل تدریس:</span>
+ <span className="text-slate-600">مجموع کل واحد‌های معادل تدریس:</span>
  <span className="font-mono font-black text-slate-900">{detailedPayslipRecord.totalEquivalentUnits.toFixed(2)} واحد</span>
  </div>
  <div className="flex justify-between text-xs">
@@ -591,7 +591,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle }: { un
  <span className="font-mono font-bold text-slate-700">- {detailedPayslipRecord.baseDutyUnits.toFixed(2)} واحد</span>
  </div>
  <div className="flex justify-between text-xs">
- <span className="text-slate-600">خالص واحدهای مازاد قابل پرداخت:</span>
+ <span className="text-slate-600">خالص واحد‌های مازاد قابل پرداخت:</span>
  <span className="font-mono font-black text-indigo-900">{detailedPayslipRecord.overloadUnits.toFixed(2)} واحد</span>
  </div>
  <div className="flex justify-between text-xs">

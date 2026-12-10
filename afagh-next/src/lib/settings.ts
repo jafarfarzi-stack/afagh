@@ -47,7 +47,7 @@ export const SETTING_GROUPS = [
   'ارزشیابی و هوش تجاری',
   'حضور و غیاب کلاس‌ها',
   'ساعت کلاس و برنامه‌ریزی',
-  'امضاکنندگان فرمها و اسناد',
+  'امضاکنندگان فرم‌ها و اسناد',
   'طراحی کارت دانشجو',
   'زیرساخت (فقط ENV)',
 ] as const;
@@ -66,45 +66,45 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'SUPPORT_EMAIL', env: 'AFAGH_SUPPORT_EMAIL', group: 'عمومی و نشانی‌ها', label: 'ایمیل پشتیبانی', type: 'text', default: 'support@example.ac.ir' },
   { key: 'SUPPORT_PHONE', env: 'AFAGH_SUPPORT_PHONE', group: 'عمومی و نشانی‌ها', label: 'تلفن پشتیبانی', type: 'text', default: '' },
 
-  // ── امضاکنندگان فرمها و اسناد ──
+  // ── امضاکنندگان فرم‌ها و اسناد ──
   // هر «فرم» جایگاه امضای خودش را دارد تا مدیر بتواند عناوین سازمانی
   // (مثلاً «معاون مالی» بهجای «مدیر مالی») را بدون تغییر کد عوض کند.
   // جداکننده: | یا ویرگول یا سطر جدید؛ خالی = بدون ردیف امضا.
   {
     key: 'SIGNERS_FINANCE_REPORTS', env: 'AFAGH_SIGNERS_FINANCE_REPORTS',
-    group: 'امضاکنندگان فرمها و اسناد', label: 'امضاکنندگان گزارشهای مالی', type: 'text',
+    group: 'امضاکنندگان فرم‌ها و اسناد', label: 'امضاکنندگان گزارش‌های مالی', type: 'text',
     default: 'تهیهکنندهٔ گزارش | تأیید حسابدار | مدیر مالی',
-    help: 'عنوان جایگاههای امضای زیرِ برگههای گزارشهای مالی — با | یا ویرگول جدا کنید (حداکثر ۶ جایگاه)؛ خالی = بدون امضا',
+    help: 'عنوان جایگاه‌های امضای زیرِ برگه‌های گزارش‌های مالی — با | یا ویرگول جدا کنید (حداکثر ۶ جایگاه)؛ خالی = بدون امضا',
   },
   {
     key: 'SIGNERS_EDU_REPORTS', env: 'AFAGH_SIGNERS_EDU_REPORTS',
-    group: 'امضاکنندگان فرمها و اسناد', label: 'امضاکنندگان گزارشهای آموزشی', type: 'text',
+    group: 'امضاکنندگان فرم‌ها و اسناد', label: 'امضاکنندگان گزارش‌های آموزشی', type: 'text',
     default: 'تهیهکنندهٔ گزارش | کارشناس آموزش | معاون آموزشی',
-    help: 'عنوان جایگاههای امضای زیرِ برگههای گزارشهای آموزشی — با | یا ویرگول جدا کنید',
+    help: 'عنوان جایگاه‌های امضای زیرِ برگه‌های گزارش‌های آموزشی — با | یا ویرگول جدا کنید',
   },
   {
     key: 'SIGNERS_TRANSCRIPT', env: 'AFAGH_SIGNERS_TRANSCRIPT',
-    group: 'امضاکنندگان فرمها و اسناد', label: 'امضاکنندگان کارنامه / ریزنمرات', type: 'text',
+    group: 'امضاکنندگان فرم‌ها و اسناد', label: 'امضاکنندگان کارنامه / ریزنمرات', type: 'text',
     default: 'مسئول ثبت نمرات | کارشناس آموزش | معاون آموزشی',
-    help: 'برای کارنامهها و ریزنمرات چاپی — با | یا ویرگول جدا کنید',
+    help: 'برای کارنامه‌ها و ریزنمرات چاپی — با | یا ویرگول جدا کنید',
   },
   {
     key: 'SIGNERS_CERTIFICATES', env: 'AFAGH_SIGNERS_CERTIFICATES',
-    group: 'امضاکنندگان فرمها و اسناد', label: 'امضاکنندگان گواهیها و تاییدیهها', type: 'text',
+    group: 'امضاکنندگان فرم‌ها و اسناد', label: 'امضاکنندگان گواهی‌ها و تاییدیه‌ها', type: 'text',
     default: 'کارشناس صدور مدرک | مدیر امور دانشجویی',
     help: 'برای گواهی اشتغال به تحصیل، تاییدیه تحصیلی و پایان تحصیلات — با | یا ویرگول جدا کنید',
   },
   {
     key: 'SIGNERS_CUSTOM_REPORTS', env: 'AFAGH_SIGNERS_CUSTOM_REPORTS',
-    group: 'امضاکنندگان فرمها و اسناد', label: 'امضاکنندگان گزارشهای ساختهای گزارشساز', type: 'text',
+    group: 'امضاکنندگان فرم‌ها و اسناد', label: 'امضاکنندگان گزارش‌های ساختهای گزارشساز', type: 'text',
     default: 'تهیهکنندهٔ گزارش | تأیید کارشناس | مدیر واحد',
-    help: 'برای گزارشهای دلخواه ساختهشده در «گزارشساز» و «گزارشهای ذخیرهشده» — با | یا ویرگول جدا کنید',
+    help: 'برای گزارش‌های دلخواه ساختهشده در «گزارشساز» و «گزارش‌های ذخیرهشده» — با | یا ویرگول جدا کنید',
   },
   {
     key: 'SIGNERS_CARDS', env: 'AFAGH_SIGNERS_CARDS',
-    group: 'امضاکنندگان فرمها و اسناد', label: 'امضاکنندگان کارتها و صورتجلسهها', type: 'text',
+    group: 'امضاکنندگان فرم‌ها و اسناد', label: 'امضاکنندگان کارت‌ها و صورت‌جلسه‌ها', type: 'text',
     default: 'مسئول صدور کارت | مدیر امور دانشجویی',
-    help: 'برای کارت دانشجویی، کارت ورود به جلسه و صورتجلسهها — با | یا ویرگول جدا کنید',
+    help: 'برای کارت دانشجویی، کارت ورود به جلسه و صورت‌جلسه‌ها — با | یا ویرگول جدا کنید',
   },
 
   // ── کلاس مجازی ──
@@ -196,7 +196,7 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'KYC_API_KEY', env: 'KYC_API_KEY', group: 'سرویس‌های استعلام دولتی', label: 'کلید API احراز هویت', type: 'secret', default: '' },
   { key: 'SHAPARAK_BASE_URL', env: 'SHAPARAK_BASE_URL', group: 'سرویس‌های استعلام دولتی', label: 'نشانی API شاپرک', type: 'url', default: '' },
   { key: 'SAJJAD_BASE_URL', env: 'SAJJAD_BASE_URL', group: 'سرویس‌های استعلام دولتی', label: 'نشانی API سامانهٔ سجاد (وزارت علوم)', type: 'url', default: '' },
-  { key: 'COMMISSION_PROCESS_CODE', env: 'COMMISSION_PROCESS_CODE', group: 'سرویس‌های استعلام دولتی', label: 'کد فرایند کمیسیون موارد خاص', type: 'text', default: 'COMMISSION_PERMIT', help: 'کد فرایند در «فرایندهای اداری» که پروندهٔ خودکار سنوات/مشروطی در آن ساخته می‌شود' },
+  { key: 'COMMISSION_PROCESS_CODE', env: 'COMMISSION_PROCESS_CODE', group: 'سرویس‌های استعلام دولتی', label: 'کد فرایند کمیسیون موارد خاص', type: 'text', default: 'COMMISSION_PERMIT', help: 'کد فرایند در «فرایند‌های اداری» که پروندهٔ خودکار سنوات/مشروطی در آن ساخته می‌شود' },
   { key: 'SAJJAD_PORTAL_URL', env: 'SAJJAD_PORTAL_URL', group: 'سرویس‌های استعلام دولتی', label: 'نشانی پرتال سجاد (لینک کاربران)', type: 'url', default: 'https://portal.saorg.ir' },
   { key: 'API_TIMEOUT_SECONDS', env: 'API_TIMEOUT_SECONDS', group: 'سرویس‌های استعلام دولتی', label: 'مهلت پاسخ سرویس‌ها (ثانیه)', type: 'number', default: '10' },
 
@@ -209,13 +209,13 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'GRAD_REQUIRE_PHOTO', env: 'GRAD_REQUIRE_PHOTO', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'الزام بارگذاری عکس ۴×۳', type: 'boolean', default: 'true' },
   { key: 'GRAD_STAMP_FEE', env: 'GRAD_STAMP_FEE', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'هزینهٔ تمبر ابطال (ریال)', type: 'number', default: '0', help: 'صفر یعنی این گام حذف می‌شود' },
   { key: 'GRAD_SERIAL_PREFIX', env: 'GRAD_SERIAL_PREFIX', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'پیشوند شمارهٔ سریال مدرک', type: 'text', default: 'AF' },
-  { key: 'GRAD_CRON_SECRET', env: 'GRAD_CRON_SECRET', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'کلید قدیمیِ پویش فارغ‌التحصیلی (بدون مصرف)', type: 'secret', default: '', help: 'کلید مشترکِ نسل اول — هیچ مسیر /api/cron/* دیگری آن را نمی‌خواند. برای پویش فارغ‌التحصیلی از GRADUATION_SCAN_CRON_SECRET و برای رویدادهای گردش‌کار از WORKFLOW_EVENTS_CRON_SECRET استفاده کنید' },
+  { key: 'GRAD_CRON_SECRET', env: 'GRAD_CRON_SECRET', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'کلید قدیمیِ پویش فارغ‌التحصیلی (بدون مصرف)', type: 'secret', default: '', help: 'کلید مشترکِ نسل اول — هیچ مسیر /api/cron/* دیگری آن را نمی‌خواند. برای پویش فارغ‌التحصیلی از GRADUATION_SCAN_CRON_SECRET و برای رویداد‌های گردش‌کار از WORKFLOW_EVENTS_CRON_SECRET استفاده کنید' },
   { key: 'GRADUATION_SCAN_CRON_SECRET', env: 'GRADUATION_SCAN_CRON_SECRET', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'کلید اختصاصی پویش فارغ‌التحصیلی', type: 'secret', default: '', help: 'هدر x-cron-secret برای POST /api/cron/graduation-scan (مستقل از GRAD_CRON_SECRET)' },
-  { key: 'WORKFLOW_EVENTS_CRON_SECRET', env: 'WORKFLOW_EVENTS_CRON_SECRET', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'کلید اختصاصی رویدادهای گردش‌کار', type: 'secret', default: '', help: 'هدر x-cron-secret برای POST /api/cron/workflow-events' },
+  { key: 'WORKFLOW_EVENTS_CRON_SECRET', env: 'WORKFLOW_EVENTS_CRON_SECRET', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'کلید اختصاصی رویداد‌های گردش‌کار', type: 'secret', default: '', help: 'هدر x-cron-secret برای POST /api/cron/workflow-events' },
   { key: 'MSG_LINK_CRON_SECRET', env: 'MSG_LINK_CRON_SECRET', group: 'پیامک و ربات‌های پیام‌رسان', label: 'کلید اختصاصی پاک‌سازی لینک پیام‌رسان', type: 'secret', default: '', help: 'هدر x-cron-secret برای POST /api/cron/messenger-link-purge' },
   { key: 'BI_CRON_SECRET', env: 'BI_CRON_SECRET', group: 'فراغت‌التحصیلی و صدور مدارک', label: 'کلید فراخوانی تازه‌سازی BI', type: 'secret', default: '', help: 'مستقل از GRAD_CRON_SECRET (M-3): هدر x-cron-secret برای POST /api/cron/bi-refresh' },
   { key: 'GREETINGS_CRON_SECRET', env: 'GREETINGS_CRON_SECRET', group: 'پیامک و ربات‌های پیام‌رسان', label: 'کلید تبریک‌های خودکار', type: 'secret', default: '', help: 'هدر x-cron-secret برای POST /api/cron/greetings (تولد روزانه + شروع ترم)' },
-  { key: 'SCHED_WARN_CRON_SECRET', env: 'SCHED_WARN_CRON_SECRET', group: 'پیامک و ربات‌های پیام‌رسان', label: 'کلید ارسال هشدارهای زمان‌بندی‌شده', type: 'secret', default: '', help: 'هدر x-cron-secret برای POST /api/cron/scheduled-warnings — ارسال خودکار از پیام‌رسان‌ها در موعد' },
+  { key: 'SCHED_WARN_CRON_SECRET', env: 'SCHED_WARN_CRON_SECRET', group: 'پیامک و ربات‌های پیام‌رسان', label: 'کلید ارسال هشدار‌های زمان‌بندی‌شده', type: 'secret', default: '', help: 'هدر x-cron-secret برای POST /api/cron/scheduled-warnings — ارسال خودکار از پیام‌رسان‌ها در موعد' },
   { key: 'BYPASS_CRON_SECRET', env: 'BYPASS_CRON_SECRET', group: 'پیامک و ربات‌های پیام‌رسان', label: 'کلید پویش مهلت درخواست‌های بدون رعایت محدودیت', type: 'secret', default: '', help: 'هدر x-cron-secret برای POST /api/cron/bypass-deadlines — یادآوری‌ها، ارجاع به کارشناس و رد خودکار' },
   { key: 'SCHED_WARN_CHANNELS', env: 'SCHED_WARN_CHANNELS', group: 'پیامک و ربات‌های پیام‌رسان', label: 'کانال‌های ارسال هشدار زمان‌بندی‌شده', type: 'text', default: '', help: 'با ویرگول (INAPP,SMS,TELEGRAM,BALE,EITAA,SOROUSH,IGAP)؛ خالی = همهٔ کانال‌های فعال' },
   { key: 'GREET_TERM_CHANNELS', env: 'GREET_TERM_CHANNELS', group: 'پیامک و ربات‌های پیام‌رسان', label: 'کانال‌های تبریک شروع ترم', type: 'text', default: 'INAPP', help: 'پیش‌فرض فقط داخل‌پورتال (بدون هزینهٔ پیامک برای ارسال انبوه)' },
@@ -227,7 +227,7 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'ALUMNI_FEE_DUPLICATE', env: 'ALUMNI_FEE_DUPLICATE', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'هزینهٔ صدور المثنی (ریال)', type: 'number', default: '0' },
 
   // ── پایان‌نامه و دفاع ──
-  // این کلیدها رفتار جریان فعلی پایان‌نامه را تغییر نمی‌دهند مگر صریحاً
+  // این کلید‌ها رفتار جریان فعلی پایان‌نامه را تغییر نمی‌دهند مگر صریحاً
   // روشن شوند؛ پیش‌فرض همه «خاموش» است تا استقرار تدریجی ممکن باشد.
   { key: 'THESIS_QUOTA_ENABLED', env: 'THESIS_QUOTA_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌بودن سهمیهٔ راهنمایی استاد', type: 'boolean', default: 'false', help: 'روشن = ظرفیت راهنمایی هر استاد در هر رشته/سال تحصیلی اعمال می‌شود و دانشجو فقط استاد دارای ظرفیت را می‌بیند' },
   { key: 'THESIS_REQUEST_ENABLED', env: 'THESIS_REQUEST_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌سازی جریان درخواست/رزرو استاد راهنما', type: 'boolean', default: 'false', help: 'خاموش = انتخاب استاد مثل قبل آزاد است. روشن = دانشجو باید از مسیر درخواست/ظرفیت استاد را انتخاب کند و تأیید استاد/کارشناس الزامی می‌شود؛ رفتار قدیمی حفظ می‌شود تا زمان روشن شدن فلگ.' },
@@ -246,7 +246,7 @@ export const SETTING_DEFS: SettingDef[] = [
     { value: 'OFF', label: 'خاموش — کنترل انجام نمی‌شود' },
   ], help: 'مبنای کنترل: وجود ثبت‌نام فعال در ترم جاری برای درس با نوع THESIS (یا نقش THESIS در چارت)' },
   { key: 'THESIS_RESEARCH_AREAS_ENABLED', env: 'THESIS_RESEARCH_AREAS_ENABLED', group: 'پایان‌نامه و دفاع', label: 'نمایش حوزه‌های پژوهشی استاد به دانشجو', type: 'boolean', default: 'true', help: 'انتخاب حوزه توسط دانشجو اختیاری است؛ خاموش = حوزه‌ها فقط در پنل استاد دیده می‌شوند' },
-  { key: 'THESIS_REQUIRED_DOCUMENTS', env: 'THESIS_REQUIRED_DOCUMENTS', group: 'پایان‌نامه و دفاع', label: 'مدارک الزامی هنگام ثبت عنوان', type: 'text', default: 'PROPOSAL,SUPPORT_LETTER', help: 'کدهای مدارک با ویرگول: PROPOSAL (پروپوزال)، SUPPORT_LETTER (حمایت سازمانی)، IP_ASSIGNMENT (واگذاری حقوق)، SIMILARITY (همانندجویی). خالی = بدون الزام' },
+  { key: 'THESIS_REQUIRED_DOCUMENTS', env: 'THESIS_REQUIRED_DOCUMENTS', group: 'پایان‌نامه و دفاع', label: 'مدارک الزامی هنگام ثبت عنوان', type: 'text', default: 'PROPOSAL,SUPPORT_LETTER', help: 'کد‌های مدارک با ویرگول: PROPOSAL (پروپوزال)، SUPPORT_LETTER (حمایت سازمانی)، IP_ASSIGNMENT (واگذاری حقوق)، SIMILARITY (همانندجویی). خالی = بدون الزام' },
   { key: 'THESIS_SUPERVISION_REMUNERATION_RIALS', env: 'THESIS_SUPERVISION_REMUNERATION_RIALS', group: 'پایان‌نامه و دفاع', label: 'حق‌الزحمهٔ پایهٔ هر پایان‌نامه (ریال)', type: 'number', default: '0', help: 'مبلغِ پایه‌ای که بین اعضای تیمِ راهنمایی (راهنما/راهنمای دوم/مشاور) به نسبتِ درصدِ مشارکت تقسیم می‌شود و در فیشِ حقوقی ترمِ قطعی‌شدنِ درخواست می‌نشیند. صفر = ویژگی خاموش' },
   { key: 'THESIS_TRANSCRIPT_PRINT_TEAM', env: 'THESIS_TRANSCRIPT_PRINT_TEAM', group: 'پایان‌نامه و دفاع', label: 'چاپ کل تیم راهنمایی روی کارنامه', type: 'boolean', default: 'false', help: 'خاموش (پیش‌فرض) = فقط «استاد راهنمای اول» روی کارنامه چاپ می‌شود. روشن = راهنمای دوم و مشاوران هم با نقششان چاپ می‌شوند' },
 
@@ -260,7 +260,7 @@ export const SETTING_DEFS: SettingDef[] = [
     { value: 'ACCOUNT_AND_OTP', label: 'ورود به حساب + کد یکبارمصرف' },
     { value: 'ACCOUNT_OTP_AND_SESSION_CODE', label: 'ورود به حساب + کد یکبارمصرف + کد جلسهٔ دفاع' },
   ], help: 'برای داور خارجی و اعضای هیأت؛ کد جلسه توسط کارشناس در روز دفاع صادر می‌شود' },
-  { key: 'DEFENSE_FORMS_ENABLED', env: 'DEFENSE_FORMS_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌بودن فرم‌های الکترونیکی دفاع', type: 'boolean', default: 'false', help: 'روشن = صورتجلسه و فرم ارزشیابی از قالب‌های سیستمی ساخته و امضا می‌شوند' },
+  { key: 'DEFENSE_FORMS_ENABLED', env: 'DEFENSE_FORMS_ENABLED', group: 'پایان‌نامه و دفاع', label: 'فعال‌بودن فرم‌های الکترونیکی دفاع', type: 'boolean', default: 'false', help: 'روشن = صورت‌جلسه و فرم ارزشیابی از قالب‌های سیستمی ساخته و امضا می‌شوند' },
   { key: 'DEFENSE_DEFAULT_FORM_MODE', env: 'DEFENSE_DEFAULT_FORM_MODE', group: 'پایان‌نامه و دفاع', label: 'حالت پیش‌فرض فرم دفاع', type: 'select', default: 'DIGITAL', options: [
     { value: 'DIGITAL', label: 'دیجیتال — امضای الکترونیکی' },
     { value: 'HYBRID', label: 'ترکیبی — امضای دیجیتال + بارگذاری اسکن' },
@@ -279,7 +279,7 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'THESIS_COMPENSATION_REQUIRE_CORRECTIONS', env: 'THESIS_COMPENSATION_REQUIRE_CORRECTIONS', group: 'پایان‌نامه و دفاع', label: 'الزام تأیید اصلاحات برای پرداخت نهایی راهنما', type: 'boolean', default: 'true' },
 
   // ── گردش کار و حق‌التدریس ──
-  { key: 'WORKFLOW_WEBHOOK_URL', env: 'WORKFLOW_WEBHOOK_URL', group: 'گردش کار و حق‌التدریس', label: 'وب‌هوک رویدادهای گردش کار', type: 'url', default: '', help: 'خالی = فقط هندلرهای داخلی. در صورت پر بودن، خلاصهٔ هر رویداد به این نشانی POST می‌شود' },
+  { key: 'WORKFLOW_WEBHOOK_URL', env: 'WORKFLOW_WEBHOOK_URL', group: 'گردش کار و حق‌التدریس', label: 'وب‌هوک رویداد‌های گردش کار', type: 'url', default: '', help: 'خالی = فقط هندلر‌های داخلی. در صورت پر بودن، خلاصهٔ هر رویداد به این نشانی POST می‌شود' },
   { key: 'REQ_TRACKING_PREFIX', env: 'REQ_TRACKING_PREFIX', group: 'گردش کار و حق‌التدریس', label: 'پیشوند کد رهگیری درخواست‌ها', type: 'text', default: 'REQ' },
   { key: 'FA_YEAR', env: 'FA_YEAR', group: 'گردش کار و حق‌التدریس', label: 'سال مالی/تحصیلی (شمسی)', type: 'text', default: '', help: 'خالی = محاسبهٔ خودکار از تاریخ روز؛ برای سال تحصیلی خاص عدد وارد کنید (مثلاً ۱۴۰۵)' },
   // نرخ پایهٔ ساعتی قرارداد حق‌التدریس. تا امروز این کلید در فهرست تنظیمات
@@ -359,7 +359,7 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: 'STUDENT_CARD_ACCENT', env: 'STUDENT_CARD_ACCENT', group: 'طراحی کارت دانشجو', label: 'رنگ اصلی کارت (HEX)', type: 'text', default: '#1e3a8a', help: 'مثال: #1e3a8a — در قالب مدرن/مینیمال برای نوار و عنوان استفاده می‌شود' },
   { key: 'STUDENT_CARD_HEADER', env: 'STUDENT_CARD_HEADER', group: 'طراحی کارت دانشجو', label: 'عنوان بالای کارت', type: 'text', default: 'کارت شناسایی دانشجویی' },
   { key: 'STUDENT_CARD_FOOTER', env: 'STUDENT_CARD_FOOTER', group: 'طراحی کارت دانشجو', label: 'متن پانویس کارت', type: 'text', default: 'این کارت امانت است و در صورت درخواست مأموران باید ارائه شود.' },
-  { key: 'STUDENT_CARD_FIELDS', env: 'STUDENT_CARD_FIELDS', group: 'طراحی کارت دانشجو', label: 'فیلدهای چاپی (با کاما)', type: 'text', default: 'studentCode,nationalCode,major,degree,entryYear,status,validUntil', help: 'کلیدهای مجاز: studentCode, nationalCode, major, degree, entryYear, status, validUntil' },
+  { key: 'STUDENT_CARD_FIELDS', env: 'STUDENT_CARD_FIELDS', group: 'طراحی کارت دانشجو', label: 'فیلد‌های چاپی (با کاما)', type: 'text', default: 'studentCode,nationalCode,major,degree,entryYear,status,validUntil', help: 'کلید‌های مجاز: studentCode, nationalCode, major, degree, entryYear, status, validUntil' },
   { key: 'STUDENT_CARD_SHOW_PHOTO', env: 'STUDENT_CARD_SHOW_PHOTO', group: 'طراحی کارت دانشجو', label: 'نمایش عکس دانشجو', type: 'boolean', default: 'true' },
   { key: 'STUDENT_CARD_SHOW_QR', env: 'STUDENT_CARD_SHOW_QR', group: 'طراحی کارت دانشجو', label: 'نمایش QR استعلام هویت', type: 'boolean', default: 'true' },
   { key: 'STUDENT_CARD_SHOW_LOGO', env: 'STUDENT_CARD_SHOW_LOGO', group: 'طراحی کارت دانشجو', label: 'نمایش آرم دانشگاه', type: 'boolean', default: 'true' },
@@ -382,7 +382,7 @@ export const SETTING_DEFS: SettingDef[] = [
 
   // ── حضور و غیاب کلاس‌ها ──
   // چه کسی «تشکیل کلاس» را ثبت کند؟ استاد با اسکنِ QRِ سردر، یا کنترل‌کنندهٔ
-  // حضور و غیاب، یا هر دو. مقدارها: PROFESSOR | CONTROLLER | BOTH
+  // حضور و غیاب، یا هر دو. مقدار‌ها: PROFESSOR | CONTROLLER | BOTH
   { key: 'ATTENDANCE_RECORDER_MODE', env: 'AFAGH_ATTENDANCE_RECORDER_MODE', group: 'حضور و غیاب کلاس‌ها', label: 'چه کسی حضورِ کلاس را ثبت کند؟', type: 'select', default: 'BOTH', options: [
     { value: 'BOTH', label: 'هر دو — استاد و کنترل‌کنندهٔ حضور (پیش‌فرض)' },
     { value: 'PROFESSOR', label: 'فقط خودِ استاد (اسکن QR سردر)' },
@@ -476,7 +476,7 @@ export async function getSetting(key: string): Promise<string> {
   return envOf(def) ?? def.default;
 }
 
-/** نگاشت «کد فرم» → کلید تنظیمات مربوط به جایگاههای امضای همان فرم */
+/** نگاشت «کد فرم» → کلید تنظیمات مربوط به جایگاه‌های امضای همان فرم */
 const SIGNER_KEYS: Record<string, string> = {
   'finance-report': 'SIGNERS_FINANCE_REPORTS',
   'edu-report': 'SIGNERS_EDU_REPORTS',
@@ -487,8 +487,8 @@ const SIGNER_KEYS: Record<string, string> = {
 };
 
 /**
- * برچسبهای امضای یک فرم، از «تنظیمات سامانه».
- * فرمهای تازه فقط کافی است یک کلید به `SIGNER_KEYS` و یک `SettingDef`
+ * برچسب‌های امضای یک فرم، از «تنظیمات سامانه».
+ * فرم‌های تازه فقط کافی است یک کلید به `SIGNER_KEYS` و یک `SettingDef`
  * اضافه کنند؛ نیازی به دستکاری کامپوننت چاپ نیست.
  */
 export async function getFormSigners(form: string): Promise<string[]> {
@@ -516,8 +516,8 @@ export async function getBool(key: string): Promise<boolean> {
 }
 
 // ── مقطع دارای پایان‌نامه ──
-// کدهای واقعی مقاطع در `degree-configs.ts` اینها هستند: BS | MS | AD | PHD.
-// کدهای وارداتی/قدیمی هم با نام‌های MSC، MA و MENG می‌آیند؛ همهٔ آن‌ها یک
+// کد‌های واقعی مقاطع در `degree-configs.ts` این‌ها هستند: BS | MS | AD | PHD.
+// کد‌های وارداتی/قدیمی هم با نام‌های MSC، MA و MENG می‌آیند؛ همهٔ آن‌ها یک
 // «کارشناسی ارشد» هستند و باید پایان‌نامه/ایرانداک داشته باشند.
 //
 // ⚠ چرا این مجموعه در کد ثابت است: پیش‌فرض تنظیمات `MSC,PHD` بود و مقایسهٔ
@@ -557,7 +557,7 @@ export interface ResolvedSetting extends SettingDef {
   hasEnv: boolean;
 }
 
-/** همهٔ تنظیمات به همراه منبع هر مقدار — برای پنل مدیر */
+/** همهٔ تنظیمات به‌همراه منبع هر مقدار — برای پنل مدیر */
 export async function resolveAllSettings(): Promise<ResolvedSetting[]> {
   const rows = await dbSettings();
   return SETTING_DEFS.filter(def => !def.hidden).map(def => {
@@ -569,14 +569,14 @@ export async function resolveAllSettings(): Promise<ResolvedSetting[]> {
   });
 }
 
-/** ذخیرهٔ گروهی تنظیمات (فقط کلیدهای شناخته‌شده و غیر envOnly) */
+/** ذخیرهٔ گروهی تنظیمات (فقط کلید‌های شناخته‌شده و غیر envOnly) */
 export async function saveSettings(entries: Record<string, string>): Promise<number> {
   let saved = 0;
   for (const [key, raw] of Object.entries(entries)) {
     const def = SETTING_BY_KEY[key];
     if (!def || def.envOnly) continue;
     let value = String(raw ?? '').trim();
-    // select: فقط مقدارهای مجاز ذخیره می‌شوند (خارج از فهرست → پیش‌فرض)
+    // select: فقط مقدار‌های مجاز ذخیره می‌شوند (خارج از فهرست → پیش‌فرض)
     if (def.type === 'select' && def.options?.length && !def.options.some(o => o.value === value)) {
       value = def.default;
     }

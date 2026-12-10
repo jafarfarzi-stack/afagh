@@ -2,7 +2,7 @@ import 'server-only';
 import { getSettings } from './settings';
 import { buildTimeSlots, slotConfigFromSettings, type SlotConfig, type TimeSlot } from './time-slots';
 
-/** کلیدهای تنظیماتِ زنگ‌های آموزشی — تنها منبع، هم برای پنل مدیر و هم دو ماتریس */
+/** کلید‌های تنظیماتِ زنگ‌های آموزشی — تنها منبع، هم برای پنل مدیر و هم دو ماتریس */
 export const SLOT_SETTING_KEYS = [
   'SCHEDULE_DAY_START',
   'SCHEDULE_DAY_END',

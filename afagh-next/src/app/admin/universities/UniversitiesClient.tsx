@@ -186,7 +186,7 @@ function ConnButton({ uni, conn, onMsg }: { uni: Uni; conn: Conn | undefined; on
  const [open, setOpen] = useState(false);
  if (!open) return <button onClick={() => setOpen(true)} className="text-emerald-600 hover:underline">اتصال ثمین</button>;
  return (
- <form action={async (fd) => { try { await saveSaminConnection(fd); onMsg('اتصال ذخیره شد (رمزها رمزنگاری شد)'); setOpen(false); } catch (e: any) { onMsg(e.message); } }} className="flex flex-wrap gap-1 items-center">
+ <form action={async (fd) => { try { await saveSaminConnection(fd); onMsg('اتصال ذخیره شد (رمز‌ها رمزنگاری شد)'); setOpen(false); } catch (e: any) { onMsg(e.message); } }} className="flex flex-wrap gap-1 items-center">
  <input type="hidden" name="universityId" value={uni.id} />
  <input name="clientId" placeholder="client_id" defaultValue={conn?.clientId || ''} className="border rounded px-1 py-0.5 w-24" />
  <input name="clientSecret" placeholder="client_secret (خالی=بدون تغییر)" type="password" className="border rounded px-1 py-0.5 w-24" />

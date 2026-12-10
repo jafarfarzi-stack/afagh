@@ -46,7 +46,7 @@ interface StagingItem {
  majorTitle?: string;
  universityCode?: string;
  };
- /** فیلدهای کامل فایل سنجش برای جدول «بازبینی و تأیید» */
+ /** فیلد‌های کامل فایل سنجش برای جدول «بازبینی و تأیید» */
  profile?: Record<string, string>;
  /**
  * مقطعِ واقعیِ این ردیف — از رشتهٔ نگاشت‌شده استخراج می‌شود.
@@ -333,7 +333,7 @@ export default function AdmissionsClient({
  const [mapSel, setMapSel] = useState<Record<string, string>>({});
  const [mappingBusy, setMappingBusy] = useState<string | null>(null);
 
- /** کدهای رشتهٔ سنجشِ موجود در صف، با تعداد و عنوان گروه رشته */
+ /** کد‌های رشتهٔ سنجشِ موجود در صف، با تعداد و عنوان گروه رشته */
  const sanjeshCodeGroups = useMemo(() => {
  const map = new Map<string, { code: string; group: string; degree: string; count: number }>();
  for (const st of stagingList) {
@@ -470,7 +470,7 @@ export default function AdmissionsClient({
  const [irandocForm, setIrandocForm] = useState({
  nationalCode: '1010101010',
  trackingCode: 'IRAN-1405-9921',
- thesisTitle: 'طراحی سیستم هوشمند تطبیق خودکار واحدهای دانشگاهی بر پایه هوش مصنوعی',
+ thesisTitle: 'طراحی سیستم هوشمند تطبیق خودکار واحد‌های دانشگاهی بر پایه هوش مصنوعی',
  threshold: 20,
  });
  const [irandocResult, setIrandocResult] = useState<any>(null);
@@ -524,7 +524,7 @@ export default function AdmissionsClient({
  const pwItems = (res.items ?? []).filter((i: any) => i.tempPassword);
  if (pwItems.length) {
  const list = pwItems.slice(0, 8).map((i: any) => `${i.studentCode}/${i.tempPassword}`).join('، ');
- parts.push(`رمزهای موقت (فقط یک‌بار نمایش): ${list}${pwItems.length > 8 ? ' …' : ''}`);
+ parts.push(`رمز‌های موقت (فقط یک‌بار نمایش): ${list}${pwItems.length > 8 ? ' …' : ''}`);
  }
  const head = parts.length > 0 ? parts.join(' و ') : 'موردی برای پردازش نبود';
  const failNote = res.failures?.length ? ` — ${res.failures.length} رکورد ناموفق بود.` : '';
@@ -719,7 +719,7 @@ export default function AdmissionsClient({
  پذیرش و نگاشت سنجش
  </h1>
  <p className="text-xs text-indigo-200 mt-1">
- ورود فایل سنجش، ثبت‌نام دستی و نگاشت کدها
+ ورود فایل سنجش، ثبت‌نام دستی و نگاشت کد‌ها
  </p>
  </div>
 
@@ -1050,7 +1050,7 @@ export default function AdmissionsClient({
  disabled={isStaging}
  className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs shadow transition disabled:opacity-50"
  >
- {isStaging ? 'در حال استخراج...' : '⚙️ پردازش و تطبیق خودکار کدها'}
+ {isStaging ? 'در حال استخراج...' : '⚙️ پردازش و تطبیق خودکار کد‌ها'}
  </button>
  <select
  value={importEntryMethod}
@@ -1565,11 +1565,11 @@ export default function AdmissionsClient({
  );
  })()}
 
- {/* جدول رکوردهای در صف Staging */}
+ {/* جدول رکورد‌های در صف Staging */}
  <div className="card overflow-x-auto bg-white border border-slate-200 rounded-2xl shadow-sm">
  <div className="p-4 border-b border-slate-100 flex items-center justify-between">
  <h3 className="text-xs font-black text-slate-800">
- جدول رکوردهای پردازش‌شده در صف بازبینی (Admissions Staging Grid)
+ جدول رکورد‌های پردازش‌شده در صف بازبینی (Admissions Staging Grid)
  </h3>
  <span className="text-xs text-slate-400 font-mono">{stagingTable.visible.length} از {stagingList.length} رکورد</span>
  </div>
@@ -1711,7 +1711,7 @@ export default function AdmissionsClient({
  🔢 موتور فرمول‌ساز پویای شماره دانشجویی (Dynamic Student ID Generator)
  </h2>
  <p className="text-xs text-slate-500 mt-0.5">
- تعریف الگو و فرمت شناسه یکتای دانشجو بدون هاردکد کردن در سیستم بر اساس متغیرهای استاندارد
+ تعریف الگو و فرمت شناسه یکتای دانشجو بدون هاردکد کردن در سیستم بر اساس متغیر‌های استاندارد
  </p>
  </div>
 
@@ -1824,7 +1824,7 @@ export default function AdmissionsClient({
  dir="ltr"
  />
  <p className="text-3xs text-slate-400 mt-1">
- متغیرهای مجاز: {FORMULA_TOKENS.map(t => t.key).join(' · ')} — شکل هر کدام <code className="bg-slate-100 p-0.5 rounded">{'{نام:تعداد‌رقم}'}</code>
+ متغیر‌های مجاز: {FORMULA_TOKENS.map(t => t.key).join(' · ')} — شکل هر کدام <code className="bg-slate-100 p-0.5 rounded">{'{نام:تعداد‌رقم}'}</code>
  </p>
  {formulaErrors.length > 0 && (
  <ul className="text-2xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2 space-y-0.5">

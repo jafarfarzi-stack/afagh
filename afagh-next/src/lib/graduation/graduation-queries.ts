@@ -74,7 +74,7 @@ export async function loadCurriculumRequirementRows(versionId: number) {
  * فهرست کد↔شناسه↔هم‌ارزهای همهٔ دروس دانشگاه — برای ساختن ایندکس هم‌ارزی.
  *
  * چرا اینجا: `equivalentCourseCodes` در جدول `courses` است و تا پیش از این
- * هیچ‌کدام از موتورهای اجرایی آن را نمی‌خواندند؛ نتیجه این بود که درسِ
+ * هیچ‌کدام از موتور‌های اجرایی آن را نمی‌خواندند؛ نتیجه این بود که درسِ
  * پاس‌شده با کد هم‌ارز، «پاس‌نشده» شمرده می‌شد.
  */
 export async function loadCourseEquivalenceRows(universityId: number) {

@@ -51,7 +51,7 @@ const STATUS_FA: Record<string, string> = {
  CANCELLED: 'لغو‌شده',
 };
 
-/** مدیریت جلسات درس — انتخاب درس، جدول جلسات با پرچم‌ها و مهرهای زمانی */
+/** مدیریت جلسات درس — انتخاب درس، جدول جلسات با پرچم‌ها و مهر‌های زمانی */
 export default function ClassSessionsClient({
  terms, termId, termCode, termTitle, query, offerings, selectedOfferingId, sessions,
 }: {
@@ -110,7 +110,7 @@ export default function ClassSessionsClient({
  <div className="overflow-hidden rounded-2xl border border-slate-800/20 bg-gradient-to-l from-slate-900 via-slate-800 to-indigo-900 p-4 text-white shadow-lg">
  <h1 className="text-lg font-black">📅 مدیریت جلسات درس</h1>
  <p className="mt-1 text-xs text-slate-200/90">
- انتخاب نیمسال و درس → جدول کامل جلسات با پرچم‌های «تعطیل / فوق‌برنامه / فعال»، مهرهای زمانی ممیزی،
+ انتخاب نیمسال و درس → جدول کامل جلسات با پرچم‌های «تعطیل / فوق‌برنامه / فعال»، مهر‌های زمانی ممیزی،
  و میان‌بر «لیست دانشجویان» برای حضور و غیاب همان درس.
  </p>
  </div>

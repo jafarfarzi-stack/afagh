@@ -74,7 +74,7 @@ export default function AdminPermissionsClient({ initial }: { initial: Permissio
  });
  };
 
- /** تیک/برداشتن کل یک ستون (نقش) برای مجوزهای دیدهٔ فعلی */
+ /** تیک/برداشتن کل یک ستون (نقش) برای مجوز‌های دیدهٔ فعلی */
  const toggleColumn = (roleId: number, roleCode: string, on: boolean) => {
  const codes = filteredPermissions.map(p => p.code);
  setDraft(prev => {
@@ -93,13 +93,13 @@ export default function AdminPermissionsClient({ initial }: { initial: Permissio
  const okAll = await askConfirm(
  on
  ? {
- title: 'دادن همهٔ مجوزها',
+ title: 'دادن همهٔ مجوز‌ها',
  body: `همهٔ ${faNum(permissions.length)} مجوز ماتریس به نقش «${role.title}» داده شود؟`,
  confirmText: 'بده',
  }
  : {
- title: 'برداشتن همهٔ مجوزها',
- body: `تمامی مجوزهای نقش «${role.title}» برداشته شود؟ (شامل مجوزهای سیستمی — ممکن است همین صفحه هم برای این نقش غیرفعال شود)`,
+ title: 'برداشتن همهٔ مجوز‌ها',
+ body: `تمامی مجوز‌های نقش «${role.title}» برداشته شود؟ (شامل مجوز‌های سیستمی — ممکن است همین صفحه هم برای این نقش غیرفعال شود)`,
  confirmText: 'بردار',
  danger: true,
  },
@@ -245,7 +245,7 @@ export default function AdminPermissionsClient({ initial }: { initial: Permissio
  دسترسی‌ها و نقش‌ها
  </h1>
  <p className="text-xs text-indigo-200 mt-1">
- مدیریت نقش‌ها، مجوزها و تخصیص دسترسی
+ مدیریت نقش‌ها، مجوز‌ها و تخصیص دسترسی
  </p>
  </div>
 
@@ -470,7 +470,7 @@ export default function AdminPermissionsClient({ initial }: { initial: Permissio
  {selectedCategory !== 'ALL' && (
  <button
  onClick={() => toggleColumn(r.id, r.code, !allOn)}
- title={`فقط مجوزهای فیلترِ «${selectedCategory}» — نه کل ماتریس`}
+ title={`فقط مجوز‌های فیلترِ «${selectedCategory}» — نه کل ماتریس`}
  className="mt-1 block w-full text-3xs underline text-slate-200 hover:text-white"
  >
  {allOn ? 'برداشتن' : 'انتخاب'} {faNum(filteredPermissions.length)} مجوزِ «{selectedCategory}»

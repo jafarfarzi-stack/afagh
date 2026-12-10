@@ -51,7 +51,7 @@ export default function NewVersionModal() {
  placeholder="برنامهٔ …" className="mt-1 w-full border border-slate-300 rounded-lg p-2" />
  </label>
  <label className="block font-bold text-slate-700">
- کپی عمیق از نسخهٔ دیگر (انتقال کاتالوگ — دروس + پیش‌نیازها + ترم‌بندی + نمره‌ها):
+ کپی عمیق از نسخهٔ دیگر (انتقال کاتالوگ — دروس + پیش‌نیاز‌ها + ترم‌بندی + نمره‌ها):
  <select
  value={newVersionForm.cloneFromId}
  onChange={e => setNewVersionForm({ ...newVersionForm, cloneFromId: e.target.value })}

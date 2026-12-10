@@ -55,7 +55,7 @@ export default async function SanjeshValuesPage({
  <header className="mb-3">
  <h1 className="text-base font-bold text-slate-800">جدول براورد — {file.title}</h1>
  <p className="text-2xs text-slate-500">
- هر مقدار سنجش (کد یا عنوان) را به عنوان/کد داخلی آفاق نگاشت می‌کند. جدول براورد هم کد و هم عنوان را به‌عنوان
+ هر مقدار سنجش (کد یا عنوان) را به‌عنوان/کد داخلی آفاق نگاشت می‌کند. جدول براورد هم کد و هم عنوان را به‌عنوان
  کلید می‌پذیرد.
  </p>
  </header>
@@ -65,7 +65,7 @@ export default async function SanjeshValuesPage({
  <div className="mb-3 flex flex-wrap items-center gap-2">
  <form action={seedValueMapsFromTemplateAction}>
  <input type="hidden" name="fileId" value={fileId} />
- <button className="btn-ghost !py-1 text-xs">پرکردن از دیکدهای قالب</button>
+ <button className="btn-ghost !py-1 text-xs">پرکردن از دیکد‌های قالب</button>
  </form>
  <span className="text-2xs text-slate-500">{maps.length.toLocaleString('fa-IR')} ردیف براورد</span>
  </div>

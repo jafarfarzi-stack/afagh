@@ -482,7 +482,7 @@ export default function CardDesignerClient({
  <p className="text-3xs text-slate-500">استاندارد ID-1 (کارت بانکی): ۸۵٫۶ × ۵۳٫۹۸ میلی‌متر. برای کارت عمودی، عرض و ارتفاع را جابه‌جا کنید.</p>
  </Section>
 
- <Section title="۴) فیلدهای چاپی">
+ <Section title="۴) فیلد‌های چاپی">
  <div className="grid gap-1.5 sm:grid-cols-2">
  {CARD_FIELD_KEYS.map(key => {
  const def = CARD_FIELD_DEFS[key];

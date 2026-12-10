@@ -13,11 +13,11 @@ import { Counter, Flash, SanjeshSteps } from '../../_ui';
 
 export const dynamic = 'force-dynamic';
 
-/** همهٔ فیلدهای مقصد ممکن — از اتحاد قالب‌های پیش‌فرض */
+/** همهٔ فیلد‌های مقصد ممکن — از اتحاد قالب‌های پیش‌فرض */
 const ALL_TARGET_FIELDS: string[] = (() => {
  const set = new Set<string>();
  for (const t of SANJESH_TEMPLATES) for (const c of t.columns) set.add(c.targetField);
- // فیلدهای پرکاربرد که ممکن است در قالب‌های سفارشی لازم شوند
+ // فیلد‌های پرکاربرد که ممکن است در قالب‌های سفارشی لازم شوند
  for (const extra of [
  'uniqueId', 'fileNo', 'applicantNo', 'firstName', 'lastName', 'fatherName', 'gender',
  'birthDate', 'idNumber', 'nationalCode', 'mobile', 'phone', 'email', 'address', 'postalCode',

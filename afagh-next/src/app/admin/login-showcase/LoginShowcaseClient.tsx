@@ -57,7 +57,7 @@ export default function LoginShowcaseClient({ universities, notices, slides }: {
  {msg && <p className="card text-sm font-bold text-slate-800">{msg}</p>}
 
  <div className="flex gap-2">
- {([['notices', '📢 اطلاعیه‌ها'], ['slides', '🖼️ اسلایدها'], ['brands', '🏛️ ارم و نام دانشگاه‌ها']] as const).map(([k, label]) => (
+ {([['notices', '📢 اطلاعیه‌ها'], ['slides', '🖼️ اسلاید‌ها'], ['brands', '🏛️ ارم و نام دانشگاه‌ها']] as const).map(([k, label]) => (
  <button
  key={k}
  onClick={() => setTab(k)}
@@ -140,7 +140,7 @@ export default function LoginShowcaseClient({ universities, notices, slides }: {
  </div>
  )}
 
- {/* ── اسلایدها ── */}
+ {/* ── اسلاید‌ها ── */}
  {tab === 'slides' && (
  <div className="space-y-3">
  <button disabled={busy} onClick={() => setEditS({ title: '', subtitle: '', imageUrl: '', linkUrl: '', universityId: null, isActive: true, sortOrder: slides.length })} className="btn-primary text-xs">

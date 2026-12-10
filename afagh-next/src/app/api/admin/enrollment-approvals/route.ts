@@ -59,14 +59,14 @@ export async function GET(req: NextRequest) {
     const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
     const universityId = (await getCurrentUniversity().catch(() => null))?.id ?? null;
 
-    // فهرست ترمها برای انتخابگر چند صفحه (ادغام دروس، پوشش حقالتدریس،
-    // نقشهای تدریس). ⚠ پیشتر این شاخه وجود نداشت: درخواست
-    // `?action=terms` به شاخهٔ «فهرست درخواستها» میافتاد و `{rows,total}`
-    // برمیگرداند، پس کلاینتها `d.terms` را خالی میگرفتند، هیچ ترمی انتخاب
+    // فهرست ترم‌ها برای انتخابگر چند صفحه (ادغام دروس، پوشش حقالتدریس،
+    // نقش‌های تدریس). ⚠ پیشتر این شاخه وجود نداشت: درخواست
+    // `?action=terms` به شاخهٔ «فهرست درخواست‌ها» میافتاد و `{rows,total}`
+    // برمیگرداند، پس کلاینت‌ها `d.terms` را خالی میگرفتند، هیچ ترمی انتخاب
     // نمیشد و صفحهٔ «ادغام دروس» همیشه «کلاسی یافت نشد» نشان میداد — با
     // اینکه ترم جاری صدها کلاس ادغامی دارد.
     // مرتبسازی: ترم جاری اول، سپس جدیدترینها؛ coalesce چون isCurrent/sortOrder
-    // نالپذیرند و Postgres در DESC نالها را اول میآورد.
+    // نالپذیرند و Postgres در DESC نال‌ها را اول میآورد.
     // 🔒 مرز دانشگاهی fail-closed: universityEq با شناسهٔ ۰/null ⇒ `1 = 0`.
     if (searchParams.get('action') === 'terms') {
       const rows = await db
@@ -301,7 +301,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'empty_patch' }, { status: 400 });
     }
 
-    // 🔒 فقط تأییدهای دانشگاه فعال قابل تغییرند
+    // 🔒 فقط تأیید‌های دانشگاه فعال قابل تغییرند
     const uniId = Number((await getCurrentUniversity().catch(() => null))?.id ?? 0);
     if (!Number.isFinite(uniId) || uniId <= 0) {
       return NextResponse.json({ error: 'university_required' }, { status: 403 });
@@ -364,7 +364,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'invalid_id' }, { status: 400 });
     }
 
-    // 🔒 فقط تأییدهای دانشگاه فعال قابل حذف‌اند
+    // 🔒 فقط تأیید‌های دانشگاه فعال قابل حذف‌اند
     const uniId = Number((await getCurrentUniversity().catch(() => null))?.id ?? 0);
     if (!Number.isFinite(uniId) || uniId <= 0) {
       return NextResponse.json({ error: 'university_required' }, { status: 403 });

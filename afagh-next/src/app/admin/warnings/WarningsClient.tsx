@@ -143,7 +143,7 @@ export default function WarningsClient() {
  <div className="max-w-7xl mx-auto p-4 space-y-4" dir="rtl">
  <div className="flex items-center justify-between flex-wrap gap-2">
  <div>
- <h1 className="text-xl font-bold text-slate-800">هشدارهای زمان‌بندی‌شده</h1>
+ <h1 className="text-xl font-bold text-slate-800">هشدار‌های زمان‌بندی‌شده</h1>
  <p className="text-xs text-slate-500 mt-0.5">
  ارسال خودکار در موعد مقرر روی همهٔ کانال‌های فعال: داخل‌پورتال، پیامک، تلگرام، بله، ایتا، سروش و ای‌گپ
  </p>
@@ -164,7 +164,7 @@ export default function WarningsClient() {
  </div>
  )}
 
- {/* فیلترها */}
+ {/* فیلتر‌ها */}
  <div className="bg-white border border-slate-200 rounded-xl p-3 grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
  <label className="text-xs text-slate-500 space-y-1">
  <span className="block">جست‌وجو (نام/شماره/عنوان)</span>

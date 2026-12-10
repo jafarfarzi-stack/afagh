@@ -6,7 +6,7 @@
 import type { TranscriptRow } from './actions';
 
 /**
- * شمارهٔ دانشجویی قبلیِ همان شخص: رکوردهای دیگر جدول `students` با همان
+ * شمارهٔ دانشجویی قبلیِ همان شخص: رکورد‌های دیگر جدول `students` با همان
  * `userId` (مثلاً انتقالی/تغییر رشته). سمت سرور در page.tsx محاسبه می‌شود؛
  * نیازی به ستون یا مایگریشن جدید نیست.
  */
@@ -30,7 +30,7 @@ export type StudentItem = {
   entryDate?: string | null;
   /** نام استاد راهنمای پایاننامه (از thesis_progress، یک کوئری مجموعهای در page.tsx) */
   supervisorName?: string | null;
-  /** شماره‌های دانشجویی قبلی همین شخص (رکوردهای دیگر با همان userId) */
+  /** شماره‌های دانشجویی قبلی همین شخص (رکورد‌های دیگر با همان userId) */
   previousCodes?: PreviousStudentCode[];
   status: string;
   samaStatusCode?: string | null;
@@ -177,9 +177,9 @@ export type TermGroup = {
   failed: number;
   points: number;
   gpa: number | null;
-  /** واحدهای موثر در معدل نیمسال (مخرج معدل) — سطر «موثر» سما */
+  /** واحد‌های موثر در معدل نیمسال (مخرج معدل) — سطر «موثر» سما */
   effectiveUnits: number;
-  /** واحدهای حذف‌شدهٔ احتساب‌نشده در اخذشده — سطر «حذف» سما */
+  /** واحد‌های حذف‌شدهٔ احتساب‌نشده در اخذشده — سطر «حذف» سما */
   droppedUnits: number;
   /** جمع تجمیعی تا پایان این نیمسال (سطر «کل» سما) */
   cumTaken: number;
@@ -187,7 +187,7 @@ export type TermGroup = {
   cumFailed: number;
   cumPoints: number;
   cumGpa: number | null;
-  /** واحدهای موثر تجمیعی در معدل کل (مخرج معدل کل با سیاست آیین‌نامه) — سطر «موثر» سما */
+  /** واحد‌های موثر تجمیعی در معدل کل (مخرج معدل کل با سیاست آیین‌نامه) — سطر «موثر» سما */
   cumEffectiveUnits: number;
 };
 
@@ -223,7 +223,7 @@ export type TranscriptPrintOptions = {
   showAllQuotas?: boolean;    // همهٔ انواع سهمیه (سهمیه قبولی و نهایی)
   unverified?: boolean;       // «غیرقابل استناد»: واترمارک روی سند + حذف QR
   thesisQualitative: boolean; // نمرهٔ پایان‌نامه/رساله به‌صورت کیفی
-  layout?: '3col' | '2col'; // تعداد ستون نیمسالها (پیشفرض ۳)
+  layout?: '3col' | '2col'; // تعداد ستون نیمسالها (پیش‌فرض ۳)
 };
 
 export const DEFAULT_PRINT_OPTIONS: TranscriptPrintOptions = {

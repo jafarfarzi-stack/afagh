@@ -16,7 +16,7 @@ type NotReadyRow = { staffId: number; staffCode: string | null; name: string; pe
 
 /**
  * استادانی که اوراقشان به بایگانی برنگشته (شرط پرداخت حقالزحمهٔ تصحیح برقرار نیست)
- * بههمراه تعداد پرداختهای ثبتشدهٔ همان ترم، برای هشدار آمادگی پرداخت.
+ * بههمراه تعداد پرداخت‌های ثبتشدهٔ همان ترم، برای هشدار آمادگی پرداخت.
  */
 async function notReadyForTerm(termId: number): Promise<NotReadyRow[]> {
  const res = await db.execute(sql`

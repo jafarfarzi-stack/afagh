@@ -61,7 +61,7 @@ export default function WeeklyMatrixTab() {
 
  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
- <span className="text-slate-500 block text-2xs mb-1">واحدهای موظفی:</span>
+ <span className="text-slate-500 block text-2xs mb-1">واحد‌های موظفی:</span>
  <span className="text-lg font-extrabold text-indigo-950">
  {faNum(inspectorStats.totalUnits)} از {faNum(inspectorProf.maxWeeklyUnits)} واحد
  </span>
@@ -81,7 +81,7 @@ export default function WeeklyMatrixTab() {
  </div>
 
  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
- <span className="text-slate-500 block text-2xs mb-1">روزهای حضور:</span>
+ <span className="text-slate-500 block text-2xs mb-1">روز‌های حضور:</span>
  <span className="text-lg font-extrabold text-emerald-950">
  {faNum(inspectorStats.distinctDays)} روز در هفته
  </span>

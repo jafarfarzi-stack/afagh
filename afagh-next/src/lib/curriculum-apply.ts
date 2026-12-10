@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════
 // فاز ۵ — Resolution DB-backed: «کدام نسخهٔ برنامه برای این دانشجو قابل اعمال است؟»
 // ────────────────────────────────────────────────────────────────────────
-// لایهٔ میانی بین موتورها (enroll/graduation/regulations) و Resolver خالص:
+// لایهٔ میانی بین موتور‌ها (enroll/graduation/regulations) و Resolver خالص:
 //   بارگیری نسخه‌ها از DB → فیلتر رشته/مقطع → Resolver خالص (وضعیت/نوع/پنجره/گرایش)
 // → بازگرداندن ردیف کامل نسخه + دلیل (reason) برای Audit و پیام‌های صریح.
 //
@@ -58,7 +58,7 @@ export async function resolveStudentCurriculum(
   if (!stu) return { version: null, reason: 'NO_VERSIONS', candidates: [] };
   if (!stu.majorId) return { version: null, reason: 'NO_MAJOR_OR_DEGREE', candidates: [] };
 
-  // فقط نسخه‌های همین رشته — بقیهٔ فیلترها (وضعیت/نوع/مقطع/گرایش/پنجره) در Resolver خالص
+  // فقط نسخه‌های همین رشته — بقیهٔ فیلتر‌ها (وضعیت/نوع/مقطع/گرایش/پنجره) در Resolver خالص
   const rows = await db
     .select(RESOLUTION_COLUMNS)
     .from(curriculum_versions)
@@ -150,7 +150,7 @@ export async function resolveStudentCurricula(studentId: number): Promise<Studen
   };
 }
 
-/** پیام فارسیِ صریح برای هر دلیلِ حل‌نشدن — برای reasons در موتورها و UI */
+/** پیام فارسیِ صریح برای هر دلیلِ حل‌نشدن — برای reasons در موتور‌ها و UI */
 export function resolutionReasonMessage(reason: ResolutionOutcome['reason']): string {
   switch (reason) {
     case 'NO_VERSIONS': return 'برای این رشته هیچ نسخهٔ برنامهٔ درسی ثبت نشده است.';

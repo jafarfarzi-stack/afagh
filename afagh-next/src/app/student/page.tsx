@@ -121,7 +121,7 @@ export default async function StudentDashboardPage() {
 
   const profMap = buildProfNameMap(profUsers);
 
-  // جمعِ واحدهای ترمِ جاری — برای ویترینِ بالای صفحه (درس‌های حذف‌شده شمرده نمی‌شوند)
+  // جمعِ واحد‌های ترمِ جاری — برای ویترینِ بالای صفحه (درس‌های حذف‌شده شمرده نمی‌شوند)
   const activeEnrollments = currentEnrollments.filter(c => c.status !== 'DROPPED');
   const unitsSum = activeEnrollments.reduce((s, c) => s + (Number(c.units) || 0), 0);
 

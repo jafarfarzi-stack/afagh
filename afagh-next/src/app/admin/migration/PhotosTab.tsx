@@ -115,7 +115,7 @@ export default function PhotosTab() {
 
  {report.errors.length > 0 && (
  <Msg kind="err">
- <p className="mb-1 font-bold">خطاها:</p>
+ <p className="mb-1 font-bold">خطا‌ها:</p>
  {report.errors.slice(0, 8).map((e, i) => <p key={i}>{e}</p>)}
  </Msg>
  )}

@@ -3,7 +3,7 @@ import Link from 'next/link';
 /** نوار مراحل شش‌گانه — معادل جریان «تبدیل اطلاعات سازمان سنجش» در ساما */
 const STEPS = [
  { key: 'files', label: 'فایل‌ها', href: '/admin/sanjesh' },
- { key: 'fields', label: 'تطبیق فیلدها', href: 'fields' },
+ { key: 'fields', label: 'تطبیق فیلد‌ها', href: 'fields' },
  { key: 'values', label: 'جدول براورد', href: 'values' },
  { key: 'rows', label: 'لیست سنجش', href: 'rows' },
  { key: 'matched', label: 'تطبیق داده شده', href: 'matched' },

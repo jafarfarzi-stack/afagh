@@ -3,7 +3,7 @@
  * فاز ۶ — تولید جلسات واقعی (class_sessions) از schedules
  * ────────────────────────────────────────────────────────────────────────
  * پاسخ به «تولید ۱۶ جلسه» در UI سابق که فقط یک عدد ثابت نمایش می‌داد:
- *   این‌جا از روی سطرهای واقعی `schedules` (روز هفته + ساعت شروع/پایان)
+ *   این‌جا از روی سطر‌های واقعی `schedules` (روز هفته + ساعت شروع/پایان)
  *   و `academic_terms.startDate`، تاریخ جلسات شمسی ساخته و در جدول
  *   `class_sessions` درج می‌شود — تراکنشی، idempotent و همراه audit.
  *
@@ -50,7 +50,7 @@ export interface GenerateSessionsResult {
   generated: number;
   /** تعداد جلساتی که از قبل وجود داشتند و رد شدند (idempotent) */
   skipped: number;
-  /** هشدارهای غیرمسدودکننده (روز نامعتبر و…) */
+  /** هشدار‌های غیرمسدودکننده (روز نامعتبر و…) */
   warnings: string[];
   error?: string;
   offerings: number;
@@ -452,7 +452,7 @@ export async function inspectSchedulingHardConflicts(termId: number): Promise<{
   rowCount: number;
 }> {
   // این سه پرسوجو به هم وابسته نیستند — قبلاً پشتسرهم اجرا میشدند (۳ RTT
-  // جداگانه) و در صفحهٔ برنامهريزي روی ترمهای بزرگ ~۱ ثانیه به TTFB اضافه
+  // جداگانه) و در صفحهٔ برنامهريزي روی ترم‌های بزرگ ~۱ ثانیه به TTFB اضافه
   // میکردند. `Promise.all` همان نتایج را در یک RTT میدهد.
   const [schedRows, profByOffering, roomCap] = await Promise.all([
     loadTermSchedules(db, termId),

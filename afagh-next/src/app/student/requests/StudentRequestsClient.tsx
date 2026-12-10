@@ -567,7 +567,7 @@ export default function StudentRequestsClient({
                 </div>
               )}
 
-              {/* فیلدهای پویا */}
+              {/* فیلد‌های پویا */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {effectiveSchema.map((field: DynField) => {
@@ -830,7 +830,7 @@ export default function StudentRequestsClient({
                   {hasCheckpoints && (
                     <div className="bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-200/70 space-y-2">
                       <h4 className="text-xs font-black text-indigo-950 flex items-center gap-1.5">
-                        <span>🏛️ وضعیت استعلام موازی واحدهای تسویه:</span>
+                        <span>🏛️ وضعیت استعلام موازی واحد‌های تسویه:</span>
                       </h4>
                       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                         {req.checkpoints?.map(cp => (

@@ -23,14 +23,14 @@ export type PlanningScope = 'admin' | 'dept';
 /**
  * ⚡ کش کوتاهعمرِ «کارتابل کامل» (ماژول-level، نه state فقط همین mount).
  *
- * HAR واقعی (۱۵۷ درخواست): با جابهجایی بین تبهای برنامهریزی، صفحه دوباره
+ * HAR واقعی (۱۵۷ درخواست): با جابهجایی بین تب‌های برنامه‌ریزی، صفحه دوباره
  * mount میشد و همان Server Action دقیقاً دوباره اجرا میشد — دو POST یکسان
  * `next-action=60ad…` / بدنه `[111]` / هرکدام ۱٫۷MB و wait≈۱۰۰۰ms،
  * تنها ۲٫۹ ثانیه فاصله. یعنی نیمی از هزینهٔ پیمایش، تکرار محض بود.
  *
  * اعتبار فقط ۲۰ ثانیه است؛ هر عملیات ذخیرهشده (reloadWorkspace / تغییر
  * سهمیهٔ سالن / تغییر ترم) کش را باطل میکند تا دادهٔ کهنه نمایش نگیریم.
- * درخواستهای همزمان با یک کلید هم dedupe میشوند (StrictMode / دابل effect).
+ * درخواست‌های همزمان با یک کلید هم dedupe میشوند (StrictMode / دابل effect).
  */
 type FullWorkspace = Extract<SchedulingWorkspaceResult, { ok: true }>;
 const WORKSPACE_TTL_MS = 20_000;
@@ -237,7 +237,7 @@ function useDepartmentPlanning(initial: SchedulingWorkspace, initialTab?: string
  // این دو در applyWorkspace تنظیم نمیشوند (فقط initial-literalهای useState)
  const ww: any = w;
  setEditingProfId(ww.professors[0]?.id ?? 1);
- // همان هیوریستیکِ پیشفرضِ بازرس: استادی که بیشترین ارائهٔ مصوب را دارد
+ // همان هیوریستیکِ پیش‌فرضِ بازرس: استادی که بیشترین ارائهٔ مصوب را دارد
  const counts = new Map<number, number>();
  for (const o of ww.approvedOfferings ?? []) {
  const pid = o.professorId ?? 0;
@@ -274,7 +274,7 @@ function useDepartmentPlanning(initial: SchedulingWorkspace, initialTab?: string
  /** بازخوانی سبک فقط سهمیه‌های سالن (بعد از تخصیص/لغو/واگذاری) — بدون بارگذاری سنگین کل کارتابل */
  const reloadRoomGrants = () => {
  if (!selectedTermId) return;
- // سهمیهها عوض شد ⇒ کش کارتابل کامل دیگر معتبر نیست.
+ // سهمیه‌ها عوض شد ⇒ کش کارتابل کامل دیگر معتبر نیست.
  invalidateWorkspaceCache();
  getRoomGrantsAction(selectedTermId)
  .then(res => {
@@ -422,7 +422,7 @@ function useDepartmentPlanning(initial: SchedulingWorkspace, initialTab?: string
  );
  } else {
  showToast(
- `هیچ گروهی ثبت نشد${res.errors[0] ? ` — ${res.errors[0]}` : '؛ قیدهای فاز/ظرفیت/تکرار اجازه ندادند.'}`,
+ `هیچ گروهی ثبت نشد${res.errors[0] ? ` — ${res.errors[0]}` : '؛ قید‌های فاز/ظرفیت/تکرار اجازه ندادند.'}`,
  'warning',
  );
  }
@@ -519,7 +519,7 @@ function useDepartmentPlanning(initial: SchedulingWorkspace, initialTab?: string
  const handleAssignProfessorToCourse = (demandId: number, profId: number) => {
  setCourseDemands(prev => prev.map(d => d.id === demandId ? { ...d, preferredProfId: profId } : d));
  const targetProf = professors.find(p => p.id === profId);
- showToast(`استاد «${targetProf?.name}» به عنوان مدرس این درس تعیین شد.`, 'info');
+ showToast(`استاد «${targetProf?.name}» به‌عنوان مدرس این درس تعیین شد.`, 'info');
  };
 
  // Change professor assigned to a specific group of a course

@@ -77,7 +77,7 @@ export default function SahamClient({ stats, lookups }: { stats: SahamStat[]; lo
  limit: limit || undefined,
  });
 
- /** دکمهٔ اصلی: شمارش رکوردهای همهٔ مؤسسه‌های انتخاب‌شده با فیلترهای فعلی */
+ /** دکمهٔ اصلی: شمارش رکورد‌های همهٔ مؤسسه‌های انتخاب‌شده با فیلتر‌های فعلی */
  const apply = async () => {
  if (needTerm) { setErr('برای گزارش آموزشگران اول نیمسال را انتخاب کنید.'); return; }
  if (!rows.length) { setErr('هیچ مؤسسه‌ای انتخاب نشده است.'); return; }
@@ -172,7 +172,7 @@ export default function SahamClient({ stats, lookups }: { stats: SahamStat[]; lo
  ))}
  </div>
 
- {/* فیلترها */}
+ {/* فیلتر‌ها */}
  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
  {kind === 'students' && (
  <label className="text-2xs text-slate-600">وضعیت تحصیلی
@@ -252,7 +252,7 @@ export default function SahamClient({ stats, lookups }: { stats: SahamStat[]; lo
  {busy === 'all' ? '⏳ در حال ساخت…' : `⬇️ دانلود اکسل یک‌فایلی (${fa(rows.length)} مؤسسه)`}
  </button>
  <button onClick={reset} className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100">
- ↺ پاک‌کردن فیلترها
+ ↺ پاک‌کردن فیلتر‌ها
  </button>
  {progress && <span className="text-2xs font-bold text-slate-500">{progress}</span>}
  </div>
@@ -265,7 +265,7 @@ export default function SahamClient({ stats, lookups }: { stats: SahamStat[]; lo
  </div>
  ) : (
  <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50/70 p-2 text-2xs font-bold text-amber-800">
- ⚠️ فیلترها تغییر کرده‌اند؛ برای اعداد به‌روز دوباره «اعمال فیلتر و محاسبهٔ تعداد» را بزنید.
+ ⚠️ فیلتر‌ها تغییر کرده‌اند؛ برای اعداد به‌روز دوباره «اعمال فیلتر و محاسبهٔ تعداد» را بزنید.
  </div>
  )
  )}
@@ -371,8 +371,8 @@ export default function SahamClient({ stats, lookups }: { stats: SahamStat[]; lo
  <li>برای فایل بزرگ‌تر، فیلتر را تنگ‌تر کنید (وضعیت/رشته/ورودی) یا چند نوبت بگیرید.</li>
  </ul>
  <div className="mt-2 flex flex-wrap gap-3">
- <Link prefetch={false} href="/admin/saham/settings" className="font-bold text-indigo-700 underline">⚙️ تنظیمات کدهای مؤسسه (استان/شهر استقرار)</Link>
- <Link prefetch={false} href="/admin/migration" className="font-bold text-indigo-700 underline">تکمیل کدها و نگاشت‌ها</Link>
+ <Link prefetch={false} href="/admin/saham/settings" className="font-bold text-indigo-700 underline">⚙️ تنظیمات کد‌های مؤسسه (استان/شهر استقرار)</Link>
+ <Link prefetch={false} href="/admin/migration" className="font-bold text-indigo-700 underline">تکمیل کد‌ها و نگاشت‌ها</Link>
  <Link prefetch={false} href="/admin/students" className="font-bold text-indigo-700 underline">پروندهٔ دانشجویان</Link>
  </div>
  </div>

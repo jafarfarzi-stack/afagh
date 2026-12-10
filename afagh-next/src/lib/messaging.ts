@@ -16,7 +16,7 @@ import { createLogger } from '@/lib/logger';
 
 const log = createLogger({ mod: 'messaging' });
 
-/** رویدادهای حامل کد یک‌بارمصرف — متن آن‌ها هرگز ذخیره/لاگ نمی‌شود */
+/** رویداد‌های حامل کد یک‌بارمصرف — متن آن‌ها هرگز ذخیره/لاگ نمی‌شود */
 const OTP_EVENT_RE = /OTP/i;
 const isOtpEvent = (eventCode: string) => OTP_EVENT_RE.test(eventCode);
 export const OTP_REDACTED_BODY = '[REDACTED]';
@@ -77,7 +77,7 @@ export async function sendSms(to: string, text: string): Promise<DeliveryResult>
   try {
     let ref = '';
     if (provider === 'KAVENEGAR') {
-      // کلید فقط در بخش مسیر (الزام API کاوه‌نگار)؛ پارامترها با POST در بدنه می‌روند
+      // کلید فقط در بخش مسیر (الزام API کاوه‌نگار)؛ پارامتر‌ها با POST در بدنه می‌روند
       // تا کلید/متن در query-stringِ URL (و لاگ‌های واسط) نماند.
       const root = base || 'https://api.kavenegar.com';
       const url = `${root}/v1/${encodeURIComponent(key)}/sms/send.json`;

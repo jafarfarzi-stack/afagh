@@ -26,7 +26,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-/** صفحهٔ حضور و غیاب استاد — همهٔ داده‌ها واقعی (ارائه‌ها، جلسات، دانشجویان و رکوردهای حضور) */
+/** صفحهٔ حضور و غیاب استاد — همهٔ داده‌ها واقعی (ارائه‌ها، جلسات، دانشجویان و رکورد‌های حضور) */
 export default async function ProfessorAttendancePage({ searchParams }: { searchParams: Promise<{ offeringId?: string }> }) {
   const user = await requireRole(['PROFESSOR']);
   const me = await getStaffByUser(user.id);
@@ -151,7 +151,7 @@ export default async function ProfessorAttendancePage({ searchParams }: { search
         .where(and(inArray(enrollments.offeringId, offeringIds), inArray(enrollments.status, ['REGISTERED', 'PENDING_COUNCIL'])))
     : [];
 
-  // رکوردهای حضور: جلسه → وضعیت دانشجو (از طریق enrollmentId)
+  // رکورد‌های حضور: جلسه → وضعیت دانشجو (از طریق enrollmentId)
   const attendanceRows = allSessions.length
     ? await db.select().from(student_class_attendance).where(inArray(student_class_attendance.sessionId, allSessions.map(s => s.id)))
     : [];

@@ -17,7 +17,7 @@ export default async function SavedReportsPage() {
     listSavedReports(),
     getCurrentUniversity().catch(() => null),
   ]);
-  // همان سند چاپیِ مراکز گزارش: آرم/نام دانشگاه + امضاهای قابلتنظیم
+  // همان سند چاپیِ مراکز گزارش: آرم/نام دانشگاه + امضا‌های قابلتنظیم
   const brand = await getReportPrintBrand('custom-report', uni?.id);
 
   return (

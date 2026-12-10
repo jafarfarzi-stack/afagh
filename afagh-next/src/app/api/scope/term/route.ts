@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
   const csrf = assertCsrf(req);
   if (csrf) return csrf;
 
-  // همانند سوییچ دانشگاه: جزئیات/صفحهبندی/پارامترهای موقتی را حذف میکنیم تا
+  // همانند سوییچ دانشگاه: جزئیات/صفحهبندی/پارامتر‌های موقتی را حذف میکنیم تا
   // بعد از عوضکردن ترم، دوباره همان صفحهٔ جزئیات و نوار بازگشتش ظاهر نشود.
   const rawBack = safeBackPath(req.headers.get('referer'));
   const back = isDetailPath(rawBack)

@@ -241,7 +241,7 @@ export async function mergeGroups(fromOfferingId: number, toOfferingId: number):
   return { ok: true, updated: moved.rows.length };
 }
 
-// انتخاب واحد جمعی: ثبت‌نام studentIds در offeringId با رد تکراری‌ها و نامعتبرها
+// انتخاب واحد جمعی: ثبت‌نام studentIds در offeringId با رد تکراری‌ها و نامعتبر‌ها
 export async function bulkEnroll(offeringId: number, studentIds: number[]): Promise<ClassMutationResult> {
   await requireRole(['ADMIN']);
   const ids = [...new Set((studentIds ?? []).map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 500);

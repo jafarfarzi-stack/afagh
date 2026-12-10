@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════
-// هلپرها و تایپ‌های مشترک گزارش‌ها (بدون 'use server' — چون توابع/ثابت‌های
+// هلپر‌ها و تایپ‌های مشترک گزارش‌ها (بدون 'use server' — چون توابع/ثابت‌های
 // غیرasync هم اکسپورت می‌کند؛ فایل‌های r-*.ts و actions.ts از اینجا می‌خوانند.
 // ══════════════════════════════════════════════════════════════════════
 import { db } from '@/db';
@@ -12,16 +12,16 @@ import { isRealUniversityId } from '@/lib/university-scope';
 export const PER = 50;
 
 export type ReportFilters = {
-  /** کد یک ترم (سازگاری عقبرو با همهٔ ماژولهای r-*.ts)؛ خالی = بدون فیلتر ترم */
+  /** کد یک ترم (سازگاری عقبرو با همهٔ ماژول‌های r-*.ts)؛ خالی = بدون فیلتر ترم */
   term?: string;
   /**
-   * فهرست ترمهای انتخابشده، جدا شده با ویرگول (مثلاً «14051,14052»).
+   * فهرست ترم‌های انتخابشده، جدا شده با ویرگول (مثلاً «14051,14052»).
    * وقتی بیش از یک ترم باشد، `runReport` هر ترم را جدا اجرا و نتایج را
    * با ستون «ترم» ادغام میکند. یکترم/همهترمها همچنان از `term` میگذرند.
    */
   terms?: string;
   /**
-   * فهرست کدهای دانشجویی (ویرگول/فاصله/خط جدید/بازه) — «فقط همین‌ها را بیاور».
+   * فهرست کد‌های دانشجویی (ویرگول/فاصله/خط جدید/بازه) — «فقط همین‌ها را بیاور».
    * کاربر فهرست را از Excel می‌چسباند؛ تجزیه در `@/lib/code-list` انجام می‌شود.
    * خالی = بدون فیلتر. اگر متنی بدهید که هیچ کد معتبری ندارد، عمداً «هیچ ردیفی»
    * برمی‌گردد (fail-closed) تا فیلترِ خراب به‌معنای «همه» تفسیر نشود.
@@ -54,7 +54,7 @@ export type ReportFilters = {
   /** اندازهٔ صفحه برای مسیر چاپ/خروجی — پیش‌فرض ۵۰ (فقط برای کاهش رفت‌وبرگشت) */
   pageSize?: number;
   universityId?: number;
-  /** فیلترهای سفارشی ماژول‌ها (مثل gradeStatus/samaCode/onlyStale) */
+  /** فیلتر‌های سفارشی ماژول‌ها (مثل gradeStatus/samaCode/onlyStale) */
   [key: string]: string | number | boolean | undefined;
 };
 
@@ -76,10 +76,10 @@ export type ReportColumn = {
   line?: 'top' | 'bottom';
 };
 /**
- * یک ردیفِ گزارش — علاوه بر ستونهای واقعی، میتواند «نشانگرهای ساختاری» داشته
- * باشد تا گزارشهای گروهبندیشده (مثل fqSumTa) بدون تغییر نوعِ `ReportResult.rows`
+ * یک ردیفِ گزارش — علاوه بر ستونهای واقعی، میتواند «نشانگر‌های ساختاری» داشته
+ * باشد تا گزارش‌های گروهبندیشده (مثل fqSumTa) بدون تغییر نوعِ `ReportResult.rows`
  * بتوانند ردیفِ «بند دانشکده» و «جمع رشته» را از ردیف داده تشخیص دهند.
- * رندرکنندهها (جدولِ صفحه و چاپ) فقط همین چهار کلید را میخوانند.
+ * رندرکننده‌ها (جدولِ صفحه و چاپ) فقط همین چهار کلید را میخوانند.
  */
 export type ReportRow = Record<string, unknown> & {
   /** نوعِ ردیفِ ساختاری — نبودش یعنی ردیفِ معمولیِ داده */
@@ -109,7 +109,7 @@ export type ReportResult = {
   /**
    * ردیفِ «جمع» برای پایینِ جدول (tfoot) — مثل فرم‌های رسمیِ کاغذی که یک ردیفِ
    * جمعِ سیاه در انتها دارند. فقط ماژول‌هایی که خودشان این ردیف را می‌سازند
-   * پر می‌کنند؛ کلیدها همان `columns[].key` هستند. این ردیف **جزو** `rows`
+   * پر می‌کنند؛ کلید‌ها همان `columns[].key` هستند. این ردیف **جزو** `rows`
    * نیست، پس صفحه‌بندی/CSV دست‌نخورده می‌ماند.
    */
   totals?: Record<string, unknown>;
@@ -128,7 +128,7 @@ export type FilterOptions = {
   universityTitle: string;
   /** آرم دانشگاهِ فعال (universities.logoUrl ← تنظیمات UNIVERSITY_LOGO) */
   universityLogoUrl: string;
-  /** برچسب جایگاههای امضای فرم جاری، از «تنظیمات سامانه» */
+  /** برچسب جایگاه‌های امضای فرم جاری، از «تنظیمات سامانه» */
   signers: string[];
 };
 
@@ -139,7 +139,7 @@ export function faStatus(s: unknown): string {
   return STUDENT_STATUS_FA[k] ?? k;
 }
 
-/** هلپرهای مشترک گزارش‌ها — ماژول‌های r-*.ts از همین‌ها استفاده می‌کنند */
+/** هلپر‌های مشترک گزارش‌ها — ماژول‌های r-*.ts از همین‌ها استفاده می‌کنند */
 export function studentWhere(f: ReportFilters, alias = 's') {
   const a = sql.identifier(alias);
   const c = [];
@@ -156,7 +156,7 @@ export function studentWhere(f: ReportFilters, alias = 's') {
   if (f.facultyId) c.push(sql`m."facultyId" = ${f.facultyId}`);
   if (f.departmentId) c.push(sql`m."departmentId" = ${f.departmentId}`);
   if (f.majorId) c.push(sql`${a}."majorId" = ${f.majorId}`);
-  if (f.entryYear) c.push(sql`${a}."entryYear" = ${f.entryYear}`);  /* ── لیستِ کدهای دانشجویی (چسباندن از Excel) ──
+  if (f.entryYear) c.push(sql`${a}."entryYear" = ${f.entryYear}`);  /* ── لیستِ کد‌های دانشجویی (چسباندن از Excel) ──
      فقط دانشجویانِ همان فهرست. اگر متن داده شده ولی هیچ کد معتبری ندارد،
      `1=0` می‌گذاریم تا فیلترِ خراب به «همهٔ دانشجویان» تبدیل نشود. */
   if (typeof f.studentCodes === 'string' && f.studentCodes.trim()) {
@@ -199,7 +199,7 @@ export function studentWhere(f: ReportFilters, alias = 's') {
     )`);
   }
   if (f.nationalCode) {
-    // کدهای ذخیره‌شده انگلیسی‌اند؛ ارقام فارسی ورودی نرمال می‌شود تا کدهای SA/SS هم پیدا شوند.
+    // کد‌های ذخیره‌شده انگلیسی‌اند؛ ارقام فارسی ورودی نرمال می‌شود تا کد‌های SA/SS هم پیدا شوند.
     // فرار ٪ _ \ تا wildcard تزریقی معنا نگیرد (با ESCAPE '\').
     const like = `%${escapeLikeChars(toEnDigits(String(f.nationalCode)))}%`;
     c.push(sql`u."nationalCode" ILIKE ${like} ESCAPE '\\'`);
@@ -213,7 +213,7 @@ export function studentWhere(f: ReportFilters, alias = 's') {
   return c;
 }
 
-/** شرطِ «فقط کدهای دانشجوییِ این فهرست» — null یعنی فیلتری اعمال نشود */
+/** شرطِ «فقط کد‌های دانشجوییِ این فهرست» — null یعنی فیلتری اعمال نشود */
 export function studentCodeCond(f: ReportFilters, alias = 's') {
   if (typeof f.studentCodes !== 'string' || !f.studentCodes.trim()) return null;
   const picked = parseCodeList(f.studentCodes, { minDigits: 4, maxDigits: 20 }).codes;

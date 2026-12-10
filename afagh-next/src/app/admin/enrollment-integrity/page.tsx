@@ -32,7 +32,7 @@ export default async function EnrollmentIntegrityPage() {
  );
  }
 
- // پیشفرض: «ترم جاری» — اسکنِ ۶۷ هزار ارائهٔ کل دانشگاه ۳ ثانیه طول میکشید.
+ // پیش‌فرض: «ترم جاری» — اسکنِ ۶۷ هزار ارائهٔ کل دانشگاه ۳ ثانیه طول میکشید.
  const cur = await db.execute<{ id: number; termCode: string | null }>(sql`
  SELECT id, "termCode" FROM academic_terms
  WHERE "universityId" = ${uni.id} AND "isCurrent" = 1

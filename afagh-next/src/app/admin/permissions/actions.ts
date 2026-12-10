@@ -4,7 +4,7 @@
  * ══════════════════════════════════════════════════════════════════
  *  Server Actions صفحهٔ «ماتریس پویا و مدیریت سطوح دسترسی» (RBAC)
  *
- *  پیش از این، کل صفحه Mock بود: نقش‌ها و مجوزها در خودِ کامپوننت hardcode
+ *  پیش از این، کل صفحه Mock بود: نقش‌ها و مجوز‌ها در خودِ کامپوننت hardcode
  *  شده بودند، هیچ اکشن سروری وجود نداشت و تیک‌ها فقط در state مرورگر
  *  می‌نشستند — به همین دلیل «دکمهٔ تأیید» نداشت، با خروج و ورود مجدد همه‌چیز
  *  برمی‌گشت و نقش‌های واقعی سامانه (دانشجو، مدیر گروه، …) اصلاً دیده نمی‌شدند.
@@ -54,10 +54,10 @@ export interface PermissionsWorkspace {
 }
 
 /**
- * کاتالوگ مجوزها را idempotent با فایل مرجع هم‌تراز می‌کند.
+ * کاتالوگ مجوز‌ها را idempotent با فایل مرجع هم‌تراز می‌کند.
  *
  * چرا اینجا؟ نصب‌های قبلی (پیش از افزوده‌شدن این بخش به seed-base) جدول
- * `permissions` خالی دارند و صفحه بدون داده باز می‌شد. این تابع فقط مجوزهای
+ * `permissions` خالی دارند و صفحه بدون داده باز می‌شد. این تابع فقط مجوز‌های
  * *نبوده* را اضافه می‌کند و هرگز تخصیص‌های نقش را دست نمی‌زند.
  */
 async function ensurePermissionCatalog(): Promise<void> {
@@ -72,7 +72,7 @@ async function ensurePermissionCatalog(): Promise<void> {
   log.info('permission_catalog_synced', { added: missing.length });
 }
 
-/** دادهٔ واقعی صفحه: نقش‌ها + شمار کاربران هر نقش + کاتالوگ مجوزها + ماتریس فعلی */
+/** دادهٔ واقعی صفحه: نقش‌ها + شمار کاربران هر نقش + کاتالوگ مجوز‌ها + ماتریس فعلی */
 export async function getPermissionsWorkspaceAction(): Promise<
   { ok: true; data: PermissionsWorkspace } | { ok: false; error: string }
 > {
@@ -134,7 +134,7 @@ export async function getPermissionsWorkspaceAction(): Promise<
 /**
  * ذخیرهٔ ماتریس یک نقش — «تأیید تغییر دسترسی».
  *
- * کل مجموعهٔ مجوزهای نقش جایگزین می‌شود (delete + insert در یک تراکنش) تا
+ * کل مجموعهٔ مجوز‌های نقش جایگزین می‌شود (delete + insert در یک تراکنش) تا
  * حالت نهایی دقیقاً همان چیزی باشد که مدیر روی صفحه دیده است.
  */
 export async function saveRolePermissionsAction(input: { roleId: number; codes: string[] }) {
@@ -154,9 +154,9 @@ export async function saveRolePermissionsAction(input: { roleId: number; codes: 
     ? await db.select({ id: permissions.id, code: permissions.code }).from(permissions).where(inArray(permissions.code, requested))
     : [];
   const unknown = requested.filter((c) => !permRows.some((p) => p.code === c));
-  if (unknown.length) return fail(`این مجوزها در کاتالوگ سامانه تعریف نشده‌اند: ${unknown.join('، ')}`);
+  if (unknown.length) return fail(`این مجوز‌ها در کاتالوگ سامانه تعریف نشده‌اند: ${unknown.join('، ')}`);
 
-  // 🔒 گارد قفل‌شدن مدیر: نقش ADMIN نباید مجوزهای مدیریتی خود را از دست بدهد،
+  // 🔒 گارد قفل‌شدن مدیر: نقش ADMIN نباید مجوز‌های مدیریتی خود را از دست بدهد،
   //    وگرنه هیچ‌کس دیگر نمی‌تواند وارد همین صفحه شود و ماتریس را برگرداند.
   if (role.code === 'ADMIN' && !requested.includes('system:manage_roles')) {
     return fail('مجوز «مدیریت نقش و دسترسی» را نمی‌توان از نقش مدیر ارشد برداشت (خطر قفل‌شدن سامانه).');

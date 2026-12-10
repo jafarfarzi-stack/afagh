@@ -243,7 +243,7 @@ export default async function TranscriptView({
   // ── خلاصهٔ همان نیمسال (نمای «کارنامهٔ نیمسال») ──
   // معدل نیمسال فقط از دروسِ عددیِ همان ترم ساخته می‌شود؛ آوردن معدل کل روی
   // سندِ یک نیمسال، سند را گمراه‌کننده می‌کرد. نام‌ها با پیشوند `scope` تا با
-  // متغیرهای محلیِ حلقهٔ ترم (termGpa/termGradedUnits) قاطی نشوند.
+  // متغیر‌های محلیِ حلقهٔ ترم (termGpa/termGradedUnits) قاطی نشوند.
   let scopeEnrolledUnits = 0;
   let scopePassedUnits = 0;
   let scopeGradedUnits = 0;
@@ -475,7 +475,7 @@ export default async function TranscriptView({
         </div>
 
         {/* ۱.۵ نوار «غیرقابل استناد» — باید در **چاپ** هم دیده شود، نه فقط روی صفحه.
-            عمداً «متن + کادر ضخیم» است نه فقط پس‌زمینهٔ رنگی (بسیاری از چاپگرها
+            عمداً «متن + کادر ضخیم» است نه فقط پس‌زمینهٔ رنگی (بسیاری از چاپگر‌ها
             پس‌زمینه را حذف می‌کنند). متنِ نوار همان سیاست سند است: نسخهٔ مشاهده‌ای
             تا تأیید کارشناس، سند استنادی نیست و نسخهٔ معتبر از مسیر درخواست صادر می‌شود. */}
         {transcriptQr ? (
@@ -728,10 +728,10 @@ export default async function TranscriptView({
           <table className="w-full min-w-[560px] text-center text-2xs border-collapse font-bold rt">
             <tbody>
               <tr className="bg-slate-100 border-b border-slate-400 text-slate-700">
-                <td className="p-2 border-l border-slate-300">{isTermView ? 'واحدهای اخذشده' : 'کل واحدهای اخذشده'}</td>
-                <td className="p-2 border-l border-slate-300">{isTermView ? 'واحدهای گذرانده' : 'کل واحدهای گذرانده'}</td>
-                <td className="p-2 border-l border-slate-300">{isTermView ? 'واحدهای مردودی' : 'کل واحدهای مردودی'}</td>
-                <td className="p-2 border-l border-slate-300">واحدهای مؤثر در معدل</td>
+                <td className="p-2 border-l border-slate-300">{isTermView ? 'واحد‌های اخذشده' : 'کل واحد‌های اخذشده'}</td>
+                <td className="p-2 border-l border-slate-300">{isTermView ? 'واحد‌های گذرانده' : 'کل واحد‌های گذرانده'}</td>
+                <td className="p-2 border-l border-slate-300">{isTermView ? 'واحد‌های مردودی' : 'کل واحد‌های مردودی'}</td>
+                <td className="p-2 border-l border-slate-300">واحد‌های مؤثر در معدل</td>
                 <td className="p-2 border-l border-slate-300 bg-slate-200 text-slate-950">
                   {isTermView ? 'معدل نیمسال' : 'معدل کل دوره (GPA)'}
                 </td>
@@ -756,7 +756,7 @@ export default async function TranscriptView({
             <div className="bg-emerald-50 px-3 py-1.5 border-t border-emerald-200 text-3xs text-emerald-900 font-medium flex items-center justify-between">
               <span>✨ {officialGpaData.policy === 'EXCLUDE_ALWAYS'
                 ? <>تعداد <b>{officialGpaData.excludedCount} نمره مردودی</b> طبق دادنامهٔ هیئت عمومی دیوان عدالت اداری و بخشنامهٔ ۲/۲۱/۲۸۳۴۲۸ از معدل کل حذف شد؛ در ریزنمرات و میانگین نیمسال باقی است.</>
-                : <>تعداد <b>{officialGpaData.excludedCount} نمره مردودی</b> پس از قبولی مجدد در درس، طبق آییننامهٔ ملاک از مخرج و صورت معدل کل کسر گردید.</>}</span>
+                : <>تعداد <b>{officialGpaData.excludedCount} نمره مردودی</b> پس از قبولی مجدد در درس، طبق آیین‌نامهٔ ملاک از مخرج و صورت معدل کل کسر گردید.</>}</span>
               <span className="font-bold text-emerald-950">آیین‌نامه ملاک عمل</span>
             </div>
           )}
@@ -765,7 +765,7 @@ export default async function TranscriptView({
         {/* ۵. بلوک رسمیت: در نسخهٔ مشاهده‌ای حذف شد — رمز تایید (QR) تنها پس از تأیید درخواست
             کارنامهٔ معتبر، در بخش تعاملیِ زیرِ سند نمایش داده می‌شود. */}
 
-        {/* ۶. متن حقوقی سند و محل امضا و مهرهای رسمی */}
+        {/* ۶. متن حقوقی سند و محل امضا و مهر‌های رسمی */}
         <div className="mt-6 pt-3 border-t border-slate-400 text-3xs text-slate-600 space-y-4">
           <p className="leading-relaxed">
             {transcriptQr ? (

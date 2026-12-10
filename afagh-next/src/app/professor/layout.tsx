@@ -29,7 +29,7 @@ export default async function ProfessorLayout({ children }: { children: React.Re
 
   // ── ⚡ واکشیِ موازیِ سربرگ ─────────────────────────────────────────────────
   // پیش‌تر این زنجیره پشتِ سرِ هم اجرا می‌شد: عکس → گروه → سرپرستیِ گروه‌ها →
-  // مجوزهای سفارشی → حساب‌های هم‌شخص → مدتِ قفل → وضعیت قفل → فیلتر نیمسال →
+  // مجوز‌های سفارشی → حساب‌های هم‌شخص → مدتِ قفل → وضعیت قفل → فیلتر نیمسال →
   // ارم دانشگاه → تنظیماتِ ارم؛ یعنی تا ۱۰ رفت‌و‌برگشتِ دیتابیس که تأخیرشان
   // جمع می‌شد و کاربر «لگ» حس می‌کرد. همهٔ این‌ها فقط به `user` و `me` وابسته‌اند،
   // پس یک‌جا و با هم اجرا می‌شوند.
@@ -61,8 +61,8 @@ export default async function ProfessorLayout({ children }: { children: React.Re
     user.roles.includes('DEP_HEAD') && me
       ? headedDepartments(me.id, me.departmentId ?? null)
       : Promise.resolve([] as Awaited<ReturnType<typeof headedDepartments>>),
-    // فقط مجوزهای «نقش سفارشی» شمرده می‌شود؛ نقش‌های سیستمی (DEP_HEAD/PROFESSOR/
-    // STUDENT) مجوزهای ذاتی دارند و نباید لینک «داشبورد مدیریت» بسازند.
+    // فقط مجوز‌های «نقش سفارشی» شمرده می‌شود؛ نقش‌های سیستمی (DEP_HEAD/PROFESSOR/
+    // STUDENT) مجوز‌های ذاتی دارند و نباید لینک «داشبورد مدیریت» بسازند.
     alreadyAdmin ? Promise.resolve([] as string[]) : getUserCustomPermissionCodes(user.id).catch(() => [] as string[]),
     // حساب‌های هم‌شخص (کد پرسنلی/دانشجویی دیگرِ همین کدملی) برای بنر جابه‌جایی
     getSiblingAccounts().catch(() => []),
@@ -111,7 +111,7 @@ export default async function ProfessorLayout({ children }: { children: React.Re
     <div className="app-page min-h-screen bg-slate-50 print:!bg-white" dir="rtl">
       <header className="app-header print:hidden bg-slate-900 text-white sticky top-0 z-40">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 p-4">
-          {/* تک‌ردیفه مثل پنل مدیر: ارم + هویت + همهٔ ابزارها (نیمسال/نقش/راهنما/خروج) */}
+          {/* تک‌ردیفه مثل پنل مدیر: ارم + هویت + همهٔ ابزار‌ها (نیمسال/نقش/راهنما/خروج) */}
           <div className="flex flex-wrap items-center gap-2 min-w-0 w-full">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               {/* ارم دانشگاه جای حرف ثابت «آفاق» — اگر ارمی ثبت نشده باشد،
@@ -167,7 +167,7 @@ export default async function ProfessorLayout({ children }: { children: React.Re
                       : undefined
                 }
               />
-              {/* ابزارهای یکسان با بقیهٔ کارتابل‌ها — از `HeaderActions`.
+              {/* ابزار‌های یکسان با بقیهٔ کارتابل‌ها — از `HeaderActions`.
                   (پیش‌تر هر کارتابل اندازه/آیکون/برچسب خودش را داشت.) */}
               <HeaderActions helpHref="/help/professor" pdfHref="/help/pdfs/professor.pdf" />
             </div>

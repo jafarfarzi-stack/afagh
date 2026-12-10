@@ -124,7 +124,7 @@ export async function recordLedgerAction(input: {
 
   const user = await getSessionUser();
   const description = clean(input.description) || (input.transactionType === 'PAYMENT' ? 'پرداخت شهریه' : 'شارژ شهریه');
-  // فیلدهای فیش — فقط مقادیر واقعی تمیزشده ذخیره می‌شوند
+  // فیلد‌های فیش — فقط مقادیر واقعی تمیزشده ذخیره می‌شوند
   const dep = input.deposit ?? {};
   const depDate = clean(dep.date) ? new Date(String(dep.date)) : null;
   const depositFields = {

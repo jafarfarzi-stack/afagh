@@ -10,7 +10,7 @@ import 'server-only';
  *    یک دفترِ کلِ متوازن بسازیم: **یک سند به‌ازای هر ردیفِ دفتر**، بدهکار/
  *    بستانکار از gl_posting_rules.
  *
- *  قراردادهای سخت:
+ *  قرارداد‌های سخت:
  *  ▸ idempotent: کلیدِ یکتایی همان sourceRef = 'ledger:' || id است
  *    (uq_gl_vouchers_source_ref). اجرای دوباره → DUPLICATE → no-op.
  *  ▸ هیچ‌وقت OFFSET: صفحه‌بندی keyset روی student_ledger.id؛ حافظه ثابت
@@ -423,12 +423,12 @@ async function existingSourceRefsInRange(
  * بازسازیِ دفترِ کل از student_ledger.
  *
  * جریانِ کار:
- *   ۱) اعتبارسنجیِ گزینه‌ها و ساختِ فیلترها (تاریخ/نیمسال)
+ *   ۱) اعتبارسنجیِ گزینه‌ها و ساختِ فیلتر‌ها (تاریخ/نیمسال)
  *   ۲) dryRun? فقط خواندنِ قاعده/کدینگ/دوره : ensureDefaultChart (idempotent)
  *   ۳) حلقهٔ keyset روی id؛ هر بچ یک SELECT و سپس پردازش
  *   ۴) ثبتِ واقعی با postLedgerRow(row, undefined, { source: 'BACKFILL' })
  *
- * رفتارِ خطاها (هیچ خطایی اجرا را قطع نمی‌کند — فقط خطای زیرساخت):
+ * رفتارِ خطا‌ها (هیچ خطایی اجرا را قطع نمی‌کند — فقط خطای زیرساخت):
  *   ▸ DUPLICATE      → skipped (اجرای دوباره = no-op)
  *   ▸ PERIOD_CLOSED  → skipped + شمارشِ جدا (پس از بازکردنِ دوره با اجرای دوباره ثبت می‌شود)
  *   ▸ NO_ACCOUNT     → failed + unmatchedTypes

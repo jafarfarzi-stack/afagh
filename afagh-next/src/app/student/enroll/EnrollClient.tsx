@@ -47,7 +47,7 @@ export type OfferingItem = {
   group: number;
   professor: string;
   prereq?: string | null;
-  /** آیا پیش‌نیازهای این درس پاس شده است؟ (false = نیازمند درخواست بایپس) */
+  /** آیا پیش‌نیاز‌های این درس پاس شده است؟ (false = نیازمند درخواست بایپس) */
   prereqMet?: boolean;
   classSchedules: ClassScheduleItem[];
   examSchedule: ExamScheduleItem | null;
@@ -240,7 +240,7 @@ export default function EnrollClient(props: {
     quotaType: string;
     /** شاگرد ممتاز (خودکار یا اورراید مدیر گروه) */
     isHonors?: boolean;
-    /** واحدهای جبرانی که به سقف اضافه شده‌اند */
+    /** واحد‌های جبرانی که به سقف اضافه شده‌اند */
     compensatoryUnits?: number;
   } | null;
   /** درخواست‌های باز «بدون رعایت پیش‌نیاز / تداخل امتحانی» */
@@ -347,7 +347,7 @@ export default function EnrollClient(props: {
 
   const expired = cart.length > 0 && remain <= 0;
   const totalUnits = cart.reduce((s, c) => s + c.units, 0);
-  // ── وضعیت واحدها بر پایهٔ سقف/کفِ آیین‌نامه (نه عدد ثابت ۲۰) ──
+  // ── وضعیت واحد‌ها بر پایهٔ سقف/کفِ آیین‌نامه (نه عدد ثابت ۲۰) ──
   const overMaxUnits = totalUnits > effectiveMaxUnits;
   const underMinUnits = minAllowedUnits > 0 && totalUnits > 0 && totalUnits < minAllowedUnits;
   const unitStateLabel = overMaxUnits ? 'بیش از سقف' : underMinUnits ? 'کمتر از حداقل' : 'مجاز';
@@ -426,7 +426,7 @@ export default function EnrollClient(props: {
     return Object.values(cartConflicts).some(c => c.classConflicts.length > 0 || c.examConflicts.length > 0);
   }, [cartConflicts]);
 
-  // ── جست‌وجو و فیلترهای کاتالوگ — تماماً کلاینتی (هیچ رفت‌وبرگشت سروری) ──
+  // ── جست‌وجو و فیلتر‌های کاتالوگ — تماماً کلاینتی (هیچ رفت‌وبرگشت سروری) ──
   const [query, setQuery] = useState('');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [onlyConflictFree, setOnlyConflictFree] = useState(false);
@@ -585,7 +585,7 @@ export default function EnrollClient(props: {
       return;
     }
     if (totalUnits > effectiveMaxUnits) {
-      toast(`مجموع واحدهای انتخابی (${totalUnits} واحد) از سقف مجاز آیین‌نامه برای شما (${effectiveMaxUnits} واحد) بیشتر است.`, 'error');
+      toast(`مجموع واحد‌های انتخابی (${totalUnits} واحد) از سقف مجاز آیین‌نامه برای شما (${effectiveMaxUnits} واحد) بیشتر است.`, 'error');
       return;
     }
     setBusy(true);
@@ -959,7 +959,7 @@ export default function EnrollClient(props: {
       )}
 
       {/* ══════════════════════════════════════════════════════════════════ */}
-      {/* سبد انتخاب واحد دانشجو با نمایش تفکیکی و تمیز گروه‌ها و واحدها     */}
+      {/* سبد انتخاب واحد دانشجو با نمایش تفکیکی و تمیز گروه‌ها و واحد‌ها     */}
       {/* ══════════════════════════════════════════════════════════════════ */}
       <div className="card !p-4 bg-white border border-slate-200 shadow-sm rounded-2xl space-y-3">
         <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-3 gap-2">
@@ -1031,12 +1031,12 @@ export default function EnrollClient(props: {
                         ({c.code})
                       </span>
 
-                      {/* نشان گروه به صورت تفکیک‌شده و با عدد فارسی */}
+                      {/* نشان گروه به‌صورت تفکیک‌شده و با عدد فارسی */}
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-bold mr-1">
                         گروه {faNum(c.group)}
                       </span>
 
-                      {/* نشان تعداد واحد به صورت تفکیک‌شده و با عدد فارسی */}
+                      {/* نشان تعداد واحد به‌صورت تفکیک‌شده و با عدد فارسی */}
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-white text-emerald-800 border border-emerald-300 text-xs font-bold mr-1">
                         {faNum(c.units)} واحد
                       </span>
@@ -1114,7 +1114,7 @@ export default function EnrollClient(props: {
                     )}
                   </div>
 
-                  {/* هشدارهای تداخل */}
+                  {/* هشدار‌های تداخل */}
                   {isConflicted && (
                     <div className="space-y-1 text-xs text-rose-800 bg-rose-50 p-2.5 rounded-lg border border-rose-200 font-medium">
                       {conf.classConflicts.map((cc, i) => (
@@ -1134,14 +1134,14 @@ export default function EnrollClient(props: {
         {overMaxUnits && (
           <div className="p-3 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-800 font-bold flex items-center gap-2">
             <span>⛔</span>
-            <span>تعداد واحدهای سبد ({faNum(totalUnits)} واحد) بیش از سقف مجاز ترمیک ({faNum(effectiveMaxUnits)} واحد) است. لطفاً حداقل {faNum(totalUnits - effectiveMaxUnits)} واحد را حذف کنید.</span>
+            <span>تعداد واحد‌های سبد ({faNum(totalUnits)} واحد) بیش از سقف مجاز ترمیک ({faNum(effectiveMaxUnits)} واحد) است. لطفاً حداقل {faNum(totalUnits - effectiveMaxUnits)} واحد را حذف کنید.</span>
           </div>
         )}
 
         {underMinUnits && (
           <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 font-bold flex items-center gap-2">
             <span>⚠️</span>
-            <span>تعداد واحدهای سبد ({faNum(totalUnits)} واحد) کمتر از حداقل مجاز این ترم ({faNum(minAllowedUnits)} واحد) است؛ حداقل {faNum(minAllowedUnits - totalUnits)} واحد دیگر اضافه کنید.</span>
+            <span>تعداد واحد‌های سبد ({faNum(totalUnits)} واحد) کمتر از حداقل مجاز این ترم ({faNum(minAllowedUnits)} واحد) است؛ حداقل {faNum(minAllowedUnits - totalUnits)} واحد دیگر اضافه کنید.</span>
           </div>
         )}
 
@@ -1379,7 +1379,7 @@ export default function EnrollClient(props: {
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
                 >
                   <span aria-hidden="true">✕</span>
-                  <span>پاک کردن جست‌وجو و فیلترها</span>
+                  <span>پاک کردن جست‌وجو و فیلتر‌ها</span>
                 </button>
               )}
             </div>
@@ -1411,9 +1411,9 @@ export default function EnrollClient(props: {
           ) : filteredOfferings.length === 0 ? (
             <div role="status" aria-live="polite" className="flex flex-col items-center justify-center text-center py-12 px-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 space-y-2">
               <div className="text-4xl">🔍</div>
-              <p className="font-extrabold text-slate-700 text-sm">درسی با این جست‌وجو یا فیلترها پیدا نشد.</p>
+              <p className="font-extrabold text-slate-700 text-sm">درسی با این جست‌وجو یا فیلتر‌ها پیدا نشد.</p>
               <p className="text-xs text-slate-500 max-w-md leading-relaxed">
-                عبارت جست‌وجو را کوتاه‌تر کنید یا فیلترهای «ظرفیت دارد» و «بدون تداخل با سبد» را بردارید تا همهٔ گروه‌های این نیمسال دیده شود.
+                عبارت جست‌وجو را کوتاه‌تر کنید یا فیلتر‌های «ظرفیت دارد» و «بدون تداخل با سبد» را بردارید تا همهٔ گروه‌های این نیمسال دیده شود.
               </p>
               <button
                 type="button"
@@ -1421,7 +1421,7 @@ export default function EnrollClient(props: {
                 className="mt-1 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-800"
               >
                 <span aria-hidden="true">↺</span>
-                <span>پاک کردن جست‌وجو و فیلترها</span>
+                <span>پاک کردن جست‌وجو و فیلتر‌ها</span>
               </button>
             </div>
           ) : filteredOfferings.map(o => {

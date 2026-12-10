@@ -386,7 +386,7 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  onClick={() => { setFilterDegree('ALL'); setFilterMajor('ALL'); setFilterStatus('ALL'); setQuery(''); }}
  className="text-xs font-bold text-indigo-700 hover:underline"
  >
- پاک‌کردن فیلترها
+ پاک‌کردن فیلتر‌ها
  </button>
  )}
  </div>

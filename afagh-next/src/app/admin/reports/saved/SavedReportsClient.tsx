@@ -8,7 +8,7 @@ import { faNum, formatReportCell as fmtCell } from '@/lib/report-format';
 import { askConfirm } from '@/lib/ui-feedback';
 import ReportPrint from '@/components/ui/ReportPrint';
 
-/** هویت بصری سند چاپی (از سرور؛ نام/آرم دانشگاه + امضاهای تنظیمات) */
+/** هویت بصری سند چاپی (از سرور؛ نام/آرم دانشگاه + امضا‌های تنظیمات) */
 type PrintBrand = { universityTitle: string; universityLogoUrl: string; signers: string[] };
 
 const VIS_FA: Record<string, string> = {

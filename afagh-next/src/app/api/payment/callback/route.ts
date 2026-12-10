@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
  *  GET /api/payment/callback — بازگشتِ درگاه پرداخت (بدون نشست)
  * ══════════════════════════════════════════════════════════════════════
  *
- *  پارامترها: `Authority`/`authority` و `Status`/`status`.
+ *  پارامتر‌ها: `Authority`/`authority` و `Status`/`status`.
  *  خروجی: ریدایرکت به `/student/finance?pay=success|failed|cancelled&ref=<id>`.
  *
  *  🔒 idempotency: پیش از درجِ دفتر، هم وضعیتِ تراکنش و هم وجودِ ردیفِ دفتر با

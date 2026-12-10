@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * ContractsTab — قراردادها
+ * ContractsTab — قرارداد‌ها
  *
  * بخشی از جراحی معماری PayrollEngineClient (گام Component Splitting): این فایل
  * فقط رندر منطق تب خودش است؛ وضعیت از payrollReducer و اکشن‌ها از PayrollApi
@@ -24,7 +24,7 @@ export default function ContractsTab({ state, api }: Props) {
  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
  <div>
  <h2 className="font-black text-slate-900 text-base">
- مدیریت قراردادهای ترمیک و ساعات موظفی اساتید
+ مدیریت قرارداد‌های ترمیک و ساعات موظفی اساتید
  </h2>
  <p className="text-xs text-slate-500 mt-0.5">
  تفکیک قرارداد اعضای هیئت علمی تمام‌وقت (موظفی ۱۰ الی ۱۲ واحد) از اساتید مدعو (محاسبه حق‌التدریس از واحد ۱)

@@ -153,7 +153,7 @@ const SOURCE_FA: Record<string, string> = {
 const PERIOD_STATUS_FA: Record<string, string> = { OPEN: 'باز', CLOSED: 'بسته' };
 
 /**
- * فهرستِ کانونیِ رویدادها — عیناً `student_ledger."transactionType"`.
+ * فهرستِ کانونیِ رویداد‌ها — عیناً `student_ledger."transactionType"`.
  * ⚠ با `ck_student_ledger_txn_type` در schema و با فهرستِ actions.ts هم‌گام است.
  */
 const EVENT_TYPES: { key: string; label: string }[] = [
@@ -1434,7 +1434,7 @@ function RebuildTab({
  desc="پیش‌فرض «آزمایشی» است و هیچ چیزی نمی‌نویسد. اجرای واقعی فقط بعد از دیدنِ خروجیِ آزمایشی و با تأییدِ صریح انجام می‌شود."
  >
  <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-2xs font-bold leading-5 text-amber-900">
- ⏳ اجرای واقعی روی دفترهای بزرگ ممکن است چند دقیقه طول بکشد. صفحه را نبندید و از دکمه‌های دیگر استفاده نکنید
+ ⏳ اجرای واقعی روی دفتر‌های بزرگ ممکن است چند دقیقه طول بکشد. صفحه را نبندید و از دکمه‌های دیگر استفاده نکنید
  تا نتیجه بیاید؛ پس از پایان، شمارنده‌های مغایرت به‌روز می‌شوند.
  </div>
 
@@ -1486,7 +1486,7 @@ function RebuildTab({
  {shown ? (
  <Card
  title={realResult ? 'نتیجهٔ اجرای واقعی' : 'نتیجهٔ اجرای آزمایشی'}
- desc={realResult ? 'این اجرا سندها را نوشته است.' : 'هیچ تغییری در دیتابیس نوشته نشده است.'}
+ desc={realResult ? 'این اجرا سند‌ها را نوشته است.' : 'هیچ تغییری در دیتابیس نوشته نشده است.'}
  >
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
  <Stat label="ردیف‌های بررسی‌شده" value={faNum(shown.scanned)} tone="slate" />
@@ -1518,7 +1518,7 @@ function RebuildTab({
  )}
  </div>
  <div>
- <h3 className="mb-1 text-2xs font-black text-slate-700">نمونهٔ خطاها</h3>
+ <h3 className="mb-1 text-2xs font-black text-slate-700">نمونهٔ خطا‌ها</h3>
  {!shown.samples.length ? (
  <p className="text-2xs text-slate-500">خطایی گزارش نشد.</p>
  ) : (
@@ -1647,7 +1647,7 @@ export default function AccountingClient(props: AccountingProps) {
  <div>
  <h1 className="text-lg font-black sm:text-xl">📒 حسابداری و دفتر کل</h1>
  <p className="mt-1 max-w-2xl text-2xs leading-5 text-indigo-100/90">
- کدینگ حساب، قواعدِ نگاشتِ رویدادهای مالی، دوره‌های ماهانه، اسنادِ دستی و افتتاحیه، و بازسازیِ دفتر کل از
+ کدینگ حساب، قواعدِ نگاشتِ رویداد‌های مالی، دوره‌های ماهانه، اسنادِ دستی و افتتاحیه، و بازسازیِ دفتر کل از
  دفتر مالی دانشجو — همه در یک صفحه.
  </p>
  <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-2xs font-bold">

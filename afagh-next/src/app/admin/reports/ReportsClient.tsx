@@ -13,16 +13,16 @@ import { faNum, formatReportCell as fmtCell } from '@/lib/report-format';
 import ReportPrint from '@/components/ui/ReportPrint';
 import CardTile from '@/components/ui/CardTile';
 
-/** دستهبندی کارتهای گزارش: مالی به سه گروه منطقی تقسیم شده است */
+/** دستهبندی کارت‌های گزارش: مالی به سه گروه منطقی تقسیم شده است */
 type ReportCat = 'students' | 'probation' | 'program' | 'exams' | 'classes' | 'finance' | 'finance-tuition' | 'finance-teaching' | 'finance-ops' | 'graduates' | 'council' | 'research';
 
 type Card = { kind: string; icon: string; title: string; cat: ReportCat; needsTerm?: boolean; soon?: boolean; desc?: string; customs?: { key: string; title: string }[] };
 
-/** تمام دستههای مالی — هم در فیلتر Scope و هم در فیلتر تبها استفاده میشود */
+/** تمام دسته‌های مالی — هم در فیلتر Scope و هم در فیلتر تب‌ها استفاده میشود */
 const FINANCE_CATS = new Set<ReportCat>(['finance', 'finance-tuition', 'finance-teaching', 'finance-ops']);
 
 /**
- * ستونهایی که در جدول دیده میشوند. در فرمهای رسمی (fqSumTa) هر ستون دو عددِ
+ * ستونهایی که در جدول دیده میشوند. در فرم‌های رسمی (fqSumTa) هر ستون دو عددِ
  * انباشته دارد: ستونِ خطِ دوم (`line: 'bottom'`) داخل سلولِ ستونِ خطِ اول
  * رندر میشود، پس در _HEAD_/`_body_` ردیفِ جدا نمیگیرد.
  */
@@ -39,7 +39,7 @@ function pairBottomColumn(cols: ReportColumn[], pair?: string): ReportColumn | u
 function reportError(e: unknown, fallback: string): string {
   const raw = e instanceof Error ? e.message : fallback;
   if (/unexpected response|failed to fetch|networkerror|\b50[0234]\b|\b413\b/i.test(raw)) {
-    return 'پاسخ سرور نامعتبر بود — احتمالاً گزارش سنگین یا اتصال قطع شد. فیلترها/ترمها را محدود کنید و دوباره اجرا کنید.';
+    return 'پاسخ سرور نامعتبر بود — احتمالاً گزارش سنگین یا اتصال قطع شد. فیلتر‌ها/ترم‌ها را محدود کنید و دوباره اجرا کنید.';
   }
   return raw;
 }
@@ -56,7 +56,7 @@ const CATEGORIES: { key: ReportCat; label: string }[] = [
   { key: 'finance', label: '💰 پرداخت و حسابداری' },
   { key: 'finance-tuition', label: '🎓 شهریهٔ دانشجو' },
   { key: 'finance-teaching', label: '👨‍🏫 حق‌التدریس و شاخص‌های اساتید' },
-  { key: 'finance-ops', label: '📦 انبار، قراردادها و پیمانکاران' },
+  { key: 'finance-ops', label: '📦 انبار، قرارداد‌ها و پیمانکاران' },
 ];
 
 /** تب «همه» — کل فهرست یک‌جا، تا کاربر ناآشنا به دسته‌بندی گم نشود */
@@ -134,7 +134,7 @@ const DESC: Record<string, string> = {
   'seat-numbers': 'دانشجو × صندلی هر سانس',
   'final-exam-schedule': 'تاریخ و ساعت هر درس',
   'grade-entry-report': 'وضعیت ثبت نمرهٔ استادان',
-  'grade-deadline': 'روزهای باقی‌مانده تا مهلت ثبت',
+  'grade-deadline': 'روز‌های باقی‌مانده تا مهلت ثبت',
   'staff-list': 'کد/مرتبه/گروه + تعداد ارائه (پیش‌فرض: فقط فعال)',
   'staff-courses': 'ارائه‌های هر استاد در ترم',
   'staff-timetable': 'جلسات هفتگی هر استاد',
@@ -161,7 +161,7 @@ const DESC: Record<string, string> = {
   jame: 'واجدان شرایط آزمون جامع',
   'gl-trial-balance': 'جمع بدهکار/بستانکار هر حساب از اسناد ثبت‌شده',
   'gl-balance-sheet': 'دارایی = بدهی + حقوق صاحبان سهام + سود/زیان دوره',
-  'gl-income-statement': 'درآمدها، کاهنده‌ها و هزینه‌های دوره از دفتر کل',
+  'gl-income-statement': 'درآمد‌ها، کاهنده‌ها و هزینه‌های دوره از دفتر کل',
 };
 
 const CARDS: Card[] = [
@@ -255,7 +255,7 @@ const CARDS: Card[] = [
   { kind: 'balance-sheet', cat: 'finance', icon: '⚖️', title: 'ترکیب مطالبات و تعهدات', needsTerm: true },
   // cashFlowRows فیلتر ترم را پشتیبانی میکند — پس کارت آن هم needsTerm میگیرد
   { kind: 'cash-flow', cat: 'finance', icon: '💧', title: 'صورت جریان نقدی (دریافت و پرداخت)', needsTerm: true },
-  { kind: 'contractor-report', cat: 'finance-ops', icon: '🏗️', title: 'پیمانکاران و قراردادها', needsTerm: true },
+  { kind: 'contractor-report', cat: 'finance-ops', icon: '🏗️', title: 'پیمانکاران و قرارداد‌ها', needsTerm: true },
   { kind: 'contractor-settlement', cat: 'finance-ops', icon: '🧾', title: 'ماه‌حساب پیمانکاران', needsTerm: true },
   { kind: 'insurance-report', cat: 'finance-ops', icon: '🛡️', title: 'بیمه و کسورات حق‌التدریس', needsTerm: true },
   { kind: 'legal-report', cat: 'finance-ops', icon: '⚖️', title: 'پرونده‌های حقوقی' },
@@ -308,7 +308,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
   const [search, setSearch] = useState('');
   const initialTermCodes = (initialTerm ?? '').split(/[,،\s]+/).map(s => s.trim()).filter(Boolean);
   const [term, setTerm] = useState(initialTermCodes[0] || opts.latestTerm);
-  /** حالت فیلتر ترم: یک ترم / چند ترم / همهٔ ترمها (بدون فیلتر) */
+  /** حالت فیلتر ترم: یک ترم / چند ترم / همهٔ ترم‌ها (بدون فیلتر) */
   const [termMode, setTermMode] = useState<'one' | 'many' | 'all'>(initialTermCodes.length > 1 ? 'many' : 'one');
   const [manyTerms, setManyTerms] = useState<string[]>(initialTermCodes.length > 1 ? initialTermCodes : []);
   /** ورودیِ آزادِ «چند ترم» — بازه یا فهرستِ ویرگولی (مثل «14031-14035,14044») */
@@ -329,7 +329,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
   const [status, setStatus] = useState('ACTIVE');
   /** دامنه: all = کل دوره، term = فقط نیمسالِ انتخاب‌شده */
   const [scopeMode, setScopeMode] = useState<'all' | 'term'>('all');
-  /** لیست کد دانشجو: متنِ خام کاربر + کدهای نرمال‌شده‌ی اعمال‌شده */
+  /** لیست کد دانشجو: متنِ خام کاربر + کد‌های نرمال‌شده‌ی اعمال‌شده */
   const [studentList, setStudentList] = useState('');
   const [studentCodes, setStudentCodes] = useState('');
   const [studentMsg, setStudentMsg] = useState('');
@@ -337,7 +337,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
   const [universityId, setUniversityId] = useState(initialUniversityId ?? 0);
   const [extra, setExtra] = useState<Record<string, string>>(initialExtra ?? {});
   const [res, setRes] = useState<ReportResult | null>(null);
-  /** اثر انگشتِ فیلترهایی که نتیجهٔ جاری با آن‌ها اجرا شده (برای هشدار کهنگی) */
+  /** اثر انگشتِ فیلتر‌هایی که نتیجهٔ جاری با آن‌ها اجرا شده (برای هشدار کهنگی) */
   const [ranKey, setRanKey] = useState('');
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -357,12 +357,12 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
     'total-payments', 'tuition-overview', 'finance-worklist', 'income-statement', 'balance-sheet', 'payroll-overview',
   ]);
 
-  // ── محدودسازی بر اساس مرکز (scope) + مجوزها ──
+  // ── محدودسازی بر اساس مرکز (scope) + مجوز‌ها ──
   const scopeFiltered = CARDS.filter(c =>
     scope === 'finance' ? FINANCE_CATS.has(c.cat) : scope === 'edu' ? !FINANCE_CATS.has(c.cat) : true,
   );
   const visibleCards = allowedKinds ? scopeFiltered.filter(c => allowedKinds.includes(c.kind)) : scopeFiltered;
-  /** تبها = «همه» + هر دستهای که کارت مجاز دارد (با شمارنده) */
+  /** تب‌ها = «همه» + هر دستهای که کارت مجاز دارد (با شمارنده) */
   const catKeys = CATEGORIES.map(c => c.key).filter(k => visibleCards.some(c => c.cat === k));
   const tabKeys: string[] = [ALL_TAB, ...catKeys];
   const activeTab = cat && tabKeys.includes(cat) ? cat : (catKeys[0] ?? ALL_TAB);
@@ -391,7 +391,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
 
   const card = visibleCards.find(c => c.kind === kind);
   /**
-   * گزارش‌های سطح درس/سالن/استاد: فیلترهای دانشجویی (مقطع/دانشکده/گروه/رشته/ورودی/کدملی)
+   * گزارش‌های سطح درس/سالن/استاد: فیلتر‌های دانشجویی (مقطع/دانشکده/گروه/رشته/ورودی/کدملی)
    * برایشان معنا ندارد؛ پس در UI هم نمایش داده نمی‌شوند تا کاربر فیلتری نزند که
    * بی‌اثر است (به‌جای نشان‌دادن و نادیده‌گرفتن).
    */
@@ -440,12 +440,12 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
     if (cat && cat !== ALL_TAB && !visibleCards.some(c => c.cat === cat)) setCat(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowedKinds, scope]);
-  // «همهٔ ترمها» = term خالی (همهٔ ماژولهای r-*.ts آن را «بدون فیلتر» میگیرند)؛
-  // «چند ترم» = فهرست کدها در f.terms، سرور آنها را جدا اجرا و ادغام میکند.
+  // «همهٔ ترم‌ها» = term خالی (همهٔ ماژول‌های r-*.ts آن را «بدون فیلتر» میگیرند)؛
+  // «چند ترم» = فهرست کد‌ها در f.terms، سرور آن‌ها را جدا اجرا و ادغام میکند.
   const effectiveTerm = termMode === 'all' ? '' : termMode === 'many' ? (manyTerms[0] ?? '') : term;
   const multiTerms = termMode === 'many' ? manyTerms.join(',') : undefined;
   /**
-   * اثر انگشتِ فیلترها (بدون شمارهٔ صفحه) — برای تشخیص «نتیجهٔ کهنه»:
+   * اثر انگشتِ فیلتر‌ها (بدون شمارهٔ صفحه) — برای تشخیص «نتیجهٔ کهنه»:
    * اگر کاربر بعد از اجرا فیلتر را عوض کند، جدول قبلی می‌ماند و ممکن است
    * آن را با فیلتر جدید اشتباه بگیرد و چاپ/خروجی بگیرد.
    */
@@ -458,7 +458,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
     const k = kindOverride ?? kind;
     if (!k) { setErr('ابتدا یک گزارش را از فهرست بالا انتخاب کنید.'); return; }
     if (termMode === 'many' && manyTerms.length === 0 && page === 1) {
-      setErr('دستکم یک ترم انتخاب کنید، یا حالت «همهٔ ترمها» را بزنید.');
+      setErr('دستکم یک ترم انتخاب کنید، یا حالت «همهٔ ترم‌ها» را بزنید.');
       return;
     }
     setLoading(true);
@@ -487,15 +487,15 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
    * چرا: کاربر باید پیش از اجرا بتواند ترم/مقطع/دانشکده/رشته/وضعیت/دامنه و
    * جست‌وجو را تنظیم کند. نسخهٔ قبل با `void run(1, k)` بلافاصله شروع به
    * لود می‌کرد (و هنگام ورود با `?kind=...` یک `useEffect` هم اجرای خودکار
-   * داشت)، یعنی فیلترها عملاً بعد از اجرا تعریف می‌شدند و نتیجهٔ اول بیهوده
+   * داشت)، یعنی فیلتر‌ها عملاً بعد از اجرا تعریف می‌شدند و نتیجهٔ اول بیهوده
    * بود. اجرا فقط با دکمهٔ صریح «اجرای گزارش ◀» (یا Enter در جست‌وجو)
    * انجام می‌شود.
    */
   /**
-   * لینکهای «دسترسی سریع» (کارت چهارگانهٔ سام) با `?auto=1` میآیند تا همان
-   * کلیک، گزارش را هم اجرا کند. بقیهٔ مسیرها بدون auto دقیقاً like قبل عمل
+   * لینک‌های «دسترسی سریع» (کارت چهارگانهٔ سام) با `?auto=1` میآیند تا همان
+   * کلیک، گزارش را هم اجرا کند. بقیهٔ مسیر‌ها بدون auto دقیقاً like قبل عمل
    * میکنند (انتخاب کارت فقط انتخاب است و اجرا با دکمهٔ صریح است).
-   * تک اجرا با useRef گارد میشود تا تغییر فیلترها دوباره اجرا نکند.
+   * تک اجرا با useRef گارد میشود تا تغییر فیلتر‌ها دوباره اجرا نکند.
    */
   const autoStartedFor = useRef<string>('');
   useEffect(() => {
@@ -515,7 +515,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
     setKind(k);
     setRes(null);
     setErr('');
-    // فیلترهای سفارشیِ گزارش قبلی نباید بی‌صدا روی گزارش جدید اثر بگذارند
+    // فیلتر‌های سفارشیِ گزارش قبلی نباید بی‌صدا روی گزارش جدید اثر بگذارند
     // (مثلاً «نیمسال ورود» که فقط در «نفرات برتر» دیده می‌شود).
     setExtra({});
   };
@@ -567,7 +567,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
     // 🔒 خروجی باید همان چیزی باشد که روی صفحه است؛ با فیلترِ تغییریافته و
     //    بدون اجرا، فایل با جدول ناهمخوان می‌شد.
     if (staleResult) {
-      setErr('نتیجهٔ نمایش‌داده‌شده با فیلترهای فعلی هم‌خوان نیست؛ ابتدا «اجرای گزارش ◀» را بزنید.');
+      setErr('نتیجهٔ نمایش‌داده‌شده با فیلتر‌های فعلی هم‌خوان نیست؛ ابتدا «اجرای گزارش ◀» را بزنید.');
       return;
     }
     setExporting(true);
@@ -608,7 +608,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
       {singleReport && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-indigo-200 bg-white px-3 py-2.5 shadow-sm print:hidden">
           <Link prefetch={false} href={scope === 'finance' ? '/admin/finance/reports' : '/admin/reports'} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-indigo-300">
-            ← بازگشت به فهرست گزارشها
+            ← بازگشت به فهرست گزارش‌ها
           </Link>
           <span className="text-sm font-extrabold text-slate-800">{card?.icon} {card?.title ?? kind}</span>
           {card?.desc && <span className="hidden text-2xs text-slate-500 sm:inline">{card.desc}</span>}
@@ -664,7 +664,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
       />
       )}
 
-      {/* نوار عملیات چسبان: اجرا / Excel / چاپ — درست بعد از تبها و جستوجو و قبل از فیلترها */}
+      {/* نوار عملیات چسبان: اجرا / Excel / چاپ — درست بعد از تب‌ها و جستوجو و قبل از فیلتر‌ها */}
       {singleReport && !card?.soon && (
         <div className="sticky top-[6.5rem] z-20 flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200 bg-white/95 px-3 py-2 shadow-md backdrop-blur print:hidden">
           <span className="ml-1 hidden max-w-56 truncate text-2xs font-extrabold text-slate-600 sm:inline">
@@ -683,9 +683,9 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
                 subtitle={[
                   card?.needsTerm
                     ? termMode === 'all'
-                      ? 'همهٔ ترمها'
+                      ? 'همهٔ ترم‌ها'
                       : termMode === 'many'
-                        ? `ترمهای ${manyTerms.map(faNum).join('، ')}`
+                        ? `ترم‌های ${manyTerms.map(faNum).join('، ')}`
                         : `ترم ${faNum(term)}`
                     : null,
                   scopeMode === 'term' ? 'فقط همین نیمسال' : 'کل دوره',
@@ -734,7 +734,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
                     soon={c.soon}
                     onClick={() => {
                       pick(c.kind);
-                      // کارتهای «بهزودی» پیادهای ندارند؛ همانجا پیام بدهیم تا ۴۰۴ نگیرند.
+                      // کارت‌های «بهزودی» پیادهای ندارند؛ همانجا پیام بدهیم تا ۴۰۴ نگیرند.
                       if (c.soon) { setInfoMsg(`گزارش «${c.title}» هنوز پیاده نشده است.`); return; }
                       // Exact SAMASOFT print shape uses a dedicated page.
                       if (c.kind === 'faculty-financial') {
@@ -776,11 +776,11 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
                   value={termMode}
                   onChange={e => setTermMode(e.target.value === 'many' ? 'many' : e.target.value === 'all' ? 'all' : 'one')}
                   className="bg-indigo-50 border border-indigo-300 rounded px-2 py-1.5 font-bold"
-                  title="یک ترم، چند ترم بهصورت همزمان، یا همهٔ ترمها بدون فیلتر"
+                  title="یک ترم، چند ترم بهصورت همزمان، یا همهٔ ترم‌ها بدون فیلتر"
                 >
                   <option value="one">یک ترم</option>
                   <option value="many">چند ترم…</option>
-                  <option value="all">همهٔ ترمها</option>
+                  <option value="all">همهٔ ترم‌ها</option>
                 </select>
                 {termMode === 'one' && (
                   <select value={term} onChange={e => setTerm(e.target.value)} className="bg-slate-50 border border-slate-300 rounded px-2 py-1.5 font-mono" dir="ltr">
@@ -1107,7 +1107,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
                         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); applyStudentList(); }
                       }}
                       rows={2}
-                      placeholder="کدهای دانشجو را بچسبانید: 4021370010، 4021370011 یا بازه: 4021370010-4021370015 (Ctrl+Enter = اعمال)"
+                      placeholder="کد‌های دانشجو را بچسبانید: 4021370010، 4021370011 یا بازه: 4021370010-4021370015 (Ctrl+Enter = اعمال)"
                       className="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono text-xs"
                       dir="ltr"
                     />
@@ -1164,10 +1164,10 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
         </div>
       )}
 
-      {/* هشدار «نتیجهٔ کهنه»: فیلترها بعد از اجرا عوض شده‌اند */}
+      {/* هشدار «نتیجهٔ کهنه»: فیلتر‌ها بعد از اجرا عوض شده‌اند */}
       {staleResult && (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 print:hidden">
-          نتیجهٔ نمایش‌داده‌شده مربوط به فیلترهای قبلی است. برای اعمال فیلترهای جدید، «اجرای گزارش ◀» را بزنید.
+          نتیجهٔ نمایش‌داده‌شده مربوط به فیلتر‌های قبلی است. برای اعمال فیلتر‌های جدید، «اجرای گزارش ◀» را بزنید.
         </p>
       )}
 
@@ -1191,12 +1191,12 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
         ) : !res ? (
           <p className="p-8 text-center text-slate-500 text-sm">
             {card
-              ? `گزارش «${card.title}» انتخاب شد. ابتدا فیلترهای بالا را تنظیم کنید، سپس «اجرای گزارش ◀» را بزنید.`
+              ? `گزارش «${card.title}» انتخاب شد. ابتدا فیلتر‌های بالا را تنظیم کنید، سپس «اجرای گزارش ◀» را بزنید.`
               : 'یک گزارش را از فهرست بالا انتخاب کنید.'}
           </p>
         ) : res.rows.length === 0 ? (
           <div className="p-6 text-center">
-            <p className="text-sm font-bold text-amber-700">رکوردی با این فیلترها یافت نشد.</p>
+            <p className="text-sm font-bold text-amber-700">رکوردی با این فیلتر‌ها یافت نشد.</p>
             {/* پیام تشخیصی سرور (مثل «نخست ترم را انتخاب کنید») در حالت خالی هم باید دیده شود */}
             {res.summary && <p className="mt-2 text-xs leading-6 text-slate-600">{res.summary}</p>}
           </div>
@@ -1324,7 +1324,7 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
           onClick={() => setShowLinks(v => !v)}
           className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-extrabold text-slate-600 hover:bg-slate-50"
         >
-          <span>🔗 پیوندهای سریع به میزهای تخصصی ({LINK_CARDS.length})</span>
+          <span>🔗 پیوند‌های سریع به میز‌های تخصصی ({LINK_CARDS.length})</span>
           <span>{showLinks ? '▲ بستن' : '▼ نمایش'}</span>
         </button>
         {showLinks && (

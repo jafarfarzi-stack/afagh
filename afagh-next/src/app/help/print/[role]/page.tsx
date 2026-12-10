@@ -56,7 +56,7 @@ export default async function HelpPrintPage(props: { params: Promise<{ role: str
           {s.note && <div className="note">💡 {s.note}</div>}
           {s.links && (
             <div className="links">
-              پیوندها در سامانه: {s.links.map(l => `${l.label} (${l.href})`).join(' · ')}
+              پیوند‌ها در سامانه: {s.links.map(l => `${l.label} (${l.href})`).join(' · ')}
             </div>
           )}
         </section>

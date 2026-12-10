@@ -42,7 +42,7 @@ const uniEq = (id: number) => Number.isFinite(Number(id)) && Number(id) > 0;
  * درس مقصد از چارت «همان دانشگاه».
  *
  * ⚠️ `courses.code` فقط درون یک دانشگاه یکتاست (uq_courses_uni_code روی
- * (universityId, code)) و کدهای شمس با کدهای آفاق عددی تصادف می‌کنند؛
+ * (universityId, code)) و کد‌های شمس با کد‌های آفاق عددی تصادف می‌کنند؛
  * بنابراین فیلتر دانشگاه اجباری است و «بی‌دامنه» یعنی اتصال به ردیف دانشگاه دیگر.
  * علاوه بر فیلتر SQL، انتخاب نهایی هم دوباره دانشگاه را چک می‌کند (دفاع تکمیلی).
  */
@@ -162,7 +162,7 @@ export async function applyCourseTransfer(input: {
         .values({ studentId: input.studentId, offeringId: offering.id, isDirectedReading: 0, ...payload })
         .returning({ id: enrollments.id }))[0];
 
-  // شمارندهٔ صندلیِ همان تعریفِ یکتا بازشماری می‌شود (REGISTERED + رزروهای bypass).
+  // شمارندهٔ صندلیِ همان تعریفِ یکتا بازشماری می‌شود (REGISTERED + رزرو‌های bypass).
   // پیش‌تر فقط برای ارائهٔ تازه‌ساخته و با تعریفِ «status <> DROPPED» نوشته می‌شد.
   await recountOffering(offering.id);
 

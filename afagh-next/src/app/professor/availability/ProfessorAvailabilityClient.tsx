@@ -283,7 +283,7 @@ export default function ProfessorAvailabilityClient({ demo = false, professor, t
 
       {/* Interactive Availability Matrix */}
       <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-        {/* اطلاعیهها بالای دکمهها — دکمههای preset همه در یک ردیف (درخواست ۱۴۰۵/۰۸/۲۸) */}
+        {/* اطلاعیه‌ها بالای دکمه‌ها — دکمه‌های preset همه در یک ردیف (درخواست ۱۴۰۵/۰۸/۲۸) */}
         {openTermNote && (
           <div className="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-2xs font-bold text-sky-900 print:hidden">{openTermNote}</div>
         )}
@@ -303,9 +303,9 @@ export default function ProfessorAvailabilityClient({ demo = false, professor, t
         <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto">
             <button onClick={() => applyPreset('ALL_PREF')} className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold text-2xs hover:bg-emerald-200 transition whitespace-nowrap">🟢 حضور کامل</button>
             <button onClick={() => applyPreset('MORNING_ONLY')} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-2xs hover:bg-amber-200 transition whitespace-nowrap">☀️ فقط صبح‌ها</button>
-            <button onClick={() => applyPreset('AFTERNOON_ONLY')} className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-bold text-2xs hover:bg-blue-200 transition whitespace-nowrap">🌆 فقط بعدازظهرها</button>
-            <button onClick={() => applyPreset('EVEN_DAYS')} className="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-900 font-bold text-2xs hover:bg-purple-200 transition whitespace-nowrap">📅 روزهای زوج</button>
-            <button onClick={() => applyPreset('ODD_DAYS')} className="px-2.5 py-1 rounded-lg bg-violet-100 text-violet-900 font-bold text-2xs hover:bg-violet-200 transition whitespace-nowrap">🗓️ روزهای فرد</button>
+            <button onClick={() => applyPreset('AFTERNOON_ONLY')} className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-bold text-2xs hover:bg-blue-200 transition whitespace-nowrap">🌆 فقط بعدازظهر‌ها</button>
+            <button onClick={() => applyPreset('EVEN_DAYS')} className="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-900 font-bold text-2xs hover:bg-purple-200 transition whitespace-nowrap">📅 روز‌های زوج</button>
+            <button onClick={() => applyPreset('ODD_DAYS')} className="px-2.5 py-1 rounded-lg bg-violet-100 text-violet-900 font-bold text-2xs hover:bg-violet-200 transition whitespace-nowrap">🗓️ روز‌های فرد</button>
             <button onClick={() => applyPreset('CLEAR')} className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 font-bold text-2xs hover:bg-rose-200 transition whitespace-nowrap">🔴 مسدودسازی</button>
         </div>
 
@@ -376,7 +376,7 @@ export default function ProfessorAvailabilityClient({ demo = false, professor, t
             value={notes}
             onChange={e => setNotes(e.target.value)}
             rows={2}
-            placeholder="مثال: روزهای سه‌شنبه به علت طرح پژوهشی خارج از دانشگاه هستم؛ کلاس‌های عملی بعدازظهر باشند..."
+            placeholder="مثال: روز‌های سه‌شنبه به علت طرح پژوهشی خارج از دانشگاه هستم؛ کلاس‌های عملی بعدازظهر باشند..."
             className="w-full border border-slate-300 rounded-xl p-3 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500"
           />
         </div>

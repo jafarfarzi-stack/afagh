@@ -14,7 +14,7 @@ export const CURRICULUM_STATUSES = ['DRAFT', 'REVIEW', 'APPROVED', 'PUBLISHED', 
 export type CurriculumVersionStatus = (typeof CURRICULUM_STATUSES)[number];
 
 /**
- * ماشین حالت — تنها گذارهای مجاز (بخش ۵.۶ سند طراحی)
+ * ماشین حالت — تنها گذار‌های مجاز (بخش ۵.۶ سند طراحی)
  *
  *   DRAFT ──submit──▶ REVIEW ──approve──▶ APPROVED ──publish──▶ PUBLISHED ──archive──▶ ARCHIVED
  *     ▲                 │
@@ -55,7 +55,7 @@ export function assertTransition(from: CurriculumVersionStatus, to: CurriculumVe
   if (!canTransitionStatus(from, to)) {
     throw new Error(
       `گذار غیرمجاز برنامهٔ درسی: «${action}» از وضعیت ${from} به ${to} ممکن نیست. ` +
-        `گذارهای مجاز: ${CURRICULUM_TRANSITIONS[from].join('، ') || '—'}`
+        `گذار‌های مجاز: ${CURRICULUM_TRANSITIONS[from].join('، ') || '—'}`
     );
   }
 }
@@ -70,7 +70,7 @@ export function canDeleteStatus(status: CurriculumVersionStatus): boolean {
   return DELETABLE_STATUSES.includes(status);
 }
 
-/** مقصدهای ممکن یک وضعیت (برای رندر UI دکمه‌ها و Audit) */
+/** مقصد‌های ممکن یک وضعیت (برای رندر UI دکمه‌ها و Audit) */
 export function transitionTargets(status: CurriculumVersionStatus): readonly CurriculumVersionStatus[] {
   return CURRICULUM_TRANSITIONS[status] ?? [];
 }
@@ -127,7 +127,7 @@ export interface LogicNode {
 
 /**
  * نرمال‌سازی و اعتبارسنجی ساختار درخت — هر رکورد legacy یا ورودی UI
- * باید از این گذر کند تا Validator و موتورها روی ساختار تضمین‌شده کار کنند.
+ * باید از این گذر کند تا Validator و موتور‌ها روی ساختار تضمین‌شده کار کنند.
  * خطا = throw (fail-fast؛ هرگز ساکت به «گذرنده» تبدیل نمی‌شود).
  */
 export function normalizeLogicNode(raw: unknown): LogicNode {
@@ -161,7 +161,7 @@ export function normalizeLogicNode(raw: unknown): LogicNode {
 }
 
 /**
- * همهٔ کدهای درسیِ برگِ درخت (پیمایش عمق‌نخست، شامل زیردرخت‌ها).
+ * همهٔ کد‌های درسیِ برگِ درخت (پیمایش عمق‌نخست، شامل زیردرخت‌ها).
  * برای «کدام درس‌ها در قاعده ارجاع شده‌اند؟» استفاده می‌شود.
  */
 export function collectCourseCodes(node: LogicNode | null | undefined, out: string[] = []): string[] {
@@ -238,7 +238,7 @@ export function describeLogicNode(
 
 // ─────────────────────────────── چرخهٔ تأیید (Audit) ───────────────────────────────
 
-/** انواع رویدادهای append-only در curriculum_approvals */
+/** انواع رویداد‌های append-only در curriculum_approvals */
 export const CURRICULUM_APPROVAL_TYPES = [
   'DRAFT_SUBMIT',      // DRAFT → REVIEW
   'HEAD_APPROVE',      // تایید مدیر گروه  REVIEW → APPROVED

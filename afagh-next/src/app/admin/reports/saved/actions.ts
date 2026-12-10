@@ -27,7 +27,7 @@ async function currentUniversityId(): Promise<number> {
   return uni.id;
 }
 
-/** خطاهای kontrol جریان Next (redirect/notFound) نباید به پیام {ok:false} تبدیل شوند. */
+/** خطا‌های kontrol جریان Next (redirect/notFound) نباید به پیام {ok:false} تبدیل شوند. */
 function failResult(e: unknown): { ok: false; error: string } {
   const msg = String((e as Error)?.message ?? e ?? '');
   if (/^NEXT_(REDIRECT|NOT_FOUND)/.test(msg)) throw e;
@@ -345,7 +345,7 @@ export async function previewReportAction(
   }
 }
 
-/** گزینه‌های پویای فیلترها (نیمسال‌ها، انواع واریز و…) */
+/** گزینه‌های پویای فیلتر‌ها (نیمسال‌ها، انواع واریز و…) */
 async function catalogOptions(): Promise<CatalogOptions> {  const [terms, finTerms, depositRows, facRows, majorRows] = await Promise.all([
     db.select({ v: academic_terms.termCode, l: academic_terms.title }).from(academic_terms).orderBy(sql`${academic_terms.termCode} DESC`).limit(60),
     db.select({ v: financial_terms.termCode, l: financial_terms.title }).from(financial_terms).orderBy(sql`${financial_terms.termCode} DESC`).limit(60),

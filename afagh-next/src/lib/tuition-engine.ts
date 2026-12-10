@@ -325,7 +325,7 @@ export async function computeTermTuition(
       degreeLevelId, majorId, termType, entryYear, offeringType: r.offeringType, universityId,
     });
     const src = rule ?? fixedRule;
-    // نرخ هر واحد بر حسب نوع درس (نظری/عملی/عمومی) + سطل‌بندی واحدهای درس
+    // نرخ هر واحد بر حسب نوع درس (نظری/عملی/عمومی) + سطل‌بندی واحد‌های درس
     const buckets = bucketCourseUnits(r);
     const amount = Math.round(
       buckets.theory * toNum(src?.perUnitTheory ?? 0) +

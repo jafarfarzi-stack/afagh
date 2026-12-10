@@ -14,7 +14,7 @@ const FINANCE = ['ADMIN', 'FINANCE_EXPERT', 'FINANCE'];
 
 const fa = (n: number) => Number(n || 0).toLocaleString('fa-IR');
 
-/** ساخت URL صفحه‌بندی با حفظ پارامترهای فیلتر فعلی (همهٔ فیلترها!). */
+/** ساخت URL صفحه‌بندی با حفظ پارامتر‌های فیلتر فعلی (همهٔ فیلتر‌ها!). */
 function buildFinanceHref(
   sp: {
     majorId?: string; degreeLevelId?: string; entryYear?: string;
@@ -116,7 +116,7 @@ const QUICK_TOOLS = [
   { href: '/admin/finance/reports/faculty-financial', icon: '🏢', label: 'گزارش مالی دانشکده ها' },
   { href: '/admin/finance/reports/student-statement', icon: '🧾', label: 'صورت حساب' },
   { href: '/admin/finance/pos', icon: '💳', label: 'POS' },
-  { href: '/admin/finance/payments', icon: '🌐', label: 'پرداخت آنلاین و درگاهها' },
+  { href: '/admin/finance/payments', icon: '🌐', label: 'پرداخت آنلاین و درگاه‌ها' },
 ];
 
 export default async function FinanceWorklistPage(props: {
@@ -162,8 +162,8 @@ export default async function FinanceWorklistPage(props: {
   const statusScope = scopeAll ? 'ALL' : 'ACTIVE';
   const page = Math.max(1, Number(sp.page) || 1);
   // ⚡ ۵۰ ردیف در هر صفحه (پیشتر ۱۰۰): `FinanceTable` یک کامپوننت کلاینت است،
-  //    پس ردیفها هم به‌عنوان props در payloadـ RSC سریال می‌شوند و هم **دوبار** در
-  //    HTML رندر (جدول دسکتاپ `hidden md:block` + کارتهای موبایل).
+  //    پس ردیف‌ها هم به‌عنوان props در payloadـ RSC سریال می‌شوند و هم **دوبار** در
+  //    HTML رندر (جدول دسکتاپ `hidden md:block` + کارت‌های موبایل).
   const pageSize = 50;
 
   const [options, worklist] = await Promise.all([
@@ -232,23 +232,23 @@ export default async function FinanceWorklistPage(props: {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <Link prefetch={false} href="/admin/c/fin" className={toolsCtaCls}>
-              🧰 ابزارهای مالی
+              🧰 ابزار‌های مالی
             </Link>
           </div>
         </div>
       </div>
 
-      {/* ── ابزارهای سریع مالی ──
-          پیش‌تر این ابزارها فقط پشتِ صفحهٔ /admin/c/fin بودند و کارشناس مالی
+      {/* ── ابزار‌های سریع مالی ──
+          پیش‌تر این ابزار‌ها فقط پشتِ صفحهٔ /admin/c/fin بودند و کارشناس مالی
           داخلِ کارتابل هیچ دسترسی مستقیمی نداشت (گلایهٔ کاربر: «فقط کارنامهٔ
           مالی داره»). حالا همان‌جا یک ردیف چسبیده به سربرگ نشسته است. */}
       <QuickToolsRow tools={QUICK_TOOLS} />
 
-      {/* ── فیلترها (پیش از KPI و جدول) ── */}
+      {/* ── فیلتر‌ها (پیش از KPI و جدول) ── */}
       <form method="get" className="card print:hidden">
         <input type="hidden" name="run" value="1" />
         <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-          <h2 className="text-xs font-black text-slate-700">🔍 فیلترها</h2>
+          <h2 className="text-xs font-black text-slate-700">🔍 فیلتر‌ها</h2>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
               <input type="hidden" name="all" value="0" />
@@ -310,7 +310,7 @@ export default async function FinanceWorklistPage(props: {
 
       {!run ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-6 text-center print:hidden">
-          <p className="text-sm font-bold text-slate-700">برای دیدن کارتابل، فیلترها را تنظیم کنید و «نمایش» را بزنید.</p>
+          <p className="text-sm font-bold text-slate-700">برای دیدن کارتابل، فیلتر‌ها را تنظیم کنید و «نمایش» را بزنید.</p>
           <p className="mt-1 text-xs text-slate-500">برای سرعت بیشتر، دادهٔ سنگین فقط پس از درخواست شما بارگذاری می‌شود.</p>
         </div>
       ) : (
@@ -326,7 +326,7 @@ export default async function FinanceWorklistPage(props: {
             />
             <Kpi icon="💸" label="شهریهٔ ناخالص (ریال)" value={fa(summary.charges)} tone="rose" />
             <Kpi icon="🎁" label="جمع تخفیف (ریال)" value={fa(summary.discounts)} tone="violet" />
-            <Kpi icon="🏛️" label="پوشش بنیادها (ریال)" value={fa(summary.sponsorships)} tone="indigo" />
+            <Kpi icon="🏛️" label="پوشش بنیاد‌ها (ریال)" value={fa(summary.sponsorships)} tone="indigo" />
             <Kpi icon="💵" label="پرداخت نقدی (ریال)" value={fa(summary.payments)} tone="emerald" sub={`وام: ${fa(summary.loans)}`} />
             <Kpi icon="🧾" label="چک وصول‌شده (ریال)" value={fa(summary.chequesCleared)} tone="emerald" sub={`در انتظار: ${fa(summary.pendingCheques)}`} />
             <Kpi icon="⏳" label="چک در انتظار (ریال)" value={fa(summary.pendingCheques)} tone="amber" />
@@ -372,10 +372,10 @@ export default async function FinanceWorklistPage(props: {
 
             {students.length === 0 ? (
               <div className="py-8 text-center">
-                <p className="text-xs text-slate-500">دانشجویی با این فیلترها یافت نشد.</p>
+                <p className="text-xs text-slate-500">دانشجویی با این فیلتر‌ها یافت نشد.</p>
                 {search !== '' && !scopeAll && (
                   <p className="mt-1 text-2xs text-amber-700">
-                    اگر دانشجو فارغالتحصیل/غیرفعال است، گزینهٔ «همهٔ وضعیتها» را فعال کنید.
+                    اگر دانشجو فارغ‌التحصیل/غیرفعال است، گزینهٔ «همهٔ وضعیت‌ها» را فعال کنید.
                   </p>
                 )}
                 {search !== '' && scopeAll && (

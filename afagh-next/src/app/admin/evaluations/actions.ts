@@ -81,7 +81,7 @@ export async function deleteEvaluationPeriodAction(fd: FormData) {
   back('msg', 'دوره حذف شد.');
 }
 
-/** فهرست دوره‌های ارزشیابی — دانشگاه فعال + رکوردهای سراسری (universityId=null). */
+/** فهرست دوره‌های ارزشیابی — دانشگاه فعال + رکورد‌های سراسری (universityId=null). */
 export async function listEvaluationPeriods() {
   await requireRole(['ADMIN']);
   const uni = await getCurrentUniversity();

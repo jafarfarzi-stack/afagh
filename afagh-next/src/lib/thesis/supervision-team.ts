@@ -81,8 +81,8 @@ export function computeRemunerationShares(
 }
 
 /**
- * سطرهای کارنامه برای چاپِ تیمِ راهنمایی.
- * خروجی به ترتیب نقش است (راهنما اول، راهنمای دوم، مشاورها).
+ * سطر‌های کارنامه برای چاپِ تیمِ راهنمایی.
+ * خروجی به ترتیب نقش است (راهنما اول، راهنمای دوم، مشاور‌ها).
  */
 export function teamPrintLines(
   members: readonly TeamMember[],

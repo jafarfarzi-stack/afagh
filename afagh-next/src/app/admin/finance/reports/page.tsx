@@ -87,7 +87,7 @@ export default async function AdminFinanceReportsPage(props: {
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-        <h2 className="mb-3 text-sm font-black text-slate-900 dark:text-slate-100">ابزارها</h2>
+        <h2 className="mb-3 text-sm font-black text-slate-900 dark:text-slate-100">ابزار‌ها</h2>
         <div className="flex flex-wrap gap-2">
           {TOOLS.map((t) => (
             <Link

@@ -41,7 +41,7 @@ export { doPrintTranscript };
  */
 
 /**
- * میان‌برهای «امور اساتید و آموزش» — فقط مسیرهای واقعیِ ثبت‌شده در
+ * میان‌برهای «امور اساتید و آموزش» — فقط مسیر‌های واقعیِ ثبت‌شده در
  * `ADMIN_MODULES` (بدون مسیر ساختگی).
  *
  * قاعده: یک کارت = یک مقصد؛ هیچ دو کارتی href یکسان ندارند.
@@ -84,7 +84,7 @@ const EDU_QUICK_LINKS: { href: string; icon: string; title: string; desc: string
  href: '/admin/curriculum',
  icon: '📚',
  title: 'کاتالوگ و سرفصل رشته‌ها',
- desc: 'مدیریت چارت، انتقال کاتالوگ و سقف واحدها',
+ desc: 'مدیریت چارت، انتقال کاتالوگ و سقف واحد‌ها',
  tone: 'bg-emerald-100 text-emerald-800',
  },
  {
@@ -138,7 +138,7 @@ export default function StudentsManagerClient(props: {
 }) {
  // انتخاب بخش اصلی (دانشجویان / اساتید / عملیات سریع)
  const [mainView, setMainView] = useState<'students' | 'professors' | 'quick_menu'>('students');
- // مجوزها (از صفحهٔ سرور می‌آید؛ اکشن‌ها هم مستقلاً همین را بررسی می‌کنند)
+ // مجوز‌ها (از صفحهٔ سرور می‌آید؛ اکشن‌ها هم مستقلاً همین را بررسی می‌کنند)
  const canEditProfile = props.canEditProfile ?? false;
  const canEditRegulation = props.canEditRegulation ?? false;
 
@@ -587,7 +587,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
 
  // ── فرم ویرایش پروندهٔ دانشجو (هویت + تکمیلی سما) — فقط ADMIN ──
  // یک پیش‌نویس برای کل فرم؛ «✏️ ویرایش» آن را فعال و «💾 ذخیره» فقط
- // کلیدهای تغییرکرده را در یک وصله می‌فرستد.
+ // کلید‌های تغییرکرده را در یک وصله می‌فرستد.
  const [profile, setProfile] = useState<ProfileDraft>({});
  const profileInitRef = useRef<string>('{}');
  const [profileSaving, setProfileSaving] = useState(false);
@@ -604,12 +604,12 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  }, [currentStudent?.id]);
  const pf = (k: string, v: string | number) => setProfile(p => ({ ...p, [k]: v }));
  const profileDirty = isDraftDirty(profile, profileInitRef.current);
- // کد دانشگاه از روی شناسه — برای استثناهای دانشگاهی نگاشت وضعیت سما
+ // کد دانشگاه از روی شناسه — برای استثنا‌های دانشگاهی نگاشت وضعیت سما
  const uniCodeOf = (id: number | null | undefined) =>
  props.universities?.find(u => u.id === id)?.code ?? null;
 
  /**
- * ذخیرهٔ یکجای پروندهٔ دانشجو: فقط کلیدهای تغییرکرده و فقط کلیدهای
+ * ذخیرهٔ یکجای پروندهٔ دانشجو: فقط کلید‌های تغییرکرده و فقط کلید‌های
  * مجاز اکشن (`studentProfilePatchSchema.strict()`) ارسال می‌شوند.
  */
  const saveProfile = async () => {
@@ -640,18 +640,18 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  };
 
  /**
- * تغییر آیین‌نامه — عمداً جدا از فرم است: کدهای وضعیت نمرات بازمحاسبه
+ * تغییر آیین‌نامه — عمداً جدا از فرم است: کد‌های وضعیت نمرات بازمحاسبه
  * می‌شوند و به تأیید صریح نیاز دارد. خروجی: آیا تغییر اعمال شد؟
  */
  const handleRegulationChange = async (regulationId: number): Promise<boolean> => {
  if (!currentStudent || !regulationId) return false;
  const ok = await confirmDialog({
  title: 'تغییر آیین‌نامهٔ ملاک',
- body: 'با تغییر آیین‌نامه، کدهای وضعیت نمرات این دانشجو بازمحاسبه می‌شوند. ادامه می‌دهید؟',
+ body: 'با تغییر آیین‌نامه، کد‌های وضعیت نمرات این دانشجو بازمحاسبه می‌شوند. ادامه می‌دهید؟',
  confirmText: 'تغییر و بازمحاسبه',
  });
  if (!ok) return false;
- showToast('⏳ در حال تغییر آیین‌نامه و بازمحاسبه کدهای نمرات...');
+ showToast('⏳ در حال تغییر آیین‌نامه و بازمحاسبه کد‌های نمرات...');
  try {
  const r = await setStudentRegulationAction(currentStudent.id, regulationId);
  showToast(r.ok ? `آیین‌نامه تغییر کرد — ${r.scanned ?? 0} نمره بررسی، ${r.updated ?? 0} کد اصلاح شد.` : (r.error || 'انجام نشد.'));
@@ -701,7 +701,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  // فهرست استادان حداکثر ۱۰۰ ردیف با ILIKE نرمال‌شدهٔ فارسی)
  const [staffVisible, setStaffVisible] = useState(100);
  const [staffTypeFilter, setStaffTypeFilter] = useState('ALL');
- // ── ساخت URL فقط با فیلترهای غیرحساس ──
+ // ── ساخت URL فقط با فیلتر‌های غیرحساس ──
  // کد ملی عمداً در URL قرار نمی‌گیرد (لاگ دسترسی وب‌سرور، تاریخچه و Referer)؛
  // مقدار آن در کوکی HttpOnlyِ نشست روی سرور نگه‌داری می‌شود.
  const buildUrl = (patch: Record<string, string>) => {
@@ -739,10 +739,10 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  else if (stuSortDir === 'asc') nav({ sort: `${key}:desc` });
  else nav({ sort: '' });
  };
- // فیلترهای ستونی (لوکال + اعمال با Enter)
+ // فیلتر‌های ستونی (لوکال + اعمال با Enter)
  const [stuFilters, setStuFilters] = useState({ f_code: pg?.f_code ?? '', f_name: pg?.f_name ?? '', f_nc: pg?.f_nc ?? '', f_major: pg?.f_major ?? '', f_year: pg?.f_year ?? '' });
 
- // کد ملی با اکشن سروری در کوکی HttpOnly ذخیره می‌شود و بقیهٔ فیلترها
+ // کد ملی با اکشن سروری در کوکی HttpOnly ذخیره می‌شود و بقیهٔ فیلتر‌ها
  // مثل قبل در URL می‌مانند. اگر فقط کد ملی تغییر کرده باشد URL عوض
  // نمی‌شود، پس برای خوانده‌شدن کوکی صریحاً رفرش می‌کنیم تا فیلتر
  // بعد از رفرش/بازگشت به‌طور گیج‌کننده از دست نرود.
@@ -763,7 +763,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  else router.push(target);
  };
 
- // پاک‌سازی همهٔ فیلترها؛ کوکی کد ملی هم باید پاک شود
+ // پاک‌سازی همهٔ فیلتر‌ها؛ کوکی کد ملی هم باید پاک شود
  const clearStuFilters = async () => {
  if (!(await confirmDiscardStudentEdits())) return;
  setSearchQuery('');
@@ -771,7 +771,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  try {
  await props.setNationalCodeFilter('');
  } catch {
- // پاک‌شدن بقیهٔ فیلترها نباید به خطای کوکی وابسته باشد
+ // پاک‌شدن بقیهٔ فیلتر‌ها نباید به خطای کوکی وابسته باشد
  }
  const target = buildUrl({ q: '', status: 'ALL', degree: '0', sort: '', f_code: '', f_name: '', f_major: '', f_year: '', page: '1' });
  if (target === `${pathname}${window.location.search}`) router.refresh();
@@ -1667,7 +1667,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  <textarea
  required
  rows={3}
- placeholder="مثال: حکم کمیسیون موارد خاص به شماره ۱۲۳۴ یا اصلاح نمره طبق صورتجلسه شورای آموزشی"
+ placeholder="مثال: حکم کمیسیون موارد خاص به شماره ۱۲۳۴ یا اصلاح نمره طبق صورت‌جلسه شورای آموزشی"
  value={gradeReasonInput}
  onChange={e => setGradeReasonInput(e.target.value)}
  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"

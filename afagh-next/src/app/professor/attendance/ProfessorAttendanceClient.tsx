@@ -607,7 +607,7 @@ export default function ProfessorAttendanceClient({
     else if (status === 'ABSENT') showToast('وضعیت دانشجویان بازنشانی گردید.', 4000);
     else {
       const label = status === 'LATE' ? 'دارای تأخیر' : 'موجه';
-      showToast(`وضعیت همهٔ ${faNum(count)} دانشجو «${label}» ثبت شد؛ در صورت نیاز سطرها را جداگانه اصلاح کنید.`, 4000);
+      showToast(`وضعیت همهٔ ${faNum(count)} دانشجو «${label}» ثبت شد؛ در صورت نیاز سطر‌ها را جداگانه اصلاح کنید.`, 4000);
     }
   };
 

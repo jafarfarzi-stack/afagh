@@ -43,7 +43,7 @@ export const AUTO_SCHEDULE_MODELS = [
   },
 ] as const satisfies readonly { id: AutoModelId; label: string; hint: string }[];
 
-/** مدل‌های شیفت‌محور — برای سازگاری با کدهای قبلی (کشویی هدر) */
+/** مدل‌های شیفت‌محور — برای سازگاری با کد‌های قبلی (کشویی هدر) */
 export const SHIFT_MODELS: { value: ProgramShiftType; label: string }[] = AUTO_SCHEDULE_MODELS
   .filter(m => m.id !== 'COMPACT')
   .map(m => ({ value: m.id as ProgramShiftType, label: m.label }));
@@ -468,7 +468,7 @@ export const DEMAND_PAGE = 100;
 
 /** تب‌های مشروع کارتابل — تنها ورودی قابل قبول برای ?tab= */
 export const PLANNING_TABS = [
-  // فاز ۰: انتخاب رشته × ترم — تا این قلم تعیین نشود، فازهای بعدی معنا ندارند
+  // فاز ۰: انتخاب رشته × ترم — تا این قلم تعیین نشود، فاز‌های بعدی معنا ندارند
   'PROGRAM_SCOPE',
   'CURRICULUM_ASSIGN', 'TERM_PLAN', 'PROF_QUOTAS', 'DEPT_ROOMS', 'SCENARIOS',
   'PROFESSOR_SCHEDULE', 'APPROVED', 'TERM_CALENDAR',
@@ -484,7 +484,7 @@ export function resolveTab(v: string | null | undefined): PlanningTab {
 }
 
 /**
- * بار واحد هر استاد از روی تقاضاها، با احتساب درس‌های مشترک (تئوری/عملی).
+ * بار واحد هر استاد از روی تقاضا‌ها، با احتساب درس‌های مشترک (تئوری/عملی).
  * ⚠️ قبلاً داخل useMemo کامپوننت بود؛ بیرون‌آمدنش یعنی «سقف واحد و تقسیم سهم»
  *    حالا قابل Unit Test است → tests/scheduling-planning-core.test.ts
  */
@@ -578,7 +578,7 @@ export function filterContextDemands(
 }
 
 /**
- * دامنهٔ مدیرگروه بر تقاضاها: فقط دروسِ دپارتمان‌های تحت مدیریت.
+ * دامنهٔ مدیرگروه بر تقاضا‌ها: فقط دروسِ دپارتمان‌های تحت مدیریت.
  *
  * دروسِ عمومی/معارف (مثل «انقلاب اسلامی») را مدیرگروهِ همان گروه تخصیص
  * می‌دهد؛ نمایشِ آن‌ها در تابلوِ گروه تخصصی فقط زمانِ برنامه‌ریزی را پر
@@ -623,7 +623,7 @@ export function scopeClassroomsToDepts<
  *
  * یک گروه می‌تواند چند رشته داشته باشد و برنامه‌ریزی هر رشته جدا تمام
  * می‌شود؛ مدیر گروه باید ببیند کدام رشته تمام شده و کدام هنوز درسِ بی‌استاد
- * یا بدون جایگاه در هفته دارد. منبع: تقاضاهای همان رشته + برنامهٔ مصوب.
+ * یا بدون جایگاه در هفته دارد. منبع: تقاضا‌های همان رشته + برنامهٔ مصوب.
  */
 export function programCompletion(
   demands: CourseDemand[],
@@ -651,7 +651,7 @@ export function programCompletion(
  *
  * چرا لازم است: با انتخاب «نیمسال ورود مهر ۱۴۰۳» نباید کل چارت (ترم ۱ تا ۸)
  * یک‌جا نمایش داده شود؛ دانشجوی آن ورودی الان در ترم ۵ است و فقط دروس همان
- * ترم باید بیاید. محاسبه از روی کدهای ترم انجام می‌شود (هر سال = ۲ نیمسال) و
+ * ترم باید بیاید. محاسبه از روی کد‌های ترم انجام می‌شود (هر سال = ۲ نیمسال) و
  * به تعداد ترم‌های ثبت‌شده در دیتابیس وابسته نیست.
  */
 export function cohortSemesterNo(
@@ -727,7 +727,7 @@ export function programSemesterMatrix(
         const unscheduled = rows.filter(d => !scheduled.has(d.id)).length;
         return {
           semester,
-          // total = تعداد گروههای ارائه؛ courses = درس متمایز — یک درس با
+          // total = تعداد گروه‌های ارائه؛ courses = درس متمایز — یک درس با
           // چند گروه فقط یک بار شمرده میشود (درخواست ۱۴۰۵/۰۸/۲۸).
           total: rows.length,
           courses: new Set(rows.map(r => r.courseId)).size,
@@ -742,7 +742,7 @@ export function programSemesterMatrix(
   });
 }
 
-/** آمار پنل بازرس استاد: مجموع واحد، گروه‌ها، روزهای در‌گیر و درصد سهمیه */export function inspectorSummary(offeringList: DepartmentOffering[], maxWeeklyUnits: number) {
+/** آمار پنل بازرس استاد: مجموع واحد، گروه‌ها، روز‌های در‌گیر و درصد سهمیه */export function inspectorSummary(offeringList: DepartmentOffering[], maxWeeklyUnits: number) {
   const totalUnits = offeringList.reduce((sum, o) => sum + o.units, 0);
   const distinctDays = new Set(offeringList.flatMap(o => o.classSchedules.map(cs => cs.dayOfWeek))).size;
   const distinctPrograms = Array.from(new Set(offeringList.map(o => o.programTitle)));

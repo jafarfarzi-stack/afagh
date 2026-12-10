@@ -1,6 +1,6 @@
 'use client';
 
-// فاز ۰: انتخاب رشته × نیمسال ورود/ترم چارت — پیش‌نیاز همهٔ فازهای بعدی
+// فاز ۰: انتخاب رشته × نیمسال ورود/ترم چارت — پیش‌نیاز همهٔ فاز‌های بعدی
 import { useState } from 'react';
 import { usePlanning } from '../PlanningProvider';
 import { faNum } from '../planning-core';
@@ -95,7 +95,7 @@ export default function ProgramScopeTab() {
  <div className="min-w-0">
  <h4 className="font-extrabold text-slate-900 text-sm truncate" title={p.title}>🎓 {p.title}{p.code ? <span className="text-slate-500 font-mono text-xs"> ({p.code})</span> : null}</h4>
  <p className="text-2xs font-bold text-slate-500 mt-0.5">
- {/* درسِ متمایز مبناست؛ گروهها جداگانه آمده تا چندگروهی گم نشود */}
+ {/* درسِ متمایز مبناست؛ گروه‌ها جداگانه آمده تا چندگروهی گم نشود */}
  {(() => {
  const groups = p.semesters.reduce((n, s) => n + s.total, 0);
  const courses = p.semesters.reduce((n, s) => n + s.courses, 0);

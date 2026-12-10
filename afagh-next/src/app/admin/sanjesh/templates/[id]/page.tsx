@@ -12,7 +12,7 @@ import { Flash } from '../../_ui';
 
 export const dynamic = 'force-dynamic';
 
-/** فیلدهای مقصد ممکن — همان مجموعهٔ صفحهٔ تطبیق فیلدها */
+/** فیلد‌های مقصد ممکن — همان مجموعهٔ صفحهٔ تطبیق فیلد‌ها */
 const TARGET_FIELDS: string[] = (() => {
  const set = new Set<string>();
  for (const t of SANJESH_TEMPLATES) for (const c of t.columns) set.add(c.targetField);

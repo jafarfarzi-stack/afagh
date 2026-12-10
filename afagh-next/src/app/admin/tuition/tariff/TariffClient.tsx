@@ -91,7 +91,7 @@ export default function TariffClient({
  <h1 className="text-lg font-black sm:text-xl">📐 تعریف تعرفهٔ سالانهٔ شهریهٔ متغیر</h1>
  <p className="mt-1 text-xs text-emerald-50/90">
  {universityTitle} — نرخ هر واحد به‌ازای «نوع درس مالی»؛ هر گروه تعرفه، مجموعه‌ای از رشته‌ها را پوشش می‌دهد.
- مبلغ هر درس = واحدهای نظری × نرخ نظری + واحدهای عملی × نرخ عملی.
+ مبلغ هر درس = واحد‌های نظری × نرخ نظری + واحد‌های عملی × نرخ عملی.
  </p>
  </div>
 

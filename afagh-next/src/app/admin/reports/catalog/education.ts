@@ -10,7 +10,7 @@
  *   ۲) edu-professors    — پروندهٔ اساتید (یک ردیف به‌ازای هر استاد)
  *   ۳) edu-term-planning — برنامه‌ریزی ترم (یک ردیف به‌ازای هر کلاس/ارائه)
  *
- *  📌 قراردادهای اسکیما (src/db/schema.ts):
+ *  📌 قرارداد‌های اسکیما (src/db/schema.ts):
  *   - dayOfWeek: 0=شنبه … 6=جمعه (همان DAY_FA در r-edu-schedule.ts)
  *   - students.status واژگانش در STUDENT_STATUS_FA (student-labels.ts) است
  *   - استادِ کلاس در offering_professors است (چند‌به‌چند)؛ co."professorId"

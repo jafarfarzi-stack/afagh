@@ -1,7 +1,7 @@
 'use client';
 
 // دکمهٔ «چاپ چارت» برای مدیر گروه — با قواعد @media print در globals.css
-// فقط جدول ترم‌بندی چاپ می‌شود (سربرگ وب، بنرها و نوار فیلتر با print:hidden
+// فقط جدول ترم‌بندی چاپ می‌شود (سربرگ وب، بنر‌ها و نوار فیلتر با print:hidden
 // پنهان‌اند و کلاس printing-curriculum روی بدنه چیدمان چاپی را فشرده می‌کند).
 export default function PrintChartButton() {
  const handlePrint = () => {

@@ -30,7 +30,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
 
   // ── ⚡ واکشیِ موازیِ سربرگ ─────────────────────────────────────────────────
   // پیش‌تر: عکس → دانشگاه/مقطع → تنظیماتِ ارم → بدهی → فهرست ترم‌ها → دمو →
-  // حساب‌های هم‌شخص → مجوزها → مدتِ قفل → وضعیت قفل؛ یعنی تا ۹ رفت‌و‌برگشتِ
+  // حساب‌های هم‌شخص → مجوز‌ها → مدتِ قفل → وضعیت قفل؛ یعنی تا ۹ رفت‌و‌برگشتِ
   // دیتابیس پشتِ سرِ هم که تأخیرشان جمع می‌شد. همه فقط به `user` و `me` وابسته‌اند
   // و یک‌جا اجرا می‌شوند.
   const hasStaffRole = user.roles.some(r => r !== 'STUDENT');
@@ -86,7 +86,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
     levelRow?.[0]?.isGraduate === 1 ||
     (levelRow?.[0]?.isGraduate == null && /ارشد|دکتری|تکمیلی/.test(levelTitle ?? ''));
 
-  // فهرست ناوبریِ دانشجو با حذفِ مقصدهای مقطع‌محور (برای کاردانی/کارشناسی)
+  // فهرست ناوبریِ دانشجو با حذفِ مقصد‌های مقطع‌محور (برای کاردانی/کارشناسی)
   const studentNavGroups = isPostgraduate
     ? STUDENT_GROUPS
     : STUDENT_GROUPS
@@ -144,7 +144,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
 
   return (
     <div className="app-page min-h-screen bg-slate-100 print:!bg-white flex flex-col" dir="rtl">
-      {/* هدر دانشجو — **یک ردیف واحد**: هویت + چیپ‌های وضعیت + سوییچرها.
+      {/* هدر دانشجو — **یک ردیف واحد**: هویت + چیپ‌های وضعیت + سوییچر‌ها.
           پیش‌تر چیپ‌ها ردیف دومِ جداگانه داشتند و با `flex-wrap` در عرض‌های
           میانی می‌شکستند. حالا همه در همان ردیفِ هویت‌اند؛ برای جا شدن در
           موبایل فقط فونت/فاصله‌ها کوچک می‌شوند و برچسب‌های غیرضروری پنهان
@@ -219,7 +219,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
             </span>
           </div>
 
-          {/* سوییچرها و ابزارها — همیشه در همین ردیف و بدون شکستن */}
+          {/* سوییچر‌ها و ابزار‌ها — همیشه در همین ردیف و بدون شکستن */}
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
             <TermSwitcher
               terms={termScope.terms}

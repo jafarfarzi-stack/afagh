@@ -183,7 +183,7 @@ export async function run(kind: string, f: F): Promise<ReportResult | null> {
       return r;
     }
 
-    // ── ۵. زمان‌بندی ثبت نمرات: مهلت هر ارائه + روزهای مانده + وضعیت ──
+    // ── ۵. زمان‌بندی ثبت نمرات: مهلت هر ارائه + روز‌های مانده + وضعیت ──
     // مهلت = customGradeDeadline ارائه وگرنه gradeEntryDeadline ترم.
     case 'grade-deadline': {
       const dl = sql`COALESCE(o."customGradeDeadline", t."gradeEntryDeadline")`;

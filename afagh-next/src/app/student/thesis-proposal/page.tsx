@@ -113,7 +113,7 @@ export default async function StudentThesisProposalPage() {
         {repairNeeded ? (
           <div className="card p-5 text-xs text-amber-900 bg-amber-50 border-amber-300 leading-6">
             <b className="block mb-1">هشدار: پروندهٔ فارغ‌التحصیلی شما هنوز باز نشده است</b>
-            طبق کارنامهٔ شما، واحدهای سرفصل کامل شده و پرونده باید باز باشد؛ لطفاً به
+            طبق کارنامهٔ شما، واحد‌های سرفصل کامل شده و پرونده باید باز باشد؛ لطفاً به
             کارشناس آموزشی دانشکده مراجعه کنید تا پروندهٔ فارغ‌التحصیلی و چرخهٔ
             پایان‌نامه شما فعال شود.
           </div>
@@ -136,7 +136,7 @@ export default async function StudentThesisProposalPage() {
               <p className="text-2xs text-slate-500 mt-1.5">
                 {remainingUnits > 0
                   ? `${remainingUnits} واحد تا تکمیل سرفصل باقی مانده است؛ تا آن زمان عنوان و پروپوزال ثبت نمی‌شود.`
-                  : 'واحدهای سرفصل تکمیل شده و پروندهٔ شما در صف بررسی کارشناس آموزشی است.'}
+                  : 'واحد‌های سرفصل تکمیل شده و پروندهٔ شما در صف بررسی کارشناس آموزشی است.'}
               </p>
             </div>
             <p>

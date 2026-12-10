@@ -156,7 +156,7 @@ export default function CertificateTab({ offering, termTitle, professorName, uni
         </table>
       </div>
 
-      {/* امضاها */}
+      {/* امضا‌ها */}
       <div className="grid grid-cols-2 gap-6 pt-4 border-t border-slate-300">
         <div className="text-center">
           {offering.isCoTaught && offering.coTaughtDetails ? (

@@ -187,7 +187,7 @@ export default function AlumniClient({ me, services, initialRequests, degrees, i
       {/* پروندهٔ دانش‌آموخته */}
       <div className="card p-4 space-y-2">
         <h2 className="text-sm font-black text-slate-800">اطلاعات شغلی و ارتباطی من</h2>
-        <p className="text-2xs text-slate-500">این اطلاعات برای شبکهٔ دانش‌آموختگان و دعوت به رویدادهای دانشگاه استفاده می‌شود.</p>
+        <p className="text-2xs text-slate-500">این اطلاعات برای شبکهٔ دانش‌آموختگان و دعوت به رویداد‌های دانشگاه استفاده می‌شود.</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
           <label className="block">
             <span className="text-3xs font-bold text-slate-500">وضعیت اشتغال</span>
@@ -207,7 +207,7 @@ export default function AlumniClient({ me, services, initialRequests, degrees, i
         </div>
         <label className="flex items-center gap-2 text-xs font-bold">
           <input type="checkbox" checked={profile.allowContact} onChange={e => setProfile({ ...profile, allowContact: e.target.checked })} />
-          دانشگاه می‌تواند برای فرصت‌های شغلی و رویدادها با من تماس بگیرد.
+          دانشگاه می‌تواند برای فرصت‌های شغلی و رویداد‌ها با من تماس بگیرد.
         </label>
         <button onClick={saveProf} disabled={pending}
           className="px-4 py-2 rounded-lg bg-indigo-800 text-white text-xs font-black disabled:opacity-50">ذخیرهٔ اطلاعات</button>

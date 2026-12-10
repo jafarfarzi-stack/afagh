@@ -17,7 +17,7 @@ import {
  *
  * 🔒 منبعِ جمعیت: `legacy_moshgel_enrollments` (فقط ACTIVE) برای ترم‌هایی که
  * دادهٔ سما دارند؛ برای ترم‌های بدون دادهٔ سما، دانشجویانِ دارای ردیف دفترِ
- * همان ترم. ترتیبِ اولویت مهم است: تنها منبعی که تعدادهای PDFِ سما را
+ * همان ترم. ترتیبِ اولویت مهم است: تنها منبعی که تعداد‌های PDFِ سما را
  * بازتولید می‌کند moshgel است (۳۰۲۵ نفر برای ۱۴۰۵۱).
  *
  * 🔒 بُعدِ دانشکده در r2/r4 از `moshgel.facultyCode` می‌آید، نه دانشکدهٔ فعلیِ
@@ -130,7 +130,7 @@ export function withBalance(a: LegacyAmounts): LegacyTotals {
   };
 }
 
-/** جمعِ جمع‌ها (جمع رشته/دانشکده/نیمسال) = جمعِ همهٔ فیلدها شامل مانده‌ها. */
+/** جمعِ جمع‌ها (جمع رشته/دانشکده/نیمسال) = جمعِ همهٔ فیلد‌ها شامل مانده‌ها. */
 export function sumTotals(list: readonly LegacyTotals[]): LegacyTotals {
   const out: LegacyTotals = { ...emptyAmounts(), debtBalance: 0, creditBalance: 0 };
   for (const t of list) {

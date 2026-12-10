@@ -492,7 +492,7 @@ function FacultyCodes({
  const missing = faculties.filter(f => !f.code).length;
  return (
  <button onClick={() => setOpen(true)} className="text-xs text-indigo-600 hover:underline">
- 🔑 کدهای دانشکده{missing > 0 && ` (${missing.toLocaleString('fa-IR')} دانشکده بدون کد)`}
+ 🔑 کد‌های دانشکده{missing > 0 && ` (${missing.toLocaleString('fa-IR')} دانشکده بدون کد)`}
  </button>
  );
  }

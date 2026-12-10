@@ -157,7 +157,7 @@ export default function CourseRulesModal() {
  })()}
  <div className="rounded-xl border border-slate-200 p-3 space-y-2">
  <div className="flex items-center justify-between gap-2">
- <span className="font-black text-xs text-slate-800">پیش‌نیازها (باید قبلاً گذرانده شود)</span>
+ <span className="font-black text-xs text-slate-800">پیش‌نیاز‌ها (باید قبلاً گذرانده شود)</span>
  <select value={ruleForm.preOp} onChange={e => setRuleForm({ ...ruleForm, preOp: e.target.value === 'OR' ? 'OR' : 'AND' })}
  className="border border-slate-300 rounded-lg px-2 py-1 font-bold text-2xs bg-white">
  <option value="AND">همه (AND)</option>
@@ -180,7 +180,7 @@ export default function CourseRulesModal() {
  <p className="font-black text-xs text-slate-800">شرط‌های غیردرسی (اختیاری)</p>
  <p className="text-2xs text-slate-500 font-bold leading-relaxed">
  بعضی دروس به‌جای (یا علاوه بر) درسِ مشخص، شرط عددی دارند: «۴۷ واحد پاس‌کرده باشی» یا «حداقل ترم ۷ باشی».
- این دو مقدار به‌صورت AND با پیش‌نیازهای بالا ذخیره و در انتخاب واحد بررسی می‌شوند.
+ این دو مقدار به‌صورت AND با پیش‌نیاز‌های بالا ذخیره و در انتخاب واحد بررسی می‌شوند.
  </p>
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
  <label className="block font-bold text-slate-700 text-2xs">
@@ -208,7 +208,7 @@ export default function CourseRulesModal() {
 
  <div className="rounded-xl border border-slate-200 p-3 space-y-2">
  <div className="flex items-center justify-between gap-2">
- <span className="font-black text-xs text-slate-800">هم‌نیازها (باید هم‌زمان اخذ شود)</span>
+ <span className="font-black text-xs text-slate-800">هم‌نیاز‌ها (باید هم‌زمان اخذ شود)</span>
  <select value={ruleForm.coOp} onChange={e => setRuleForm({ ...ruleForm, coOp: e.target.value === 'OR' ? 'OR' : 'AND' })}
  className="border border-slate-300 rounded-lg px-2 py-1 font-bold text-2xs bg-white">
  <option value="AND">همه (AND)</option>

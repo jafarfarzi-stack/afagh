@@ -98,7 +98,7 @@ export default function DisciplineClient() {
  </div>
  )}
 
- {/* فیلترها */}
+ {/* فیلتر‌ها */}
  <div className="bg-white border border-slate-200 rounded-xl p-3 grid grid-cols-1 md:grid-cols-5 gap-2 items-end">
  <label className="text-xs text-slate-500 space-y-1">
  <span className="block">جست‌وجو (نام/شماره)</span>

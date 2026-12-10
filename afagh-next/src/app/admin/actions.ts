@@ -132,7 +132,7 @@ export async function approveRequestAction(requestId: number) {
           userId: stu.userId,
           eventCode: 'COUNCIL_APPROVED',
           payload: JSON.stringify({
-            text: `درخواست شورای آموزشی شما با کد رهگیری ${req.trackingCode} تایید شد و درس به صورت قطعی در کارنامه ثبت گردید.`,
+            text: `درخواست شورای آموزشی شما با کد رهگیری ${req.trackingCode} تایید شد و درس به‌صورت قطعی در کارنامه ثبت گردید.`,
           }),
         });
       }

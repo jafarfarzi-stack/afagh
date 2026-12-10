@@ -125,7 +125,7 @@ export default async function ProfessorPerformancePage() {
           <h2 className="text-sm font-black text-slate-900">📚 بار تدریس ترم</h2>
           <div className="flex justify-between text-xs text-slate-600"><span>کلاس ارائه‌شده</span><b className="font-mono">{fa(perf.teaching.offerings)}</b></div>
           <div className="flex justify-between text-xs text-slate-600"><span>دانشجو</span><b className="font-mono">{fa(perf.teaching.students)}</b></div>
-          <div className="flex justify-between text-xs text-slate-600"><span>کدها</span><b className="font-mono text-left">{perf.teaching.courses.join('، ') || '—'}</b></div>
+          <div className="flex justify-between text-xs text-slate-600"><span>کد‌ها</span><b className="font-mono text-left">{perf.teaching.courses.join('، ') || '—'}</b></div>
         </div>
 
         <div className="card space-y-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

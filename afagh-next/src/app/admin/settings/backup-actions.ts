@@ -47,7 +47,7 @@ function actionError(err: unknown, fallback: string): { ok: false; error: string
 
 // ═══ استخر اختصاصی پشتیبان/بازیابی (فاز ۳) ═══
 // پیش‌فرض: همان استخر مالک (`pool` از DATABASE_URL) تا رفتار امروز دست‌نخورده بماند.
-// ⚠ ریسک باقی‌مانده در حالت پیش‌فرض: این نقش مالک (و در استقرارهای فعلی سوپرکاربر)
+// ⚠ ریسک باقی‌مانده در حالت پیش‌فرض: این نقش مالک (و در استقرار‌های فعلی سوپرکاربر)
 // است؛ دستورات DDL دامپ را اجرا می‌کند و RLS را دور می‌زند. یعنی هر نقص در همین
 // اکشن، دسترسی کامل به دیتابیس است. برای حذف این ریسک، DATABASE_URL_BACKUP را به
 // نقش کم‌مجوز afagh_backup بدهید (scripts/hardening.mjs آن را می‌سازد).
@@ -81,11 +81,11 @@ function backupPool(): Pool {
   return globalForBackup.backupPool;
 }
 
-// قواعد ردکشن و ساخت لیترال ردیفها در `src/lib/backup-dump.ts` قرار دارند
+// قواعد ردکشن و ساخت لیترال ردیف‌ها در `src/lib/backup-dump.ts` قرار دارند
 // (بدون `'use server'` ⇒ قابل تست مستقل).
 // کلید/نشانگر/تأیید امضا در `src/lib/backup-signing.ts` قرار دارد (بدون
 // `'use server'` ⇒ قابل تست مستقل). امضا با کلید صریح انجام میشود، ولی تأیید
-// همۀ کلیدهای معتبر (صریح + مشتق قدیمی) را امتحان میکند ⇒ گردش کلید، بکاپهای
+// همۀ کلید‌های معتبر (صریح + مشتق قدیمی) را امتحان میکند ⇒ گردش کلید، بکاپ‌های
 // آرشیوشده را بیاعتبار نمیکند.
 let warnedDerivedSigningKey = false;
 
@@ -100,7 +100,7 @@ function signingKey(): Buffer {
   return key;
 }
 
-/** تأیید امضای فایل آپلودشده با همۀ کلیدهای معتبر (سازگار با بکاپهای قدیمی). */
+/** تأیید امضای فایل آپلودشده با همۀ کلید‌های معتبر (سازگار با بکاپ‌های قدیمی). */
 function verifyBackup(signedSql: string): string {
   return verifySignedBackup(signedSql, backupSigningKeys().map(c => c.key));
 }
@@ -133,18 +133,18 @@ async function getUserTables(): Promise<string[]> {
 }
 
 // ═══ دامپ جریانی DR-ready (بدون رشتۀ غولپیکر) ═══
-// دیتابیس پروداکشن ~۱ گیگابایت است. نسخۀ پیشین تمام ردیفها را در یک رشتۀ JS
+// دیتابیس پروداکشن ~۱ گیگابایت است. نسخۀ پیشین تمام ردیف‌ها را در یک رشتۀ JS
 // میریخت ⇒ «Invalid string length». اینجا یک تراکنش REPEATABLE READ READ ONLY
 // اسنپشات میگیرد، DDL کامل را از همان اسنپشات میخواند (lib/backup-schema.ts)،
-// سپس هر جدول با CURSOR سمتسرور FETCH میشود و بایتها بلافاصله به gzip/MinIO
-// میروند؛ امضا هم افزایشی روی همان بایتها حساب میشود.
-// لیترال ردیفها را خود Postgres با quote_nullable میسازد (lib/backup-dump.ts)
-// ⇒ jsonb/array/bytea و بکاسلشها دیگر فاسد نمیشوند.
+// سپس هر جدول با CURSOR سمتسرور FETCH میشود و بایت‌ها بلافاصله به gzip/MinIO
+// میروند؛ امضا هم افزایشی روی همان بایت‌ها حساب میشود.
+// لیترال ردیف‌ها را خود Postgres با quote_nullable میسازد (lib/backup-dump.ts)
+// ⇒ jsonb/array/bytea و بکاسلش‌ها دیگر فاسد نمیشوند.
 
 // صفحة بزرگتر ⇒ رفتوبرگشت کمتر با Postgres در دیتابیس ۱ گیگابایتی.
 const DUMP_FETCH_SIZE = 2000;
 
-/** نقلقول امن شناسه (نامها از کاتالوگ میآیند، نه ورودی کاربر). */
+/** نقلقول امن شناسه (نام‌ها از کاتالوگ میآیند، نه ورودی کاربر). */
 function quoteIdent(name: string): string {
   return '"' + String(name).replace(/"/g, '""') + '"';
 }
@@ -201,13 +201,13 @@ async function openSignedDumpStream(includeSecrets = false): Promise<{ stream: R
         for (const line of restoreGuide().split('\n')) yield* feed(`-- ${line}\n`);
         yield* feed('\n');
 
-        yield* feed('-- ═══ بخش ۱/۳: ساختار (اسکیما، sequenceها، جدولها) ═══\n\n');
+        yield* feed('-- ═══ بخش ۱/۳: ساختار (اسکیما، sequenceها، جدول‌ها) ═══\n\n');
         yield* feed(pre);
-        yield* feed('\n-- ═══ بخش ۲/۳: دادهها ═══\n\n');
+        yield* feed('\n-- ═══ بخش ۲/۳: داده‌ها ═══\n\n');
 
         for (const t of dataTables) {
           const tableRef = `${quoteIdent(t.schema)}.${quoteIdent(t.name)}`;
-          // لیترالها سمت سرور ساخته میشوند؛ فقط یک رشته از هر ردیف به Node میآید.
+          // لیترال‌ها سمت سرور ساخته میشوند؛ فقط یک رشته از هر ردیف به Node میآید.
           const expr = buildRowLiteralSql(t.schema, t.name, t.insertColumns, !includeSecrets);
           const head = insertHead(t.schema, t.name, t.insertColumns, t.hasIdentityAlways);
           await client.query(
@@ -225,10 +225,10 @@ async function openSignedDumpStream(includeSecrets = false): Promise<{ stream: R
           }
         }
 
-        yield* feed('\n-- ═══ بخش ۳/۳: قیود، ایندکسها، RLS، GRANTها، setval ═══\n\n');
+        yield* feed('\n-- ═══ بخش ۳/۳: قیود، ایندکس‌ها، RLS، GRANTها، setval ═══\n\n');
         yield* feed(post);
 
-        // دامپ sanitize شده است (ردکشن رازها) — ثبت ممیزی، بدون اثر بر خروجی.
+        // دامپ sanitize شده است (ردکشن راز‌ها) — ثبت ممیزی، بدون اثر بر خروجی.
         await auditBackup(dataTables.length, includeSecrets);
         yield writer.finish();
         await client.query('COMMIT');
@@ -245,7 +245,7 @@ async function openSignedDumpStream(includeSecrets = false): Promise<{ stream: R
   }
 }
 
-/** مسیر قدیمی inline: فقط دامپهای کوچک؛ برای پروداکشن خطای تمیز میدهد. */
+/** مسیر قدیمی inline: فقط دامپ‌های کوچک؛ برای پروداکشن خطای تمیز میدهد. */
 const MAX_INLINE_SQL = 16 * 1024 * 1024;
 
 async function collectSignedDump(): Promise<{ sql: string; tables: number }> {
@@ -345,7 +345,7 @@ async function putBackupObject(key: string, filePath: string, size: number, cont
   }
 }
 
-/** پیام فارسیِ یکسان برای «باکت اسناد در دسترس نیست» (۵۰۳ در مسیرهای API). */
+/** پیام فارسیِ یکسان برای «باکت اسناد در دسترس نیست» (۵۰۳ در مسیر‌های API). */
 const ARCHIVE_UNAVAILABLE = 'فضای ذخیره‌سازی اسناد در دسترس نیست؛ با مدیر سامانه تماس بگیرید.';
 
 /** اجرای واقعی دامپ → فایل موقت gzip → MinIO (مشترکِ مسیر همزمان و پسزمینه). */
@@ -456,13 +456,13 @@ export async function startMinioBackupAction(): Promise<{ ok: boolean; key?: str
     }
     objects.sort();
 
-    // کلید پشتیبانهای دیتابیس موجود (برای پیوند دادن بستۀ فایلها به دامپ SQL).
+    // کلید پشتیبان‌های دیتابیس موجود (برای پیوند دادن بستۀ فایل‌ها به دامپ SQL).
     const dbKeys: string[] = [];
     try {
       for await (const obj of S3.listObjectsV2(ARCHIVE_BUCKET, BACKUP_KEY_PREFIX, true)) {
         if (obj.name && /^afagh-backup\/db-.*\.sql\.gz$/.test(obj.name)) dbKeys.push(obj.name);
       }
-    } catch { /* نبود فهرست نباید بستۀ فایلها را خراب کند */ }
+    } catch { /* نبود فهرست نباید بستۀ فایل‌ها را خراب کند */ }
     // بکاپ‌های دیتابیس در باکت تازه هم فهرست می‌شوند (بکاپ‌های قدیمی در باکت اسنادند).
     try {
       for await (const obj of S3.listObjectsV2(BACKUP_BUCKET, BACKUP_KEY_PREFIX, true)) {
@@ -473,7 +473,7 @@ export async function startMinioBackupAction(): Promise<{ ok: boolean; key?: str
     } catch { /* باکت پشتیبان ممکن است هنوز ساخته نشده باشد */ }
     dbKeys.sort();
 
-    // بستۀ پیکربندی: فقط «نام» متغیرها و اینکه تنظیم شدهاند یا نه. هیچ مقدار
+    // بستۀ پیکربندی: فقط «نام» متغیر‌ها و اینکه تنظیم شدهاند یا نه. هیچ مقدار
     // محرمانهای (رمز DB، PII_KEY، کلید MinIO) وارد فایل قابلدانلود نمیشود.
     const envManifest = REQUIRED_ENV_KEYS.map(name => ({ name, set: !!process.env[name]?.trim() }));
     const bundle = {
@@ -545,7 +545,7 @@ export async function listMinioObjectsAction(): Promise<{ ok: boolean; objects?:
 }
 
 export async function downloadMinioObjectAction(key: string): Promise<{ ok: boolean; data?: string; name?: string; error?: string }> {
-  // اعتبارسنجی کلید: جلوگیری از traversal، جداکنندهٔ بک‌اسلش و کلیدهای خارج از bucket آرشیو.
+  // اعتبارسنجی کلید: جلوگیری از traversal، جداکنندهٔ بک‌اسلش و کلید‌های خارج از bucket آرشیو.
   if (typeof key !== 'string' || key.length === 0 || key.length > 512 ||
       key.startsWith('/') || key.includes('..') || key.includes('\\') || key.includes('\u0000') ||
       !/^archive\/[A-Za-z0-9][A-Za-z0-9._\-\/]*$/i.test(key)) {
@@ -584,9 +584,9 @@ export async function downloadMinioObjectAction(key: string): Promise<{ ok: bool
  * دامپ فعلی برای هر جدول `DROP TABLE ...; CREATE TABLE ...; INSERT ...` می‌سازد.
  * DROP TABLE فقط با مالکیت جدول ممکن است و هیچ GRANTای مالکیت نمی‌دهد؛ پس با نقش
  * afagh_backup بخش DDL رد می‌شود و فقط داده اجرا می‌شود: یک TRUNCATE ... CASCADE و
- * سپس INSERTها. چون ترتیب الفبایی جداول با کلیدهای خارجی سازگار نیست، در همان
+ * سپس INSERTها. چون ترتیب الفبایی جداول با کلید‌های خارجی سازگار نیست، در همان
  * تراکنش session_replication_role=replica ست می‌شود (مجوزش را hardening می‌دهد)؛
- * این کار تریگرهای جانبی را هم در طول بازیابی خاموش می‌کند.
+ * این کار تریگر‌های جانبی را هم در طول بازیابی خاموش می‌کند.
  */
 async function restoreDataOnly(statements: string[], tables: string[]): Promise<number> {
   const client = await backupPool().connect();
@@ -679,8 +679,8 @@ export async function restoreDatabaseAction(sql: string): Promise<{ ok: boolean;
 export async function restoreMinioObjectAction(key: string, dataBase64: string): Promise<{ ok: boolean; error?: string }> {
   try {
     await assertPlatformAdmin();
-    // بازیابی فقط به کلیدهای تولیدشدهٔ اسناد آرشیو محدود است؛ از نوشتن در کلید
-    // دلخواه یا مسیرهای دیگر bucket جلوگیری می‌شود.
+    // بازیابی فقط به کلید‌های تولیدشدهٔ اسناد آرشیو محدود است؛ از نوشتن در کلید
+    // دلخواه یا مسیر‌های دیگر bucket جلوگیری می‌شود.
     if (!/^archive\/[1-9]\d{0,9}\/[1-9]\d{0,9}-\d{10,13}-[a-f0-9]{16}\.(?:pdf|png|jpe?g|webp|gif|bmp)$/i.test(key)) {
       return { ok: false, error: 'کلید فایل برای بازیابی مجاز نیست.' };
     }

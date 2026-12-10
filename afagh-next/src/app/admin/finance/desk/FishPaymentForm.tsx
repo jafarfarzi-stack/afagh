@@ -156,7 +156,7 @@ export default function FishPaymentForm(props: {
       <form onSubmit={submit} className="card space-y-3 print:hidden">
       <div className="flex items-center justify-between border-b border-slate-100 pb-2">
         <h3 className="text-sm font-black text-slate-800">🧾 ثبت پرداخت / فیش بانکی</h3>
-        <span className="text-3xs text-slate-500">فیلدهای ستاره‌دار الزامی‌اند</span>
+        <span className="text-3xs text-slate-500">فیلد‌های ستاره‌دار الزامی‌اند</span>
       </div>
 
       {msg && (

@@ -203,7 +203,7 @@ export async function createBypassRequest(input: {
     .limit(1);
   if (dup) return { ok: false, error: 'برای این درس یک درخواست باز دارید.' };
 
-  // ✅ سقف واحد ترم: واحدهای ثبت‌شده + درخواست‌های باز + همین درس
+  // ✅ سقف واحد ترم: واحد‌های ثبت‌شده + درخواست‌های باز + همین درس
   {
     const [reg] = await db.select({
       units: sql<string>`COALESCE(SUM(${courses.units}), 0)`,
@@ -236,7 +236,7 @@ export async function createBypassRequest(input: {
       if (used > cap) {
         return {
           ok: false,
-          error: `سقف واحد مجاز این ترم ${cap} واحد است و با این درس ${used} واحد می‌شود. ابتدا واحدهای دیگر را حذف کنید.`,
+          error: `سقف واحد مجاز این ترم ${cap} واحد است و با این درس ${used} واحد می‌شود. ابتدا واحد‌های دیگر را حذف کنید.`,
         };
       }
     }
@@ -266,7 +266,7 @@ export async function createBypassRequest(input: {
         seatReserved: 1,
       }).returning({ id: enroll_bypass_requests.id });
       insertedId = ins.id;
-      // شمارنده = REGISTERED + رزروهای معتبر؛ نه یک «+1» کورِ دیگر
+      // شمارنده = REGISTERED + رزرو‌های معتبر؛ نه یک «+1» کورِ دیگر
       await recountOffering(input.offeringId, tx);
     });
   } catch (e) {

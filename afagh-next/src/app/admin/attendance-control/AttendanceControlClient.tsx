@@ -176,7 +176,7 @@ export default function AttendanceControlClient({
  <button type="button" onClick={() => setLayout('col')} className={`rounded-lg px-3 py-1 text-3xs font-black ${layout === 'col' ? 'bg-white text-indigo-800 shadow' : 'text-slate-600'}`}>ستونی</button>
  </div>
  <select onChange={(e) => { if (e.target.value !== '') window.location.href = '/admin/attendance-control?day=' + e.target.value; }} className="rounded-xl border border-slate-300 px-3 py-1.5 text-2xs font-bold">
- <option value="">همهٔ روزها</option>
+ <option value="">همهٔ روز‌ها</option>
  {['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنج‌شنبه','جمعه'].map((d, i) => (
  <option key={i} value={i}>{d}</option>
  ))}

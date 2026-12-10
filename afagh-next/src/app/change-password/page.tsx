@@ -7,7 +7,7 @@ import { changePasswordAction } from '@/app/login/actions';
 /**
  * تغییر رمز عبور — حلقهٔ «الزام تغییر رمز در اولین ورود» (mustChangePassword).
  * کاربران تازه‌پذیرش‌شده پس از ورود با رمز پیش‌فرض به این صفحه هدایت می‌شوند
- * و تا تغییر رمز، دسترسی به داشبوردها ندارند (گیت در requireRole).
+ * و تا تغییر رمز، دسترسی به داشبورد‌ها ندارند (گیت در requireRole).
  */
 export default function ChangePasswordPage() {
   const router = useRouter();

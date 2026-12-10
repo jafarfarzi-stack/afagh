@@ -15,7 +15,7 @@ import { faNum, formatReportCell as fmtCell } from '@/lib/report-format';
 import { faIncludes } from '@/lib/persian-search';
 import ReportPrint from '@/components/ui/ReportPrint';
 
-/** هویت بصری سند چاپی (از سرور؛ نام/آرم دانشگاه + امضاهای تنظیمات) */
+/** هویت بصری سند چاپی (از سرور؛ نام/آرم دانشگاه + امضا‌های تنظیمات) */
 type PrintBrand = { universityTitle: string; universityLogoUrl: string; signers: string[] };
 
 const ROLE_OPTIONS = [
@@ -236,7 +236,7 @@ export default function BuilderClient({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {/* ── پالت فیلدها ── */}
+        {/* ── پالت فیلد‌ها ── */}
         <div className="card !p-4">
           <h2 className="text-sm font-bold text-slate-900">۲) ستون‌ها را اضافه کن</h2>
           <input
@@ -360,13 +360,13 @@ export default function BuilderClient({
       {/* ── گام ۴: شرط‌ها ── */}
       <div className="card !p-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">۴) شرط‌ها (فیلترها)</h2>
+          <h2 className="text-sm font-bold text-slate-900">۴) شرط‌ها (فیلتر‌ها)</h2>
           <button type="button" onClick={addFilter} className="rounded-lg border border-emerald-300 px-2 py-1 text-2xs font-bold text-emerald-700">
             + افزودن شرط
           </button>
         </div>
 
-        {!filters.length && <p className="text-xs text-slate-400 mt-2">بدون شرط = همهٔ رکوردها.</p>}
+        {!filters.length && <p className="text-xs text-slate-400 mt-2">بدون شرط = همهٔ رکورد‌ها.</p>}
 
         <div className="mt-2 space-y-2">
           {filters.map((fl, i) => {
@@ -504,14 +504,14 @@ export default function BuilderClient({
       {preview && (
         <div className="card !p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <h2 className="text-sm font-bold text-slate-900">پیشنمایش نتیجه</h2>
+            <h2 className="text-sm font-bold text-slate-900">پیش‌نمایش نتیجه</h2>
             <div className="flex items-center gap-2">
               <span className="text-2xs text-slate-500">
                 {preview.total.toLocaleString('fa-IR')} ردیف · صفحهٔ {preview.page.toLocaleString('fa-IR')} از {preview.totalPages.toLocaleString('fa-IR')}
               </span>
               {preview.rows.length > 0 && (
                 <ReportPrint
-                  title={name.trim() || 'پیشنمایش گزارش ساختهای'}
+                  title={name.trim() || 'پیش‌نمایش گزارش ساختهای'}
                   subtitle={`${faNum(preview.total)} رکورد`}
                   columns={preview.columns}
                   rows={preview.rows}

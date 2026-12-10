@@ -216,7 +216,7 @@ export default function EnrollConfirmClient(props: {
 
         <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-            <div className="text-3xs font-bold text-slate-500">واحدهای این ترم</div>
+            <div className="text-3xs font-bold text-slate-500">واحد‌های این ترم</div>
             <div className="mt-0.5 text-sm font-black text-slate-900">{faNum(data.totalUnits)}</div>
           </div>
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">

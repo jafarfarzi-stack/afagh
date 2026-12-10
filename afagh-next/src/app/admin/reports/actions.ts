@@ -158,7 +158,7 @@ export async function getFilterOptions({ universityId, signerForm = 'edu-report'
   const years = await db.execute<{ y: number }>(
     sql`SELECT DISTINCT "entryYear" AS y FROM students ${uid ? sql`WHERE "universityId" = ${uid}` : sql``} ORDER BY 1 DESC`,
   );
-  // ── هویت بصری سند چاپی (همان منبع واحدِ گزارشساز/گزارشهای ذخیرهشده) ──
+  // ── هویت بصری سند چاپی (همان منبع واحدِ گزارشساز/گزارش‌های ذخیرهشده) ──
   const brand = await getReportPrintBrand(signerForm, uid > 0 ? uid : undefined);
 
   const result: FilterOptions = {
@@ -209,29 +209,29 @@ export async function allowedReportKinds(kinds: string[]): Promise<string[] | nu
   );
 }
 
-/** فهرست ترمهای فیلتر «چند ترم» (ویرگول/فاصله جداکننده؛ تکرارها حذف شوند). */
+/** فهرست ترم‌های فیلتر «چند ترم» (ویرگول/فاصله جداکننده؛ تکرار‌ها حذف شوند). */
 function parseTermList(f: ReportFilters): string[] {
   const raw = typeof f.terms === 'string' ? f.terms : '';
   // همان تجزیه‌گرِ کلاینت: بازه («14031-14035») و ارقام فارسی هم پذیرفته می‌شود
   return parseTermSelection(raw).codes;
 }
 
-/** سقف ردیفهای گردآوریشده برای هر ترم، تا اجرای چندترمهای بیتوقف نشود. */
+/** سقف ردیف‌های گردآوریشده برای هر ترم، تا اجرای چندترمهای بیتوقف نشود. */
 const MULTI_TERM_CAP = 3000;
 
 /**
- * نقطهٔ ورود گزارشها.
+ * نقطهٔ ورود گزارش‌ها.
  *
- * حالت عادی (یک ترم / همهٔ ترمها با `term=''`) دقیقاً همان مسیر قدیمی است.
- * حالت «چند ترم» گزارش را برای تکتک ترمها اجرا میکند، ستون «ترم» به
- * نتیجه اضافه میکند و ردیفها را یکی کرده، دوباره صفحهبندی مینماید.
- * مزیت: هیچیک از ~۴۰ محل SQLـای `f.term` در ماژولهای r-*.ts نیاز به
+ * حالت عادی (یک ترم / همهٔ ترم‌ها با `term=''`) دقیقاً همان مسیر قدیمی است.
+ * حالت «چند ترم» گزارش را برای تکتک ترم‌ها اجرا میکند، ستون «ترم» به
+ * نتیجه اضافه میکند و ردیف‌ها را یکی کرده، دوباره صفحهبندی مینماید.
+ * مزیت: هیچیک از ~۴۰ محل SQLـای `f.term` در ماژول‌های r-*.ts نیاز به
  * تغییر ندارند (هر اجرا همچنان یک `term` تکی میگیرد).
  */
 export async function runReport(kind: string, f: ReportFilters): Promise<ReportResult> {
   const terms = parseTermList(f);
   // ترازنامه «تا تاریخ» است، نه دورهبه دوره؛ با چند ترم، جدیدترین ترم مبنای
-  // as-of میشود (کدها صعودیاند) و ردیفهای چند تراکنش با هم ادغام نمیشوند.
+  // as-of میشود (کد‌ها صعودیاند) و ردیف‌های چند تراکنش با هم ادغام نمیشوند.
   if (kind === 'gl-balance-sheet' && terms.length > 1) {
     return executeReport(kind, { ...f, terms: undefined, term: terms[terms.length - 1] });
   }
@@ -307,7 +307,7 @@ async function executeReport(kind: string, f: ReportFilters): Promise<ReportResu
   const uni = await getCurrentUniversity().catch(() => null);
   // 🔒 fail-closed واقعی: بدون دانشگاهِ معتبر هیچ گزارشی اجرا نمی‌شود.
   //    پیش‌تر مقدار جانشین ۱- بود و چون truthy است، شرط‌های درون گزارش‌ها
-  //    «= -1 OR universityId IS NULL» می‌ساختند ⇒ رکوردهای بدون دانشگاه
+  //    «= -1 OR universityId IS NULL» می‌ساختند ⇒ رکورد‌های بدون دانشگاه
   //    (به‌جای «هیچ») برمی‌گشتند.
   if (!isRealUniversityId(uni?.id)) {
     return {
@@ -341,7 +341,7 @@ async function executeReport(kind: string, f: ReportFilters): Promise<ReportResu
 
     // ── خلاصه وضعیت تحصیلی ──
     case 'status-summary': {
-      // 🔒 همهٔ فیلترهای دانشجویی (مقطع/دانشکده/گروه/رشته/ورودی/نیمسال ورود/جنسیت/سهمیه/کدملی)
+      // 🔒 همهٔ فیلتر‌های دانشجویی (مقطع/دانشکده/گروه/رشته/ورودی/نیمسال ورود/جنسیت/سهمیه/کدملی)
       const where = joinAnd(studentWhere(f));
       const data = await db.execute<Record<string, unknown>>(sql`
         SELECT s.status AS st, d.title AS degree, COUNT(*)::int AS n
@@ -797,7 +797,7 @@ async function executeReport(kind: string, f: ReportFilters): Promise<ReportResu
     }
   }
   } catch (e: unknown) {
-    // لاگ تشخیصی سمت سرور — استک کامل برای ریشه‌یابی خطاهای نامرئی کلاینت
+    // لاگ تشخیصی سمت سرور — استک کامل برای ریشه‌یابی خطا‌های نامرئی کلاینت
     console.error(`[runReport:${kind}]`, e instanceof Error ? e.message : String(e));
     throw e;
   }

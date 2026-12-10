@@ -22,7 +22,7 @@ export default function QuickToolsRow({ tools }: { tools: QuickTool[] }) {
           aria-expanded={open}
           className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-2xs font-bold text-slate-700 sm:hidden"
         >
-          {open ? 'بستن ابزارها' : `نمایش ابزارها (${tools.length})`}
+          {open ? 'بستن ابزار‌ها' : `نمایش ابزار‌ها (${tools.length})`}
         </button>
       </div>
       <div className={`${open ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-1.5 mt-1.5`}>

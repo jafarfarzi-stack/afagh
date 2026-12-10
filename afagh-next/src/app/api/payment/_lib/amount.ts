@@ -201,7 +201,7 @@ export async function computePaymentPlan(params: {
     return { ok: false, error: 'خواندن وضعیت مالی شما ممکن نشد؛ لطفاً کمی بعد دوباره تلاش کنید.' };
   }
 
-  /** مجموعِ اعتبارهای یک ترم (پرداخت/تخفیف/پوشش) — قراردادِ `fixedPaid`. */
+  /** مجموعِ اعتبار‌های یک ترم (پرداخت/تخفیف/پوشش) — قراردادِ `fixedPaid`. */
   const paidForTerm = (t: number): number =>
     ledgerRows
       .filter((r) => r.termId === t && CREDIT_SET.has(String(r.transactionType ?? '').trim().toUpperCase()))

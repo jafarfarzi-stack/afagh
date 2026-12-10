@@ -2,7 +2,7 @@
  * دادهٔ خالصِ «تور آشناییِ نخستین ورود» — بدون هیچ وابستگی به React یا DOM.
  *
  * چرا جدا: هم `RoleTour` (کلاینت) و هم `TourReplayButton` و صفحهٔ راهنما از یک
- * منبع می‌خوانند؛ اگر متن/لنگرها اینجا یکی باشد، تور هر کارتابل با یک نسخه‌شدن
+ * منبع می‌خوانند؛ اگر متن/لنگر‌ها اینجا یکی باشد، تور هر کارتابل با یک نسخه‌شدن
  * (`TOUR_VERSION`) دوباره برای همه نمایش داده می‌شود و هیچ‌کدام از سه نسخه عقب
  * نمی‌ماند.
  *
@@ -166,7 +166,7 @@ export const TOUR_STEPS: Record<Surface, TourStep[]> = {
       anchor: '[data-tour="student-enroll"]',
       fallback: 'a[href="/student/enroll"]',
       title: 'انتخاب واحد',
-      body: 'واحدهای ترم را همین‌جا انتخاب یا حذف کنید.',
+      body: 'واحد‌های ترم را همین‌جا انتخاب یا حذف کنید.',
       action: 'اقدام: روی «انتخاب واحد» بزنید.',
       placement: 'bottom',
     },
@@ -175,7 +175,7 @@ export const TOUR_STEPS: Record<Surface, TourStep[]> = {
       anchor: '[data-tour="student-transcript"]',
       fallback: 'a[href="/student/transcript"]',
       title: 'کارنامه',
-      body: 'کارنامهٔ همهٔ ترم‌ها با معدل و واحدهای گذرانده.',
+      body: 'کارنامهٔ همهٔ ترم‌ها با معدل و واحد‌های گذرانده.',
       action: 'اقدام: روی «کارنامه کل دوره‌ها» بزنید.',
       placement: 'bottom',
     },

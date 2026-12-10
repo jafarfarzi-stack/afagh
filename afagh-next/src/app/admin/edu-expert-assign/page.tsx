@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
  * با جابه‌جاییِ برنامه خودکار به‌روز می‌ماند.
  *
  * زنجیرهٔ تصمیم (از دقیق به کلی):
- * ۱) `course_offering_edu_experts` — استثنای همان درس (تبِ «استثناها»)
+ * ۱) `course_offering_edu_experts` — استثنای همان درس (تبِ «استثنا‌ها»)
  * ۲) `classroom_edu_experts` — کارشناسِ اتاقِ همان سانس
  * ۳) `expert_scopes` — گروه/دانشکده/دانشگاه
  */

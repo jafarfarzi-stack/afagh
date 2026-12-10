@@ -113,7 +113,7 @@ export type DocTemplateView = {
   isDefault: boolean;
 };
 
-/** دستهبندی فیلدها برای «کتابخانهٔ فیلد» در صفحهٔ طراحی قالب. */
+/** دستهبندی فیلد‌ها برای «کتابخانهٔ فیلد» در صفحهٔ طراحی قالب. */
 export const DOC_PLACEHOLDER_GROUPS = [
   'عمومی و سربرگ',
   'هویت و ارتباط',
@@ -201,7 +201,7 @@ export function placeholdersFor(dataSource: 'STUDENT' | 'DEGREE') {
     }));
 }
 
-/** فیلدهای منبع دادهٔ فعلی، دستهبه دسته و به ترتیب تعریفشده. */
+/** فیلد‌های منبع دادهٔ فعلی، دستهبه دسته و به ترتیب تعریفشده. */
 export function groupedPlaceholders(dataSource: 'STUDENT' | 'DEGREE') {
   const items = placeholdersFor(dataSource);
   return DOC_PLACEHOLDER_GROUPS

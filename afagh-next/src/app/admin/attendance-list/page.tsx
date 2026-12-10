@@ -327,7 +327,7 @@ export default async function AttendanceListPage({ searchParams }: { searchParam
  .attl-note { margin-top: 4px; font-size: 7.5pt; font-weight: 700; color: #475569; text-align: right; }
  `}</style>
  <table className="attl">
- {/* colgroup عرضها را صریح میدهد — چون ردیف اول thead یک colSpan است، بدون آن fixed layout
+ {/* colgroup عرض‌ها را صریح میدهد — چون ردیف اول thead یک colSpan است، بدون آن fixed layout
  همهٔ ستونها را مساوی میکند و نام/کد به اندازهٔ ستون جلسه له میشود.
  ستون جلسه shrink (=7mm) و نام بدون عرض ثابت = بقیهٔ فضای صفحه. */}
  <colgroup>

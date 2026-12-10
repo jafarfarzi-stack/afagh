@@ -18,7 +18,7 @@ export async function saveRegulationAction(data: {
 }) {
   await requireRole(['ADMIN', 'EDU_EXPERT']);
 
-  // گارد سال شمسی معتبر: جلوگیری از ورود کدهای سما (مثل ۱۲۳۰/۱۳۳۰) به‌جای سال
+  // گارد سال شمسی معتبر: جلوگیری از ورود کد‌های سما (مثل ۱۲۳۰/۱۳۳۰) به‌جای سال
   const from = Number(data.effectiveFromYear);
   const to = data.effectiveToYear != null && (data.effectiveToYear as unknown as string) !== '' ? Number(data.effectiveToYear) : null;
   if (!Number.isInteger(from) || from < 1350 || from > 1500) {

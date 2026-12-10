@@ -259,7 +259,7 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
 
             <p className="text-xs text-slate-600 mb-2">
               {isAllEvaluated
-                ? 'کلیه اساتید و امکانات فیزیکی کلاس‌ها با موفقیت و به صورت ناشناس ارزشیابی شدند.'
+                ? 'کلیه اساتید و امکانات فیزیکی کلاس‌ها با موفقیت و به‌صورت ناشناس ارزشیابی شدند.'
                 : 'برای تضمین کیفیت آموزش و مشاهده کارت ورود به جلسه، تکمیل فرم‌های ارزشیابی الزامی است.'}
             </p>
 
@@ -694,7 +694,7 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
                   rows={3}
                   value={evalForm.anonymousFeedback}
                   onChange={e => setEvalForm({ ...evalForm, anonymousFeedback: e.target.value })}
-                  placeholder="پیشنهادات خود در خصوص نحوه تدریس استاد یا نیازهای فیزیکی کلاس را وارد نمایید..."
+                  placeholder="پیشنهادات خود در خصوص نحوه تدریس استاد یا نیاز‌های فیزیکی کلاس را وارد نمایید..."
                   className="w-full border border-slate-300 rounded-xl p-2.5 text-xs bg-white font-bold"
                 />
               </div>

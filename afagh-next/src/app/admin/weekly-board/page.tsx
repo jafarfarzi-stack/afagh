@@ -34,7 +34,7 @@ function parseHourParam(v: unknown): number | null {
 
 /**
  * بازهٔ محور زمانِ پوستر سردر.
- * پیش‌فرض از تنظیمات دانشگاه (WEEKLY_BOARD_HOUR_FROM/TO) می‌آید و پارامترهای
+ * پیش‌فرض از تنظیمات دانشگاه (WEEKLY_BOARD_HOUR_FROM/TO) می‌آید و پارامتر‌های
  * ?from=&to= اورراید‌اش می‌کنند — چون بعضی دانشگاه‌ها کلاس‌ها را ۸→۱۸ (یا
  * ۷→۱۶) دارند و نیمهٔ شبِ پوستر فقط فضای خالی است. بازهٔ نامعتبر (کمتر از یک
  * ساعت یا بیشتر از ۱۸ ساعت) → پیش‌فرضِ خودِ تنظیمات.
@@ -52,7 +52,7 @@ function resolveHourAxis(
 }
 
 /** پیشوند هوشمند: اگر مقدار خودش با همان عنوان شروع شود، تکرار نمی‌شود
- * («دانشگاه دانشگاه آفاق» و «نیمسال نیمسال اول» پیش می‌آید چون عنوان رکوردها پیشوند دارد) */
+ * («دانشگاه دانشگاه آفاق» و «نیمسال نیمسال اول» پیش می‌آید چون عنوان رکورد‌ها پیشوند دارد) */
 const withPrefix = (prefix: string, value: unknown) => {
  const v = String(value ?? '').trim();
  if (!v) return '';
@@ -187,7 +187,7 @@ export type BoardCalendarEntry = ProfessorCalendarEntry & {
 
 /**
  * ساخت ورودی‌های گرید تقویمی (همان فرمت کارتابل استاد/دانشجو) از سانس‌های سردر.
- * ادغامی‌ها مثل برنامهٔ استاد/دانشجو یک بلوک واحد می‌شوند: کدها با « / »،
+ * ادغامی‌ها مثل برنامهٔ استاد/دانشجو یک بلوک واحد می‌شوند: کد‌ها با « / »،
  * عناوین با « / »، استادان با «،»، گروه‌ها با «،»، ثبت‌نامی جمع و ظرفیت ماکزیمم.
  */
 function buildBoardCalendarEntries(
@@ -284,7 +284,7 @@ function buildBoardCalendarEntries(
  });
  continue;
  }
- // گروه ادغامی: هویت مشترک (کدها/عناوین/گروه‌ها) در همهٔ سانس‌ها؛
+ // گروه ادغامی: هویت مشترک (کد‌ها/عناوین/گروه‌ها) در همهٔ سانس‌ها؛
  // هر سانس متمایز یک بلوک جدا در گرید و چاپ — همه با بج 🔗
  const codes = [...new Set(g.members.map(m => String(m.courseCode ?? '').trim()).filter(Boolean))];
  const titles = [...new Set(g.members.map(m => String(m.courseTitle ?? '').trim()).filter(Boolean))];
@@ -360,7 +360,7 @@ export default async function WeeklyBoardPage({ searchParams }: {
  ۳) نام درس + استاد + ساعت → پیش‌فرض (همان رفتارِ قبلی)
  «زوج/فرد» در هر سه حالت چاپ می‌شود و به این انتخاب ربطی ندارد.
 
- ⚠️ چرا کوکی هم خوانده می‌شود: انتخاب در URL می‌ماند، ولی مسیرهای چاپی
+ ⚠️ چرا کوکی هم خوانده می‌شود: انتخاب در URL می‌ماند، ولی مسیر‌های چاپی
  (`?print=door`، تبِ دیگر، پنجرهٔ چاپِ تازه، آدرسِ ذخیره‌شده) پارامتر `d`
  را با خود نمی‌برند و به پیش‌فرض برمی‌گشتند — یعنی «حالت در چاپ اعمال
  نمی‌شد». حالا اگر `d` در آدرس نبود، آخرین انتخابِ کاربر از کوکی می‌آید. */
@@ -373,7 +373,7 @@ export default async function WeeklyBoardPage({ searchParams }: {
  const deptId = Number(sp.dept) || 0;
  const roomId = Number(sp.room) || 0;
 
- // کلیدهای نمایش نام استاد (تنظیمات مدیر) — مبنای حالت «تنظیم سامانه»
+ // کلید‌های نمایش نام استاد (تنظیمات مدیر) — مبنای حالت «تنظیم سامانه»
  const [cfgShowTitle, showFirst, cfgShortHonor, cfgShowGender, cfgHourFrom, cfgHourTo] = await Promise.all([
  getBool('WEEKLY_BOARD_PROF_TITLE').catch(() => true),
  getBool('WEEKLY_BOARD_SHOW_FIRSTNAME').catch(() => true),
@@ -475,7 +475,7 @@ export default async function WeeklyBoardPage({ searchParams }: {
  // اتصالِ درستِ کلاس→دانشکده: فیلترِ دانشکده فهرستِ کلاس‌ها را بر اساس
  // `classrooms."facultyId"` (مالکِ فیزیکیِ اتاق) محدود می‌کند، نه بر اساسِ اینکه
  // کدام درسِ آن دانشکده را میزبانی می‌کند — این همان اشکالی بود که کاربر گزارش
- // کرد («مشکلت از اتصال کلاسها به دانشکده هاست»). فیلترِ گروه همچنان بر اساسِ
+ // کرد («مشکلت از اتصال کلاس‌ها به دانشکده هاست»). فیلترِ گروه همچنان بر اساسِ
  // رشتهٔ درس (courses."departmentId") اعمال می‌شود چون گروه مالکِ اتاق نیست.
  // گروهِ انتخاب‌شده باید متعلق به همین دانشگاه/دانشکده باشد؛ وگرنه fail-closed.
  if (deptId && !depts.some(d => d.id === deptId)) return [];
@@ -797,8 +797,8 @@ export default async function WeeklyBoardPage({ searchParams }: {
  </label>
  <label className="text-xs font-bold">چیدمان سردر
  <FilterSelect name="model" defaultValue={model} className="block mt-1 border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
- <option value="A">مدل الف — روزها ستون (پیش‌فرض)</option>
- <option value="B">مدل ب — روزها سطر (زمان ستون)</option>
+ <option value="A">مدل الف — روز‌ها ستون (پیش‌فرض)</option>
+ <option value="B">مدل ب — روز‌ها سطر (زمان ستون)</option>
  </FilterSelect>
  </label>
  <DoorSignDetailSelect value={detail === 'title' ? '1' : detail === 'prof' ? '2' : ''} />

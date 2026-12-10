@@ -143,7 +143,7 @@ export const NEW_FIELDS: Partial<Record<CodeTable, NewField[]>> = {
     { name: 'departmentId', label: 'گروه آموزشی', kind: 'select', optionsFrom: 'department', hint: 'دانشکده خودکار از روی گروه پر می‌شود' },
     { name: 'minUnits', label: 'حداقل واحد', kind: 'number' },
   ],
-  // گروه و درس از این صفحه ساخته نمی‌شوند (CREATE_ELSEWHERE) — تعریف فیلدها
+  // گروه و درس از این صفحه ساخته نمی‌شوند (CREATE_ELSEWHERE) — تعریف فیلد‌ها
   // فقط برای یکپارچگی با بقیهٔ جدول‌ها و استفادهٔ احتمالی آینده است.
   department: [...SAMIN_CODE_FIELDS],
   course: [...SAMIN_CODE_FIELDS],
@@ -159,7 +159,7 @@ const YES_NO = [
  * فرم ساخت ترم فقط کد/عنوان/نوع است؛ ویرایش، زمان‌بندی کامل تحصیل را می‌گیرد.
  */
 export const EDIT_FIELDS: Partial<Record<CodeTable, NewField[]>> = {
-  // ویرایش عمومی رشته/گروه/درس/دانشکده — همان فیلدهای فرم ساخت + کد استاندارد
+  // ویرایش عمومی رشته/گروه/درس/دانشکده — همان فیلد‌های فرم ساخت + کد استاندارد
   faculty: [
     { name: 'name', label: 'نام دانشکده', kind: 'text', required: true },
     ...SAMIN_CODE_FIELDS,

@@ -33,7 +33,7 @@ export interface IncomeStatementInput {
   discountTotal: number;
   /** پوشش بنیاد / خیرین — درآمدِ دانشگاه */
   sponsorshipIncome: number;
-  /** سایر درآمد (بستانکاری، برگشت، سایر واریزها) */
+  /** سایر درآمد (بستانکاری، برگشت، سایر واریز‌ها) */
   otherIncome: number;
   /** هزینهٔ حق‌التدریس (ناخالص) */
   teachingCost: number;
@@ -301,7 +301,7 @@ export interface CostingInput {
   directCost: number;
   /** هزینهٔ تخصیص‌یافته (سربار) */
   allocatedCost: number;
-  /** واحدهای ارائه‌شده */
+  /** واحد‌های ارائه‌شده */
   units: number;
   /** تعداد دانشجویان */
   students: number;

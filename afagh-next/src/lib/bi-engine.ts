@@ -16,7 +16,7 @@ import { createLogger } from '@/lib/logger';
 //     صدا می‌زد (که خودش به ازای هر دوره یک کوئری داشت) و یک کوئری هم برای
 //     شمارش پاسخ‌دهنده‌ها می‌زد؛ `facilitiesReport` هم همین کار را برای هر
 //     کلاس تکرار می‌کرد. حالا نمرهٔ وزنیِ «همهٔ اساتید × همهٔ دوره‌ها» با یک
-//     CTE و GROUP BY گرفته می‌شود و شاخص‌های «همهٔ کلاس‌ها × همهٔ محورها» با
+//     CTE و GROUP BY گرفته می‌شود و شاخص‌های «همهٔ کلاس‌ها × همهٔ محور‌ها» با
 //     یک GROUP BY دیگر. تعداد کوئری‌ها ثابت است و با تعداد استاد/کلاس رشد
 //     نمی‌کند.
 //
@@ -363,7 +363,7 @@ export async function facilitiesReport(opts: { force?: boolean } = {}): Promise<
     activePeriod(term.id),
   ]);
 
-  // شاخص‌های همهٔ کلاس‌ها در همهٔ محورها — یک GROUP BY (جای حلقه روی کلاس‌ها)
+  // شاخص‌های همهٔ کلاس‌ها در همهٔ محور‌ها — یک GROUP BY (جای حلقه روی کلاس‌ها)
   const axesRes = await db.execute(sql`
     with room_offering as (
       select distinct sc."roomId" as room_id, sc."offeringId" as offering_id
@@ -453,7 +453,7 @@ async function stopwordsList(): Promise<string[]> {
 
 // نکته: قالب sql درایزر، آرایهٔ JS را به چند placeholder جدا باز می‌کند
 // (یعنی `(\u00241,\u00242,\u00243)::text[]` = خطای «cannot cast type record to text[]»).
-// پس فهرست واژه‌های توقف به‌صورت یک رشتهٔ واحد با جداکنندهٔ U+0001 به عنوان
+// پس فهرست واژه‌های توقف به‌صورت یک رشتهٔ واحد با جداکنندهٔ U+0001 به‌عنوان
 // پارامتر بایند شده فرستاده می‌شود و داخل SQL با string_to_array باز می‌شود:
 // هم یک پارامتر است (بدون تزریق) و هم نوعش text[] می‌شود.
 
@@ -562,7 +562,7 @@ export async function professorPanel(staffId: number): Promise<ProfessorPanel> {
   ]);
   const respondents = period ? await respondentsByStaff(period.id, term.id) : new Map<number, number>();
 
-  // محورهای رادار: میانگین وزنی «من» و «گروه آموزشی» در یک کوئری GROUP BY
+  // محور‌های رادار: میانگین وزنی «من» و «گروه آموزشی» در یک کوئری GROUP BY
   const axesRes = await db.execute(sql`
     with ${OWNERSHIP_CTE}
     select q."axisLabel" as label,

@@ -33,9 +33,9 @@ export function doPrintTranscript(orientation: 'landscape' | 'portrait' = 'lands
    */
   pageStyle.textContent =
     `@page { size: ${size}; margin: ${margins}; }`;
-  // نمره حتماً در یک سطر چاپ شود: globals.css روی سلولهای جدول
+  // نمره حتماً در یک سطر چاپ شود: globals.css روی سلول‌های جدول
   // overflow-wrap:anywhere میگذارد که اعداد را میشکند. قاعدهٔ اختصاصی زیر
-  // هم در پیشنمایش و هم در کپی چاپی (inside #transcript-print-root) اعمال میشود.
+  // هم در پیش‌نمایش و هم در کپی چاپی (inside #transcript-print-root) اعمال میشود.
   const gradeStyle = document.createElement('style');
   gradeStyle.id = 'transcript-grade-nowrap';
   gradeStyle.textContent = `

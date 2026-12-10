@@ -158,7 +158,7 @@ export default async function VerifyEnrollmentPage({ params }: { params: Promise
 
         <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
           <div className="rounded-xl border border-slate-800 bg-slate-950 px-3 py-3">
-            <p className="text-3xs font-bold text-slate-400">واحدهای این ترم</p>
+            <p className="text-3xs font-bold text-slate-400">واحد‌های این ترم</p>
             <p className="mt-1 text-base font-black text-white">{faNum(res.totalUnits)}</p>
           </div>
           <div className="rounded-xl border border-slate-800 bg-slate-950 px-3 py-3">

@@ -11,7 +11,7 @@ import type { TourStep } from './tour-steps';
  *  • ریشه `pointer-events-none` است تا کلیک‌های بیرونِ حباب به خودِ صفحه برسند؛
  *    فقط حباب `pointer-events-auto` است. (تور «مودال» نیست؛ aria-modal=false)
  *  • حلقه با `box-shadow: 0 0 0 9999px` ساخته می‌شود: بدون بک‌دراپ‌فیلتر و
- *    بدون لایهٔ اضافه، دقیقاً مثل الگوی تورهای SaaS.
+ *    بدون لایهٔ اضافه، دقیقاً مثل الگوی تور‌های SaaS.
  *  • هیچ انیمیشنی جز opacity/transform ندارد و در چاپ دیده نمی‌شود.
  *  • موقعیت با `scroll` (capture)، `resize` و `ResizeObserver` دوباره اندازه
  *    گرفته و داخل viewport clamp می‌شود.
@@ -128,7 +128,7 @@ export default function TourOverlay({
       try {
         el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
       } catch {
-        /* مرورگرهای قدیمی */
+        /* مرورگر‌های قدیمی */
       }
     }
     measure();
@@ -216,7 +216,7 @@ export default function TourOverlay({
     primaryRef.current?.focus({ preventScroll: true });
   }, [pos, sheet, step.id]);
 
-  /* کلیدها: Esc=رد کردن، Enter/ArrowLeft=بعدی، ArrowRight=قبلی، Tab چرخش در حباب. */
+  /* کلید‌ها: Esc=رد کردن، Enter/ArrowLeft=بعدی، ArrowRight=قبلی، Tab چرخش در حباب. */
   useEffect(() => {
     const trapTab = (e: KeyboardEvent) => {
       const root = bubbleRef.current;
@@ -254,7 +254,7 @@ export default function TourOverlay({
         return;
       }
       const target = e.target as HTMLElement | null;
-      // اگر کاربر واقعاً مشغول تایپ در صفحه است، کلیدهای ناوبری تور دخالت نکنند.
+      // اگر کاربر واقعاً مشغول تایپ در صفحه است، کلید‌های ناوبری تور دخالت نکنند.
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
       if (e.key === 'Enter') {
         // اگر فوکوس روی خودِ دکمه‌هاست، کلیکِ بومی همان کار را می‌کند (نه دو بار).

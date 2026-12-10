@@ -14,7 +14,7 @@ export default async function DepartmentPlanningPage({
  await requireRole(['ADMIN', 'EDU_EXPERT']);
 
  // دامنهٔ دانشگاه فقط سمت سرور تعیین می‌شود (نیازی به پاس‌دادن نیست).
- // نسخهٔ سبک: فقط اسکلت (ترم/رشته/فاز/تقویم) — لیستهای سنگین را کلاینت
+ // نسخهٔ سبک: فقط اسکلت (ترم/رشته/فاز/تقویم) — لیست‌های سنگین را کلاینت
  // بعد از اولین paint واکشی میکند تا RSC این صفحه ~۱٫۷MB نباشد.
  const workspace: any = await getSchedulingWorkspaceLightAction();
  if (!workspace.ok) {

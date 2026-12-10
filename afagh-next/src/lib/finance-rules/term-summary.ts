@@ -127,8 +127,8 @@ export function buildTermSummary(
     },
     /* «مساعده» — همان برچسبی که کارنامهٔ قدیمِ سما می‌زد و کارشناس مالی
        با آن آشناست. پیش‌تر «وام» بود و کاربر آن را به‌عنوان ردیفِ گمشده
-       گزارش کرد («تو کارنامه قدیم بندی هم به عنوان مساعده داشتیم»).
-       منبعش تغییر نکرده: `loans` در موتور = واریزهای وام تحصیلی + جدول وام.
+       گزارش کرد («تو کارنامه قدیم بندی هم به‌عنوان مساعده داشتیم»).
+       منبعش تغییر نکرده: `loans` در موتور = واریز‌های وام تحصیلی + جدول وام.
        ردیف عمداً همیشه چاپ می‌شود (حتی صفر)، مثل سند قدیم. */
     { key: 'loans', label: 'مساعده', value: toNum(t.loans), cls: 'text-sky-700' },
   ];
@@ -152,7 +152,7 @@ export function buildTermSummary(
   //   نیست، ردیفِ جمعیِ «تخفیف» با مقدار صفر چاپ می‌شود.
   const raw = (t.discountBreakdown || []).filter((d) => d && toNum(d.amount) !== 0);
   // ترتیبِ کانونی (نه ترتیبِ درج در دفتر): دو چاپ و «جمع کل دوره» هم‌ترتیب
-  // می‌شوند و کارشناس می‌تواند سطرها را با هم تطبیق بدهد.
+  // می‌شوند و کارشناس می‌تواند سطر‌ها را با هم تطبیق بدهد.
   const orderOf = (k: string) => {
     const i = DISCOUNT_BREAKDOWN_ORDER.indexOf(k);
     return i === -1 ? DISCOUNT_BREAKDOWN_ORDER.length : i;
@@ -203,12 +203,12 @@ export interface FixedSummaryCell {
 const FIXED_DISCOUNT_KEYS = new Set(['BATES_FIXED', 'BATES_VARIABLE', 'BATES_AMOUNT']);
 
 /**
- * الگوی ثابتِ شبکهٔ خلاصه (درخواست کاربر: «ردیفها را ثابت کن اگر داشت مبلغ
+ * الگوی ثابتِ شبکهٔ خلاصه (درخواست کاربر: «ردیف‌ها را ثابت کن اگر داشت مبلغ
  * پر کنه نداشت ۰ … بر اساس نوع تخفیف موجود نزنه»).
  *
- * پیشتر ردیفها بسته به نوعِ تخفیفِ همان ترم عوض میشدند و جدول نامرتب دیده
- * میشد. حالا ترتیب و عنوانها یکسان است و فقط اعداد عوض میشوند. تخفیفهای
- * سهگانهٔ سما ردیفِ اختصاصی دارند؛ سایر اقلام تخفیف در «سایر تخفیفها»جمع
+ * پیشتر ردیف‌ها بسته به نوعِ تخفیفِ همان ترم عوض میشدند و جدول نامرتب دیده
+ * میشد. حالا ترتیب و عنوان‌ها یکسان است و فقط اعداد عوض میشوند. تخفیف‌های
+ * سهگانهٔ سما ردیفِ اختصاصی دارند؛ سایر اقلام تخفیف در «سایر تخفیف‌ها»جمع
  * میشوند تا هیچ مبلغی گم نشود. «ماندهٔ قبلی» طبق درخواستِ پیشین فقط وقتی
  * واقعاً غیرصفر است اضافه میشود.
  */
@@ -228,7 +228,7 @@ export function fixedSummaryGrid(summary: TermSummary): FixedSummaryCell[] {
     { label: 'تخفیف ثابت (سما)', value: valueOf('discount:BATES_FIXED'), cls: 'text-violet-700' },
     { label: 'تخفیف متغیر (سما)', value: valueOf('discount:BATES_VARIABLE'), cls: 'text-violet-700' },
     { label: 'تخفیف مبلغی (سما)', value: valueOf('discount:BATES_AMOUNT'), cls: 'text-violet-700' },
-    { label: 'سایر تخفیفها (سما)', value: otherDiscounts + plainDiscount, cls: 'text-violet-700' },
+    { label: 'سایر تخفیف‌ها (سما)', value: otherDiscounts + plainDiscount, cls: 'text-violet-700' },
     { label: 'پوشش بنیاد', value: valueOf('sponsor'), cls: 'text-indigo-700' },
     { label: 'پوشش خیرین', value: valueOf('charity'), cls: 'text-teal-700' },
     { label: 'خالص', value: valueOf('net'), bold: true },

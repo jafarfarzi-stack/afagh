@@ -32,7 +32,7 @@ import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope
 //   کارشناس فارغ‌التحصیلی / کارشناس آموزش / مدیر سامانه.
 // استاد راهنما (PROFESSOR) و مدیر گروه (DEP_HEAD) فقط تأیید/رد درخواست دفاعِ
 // پرونده‌های خودشان را انجام می‌دهند و در میز کار فقط همان پرونده‌ها را می‌بینند؛
-// ابزارهای کارشناسی (استخر داوران و …) به آن‌ها داده نمی‌شود.
+// ابزار‌های کارشناسی (استخر داوران و …) به آن‌ها داده نمی‌شود.
 
 const PATH = '/admin/defense-scheduling';
 const fail = (e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : 'خطای نامشخص' });
@@ -123,7 +123,7 @@ export type Board = {
   majors: { id: number; name: string }[];
   departments: { code: string; name: string }[];
   currentUserId: number;
-  /** فقط نقش‌های کارشناسی: ابزارهای مدیریتی میز (استخر داوران، تأیید پروپوزال، تعیین وقت، ثبت نتیجه) */
+  /** فقط نقش‌های کارشناسی: ابزار‌های مدیریتی میز (استخر داوران، تأیید پروپوزال، تعیین وقت، ثبت نتیجه) */
   canManage: boolean;
 };
 
@@ -281,7 +281,7 @@ async function loadBoard(): Promise<Board> {
   });
 
   // مدیر گروه (DEP_HEAD) هم مثل استاد راهنما فقط پروندهٔ دانشجویانِ خودش را می‌بیند:
-  // برای او «دیدن کل میز» و «مدیریت میز» یکی است — هیچ‌کدام نیست. به همین دلیل ابزارهای
+  // برای او «دیدن کل میز» و «مدیریت میز» یکی است — هیچ‌کدام نیست. به همین دلیل ابزار‌های
   // کارشناسی هم به او داده نمی‌شود و کارت‌های مدیریتی در رابط کاربری پنهان می‌مانند.
   const canManage = user.roles.some(r => EXPERT_ROLES.includes(r));
   const visible = canManage ? rows : rows.filter(r => r.supervisorUserId === user.id);
@@ -299,7 +299,7 @@ async function loadBoard(): Promise<Board> {
     .map(([status, list]) => ({ status, rows: list }))
     .sort((a, b) => orderOf(a.status) - orderOf(b.status) || a.status.localeCompare(b.status));
 
-  // ابزارهای کارشناسی (استخرها، فهرست کامل کارکنان، اتاق‌ها، رشته‌ها و گروه‌ها) به
+  // ابزار‌های کارشناسی (استخر‌ها، فهرست کامل کارکنان، اتاق‌ها، رشته‌ها و گروه‌ها) به
   // استاد راهنما و مدیر گروه داده نمی‌شود؛ پیش‌نمایش هیأت داورِ پروندهٔ خودش داخل سطرِ ردیف می‌ماند.
   return {
     groups,

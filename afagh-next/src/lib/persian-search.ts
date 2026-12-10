@@ -81,7 +81,7 @@ export function faLikePattern(raw: string | null | undefined): string {
 }
 
 /**
- * فرار کاراکترهای خاص LIKE (\\ ٪ _) — الگو همیشه با ESCAPE '\' استفاده شود
+ * فرار کاراکتر‌های خاص LIKE (\\ ٪ _) — الگو همیشه با ESCAPE '\' استفاده شود
  * تا ورودی کاربر (مثلاً «٪» یا «_») معنای wildcard نگیرد.
  */
 export function escapeLikeChars(s: string | null | undefined): string {
@@ -89,7 +89,7 @@ export function escapeLikeChars(s: string | null | undefined): string {
 }
 
 /**
- * تطبیق زیررشته‌ای نرمال‌شده برای فیلترهای کلاینتی/حافظه‌ای.
+ * تطبیق زیررشته‌ای نرمال‌شده برای فیلتر‌های کلاینتی/حافظه‌ای.
  * هر دو سمت نرمال می‌شوند تا «ي» با «ی» و «ك» با «ک» بخورد.
  * ارقام فارسی/عربی هم به انگلیسی برمی‌گردند تا جست‌وجوی کد ملی/پرسنلی/دانشجویی
  * با کیبورد فارسی (مثلاً «SA۰۱۲۵…») ردیف‌های ذخیره‌شدهٔ انگلیسی (SA0125…) را پیدا کند.
@@ -103,7 +103,7 @@ export function faIncludes(haystack: string | null | undefined, needle: string |
 
 /**
  * تطبیقِ چندتوکنیِ نرمال‌شده — **ترتیب توکن‌ها مهم نیست**.
- * هم‌رفتار با `fullNameCond` سمت SQL، برای فیلترهای کلاینتی (فهرستِ آماده در مرورگر).
+ * هم‌رفتار با `fullNameCond` سمت SQL، برای فیلتر‌های کلاینتی (فهرستِ آماده در مرورگر).
  * مثال: `faAllTokens('علی خضرلو', 'خضرلو علی') === true`.
  */
 export function faAllTokens(

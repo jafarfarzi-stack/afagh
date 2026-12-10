@@ -45,7 +45,7 @@ const [scopeFilter, setScopeFilter] = useState<'mine' | 'chart' | 'common' | 'ot
  const [bulkStudents, setBulkStudents] = useState<{ studentId: number; studentCode: string; name: string }[]>([]);
  const [bulkStudentQ, setBulkStudentQ] = useState('');
  const [bulkStudentHits, setBulkStudentHits] = useState<{ studentId: number; studentCode: string; name: string }[]>([]);
- // اخطارهای آیین‌نامه برای کارشناس
+ // اخطار‌های آیین‌نامه برای کارشناس
  const [warnings, setWarnings] = useState<StudentWarning[]>([]);
  // bulk
  const [bulkTerm, setBulkTerm] = useState(singleTerm);
@@ -285,16 +285,16 @@ const filteredCatalog = useMemo(() => {
  </div>
  <ManualControls override={override} setOverride={setOverride} reason={reason} setReason={setReason} />
 
- {/* ── پنل اخطارهای آیین‌نامه (مشروطی/سنوات/مالی) برای صدور مجوز ── */}
+ {/* ── پنل اخطار‌های آیین‌نامه (مشروطی/سنوات/مالی) برای صدور مجوز ── */}
  {selStudent && warnings.length > 0 && (
  <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-3 space-y-1">
- <p className="text-xs font-black text-amber-900">⚠️ اخطارهای آیین‌نامهٔ این دانشجو:</p>
+ <p className="text-xs font-black text-amber-900">⚠️ اخطار‌های آیین‌نامهٔ این دانشجو:</p>
  {warnings.map((w, i) => (
  <p key={i} className={'text-2xs font-bold ' + (w.level === 'block' ? 'text-red-700' : 'text-amber-800')}>
  {w.level === 'block' ? '❌' : '⚠'} {w.title}: {w.detail}
  </p>
  ))}
- <p className="text-3xs text-amber-800">برای صدور مجوز با وجود اخطار، تیک «نادیده‌گرفتن» را فعال و دلیل را بنویس — اخطارهای نادیده‌گرفته‌شده در تاریخچه ثبت می‌شوند.</p>
+ <p className="text-3xs text-amber-800">برای صدور مجوز با وجود اخطار، تیک «نادیده‌گرفتن» را فعال و دلیل را بنویس — اخطار‌های نادیده‌گرفته‌شده در تاریخچه ثبت می‌شوند.</p>
  </div>
  )}
 
@@ -454,7 +454,7 @@ const filteredCatalog = useMemo(() => {
 
  {/* ── انتخاب صریح دانشجو (اختیاری — مقدم بر فیلتر گروهی) ── */}
  <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-2 space-y-1.5">
- <p className="text-2xs font-black text-indigo-900">🎯 انتخاب دانشجو (اختیاری): اگر دانشجویی اضافه کنی، فقط همان‌ها در عملیات لحاظ می‌شوند و فیلترهای بالا نادیده گرفته می‌شود.</p>
+ <p className="text-2xs font-black text-indigo-900">🎯 انتخاب دانشجو (اختیاری): اگر دانشجویی اضافه کنی، فقط همان‌ها در عملیات لحاظ می‌شوند و فیلتر‌های بالا نادیده گرفته می‌شود.</p>
  <div className="flex gap-1.5">
  <input value={bulkStudentQ} onChange={e => setBulkStudentQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && searchBulkStudents()} placeholder="شماره دانشجویی یا نام…" className={sel + ' flex-1'} />
  <button onClick={searchBulkStudents} className="shrink-0 px-3 rounded-xl bg-slate-800 text-white text-xs font-black">جست‌وجو</button>

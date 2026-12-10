@@ -130,7 +130,7 @@ export default async function SanjeshTemplatesPage({
  <section className="card">
  <h2 className="mb-1 text-sm font-semibold text-slate-700">کپی قالب برای سال جدید</h2>
  <p className="mb-3 text-2xs text-slate-500">
- قالب‌های پیش‌فرض قابل ویرایش نیستند؛ با کپی، یک نسخهٔ قابل ویرایش برای سال جدید بسازید و فیلدهای تغییر‌یافته را
+ قالب‌های پیش‌فرض قابل ویرایش نیستند؛ با کپی، یک نسخهٔ قابل ویرایش برای سال جدید بسازید و فیلد‌های تغییر‌یافته را
  اصلاح کنید.
  </p>
  <form action={cloneTemplateAction} className="grid grid-cols-2 items-end gap-2 md:grid-cols-12">

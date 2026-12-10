@@ -1,6 +1,6 @@
-// ── گزارش‌های جمع‌آوری‌شده از میزهای خارج از reports/ (r-collect-external) ─────
+// ── گزارش‌های جمع‌آوری‌شده از میز‌های خارج از reports/ (r-collect-external) ─────
 // LINK_CARDS: صفحات کاملی که تعاملی/عملیاتی‌اند و مستقل می‌مانند (کاشی لینک).
-// run(): فقط منطقی که به‌صورت server-side تمیز import می‌شود (lib موتورها /
+// run(): فقط منطقی که به‌صورت server-side تمیز import می‌شود (lib موتور‌ها /
 // server action خواندنی)؛ هرچه page-bound یا client است عمداً delegate نشده.
 import type { ReportFilters, ReportResult } from './report-helpers';
 import { db } from '@/db';

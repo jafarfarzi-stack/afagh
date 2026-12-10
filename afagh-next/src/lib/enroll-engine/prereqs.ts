@@ -88,11 +88,11 @@ export type PrereqContext = {
   ruleByCourse: Map<number, LogicNode>;                          // courseId → درخت PREREQ مؤثر
   /** courseId → درخت COREQ مؤثر (هم‌نیاز) — اختیاری برای سازگاریِ فراخوان‌های قدیمی */
   coreqRuleByCourse?: Map<number, LogicNode>;
-  /** کدهای دروسی که دانشجو سابقهٔ تلاشِ ناموفق دارد (FINALIZED غیریابی/بی‌نمره یا DROPPED) */
+  /** کد‌های دروسی که دانشجو سابقهٔ تلاشِ ناموفق دارد (FINALIZED غیریابی/بی‌نمره یا DROPPED) */
   attempted?: Set<string>;
   titles: Map<string, string>;                                   // code → عنوان درس
   defaultPassing: number;
-  /** جمع واحدهای دروس پاس‌شده (برای شرط «۴۷ واحد پاس‌کرده») */
+  /** جمع واحد‌های دروس پاس‌شده (برای شرط «۴۷ واحد پاس‌کرده») */
   unitsPassed: number;
   /** شمارهٔ ترم جاری دانشجو (برای شرط «حداقل ترم ۷») */
   semesterNo: number;
@@ -180,7 +180,7 @@ export async function buildPrereqContext(studentId: number): Promise<PrereqConte
     if (!okPass) attempted.add(r.code);
   }
 
-  // جمع واحدهای پاس‌شده — پیش از گسترش هم‌ارزی‌ها محاسبه می‌شود تا واحدِ هم‌ارز
+  // جمع واحد‌های پاس‌شده — پیش از گسترش هم‌ارزی‌ها محاسبه می‌شود تا واحدِ هم‌ارز
   // دوباره شمرده نشود (هر درس فقط یک بار در جمع می‌آید).
   const unitsOf = new Map<string, number>();
   for (const r of rows) if (!unitsOf.has(r.code)) unitsOf.set(r.code, Number(r.units) || 0);

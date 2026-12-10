@@ -22,7 +22,7 @@ export default async function MigrationPage() {
  const currentUniversityId = currentUniversity?.id ?? null;
 
  // سامانهٔ چنددانشگاهی: مقصد انتقال باید صریح انتخاب شود تا کد رشتهٔ مشترک
- // (مثل ۸۴) به رشتهٔ دانشگاه دیگر وصل نشود و رکوردها به دانشگاه اشتباه نچسبند.
+ // (مثل ۸۴) به رشتهٔ دانشگاه دیگر وصل نشود و رکورد‌ها به دانشگاه اشتباه نچسبند.
  const universityRows = await db
  .select({ id: universities.id, title: universities.title })
  .from(universities)
@@ -37,7 +37,7 @@ export default async function MigrationPage() {
  gradeStats(DEFAULT_SOURCE),
  ]);
 
- // کدهای ناقص را *پیش از* بارگذاری فایل نشان می‌دهیم: تطبیق اول با کد است و
+ // کد‌های ناقص را *پیش از* بارگذاری فایل نشان می‌دهیم: تطبیق اول با کد است و
  // رکورد بی‌کد فقط با نام تطبیق می‌خورد — جایی که نام تکراری باشد، ردیف وصل
  // نمی‌شود. دیدن این هشدار بعد از انتقال دیر است.
  const missingCodes = await missingCodeSummary();
@@ -47,9 +47,9 @@ export default async function MigrationPage() {
  return (
  <div className="space-y-4">
  <div className="card">
- <h2 className="font-bold">انتقال داده از سرورهای قدیمی (ETL)</h2>
+ <h2 className="font-bold">انتقال داده از سرور‌های قدیمی (ETL)</h2>
  <p className="mt-1 text-xs leading-6 text-slate-500">
- چهار میز کار در یک جا: <b>دادهٔ پایه</b> (دانشجو/درس/ترم/مالی)، <b>تطبیق کدها</b> (رشته، مقطع، ترم، درس و…)،
+ چهار میز کار در یک جا: <b>دادهٔ پایه</b> (دانشجو/درس/ترم/مالی)، <b>تطبیق کد‌ها</b> (رشته، مقطع، ترم، درس و…)،
  <b> فرمول‌های شهریه و مقایسه با دادهٔ مالی قدیمی</b> و <b>نمرات</b>. ورودی همهٔ بخش‌ها فایل
  <b> اکسل (xlsx)</b> یا CSV است و برای هر بخش «قالب اکسل» آمادهٔ دانلود وجود دارد؛ خروجی گزارش‌ها هم اکسل است.
  هیچ داده‌ای بدون مرحلهٔ بازبینی روی سامانه نوشته نمی‌شود.
@@ -58,11 +58,11 @@ export default async function MigrationPage() {
 
  {missingCodes.length > 0 && (
  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs leading-6 text-amber-900">
- 🔑 <b>پیش از انتقال، کدها را کامل کنید.</b> این جدول‌ها رکورد بدون کد دارند:{' '}
+ 🔑 <b>پیش از انتقال، کد‌ها را کامل کنید.</b> این جدول‌ها رکورد بدون کد دارند:{' '}
  {missingCodes.map(m => `${m.table} (${m.missing.toLocaleString('fa-IR')})`).join('، ')}.
  تطبیق اول با کد انجام می‌شود؛ رکورد بی‌کد فقط با نام تطبیق می‌خورد و اگر نام تکراری باشد، آن ردیف وصل
  نمی‌شود و خطا می‌گیرد.{' '}
- <Link prefetch={false} href="/admin/codes" className="font-bold underline">رفتن به مرکز کدها</Link>
+ <Link prefetch={false} href="/admin/codes" className="font-bold underline">رفتن به مرکز کد‌ها</Link>
  </div>
  )}
 

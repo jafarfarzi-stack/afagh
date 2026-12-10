@@ -8,7 +8,7 @@ import { escapeLikeChars } from '@/lib/persian-search';
 const READ_ROLES = ['ADMIN', 'EDU_EXPERT'];
 
 export const CARDS: { kind: string; icon: string; title: string; needsTerm?: boolean; soon?: boolean }[] = [
-  { kind: 'council-edu', icon: '🏛️', title: 'شورای آموزشی (اخذهای در انتظار بررسی)', needsTerm: true },
+  { kind: 'council-edu', icon: '🏛️', title: 'شورای آموزشی (اخذ‌های در انتظار بررسی)', needsTerm: true },
   // NEEDS-SCHEMA: جدول انضباطی وجود ندارد (DDL پیشنهادی در مستندات گزارش)
   { kind: 'discipline', icon: '⚖️', title: 'کمیته انضباطی', soon: true },
   { kind: 'letter-templates', icon: '📝', title: 'مدیریت قالب‌های مکاتبات' },
@@ -33,7 +33,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
   const term = f.term || '';
 
   switch (kind) {
-    // ── شورای آموزشی: اخذهای با وضعیت در انتظار بررسی شورا (ستون واقعی enrollments.status) ──
+    // ── شورای آموزشی: اخذ‌های با وضعیت در انتظار بررسی شورا (ستون واقعی enrollments.status) ──
     // توجه: مدیریت کامل پرونده/جلسه/رأی شورا جدول جدا می‌خواهد (NEEDS-SCHEMA)؛ این گزارش صف انتظار است.
     case 'council-edu': {
       const from = sql`FROM enrollments ce

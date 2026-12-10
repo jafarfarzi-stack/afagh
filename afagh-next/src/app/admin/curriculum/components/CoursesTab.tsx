@@ -46,7 +46,7 @@ export default function CoursesTab() {
 
  /**
  * آیا همین ردیف در حال ذخیره است؟ (pending تک‌ردیفی)
- * کست به `| undefined` برای رندرهای تستی که این کلید را در context ندارند.
+ * کست به `| undefined` برای رندر‌های تستی که این کلید را در context ندارند.
  */
  const isCourseBusy = (courseId: number) =>
  (busyCourses as Set<number> | undefined)?.has(courseId) === true;

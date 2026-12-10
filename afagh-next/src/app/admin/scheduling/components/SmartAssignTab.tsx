@@ -80,7 +80,7 @@ export default function SmartAssignTab() {
  </div>
  </div>
 
- {/* ماشین فازها — گذار واقعی (گیت انتشار در سرور) */}
+ {/* ماشین فاز‌ها — گذار واقعی (گیت انتشار در سرور) */}
  <div className="bg-white/10 rounded-xl p-3 border border-white/15 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
  <div className="flex items-center gap-2 text-xs">
  <span className="font-bold text-indigo-200">ماشین فاز برنامه‌ریزی:</span>
@@ -144,7 +144,7 @@ export default function SmartAssignTab() {
  {(health.examConflicts?.soft?.length ?? 0) > 0 && ` · همان‌روز (نرم): ${faNum(health.examConflicts.soft.length)}`}
  </div>
  <div className={(health.fragmentedProfessorDays?.length ?? 0) > 0 ? 'text-amber-200 font-black' : ''}>
- • روزهای استاد با ساعت خالی: {faNum(health.fragmentedProfessorDays?.length ?? 0)}
+ • روز‌های استاد با ساعت خالی: {faNum(health.fragmentedProfessorDays?.length ?? 0)}
  {(health.fragmentedProfessorDays?.length ?? 0) > 0 && ` (بیشترین ${faNum(health.fragmentedProfessorDays[0].gaps)} ساعت)`}
  </div>
  {(health.examConflicts?.hard?.length ?? 0) > 0 && (
@@ -277,7 +277,7 @@ export default function SmartAssignTab() {
 
  <div className="grid grid-cols-2 gap-1.5">
  {[
- { k: 'روزهای هفته', v: preview ? faNum(preview.days) : '—', danger: false },
+ { k: 'روز‌های هفته', v: preview ? faNum(preview.days) : '—', danger: false },
  { k: 'جلسات', v: preview ? faNum(preview.sessions) : '—', danger: false },
  { k: 'تداخل سخت', v: preview ? faNum(preview.conflicts) : '—', danger: (preview?.conflicts ?? 0) > 0 },
  { k: 'تناسب استاد', v: preview ? `${faNum(preview.profFit)}٪` : '—', danger: false },
@@ -348,7 +348,7 @@ export default function SmartAssignTab() {
  </div>
  <p className="text-3xs text-slate-400 font-bold">
  «تناسب استاد» = درصد جلساتِ داخل پنجرهٔ ترجیحی استاد · «تناسب سالن» = درصد جلسات با مازاد ظرفیت ۰ تا ۴۰ نفر ·
- تعداد روزها/جلسات/تداخل‌ها شمارشِ واقعیِ همان اجراست.
+ تعداد روز‌ها/جلسات/تداخل‌ها شمارشِ واقعیِ همان اجراست.
  </p>
  </div>
 

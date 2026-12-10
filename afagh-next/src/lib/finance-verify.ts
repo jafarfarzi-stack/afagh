@@ -6,7 +6,7 @@ import { qrSvg } from '@/lib/qr';
 import { createLogger } from '@/lib/logger';
 import { issueShortCode } from '@/lib/verify-short-code';
 
-// خطاهای خام (مثل پیام یکتایی Postgres) می‌توانند کد ملی/شناسه را حمل کنند؛
+// خطا‌های خام (مثل پیام یکتایی Postgres) می‌توانند کد ملی/شناسه را حمل کنند؛
 // به‌جای console.error مستقیم از لاگر می‌فرستیم تا maskSecrets اعمال شود.
 const log = createLogger({ mod: 'finance-verify' });
 

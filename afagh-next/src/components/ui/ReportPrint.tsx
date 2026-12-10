@@ -18,23 +18,23 @@ import {
  *   • آرم و نام دانشگاه از تنظیمات/پروفایل دانشگاه  → `universityLogoUrl`
  *   • تاریخ تهیۀ گزارش به **چپ** منتقل شد (ترتیب در `rp-meta`)
  *   • «صفحۀ ۱ از ۱» جعلی (شمارهٔ صفحهٔ وب) حذف شد؛ شمارهگذاری واقعی
- *     برگهها در `paginateReportPrint()` ساخته میشود: «صفحۀ N از M»
- *   • ردیف امضا **زیر هر برگه**، با برچسبهای قابلتنظیم از «تنظیمات سامانه»
+ *     برگه‌ها در `paginateReportPrint()` ساخته میشود: «صفحۀ N از M»
+ *   • ردیف امضا **زیر هر برگه**، با برچسب‌های قابلتنظیم از «تنظیمات سامانه»
  *   • اعداد طولانی (شماره فیش/حساب/پیگیری) دیگر روی ستون تاریخ سرریز نمیکنند
  *     (`white-space: nowrap` حذف شد + `break-all` برای ارقام بلند)
  *
  * ساختار `data-rp-*` قراردادی است با `src/lib/print-report.ts` که هنگام چاپ
- * سند را به برگههای A4 با ارتفاع اندازهگیری‌شده تقسیم میکند.
+ * سند را به برگه‌های A4 با ارتفاع اندازهگیری‌شده تقسیم میکند.
  */
 
 type ReportColumn = { key: string; title: string; format?: string; pair?: string; line?: 'top' | 'bottom' };
 
-/** وزنِ نسبی یک ستون — شناسههای بلند جای بیشتری میگیرند تا روی تاریخ نیفتند. */
+/** وزنِ نسبی یک ستون — شناسه‌های بلند جای بیشتری میگیرند تا روی تاریخ نیفتند. */
 function columnWeight(c: ReportColumn): number {
   if (c.format === 'DATE' || c.format === 'DATETIME') return 1.15;
   if (c.format === 'MONEY' || c.format === 'AMOUNT') return 1.4;
   if (c.format === 'NUMBER') return 1.0;
-  // شماره فیش / شماره حساب / شماره پیگیری / کدهای بلند: عرض بیشتر + شکستن ارقام
+  // شماره فیش / شماره حساب / شماره پیگیری / کد‌های بلند: عرض بیشتر + شکستن ارقام
   if (/شماره|فیش|حساب|پیگیری|سند|شناسه|کد|شبا/.test(c.title)) return 1.6;
   if (/نام|رشته|دانشکده|عنوان|شرح|توضیح|آدرس|درس|استاد/.test(c.title)) return 1.9;
   return 1.25;
@@ -64,13 +64,13 @@ const SEMESTER_HEADERS: Record<string, [string, string]> = {
  * تاریخِ امروزِ شمسی با ساعتِ رسمیِ تهران (Asia/Tehran).
  *
  * چرا `toLocaleDateString('fa-IR')` را کنار گذاشتیم؟ خروجی آن به ICUِ محیطِ
- * اجرا (سرورِ SSR یا مرورگر) گره خورده است؛ در برخی محیطها سال/ماهِ تقویم
+ * اجرا (سرورِ SSR یا مرورگر) گره خورده است؛ در برخی محیط‌ها سال/ماهِ تقویم
  * فارسی را اشتباه میدهد — موردِ گزارششده: «۱۴۰۵/۱۲/۲۶» بهجای «۱۴۰۵/۰۸/۲۵».
  * اینجا اجزای میلادیِ امروز را با timeZone صریحِ تهران میگیریم و با الگوریتم
  * جلالیِ خودِ پروژه (lib/calendar — مرجعِ حقیقتِ تقویم، مستقل از ICU) تبدیل
  * میکنیم؛ پس خروجی در سرور و کلاینت یکسان و همیشه درست است.
  *
- * Intl با locale «en-US» حتی در بیلدهای small-icu هم timeZone را میفهمد و
+ * Intl با locale «en-US» حتی در بیلد‌های small-icu هم timeZone را میفهمد و
  * فقط اجزای عددی میخواهیم، پس وابستگی به ICU فارسی باقی نمیماند.
  */
 function todayJalaliTehran(): string {
@@ -102,11 +102,11 @@ export default function ReportPrint({
 }: {
   /** عنوان گزارش */
   title: string;
-  /** زیرعنوان (فیلترهای اعمالشده) — بدون شمارهٔ صفحهٔ وب */
+  /** زیرعنوان (فیلتر‌های اعمالشده) — بدون شمارهٔ صفحهٔ وب */
   subtitle: string;
   /** ستونها (همان ReportColumn[]) */
   columns: ReportColumn[];
-  /** ردیفها (همان ReportResult.rows[]) */
+  /** ردیف‌ها (همان ReportResult.rows[]) */
   rows: Record<string, unknown>[];
   /** متن خلاصه */
   summary?: string;
@@ -116,7 +116,7 @@ export default function ReportPrint({
   universityTitle?: string;
   /** نشانی آرم دانشگاه (universities.logoUrl یا UNIVERSITY_LOGO) */
   universityLogoUrl?: string;
-  /** برچسب جایگاههای امضا — از تنظیمات سامانه، به تفکیک فرم */
+  /** برچسب جایگاه‌های امضا — از تنظیمات سامانه، به تفکیک فرم */
   signers?: string[];
   /** تاریخ گزارش */
   reportDate?: string;
@@ -213,8 +213,8 @@ export default function ReportPrint({
       </button>
 
       {/* الگوی چاپی: روی صفحه پنهان است؛ هنگام چاپ کلون شده به ریشهٔ body میرود.
-          از تگهای header/footer/nav/button عمداً استفاده نشده چون قواعد
-          سراسری `@media print` آنها را `display:none` میکنند. */}
+          از تگ‌های header/footer/nav/button عمداً استفاده نشده چون قواعد
+          سراسری `@media print` آن‌ها را `display:none` میکنند. */}
       <div className="report-print-template" aria-hidden="true" data-rp-template>
         <div className="rp-doc" data-rp-doc>
           <div className="rp-head" data-rp-head>
@@ -233,9 +233,9 @@ export default function ReportPrint({
             <div className="rp-title">{title}</div>
             {subtitle && <div className="rp-sub">{subtitle}</div>}
             {/* در RTL، نخستین فرزند سمت راست قرار میگیرد؛ پس ترتیب عمداً
-                «تعداد ردیفها» ← «تاریخ» است تا تاریخ در سمت چپ بیاید. */}
+                «تعداد ردیف‌ها» ← «تاریخ» است تا تاریخ در سمت چپ بیاید. */}
             <div className="rp-meta">
-              <span>تعداد ردیفها: {faNum(displayRows.length)}{printTruncated ? ` از ${faNum(printTotal ?? displayRows.length)} (سقف چاپ)` : ''}</span>
+              <span>تعداد ردیف‌ها: {faNum(displayRows.length)}{printTruncated ? ` از ${faNum(printTotal ?? displayRows.length)} (سقف چاپ)` : ''}</span>
               {/* suppressHydrationWarning: تاریخِ «امروز» در سرور و کلاینت در
                   نیمهشب (به وقت تهران) میتواند یکی تیک بخورد؛ ناهماهنگیِ آبِ
                   کاری نباید هشدار React تولید کند. */}
@@ -351,7 +351,7 @@ export default function ReportPrint({
 
           {summary && <div className="rp-summary" data-rp-summary>{summary}</div>}
 
-          {/* پاصفحهٔ تکرارشونده: امضاها + شمارهٔ برگه. محتوای نهایی و شمارهٔ
+          {/* پاصفحهٔ تکرارشونده: امضا‌ها + شمارهٔ برگه. محتوای نهایی و شمارهٔ
               واقعی توسط paginateReportPrint() در هر برگه نوشته میشود. */}
           <div className="rp-page-foot" data-rp-foot>
             <div className="rp-page-signs" data-rp-signs>

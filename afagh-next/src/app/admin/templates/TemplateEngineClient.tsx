@@ -320,7 +320,7 @@ export default function TemplateEngineClient({ settings, initialTemplates }: { s
  allowedVariables: s.variables.length ? s.variables : t.allowedVariables,
  };
  });
- // رویدادهای فقط-دیتابیسی (اگر کدی خارج از فهرست ثابت باشد)
+ // رویداد‌های فقط-دیتابیسی (اگر کدی خارج از فهرست ثابت باشد)
  const known = new Set(INITIAL_TEMPLATES.map(t => t.eventCode));
  initialTemplates.filter(s => !known.has(s.eventCode)).forEach((s, k) => {
  merged.push({
@@ -514,7 +514,7 @@ export default function TemplateEngineClient({ settings, initialTemplates }: { s
  const charCount = renderedPreviewText.length;
  const smsSegments = charCount <= 70 ? 1 : Math.ceil(charCount / 67);
 
- // Send Test Message — واقعی: از مسیر مشترک ارسال همهٔ فرایندها
+ // Send Test Message — واقعی: از مسیر مشترک ارسال همهٔ فرایند‌ها
  const handleSendTestMessage = async () => {
  if (!testMobileNumber.trim()) {
  showToast('کد پرسنلی، شمارهٔ دانشجویی یا موبایل را وارد کنید.');
@@ -705,7 +705,7 @@ export default function TemplateEngineClient({ settings, initialTemplates }: { s
  <div className="lg:col-span-4 card space-y-3">
  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
  <h3 className="font-black text-slate-900 text-sm">
- 📋 کاتالوگ رویدادهای اطلاع‌رسانی
+ 📋 کاتالوگ رویداد‌های اطلاع‌رسانی
  </h3>
  <span className="text-3xs text-slate-500 font-bold">انتخاب جهت ویرایش</span>
  </div>
@@ -789,7 +789,7 @@ export default function TemplateEngineClient({ settings, initialTemplates }: { s
  {selectedEventCode === 'EXAM_ABSENCE' && (
  <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200 space-y-2 text-xs">
  <span className="font-black text-amber-950 block">
- 💡 الگوهای آماده جهت اعمال سریع لحن پیامک:
+ 💡 الگو‌های آماده جهت اعمال سریع لحن پیامک:
  </span>
  <div className="flex flex-wrap items-center gap-2">
  <button
@@ -818,7 +818,7 @@ export default function TemplateEngineClient({ settings, initialTemplates }: { s
  <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs">
  <div className="flex items-center justify-between">
  <span className="font-black text-slate-800">
- 🏷️ جعبه متغیرهای پویا (جهت درج در متن، روی تگ کلیک کنید):
+ 🏷️ جعبه متغیر‌های پویا (جهت درج در متن، روی تگ کلیک کنید):
  </span>
  <span className="text-2xs text-slate-500">جایگذاری خودکار اطلاعات دانشجو</span>
  </div>
@@ -952,7 +952,7 @@ export default function TemplateEngineClient({ settings, initialTemplates }: { s
  🤖 پیکربندی بات‌های پیام‌رسان‌های ایرانی و پیامک (Bale, Eitaa, Telegram, Soroush & SMS)
  </h2>
  <p className="text-xs text-slate-500 mt-0.5">
- تنظیم کلیدهای دسترسی API، وب‌هوک‌ها و ارسال مستقیم اعلانات، غیبت‌ها، نمرات و یادآوری‌ها به حساب کاربری دانشجویان و اساتید
+ تنظیم کلید‌های دسترسی API، وب‌هوک‌ها و ارسال مستقیم اعلانات، غیبت‌ها، نمرات و یادآوری‌ها به حساب کاربری دانشجویان و اساتید
  </p>
  </div>
 
@@ -1321,7 +1321,7 @@ export default function TemplateEngineClient({ settings, initialTemplates }: { s
  💳 پیکربندی درگاه پرداخت اینترنتی شبکه شاپرک (Iranian PSP Gateway)
  </h2>
  <p className="text-xs text-slate-500 mt-0.5">
- تنظیم ترمینال‌های پذیرندگی بانکی، کلیدهای تراکنش و تست پرداخت آنلاین شهریه و هزینه‌های تحصیلی
+ تنظیم ترمینال‌های پذیرندگی بانکی، کلید‌های تراکنش و تست پرداخت آنلاین شهریه و هزینه‌های تحصیلی
  </p>
  </div>
 

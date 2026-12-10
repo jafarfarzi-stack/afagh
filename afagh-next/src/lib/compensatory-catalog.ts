@@ -39,7 +39,7 @@ export const COMPENSATORY_ROLE = 'COMPENSATORY';
 /** سقف پیش‌فرض وقتی نه override نسخه هست و نه degree_level_configs */
 export const DEFAULT_TERM_CAP = 20;
 
-// ───────────────────────────── ابزارهای پایه ─────────────────────────────
+// ───────────────────────────── ابزار‌های پایه ─────────────────────────────
 
 const faDigits = (n: number | string | null | undefined): string =>
   String(n ?? '').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
@@ -290,7 +290,7 @@ export function rebalanceTerms(
       .sort((a, b) => a.term - b.term)[0];
     if (!over) break;
 
-    // نامزدهای جابه‌جایی در همین ترم
+    // نامزد‌های جابه‌جایی در همین ترم
     const candidates = over.rows
       .filter((r) => movePriority(r) != null)
       .sort((a, b) => {

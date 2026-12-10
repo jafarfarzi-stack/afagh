@@ -6,7 +6,7 @@ import { verifyCertificate, type CertificateVerification } from '@/lib/verificat
 
 export const dynamic = 'force-dynamic';
 
-// 🔒 M-1: سقف استعلام اصالت از هر IP (ضد شمارش/بروت‌فورس کدهای رهگیری)
+// 🔒 M-1: سقف استعلام اصالت از هر IP (ضد شمارش/بروت‌فورس کد‌های رهگیری)
 async function verifyQuota(): Promise<boolean> {
   try {
     const h = await headers();

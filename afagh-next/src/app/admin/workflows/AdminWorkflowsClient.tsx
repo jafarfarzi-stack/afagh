@@ -423,10 +423,10 @@ export default function AdminWorkflowsClient({
  <div className="bg-gradient-to-l from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-3xl p-6 shadow-xl border border-indigo-700/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
  <div>
  <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950">
- موتور گردش کار و مدیریت فرآیندها
+ موتور گردش کار و مدیریت فرآیند‌ها
  </span>
  <h1 className="text-xl font-black mt-2">
- گردش کار و فرآیندها
+ گردش کار و فرآیند‌ها
  </h1>
  <p className="text-xs text-indigo-200 mt-1">
  طراحی فرآیند، پیگیری درخواست‌ها و ارزیابی خدمت
@@ -453,7 +453,7 @@ export default function AdminWorkflowsClient({
  : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
  }`}
  >
- ⚙️ طراح فرآیندها و سطح خدمت
+ ⚙️ طراح فرآیند‌ها و سطح خدمت
  </button>
  <button
  onClick={() => setActiveTab('ANALYTICS')}
@@ -725,14 +725,14 @@ export default function AdminWorkflowsClient({
  </div>
  )}
 
- {/* TAB 2: طراح فرآیندها و SLA (Visual BPM Process Builder) */}
+ {/* TAB 2: طراح فرآیند‌ها و SLA (Visual BPM Process Builder) */}
  {activeTab === 'DESIGNER' && (
  <div className="space-y-6">
  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
- {/* ستون لیست فرآیندها */}
+ {/* ستون لیست فرآیند‌ها */}
  <div className="md:col-span-1 space-y-2">
  <div className="flex items-center justify-between mb-2 gap-2">
- <h3 className="text-xs font-black text-slate-800">فرآیندهای آموزشی و اداری:</h3>
+ <h3 className="text-xs font-black text-slate-800">فرآیند‌های آموزشی و اداری:</h3>
  <button
  type="button"
  onClick={startCreate}
@@ -906,10 +906,10 @@ export default function AdminWorkflowsClient({
  ))}
  </div>
 
- {/* فیلدهای فرم */}
+ {/* فیلد‌های فرم */}
  <div className="space-y-2 border-t pt-3">
  <div className="flex items-center justify-between">
- <h3 className="text-xs font-black text-slate-800">فیلدهای فرم پویا</h3>
+ <h3 className="text-xs font-black text-slate-800">فیلد‌های فرم پویا</h3>
  <button type="button" onClick={addField} className="min-h-9 px-3 py-1.5 rounded-lg bg-indigo-700 text-white text-xs font-bold">➕ افزودن فیلد</button>
  </div>
  {(draft.formSchema || []).map((f: any, i: number) => (
@@ -1024,9 +1024,9 @@ export default function AdminWorkflowsClient({
  </div>
  </div>
 
- {/* ساختار فیلدهای فرم‌ساز پویا */}
+ {/* ساختار فیلد‌های فرم‌ساز پویا */}
  <div className="space-y-2 pt-4 border-t border-slate-200">
- <h3 className="text-xs font-bold text-slate-700">فیلدهای فرم پویا:</h3>
+ <h3 className="text-xs font-bold text-slate-700">فیلد‌های فرم پویا:</h3>
  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
  {selectedProcess.formSchema?.map((f: any, i: number) => (
  <div key={i} className="p-2.5 rounded-xl bg-white border border-slate-200 text-xs">

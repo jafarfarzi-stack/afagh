@@ -79,7 +79,7 @@ const SESSION_MAX_AGE = SESSION_MAX_HOURS * 3600;
 /**
  * ── ویژگی‌های کوکی نشست ──────────────────────────────────────────────
  *  • httpOnly: همیشه true؛ جاوااسکریپت صفحه (و XSS) به توکن دسترسی ندارد.
- *  • path: '/'؛ نشست در همهٔ مسیرهای برنامه لازم است (کوکی باریک‌تر یعنی
+ *  • path: '/'؛ نشست در همهٔ مسیر‌های برنامه لازم است (کوکی باریک‌تر یعنی
  *    قطع شدن گاردها در بخش‌های دیگر). مسیر باریک‌تر فقط برای کوکی‌های
  *    ترجیحی/فیلتر (مثل afagh_students_nc_filter) مناسب است.
  *  • domain: عمداً ست نمی‌شود (host-only) تا کوکی به زیردامنه‌ها سرایت نکند.
@@ -158,7 +158,7 @@ export function readSessionToken(cookieStore: CookieStore): string | undefined {
  * • نام جدید (`__Host-afagh_session`) فقط وقتی گیت روشن و انتقال Secure
  *   باشد نوشته می‌شود؛ مرورگر کوکی `__Host-` بدون Secure را رد می‌کند.
  * • نام قدیمی (`token`) همیشه نوشته می‌شود تا پروکسی لبه (`proxy.ts` که
- *   فقط `token` را می‌خواند)، مسیرهای محافظت‌شده و هر خوانندهٔ نسل قبل
+ *   فقط `token` را می‌خواند)، مسیر‌های محافظت‌شده و هر خوانندهٔ نسل قبل
  *   نشکنند. حذف این خط، گام بعدی مهاجرت است (بعد از به‌روزرسانی لبه).
  */
 async function writeSessionCookie(cookieStore: CookieStore, token: string): Promise<void> {
@@ -390,7 +390,7 @@ async function ensureDemoUser(nc: string) {
     }
     // 🔴 قبلاً اینجا بدون هیچ ترمیمی برمی‌گشتیم — ردیف students هرگز ساخته نمی‌شد
     if (demo.isStudent) await ensureDemoStudentRecord(u.id, nc);
-    // 🔗 فاز ۱۱: اتصال گروه در ورودهای بعدی هم idempotent اعمال می‌شود
+    // 🔗 فاز ۱۱: اتصال گروه در ورود‌های بعدی هم idempotent اعمال می‌شود
     if (demo.staffCode && demo.departmentCode) {
       const [stRow] = await db.select({ id: staff.id }).from(staff).where(eq(staff.userId, u.id)).limit(1);
       if (stRow) await linkDemoDepHead(stRow.id, demo.departmentCode);
@@ -445,7 +445,7 @@ async function ensureDemoUser(nc: string) {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const MAX_SESSIONS_PER_USER = 8;
 
-/** نگاشت فایل مبدأ: کد استاد → کد ملی (فقط سرور). معکوسش برای گسترش کاندیداهای ورود. */
+/** نگاشت فایل مبدأ: کد استاد → کد ملی (فقط سرور). معکوسش برای گسترش کاندیدا‌های ورود. */
 import { STAFF_NC_MAP } from '@/lib/staff-nc-map.generated';
 import { toEnDigits } from '@/lib/persian-search';
 const NC_TO_CODES = new Map<string, string[]>();
@@ -528,7 +528,7 @@ export async function login(
   //   ۲) per-account (۵/۱۰دقیقه + تأخیر تصاعدی؛ قفل همان پیام عمومی رمز نادرست را می‌دهد)
   // هر تلاش «پیش از scrypt» رزرو می‌شود (INCR) و فقط در صورت موفقیت آزاد می‌شود —
   // بدین ترتیب درخواست‌های همزمان نمی‌توانند از سقف عبور کنند.
-  // شناسه ممکن است با کیبورد فارسی تایپ شده باشد (ارقام ۰-۹)؛ همهٔ کدهای
+  // شناسه ممکن است با کیبورد فارسی تایپ شده باشد (ارقام ۰-۹)؛ همهٔ کد‌های
   // سیستمی انگلیسی‌اند پس اول نرمال می‌کنیم تا ورود اول شکست نخورد.
   const clean = toEnDigits(identifier.trim());
   // IP فقط از مسیر HMAC-احراز‌شدهٔ پروکسی خوانده می‌شود؛ هدر جعل‌پذیر هرگز.
@@ -556,7 +556,7 @@ export async function login(
   // 🔒 ورود با کدملی حذف شد (کدملی روی حساب‌های چندگانهٔ یک نفر تکراری است و
   // تعارض ورود می‌ساخت) — حتی در حالت دمو؛ حساب‌های دمو با کد پرسنلی/دانشجویی
   // وارد می‌شوند. کدپرسنلی در سطح دانشگاه یکتاست؛ یک نفر ممکن
-  // است چند حساب داشته باشد — همهٔ کاندیداها را به ترتیب id امتحان می‌کنیم.
+  // است چند حساب داشته باشد — همهٔ کاندیدا‌ها را به ترتیب id امتحان می‌کنیم.
   const cands: typeof users.$inferSelect[] = [];
   const seen = new Set<number>();
   const byStaff = await db
@@ -693,7 +693,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
   return { ok: true };
 }
 
-/** ابطال همهٔ نشست‌های یک کاربر — برای رویدادهای حساس (غیرفعال‌سازی، تغییر نقش، ریست رمز توسط ادمین) */
+/** ابطال همهٔ نشست‌های یک کاربر — برای رویداد‌های حساس (غیرفعال‌سازی، تغییر نقش، ریست رمز توسط ادمین) */
 export async function invalidateUserSessions(userId: number): Promise<void> {
   await db.delete(sessions).where(eq(sessions.userId, userId));
 }

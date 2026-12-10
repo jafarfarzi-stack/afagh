@@ -178,7 +178,7 @@ export async function manualEnrollAction(input: ManualEnrollInput): Promise<{ ok
   const conflicts = (await buildConflictIndex(sid, off.termId)).get(oid);
   const gateErr = councilGate(conflicts, override);
   if (gateErr) return { ok: false, error: gateErr };
-  // اخطارهای آیین‌نامه (مشروطی/سنوات/مالی/…) — سطح block نیازمند مجوز
+  // اخطار‌های آیین‌نامه (مشروطی/سنوات/مالی/…) — سطح block نیازمند مجوز
   const warnings = (await getStudentWarnings(sid, off.termId)).items ?? [];
   const blocks = warnings.filter(w => w.level === 'block');
   if (blocks.length && !override) {
@@ -341,7 +341,7 @@ export async function bulkEnrollAction(
     .where(and(inArray(course_offerings.id, ids), universityEq(course_offerings.universityId, ub)));
   const offMap = new Map(offRows.map(o => [o.id, o]));
 
-  // ── F-22-۴ (مجموعه‌ای): واحدهای دروسِ ارائه‌شده + واحدهای ثبت‌شدهٔ فعلی هر
+  // ── F-22-۴ (مجموعه‌ای): واحد‌های دروسِ ارائه‌شده + واحد‌های ثبت‌شدهٔ فعلی هر
   // دانشجو در هر ترم — با یک کوئری گروهی، نه کوئری به‌ازای هر دانشجو. ──
   const unitMap = new Map<number, number>();
   const courseIds = [...new Set(offRows.map(o => o.courseId).filter((n): n is number => typeof n === 'number'))];
@@ -446,7 +446,7 @@ export async function bulkEnrollAction(
   }
 
   // ── F-22-۴: سقف واحد گروهی ──
-  // ارزیابی سقف، مجموعه‌ای: واحدهای فعلی (کوئری گروهی) + واحدهای درس + سقف
+  // ارزیابی سقف، مجموعه‌ای: واحد‌های فعلی (کوئری گروهی) + واحد‌های درس + سقف
   // مؤثر از موتور آیین‌نامه. فراخوانِ موتور به‌ازای هر دانشجو گران است؛ فقط
   // برای دستهٔ کوچک (≤۵۰ دانشجوی متمایز) انجام می‌شود و برای دستهٔ بزرگ
   // صادقانه با uncheckedMaxUnits علامت می‌خورد — نه دور زدنِ بی‌صدا.
@@ -703,12 +703,12 @@ function push(m: Map<number, string[]>, k: number, v: string) {
   m.set(k, arr);
 }
 
-// ─────────────── اخطارهای آیین‌نامه برای کارشناس (مشروطی/سنوات/مالی/…) ───────────────
+// ─────────────── اخطار‌های آیین‌نامه برای کارشناس (مشروطی/سنوات/مالی/…) ───────────────
 import { evaluateStudentRegulationStatus } from '@/lib/regulations-engine';
 
 export interface StudentWarning { code: string; level: 'block' | 'warn'; title: string; detail: string; }
 
-/** اخطارهای قابلتوجه برای انتخاب واحد یک دانشجو — همگام با موتور آیین‌نامه */
+/** اخطار‌های قابلتوجه برای انتخاب واحد یک دانشجو — همگام با موتور آیین‌نامه */
 export async function getStudentWarnings(studentId: number, termId: number): Promise<{
   ok: boolean; items?: StudentWarning[]; error?: string;
 }> {
@@ -758,7 +758,7 @@ export async function getStudentWarnings(studentId: number, termId: number): Pro
   return { ok: true, items };
 }
 
-/** کدهای اخطار برای ثبت «مجوز» — وقتی override فعال است چه چیزهایی نادیده گرفته میشود */
+/** کد‌های اخطار برای ثبت «مجوز» — وقتی override فعال است چه چیزهایی نادیده گرفته میشود */
 async function warningCodesFor(sid: number, tid: number): Promise<string[]> {
   const w = await getStudentWarnings(sid, tid).catch(() => ({ items: [] as StudentWarning[] }));
   return (w.items ?? []).map(x => x.code);
@@ -772,7 +772,7 @@ function councilGate(conflicts: string[] | undefined, override: boolean): string
 }
 
 // ─────────────── کاتالوگِ همان دانشجو (راهنمای کارشناس) ───────────────
-// مانند «انتخاب واحد» خودِ دانشجو: چارت+ارائه‌ها+پیش‌نیازها را نشان می‌دهد
+// مانند «انتخاب واحد» خودِ دانشجو: چارت+ارائه‌ها+پیش‌نیاز‌ها را نشان می‌دهد
 // تا کارشناس مثل خودِ دانشجو درس‌ها را ببیند و انتخاب کند.
 
 export interface CatalogOffering extends ManualEnrollOffering {

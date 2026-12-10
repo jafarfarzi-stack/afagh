@@ -78,7 +78,7 @@ export type CardData = {
   qrSvg?: string | null;
 };
 
-/** کلیدهای مجازِ فیلد + برچسب و قالبِ مقدار */
+/** کلید‌های مجازِ فیلد + برچسب و قالبِ مقدار */
 export const CARD_FIELD_DEFS: Record<
   string,
   { label: string; value: (d: CardData) => string; mono?: boolean; strong?: boolean }
@@ -204,7 +204,7 @@ const fa = (v: unknown) =>
     ? '—'
     : String(v).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
-/** فیلدهای فعال به‌ترتیبِ تعریف‌شده — نه ترتیبِ ذخیره در تنظیمات */
+/** فیلد‌های فعال به‌ترتیبِ تعریف‌شده — نه ترتیبِ ذخیره در تنظیمات */
 function activeFields(design: CardDesign) {
   return CARD_FIELD_KEYS.filter(k => design.fields.includes(k)).map(k => ({ key: k, ...CARD_FIELD_DEFS[k] }));
 }

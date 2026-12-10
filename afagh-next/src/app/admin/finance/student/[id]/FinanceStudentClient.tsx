@@ -104,7 +104,7 @@ export default function FinanceStudentClient(props: {
 
   const tabs = [
     { id: 'discount', label: '🎖️ تخفیف شهریه' },
-    { id: 'sponsor', label: '🏛️ پوشش بنیادها' },
+    { id: 'sponsor', label: '🏛️ پوشش بنیاد‌ها' },
     { id: 'cheque', label: '🧾 چک‌ها' },
     { id: 'loan', label: '💰 وام' },
     { id: 'ledger', label: '🧮 فرمول و پرداخت' },
@@ -137,7 +137,7 @@ export default function FinanceStudentClient(props: {
         <div className="space-y-4">
           {props.discountTypes.length === 0 ? (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              هنوز هیچ نوع تخفیفی تعریف نشده است. ابتدا از «⚙️ انواع تخفیف، بنیادها و فرمول‌ها» نوع تخفیف بسازید
+              هنوز هیچ نوع تخفیفی تعریف نشده است. ابتدا از «⚙️ انواع تخفیف، بنیاد‌ها و فرمول‌ها» نوع تخفیف بسازید
               (مثلاً رتبهٔ برتر، قهرمان ورزشی، فعال فرهنگی).
             </p>
           ) : (
@@ -243,12 +243,12 @@ export default function FinanceStudentClient(props: {
         </div>
       )}
 
-      {/* ═══ بنیادها ═══ */}
+      {/* ═══ بنیاد‌ها ═══ */}
       {tab === 'sponsor' && (
         <div className="space-y-4">
           {props.sponsors.length === 0 ? (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              هنوز هیچ بنیادی تعریف نشده است. ابتدا از «⚙️ انواع تخفیف، بنیادها و فرمول‌ها» بنیاد بسازید
+              هنوز هیچ بنیادی تعریف نشده است. ابتدا از «⚙️ انواع تخفیف، بنیاد‌ها و فرمول‌ها» بنیاد بسازید
               (مثلاً کمیتهٔ امداد، بنیاد شهید).
             </p>
           ) : (
@@ -619,7 +619,7 @@ export default function FinanceStudentClient(props: {
             <h4 className="mb-2 text-xs font-bold text-slate-800">فرمول تخصیص منطبق</h4>
             {!props.formula || !props.formula.formulaTitle ? (
               <p className="text-xs text-amber-700">
-                هیچ فرمول تخصیصی با مقطع/رشته/ورودی این دانشجو نمی‌خواند. از «⚙️ انواع تخفیف، بنیادها و فرمول‌ها» فرمول بسازید.
+                هیچ فرمول تخصیصی با مقطع/رشته/ورودی این دانشجو نمی‌خواند. از «⚙️ انواع تخفیف، بنیاد‌ها و فرمول‌ها» فرمول بسازید.
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">

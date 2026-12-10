@@ -320,7 +320,7 @@ async function trialBalance(uni: number, f: ReportFilters): Promise<ReportResult
   if (badCount > 0) {
     rows.push({
       code: '⚠',
-      name: `سندهای ناتراز: ${faNum(badCount)}`,
+      name: `سند‌های ناتراز: ${faNum(badCount)}`,
       type: '—',
       debit: null,
       credit: null,
@@ -349,10 +349,10 @@ async function trialBalance(uni: number, f: ReportFilters): Promise<ReportResult
       });
     }
   } else if (diff !== 0) {
-    // سرجمعِ سندها تراز است ولی ردیف‌ها نه — این هم ناترازی است و پنهان نمی‌شود.
+    // سرجمعِ سند‌ها تراز است ولی ردیف‌ها نه — این هم ناترازی است و پنهان نمی‌شود.
     rows.push({
       code: '⚠',
-      name: 'جمع ردیف‌های اسناد با جمع سندها هم‌خوان نیست',
+      name: 'جمع ردیف‌های اسناد با جمع سند‌ها هم‌خوان نیست',
       type: '—',
       debit: null,
       credit: null,
@@ -371,7 +371,7 @@ async function trialBalance(uni: number, f: ReportFilters): Promise<ReportResult
     + (diff === 0
       ? ' · تراز است'
       : ` · ⚠ اختلاف ${faAmount(Math.abs(diff))} ریال (${diff > 0 ? 'بدهکار' : 'بستانکار'})`)
-    + (badCount > 0 ? ` · سندهای ناتراز: ${faNum(badCount)}` : '')
+    + (badCount > 0 ? ` · سند‌های ناتراز: ${faNum(badCount)}` : '')
     + (undated > 0 ? ` · ${faNum(undated)} سند بدون تاریخ کنار گذاشته شد` : '')
     + cappedNote(data.rows.length, accountCount);
 
@@ -550,7 +550,7 @@ async function balanceSheet(uni: number, f: ReportFilters): Promise<ReportResult
 }
 
 // ══════════════════════════════════════════════════════════════════════
-//  ۳) صورت سود و زیان — درآمدها، کاهنده‌ها، هزینه‌ها، سود/زیان دوره
+//  ۳) صورت سود و زیان — درآمد‌ها، کاهنده‌ها، هزینه‌ها، سود/زیان دوره
 // ══════════════════════════════════════════════════════════════════════
 async function incomeStatement(uni: number, f: ReportFilters): Promise<ReportResult> {
   const title = 'صورت سود و زیان';
@@ -602,7 +602,7 @@ async function incomeStatement(uni: number, f: ReportFilters): Promise<ReportRes
 
   const rows: StatementRow[] = [];
 
-  rows.push({ label: '── درآمدها ──', value: null, kind: 'HEAD' });
+  rows.push({ label: '── درآمد‌ها ──', value: null, kind: 'HEAD' });
   if (!revenueAccounts.length) {
     rows.push({ label: 'درآمدی در این دوره ثبت نشده است', value: null, kind: 'ITEM' });
   }
@@ -623,7 +623,7 @@ async function incomeStatement(uni: number, f: ReportFilters): Promise<ReportRes
     });
   }
   rows.push({
-    label: 'جمع درآمدها',
+    label: 'جمع درآمد‌ها',
     value: revenue,
     kind: 'TOTAL',
     note: cappedNote(Math.min(revenueAccounts.length, SECTION_CAP), revenueAccounts.length),

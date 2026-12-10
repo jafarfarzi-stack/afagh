@@ -171,7 +171,7 @@ function termConds(termId?: number | null) {
 
 /**
  * بازکردنِ «نمایندهٔ رشته» به همهٔ شناسه‌های هم‌نامِ همان مقطع.
- * بدون این کار، انتخابِ یکی از رکوردهای تکراری، بقیهٔ دانشجویان را حذف می‌کرد.
+ * بدون این کار، انتخابِ یکی از رکورد‌های تکراری، بقیهٔ دانشجویان را حذف می‌کرد.
  */
 async function expandMajorIds(majorId: number | null | undefined, universityId: number | null | undefined): Promise<number[] | null> {
   if (!majorId) return null;
@@ -543,7 +543,7 @@ export async function getFinanceWorklist(
   const onlyDebtors = !!filters.onlyDebtors;
   const tc = termConds(filters.termId);
 
-  // رشتهٔ انتخابی به همهٔ رکوردهای هم‌نام باز می‌شود.
+  // رشتهٔ انتخابی به همهٔ رکورد‌های هم‌نام باز می‌شود.
   const majorIds = filters.majorIds?.length ? filters.majorIds : await expandMajorIds(filters.majorId, eff ?? null);
   const effectiveFilters: FinanceListFilters = { ...filters, majorIds: majorIds ?? undefined };
 
@@ -701,7 +701,7 @@ export async function countFinanceStudents(
 
 /**
  * گزینه‌های فیلتر کارتابل — رشته، مقطع و ورودی‌های موجود در دیتابیس.
- * رشته‌ها به دانشگاهِ جاری محدود و رکوردهای تکراریِ هم‌نام ادغام می‌شوند.
+ * رشته‌ها به دانشگاهِ جاری محدود و رکورد‌های تکراریِ هم‌نام ادغام می‌شوند.
  */
 export async function listFinanceFilterOptions({ universityId }: { universityId?: number } = {}): Promise<{
   majors: MajorOption[];

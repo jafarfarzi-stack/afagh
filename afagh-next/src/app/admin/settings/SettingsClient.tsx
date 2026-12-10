@@ -40,7 +40,7 @@ function BackupRestorePanel({ flash }: { flash: (ok: boolean, text: string) => v
  if (includeSecrets) {
  const confirmed = await askConfirm({
  title: 'پشتیبان کامل شامل اسرار',
- body: 'این فایل رازهای زندۀ دیتابیس (توکنها، OTPها، کلید درگاهها، PAN کارت) را بدون پنهانسازی در خود دارد؛ بکاپ پیشفرض آنها را [REDACTED] میکند. فقط برای disaster recovery و در محل امن نگهداری شود. ادامه میدهید؟',
+ body: 'این فایل راز‌های زندۀ دیتابیس (توکن‌ها، OTPها، کلید درگاه‌ها، PAN کارت) را بدون پنهانسازی در خود دارد؛ بکاپ پیش‌فرض آن‌ها را [REDACTED] میکند. فقط برای disaster recovery و در محل امن نگهداری شود. ادامه میدهید؟',
  confirmText: 'بله، بکاپ کامل بگیر',
  danger: true,
  });
@@ -170,16 +170,16 @@ function BackupRestorePanel({ flash }: { flash: (ok: boolean, text: string) => v
  <h3 className="font-black text-slate-800 mb-3">پشتیبان‌گیری دیتابیس</h3>
  <p className="text-sm text-slate-600 mb-3">
  فایل SQL فشرده (gzip) اکنون <strong>کامل و قابل بازیابی</strong> است: اسکیما،
- sequenceها، کلیدهای اصلی/خارجی، ایندکسها، RLS و policyها، GRANTها، توابع و
- تاریخچۀ migrations، علاوه بر دادهها. پیش از بازیابی امضا را بررسی کنید:
+ sequenceها، کلید‌های اصلی/خارجی، ایندکس‌ها، RLS و policyها، GRANTها، توابع و
+ تاریخچۀ migrations، علاوه بر داده‌ها. پیش از بازیابی امضا را بررسی کنید:
  <code className="mx-1 text-xs bg-slate-100 px-1 rounded">node scripts/verify-db-backup.mjs backup.sql.gz</code>
  سپس:
  <code className="mx-1 text-xs bg-slate-100 px-1 rounded">gunzip -c backup.sql.gz | psql -U afagh -d afagh_db</code>
  </p>
  <p className="text-xs text-amber-700 mb-3">
- <strong>هش رمزهای عبور حفظ میشود</strong> ⇒ پس از بازیابی، کاربران همان رمز قبلی را دارند.
- فقط رازهای زنده (توکنها، OTPها، کلید درگاهها، شمارهٔ کارت) بهصورت پیشفرض{' '}
- <strong>[REDACTED]</strong>اند. برای بازیابی صددرصدی آنها دکمۀ «کامل» را بزنید و فایل را
+ <strong>هش رمز‌های عبور حفظ میشود</strong> ⇒ پس از بازیابی، کاربران همان رمز قبلی را دارند.
+ فقط راز‌های زنده (توکن‌ها، OTPها، کلید درگاه‌ها، شمارهٔ کارت) بهصورت پیش‌فرض{' '}
+ <strong>[REDACTED]</strong>اند. برای بازیابی صددرصدی آن‌ها دکمۀ «کامل» را بزنید و فایل را
  فقط در محل امن نگه دارید.
  </p>
  <p className="text-xs text-slate-600 mb-4 leading-6">
@@ -215,10 +215,10 @@ function BackupRestorePanel({ flash }: { flash: (ok: boolean, text: string) => v
  <div className="bg-white rounded-xl border border-slate-200 p-5">
  <h3 className="font-black text-slate-800 mb-3">بازیابی دیتابیس</h3>
  <p className="text-sm text-rose-600 mb-4">
- ⚠️ بازیابی تمام دادههای فعلی را جایگزین میکند. ابتدا پشتیبان بگیرید.
- پشتیبانهای جدید (DR کامل) ساختار دیتابیس را هم بازسازی میکنند و فقط از
+ ⚠️ بازیابی تمام داده‌های فعلی را جایگزین میکند. ابتدا پشتیبان بگیرید.
+ پشتیبان‌های جدید (DR کامل) ساختار دیتابیس را هم بازسازی میکنند و فقط از
  خط فرمان <code className="mx-1 text-xs bg-slate-100 px-1 rounded">psql</code> قابل بازیابیاند؛
- این دکمه فقط برای دامپهای قدیمی کوچک است.
+ این دکمه فقط برای دامپ‌های قدیمی کوچک است.
  </p>
 
  <button onClick={handleRestoreDb} disabled={busy} className="px-5 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm hover:bg-rose-700 disabled:opacity-50">
@@ -540,7 +540,7 @@ export default function SettingsClient({ settings, groups, baseData }: Props) {
 
  <p className="text-xs text-slate-500 leading-6">
  نکته: مقادیر گروه «زیرساخت» پیش از اتصال به دیتابیس لازم‌اند، بنابراین فقط از طریق فایل
- <span className="font-mono mx-1">.env</span> یا متغیرهای محیطی داکر قابل تغییرند.
+ <span className="font-mono mx-1">.env</span> یا متغیر‌های محیطی داکر قابل تغییرند.
  </p>
  </div>
  );

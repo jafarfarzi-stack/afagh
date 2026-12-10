@@ -81,7 +81,7 @@ export default async function AdminSettingsPage() {
  baseData={
  <div className="space-y-4">
  <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
- <h2 className="text-lg font-extrabold text-slate-800">داده‌های پایه (رکوردها)</h2>
+ <h2 className="text-lg font-extrabold text-slate-800">داده‌های پایه (رکورد‌ها)</h2>
  <p className="text-xs text-slate-500 mt-1">
  افزودن/ویرایش کلاس‌ها و دیگر موجودیت‌ها — مختص دانشگاه «{uni?.title ?? '—'}».
  </p>

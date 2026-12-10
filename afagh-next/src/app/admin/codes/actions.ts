@@ -12,12 +12,12 @@ import { faIncludes, normalizeFa } from '@/lib/persian-search';
 import { CODE_TABLES, type CodeRow, type CodeStat, type CodeTable, type FormOptions } from './tables';
 
 /**
- * مرکز کدها — یک جای واحد برای تعریف و بازبینی «کد» همهٔ جدول‌های مرجع.
+ * مرکز کد‌ها — یک جای واحد برای تعریف و بازبینی «کد» همهٔ جدول‌های مرجع.
  *
  * چرا لازم است: کد سند اصالت است (کد رشته می‌گوید کدام رشته، کدام مقطع، کدام
- * گروه و کدام دانشکده). تا امروز کدها پراکنده بودند: کد دانشکده هیچ رابطی
+ * گروه و کدام دانشکده). تا امروز کد‌ها پراکنده بودند: کد دانشکده هیچ رابطی
  * نداشت، کد گروه فقط از فایل انتقال پر می‌شد و هیچ‌کجا نمی‌شد دید کدام
- * رکوردها بی‌کد یا دارای کد تکراری‌اند.
+ * رکورد‌ها بی‌کد یا دارای کد تکراری‌اند.
  */
 
 /**
@@ -56,7 +56,7 @@ export async function listCodes(table: CodeTable, q = ''): Promise<CodeRow[]> {
   await requireRole(['ADMIN', 'VICE_EDU', 'EDU_EXPERT']);
   const t = normalizeFa(q).slice(0, 60);
   // دانشگاه فعال از سوییچ سربرگ — همهٔ جدول‌های مرجع (جز مقطع که سراسری است)
-  // فقط رکوردهای همین دانشگاه را نشان می‌دهند تا سوییچ واقعاً کار کند.
+  // فقط رکورد‌های همین دانشگاه را نشان می‌دهند تا سوییچ واقعاً کار کند.
   const activeUniId = (await getCurrentUniversity())?.id ?? null;
   let raw: RawRow[] = [];
 
@@ -195,7 +195,7 @@ export async function listCodes(table: CodeTable, q = ''): Promise<CodeRow[]> {
   return rows.filter(r => faIncludes(r.title, t) || (r.code ?? '').includes(t) || faIncludes(r.context, t));
 }
 
-/** خلاصهٔ سلامت کدها برای همهٔ جدول‌ها — کارت‌های بالای صفحه */
+/** خلاصهٔ سلامت کد‌ها برای همهٔ جدول‌ها — کارت‌های بالای صفحه */
 export async function codeStats(): Promise<CodeStat[]> {
   await requireRole(['ADMIN', 'VICE_EDU', 'EDU_EXPERT']);
   const out: CodeStat[] = [];
@@ -238,7 +238,7 @@ export async function setCodeAction(fd: FormData): Promise<{ ok: boolean; error?
     return { ok: false, error: 'رکورد یافت نشد یا متعلق به دانشگاه دیگری است.' };
   }
 
-  // کدهای ملی/وزارتی (ثمین) — فقط وقتی فرم همین فیلدها را فرستاده باشد تغییر می‌کنند؛
+  // کد‌های ملی/وزارتی (ثمین) — فقط وقتی فرم همین فیلد‌ها را فرستاده باشد تغییر می‌کنند؛
   // فرم‌های قدیمی‌تر (ذخیرهٔ کد از ردیف جدول) اصلاً نمی‌فرستند و ستون‌ها دست‌نخورده می‌مانند.
   const extra: { standardCode?: string | null; ministryCode?: string | null } = {};
   if (fd.has('standardCode')) extra.standardCode = latinDigits(str(fd, 'standardCode')) || null;
@@ -282,7 +282,7 @@ export async function setCodeAction(fd: FormData): Promise<{ ok: boolean; error?
     if (c) return c;
     await db.update(courses).set({ code, ...extra }).where(eq(courses.id, id));
   } else if (table === 'term') {
-    // کد ترم از این صفحه ویرایش‌پذیر نیست — فقط کدهای ثمینی قابل ثبت‌اند
+    // کد ترم از این صفحه ویرایش‌پذیر نیست — فقط کد‌های ثمینی قابل ثبت‌اند
     if (!Object.keys(extra).length) return { ok: false, error: 'کد این جدول از این صفحه قابل ویرایش نیست.' };
     await db.update(academic_terms).set({ ...extra }).where(eq(academic_terms.id, id));
   } else {
@@ -294,7 +294,7 @@ export async function setCodeAction(fd: FormData): Promise<{ ok: boolean; error?
   return { ok: true };
 }
 
-/** شمار رکوردهای بی‌کد در هر جدول — برای هشدار پیش از انتقال داده */
+/** شمار رکورد‌های بی‌کد در هر جدول — برای هشدار پیش از انتقال داده */
 export async function missingCodeSummary(): Promise<{ table: string; missing: number }[]> {
   // گارد صریح: حتی با صدا کردن codeStatsِ گارددار، خودِ اکشن هم باید گارد داشته باشد
   // (ممیزی استاتیک CI اکشن‌های 'use server' را تک‌تک می‌سنجد؛ لایهٔ دوم دفاع).
@@ -315,7 +315,7 @@ export async function exportCodesCsv(table: CodeTable): Promise<string> {
     esc(r.standardCode ?? ''), esc(r.ministryCode ?? '')].join(',')).join('\n');
 }
 
-/** شمار کل رکوردهای هر جدول بدون بارگذاری کامل — برای صفحه‌های بزرگ مثل دروس */
+/** شمار کل رکورد‌های هر جدول بدون بارگذاری کامل — برای صفحه‌های بزرگ مثل دروس */
 export async function countRows(table: CodeTable): Promise<number> {
   await requireRole(['ADMIN', 'VICE_EDU', 'EDU_EXPERT']);
   const map = { faculty: faculties, department: departments, major: majors, degree: degree_level_configs, course: courses, term: academic_terms } as const;
@@ -518,7 +518,7 @@ export async function createCodeRowAction(fd: FormData): Promise<{ ok: boolean; 
   }
 }
 
-/** سطرهای قابل ویرایش با فرم عمومی (گروه آموزشی، رشته، درس، دانشکده) */
+/** سطر‌های قابل ویرایش با فرم عمومی (گروه آموزشی، رشته، درس، دانشکده) */
 export type EditableCodeRow = Record<string, string> | null;
 
 /** خواندن یک سطر برای فرم ویرایش عمومی */
@@ -561,8 +561,8 @@ export async function getCodeRowAction(table: CodeTable, id: number): Promise<Ed
 }
 
 /**
- * ویرایش عمومی سطرهای کد (گروه/رشته/درس/دانشکده).
- * فقط فیلدهای همین فرم نوشته می‌شوند و هر نوشتن به دانشگاهِ جاری محدود است.
+ * ویرایش عمومی سطر‌های کد (گروه/رشته/درس/دانشکده).
+ * فقط فیلد‌های همین فرم نوشته می‌شوند و هر نوشتن به دانشگاهِ جاری محدود است.
  */
 export async function updateCodeRowAction(fd: FormData): Promise<{ ok: boolean; error?: string }> {
   await requireRole(['ADMIN', 'VICE_EDU']);
@@ -655,7 +655,7 @@ export type DegreeDetail = {
   maxUnitsPerTerm: number | null; termCount: number | null; isGraduate: number | null;
 } | null;
 
-/** خواندن یک مقطع برای فرم ویرایش — همان فیلدهای فرم ساخت */
+/** خواندن یک مقطع برای فرم ویرایش — همان فیلد‌های فرم ساخت */
 export async function getDegreeRowAction(id: number): Promise<DegreeDetail> {
   await requireRole(['ADMIN', 'VICE_EDU', 'EDU_EXPERT']);
   if (!Number.isSafeInteger(id) || id <= 0) return null;
@@ -675,7 +675,7 @@ export async function getDegreeRowAction(id: number): Promise<DegreeDetail> {
   return rest;
 }
 
-/** ویرایش مقطع — همهٔ فیلدهای فرم ساخت؛ کد با همان قاعدهٔ یکتاییِ ویرایش کد */
+/** ویرایش مقطع — همهٔ فیلد‌های فرم ساخت؛ کد با همان قاعدهٔ یکتاییِ ویرایش کد */
 export async function updateDegreeRowAction(fd: FormData): Promise<{ ok: boolean; error?: string }> {
   await requireRole(['ADMIN', 'VICE_EDU']);
   const id = Number(fd.get('id') || 0);
@@ -802,7 +802,7 @@ const dtWrite = (v: string | null): SQL | null =>
 
 export async function updateTermRowAction(fd: FormData): Promise<{ ok: boolean; error?: string }> {
   // F-05: ویرایش ترم فقط برای ADMIN/VICE_EDU — کارشناس آموزشی حق تغییر
-  // پنجرهٔ انتخاب واحد (دستگاهی سراسری و اثرگذار بر همهٔ مستأجرها) را ندارد.
+  // پنجرهٔ انتخاب واحد (دستگاهی سراسری و اثرگذار بر همهٔ مستأجر‌ها) را ندارد.
   const actor = await requireRole(['ADMIN', 'VICE_EDU']);
   const id = Number(fd.get('id') || 0);
   if (!Number.isSafeInteger(id) || id <= 0) return { ok: false, error: 'رکورد نامعتبر است.' };
@@ -890,7 +890,7 @@ export async function updateTermRowAction(fd: FormData): Promise<{ ok: boolean; 
     zoning = { a, b };
   }
 
-  // F-05: پیش/پسِ فیلدهای گیت‌کنندهٔ پنجره — برای ردیف ممیز
+  // F-05: پیش/پسِ فیلد‌های گیت‌کنندهٔ پنجره — برای ردیف ممیز
   const iso = (v: unknown): string | null =>
     v instanceof Date ? v.toISOString() : ((v as string | null) ?? null);
   const before = {

@@ -3,8 +3,8 @@
 /**
  * RubricTab — تنظیمات بارم‌بندی (سهم‌بندی آزمون‌ها و تکالیف)
  *
- * تمام منطق (کلمپ دانشجویان به بارم جدید، الگوهای آماده) در gradesReducer و
- * grades-core است؛ این کامپوننت فقط رویدادها را dispatch می‌کند.
+ * تمام منطق (کلمپ دانشجویان به بارم جدید، الگو‌های آماده) در gradesReducer و
+ * grades-core است؛ این کامپوننت فقط رویداد‌ها را dispatch می‌کند.
  */
 import type { GradingCourseOffering, RubricField, RubricPreset } from '../types';
 import { faNum } from '../types';

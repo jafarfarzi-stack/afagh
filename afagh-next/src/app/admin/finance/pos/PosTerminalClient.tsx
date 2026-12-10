@@ -57,7 +57,7 @@ export default function PosTerminalClient({ terminal, universityId }: Props) {
   async function handleSale(e: React.FormEvent) {
     e.preventDefault();
     if (!saleForm.studentCode || !saleForm.amount || !saleForm.stan || !saleForm.cardPan) {
-      setMsg({ ok: false, text: 'تمام فیلدهای ستاره‌دار الزامی هستند' });
+      setMsg({ ok: false, text: 'تمام فیلد‌های ستاره‌دار الزامی هستند' });
       return;
     }
     setPending(true);

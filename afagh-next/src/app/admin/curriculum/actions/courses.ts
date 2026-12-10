@@ -282,7 +282,7 @@ export async function removeCourseFromCurriculumAction(versionId: number, course
     const [courseRow] = await db.select().from(courses).where(eq(courses.id, courseId)).limit(1);
     if (!courseRow) return { ok: false, error: 'درس یافت نشد.' };
 
-    // گارد وابستگی: اگر این درس در هر ارائهٔ ثبتنامشدهٔ فعال باشد، حذف مجاز نیست
+    // گارد وابستگی: اگر این درس در هر ارائهٔ ثبت‌نامشدهٔ فعال باشد، حذف مجاز نیست
     const dep = await db
       .select({ id: enrollments.id })
       .from(enrollments)
@@ -290,7 +290,7 @@ export async function removeCourseFromCurriculumAction(versionId: number, course
       .where(eq(course_offerings.courseId, courseId))
       .limit(5);
     if (dep.length > 0) {
-      return { ok: false, error: 'این درس دارای ثبتنام فعال است و امکان حذف از نسخه وجود ندارد.' };
+      return { ok: false, error: 'این درس دارای ثبت‌نام فعال است و امکان حذف از نسخه وجود ندارد.' };
     }
 
     await db.transaction(async (tx) => {
@@ -366,10 +366,10 @@ export async function updateCourseInCurriculumAction(
       });
     });
     revalidateCurriculumPaths();
-    return { ok: true, message: 'مشخصات درس بهروزرسانی شد.' };
+    return { ok: true, message: 'مشخصات درس به‌روزرسانی شد.' };
   } catch (err: any) {
     console.error('updateCourseInCurriculumAction:', err);
-    return { ok: false, error: err.message || 'خطا در بهروزرسانی درس' };
+    return { ok: false, error: err.message || 'خطا در به‌روزرسانی درس' };
   }
 }
 

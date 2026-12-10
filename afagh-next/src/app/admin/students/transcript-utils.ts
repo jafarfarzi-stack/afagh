@@ -98,7 +98,7 @@ export function summarizeTerm(rows: TranscriptRow[], pass = 10): { taken: number
     if (r.gradeStatus === 'PENDING') continue;
 
     // دروس حذف‌شده در جدول ترم نمایش داده می‌شوند؛ واحدشان همیشه در سطر
-    // «حذف» سما جمع می‌شود (کدهای ۶، ۷، ۸، ۹ و …). بعضی از این کدها
+    // «حذف» سما جمع می‌شود (کد‌های ۶، ۷، ۸، ۹ و …). بعضی از این کد‌ها
     // (۶/۷/۵) در «اخذشده» هم می‌آیند، بقیه فقط در «حذف».
     if (dropped) dropUnits += u;
     if (dropped && !takenOnly) continue;
@@ -150,7 +150,7 @@ export function summarizeTotal(rows: TranscriptRow[], th: RegThresholds): { wsum
     const u = numOrNull(r.units) ?? 0;
     const g = numOrNull(r.gradeValue);
     if (g === null || r.gradeStatus !== 'FINALIZED') continue;
-    // کدهای سمای بدون احتساب در معدل کل یا حذف‌شده کنار گذاشته می‌شوند
+    // کد‌های سمای بدون احتساب در معدل کل یا حذف‌شده کنار گذاشته می‌شوند
     if (isNonGpaRow(r) || isDroppedStatusCode(r.gradeStatusCode)) continue;
     // dedupeRepeatedCourses: اگر این تلاش بهترین نمرهٔ همین درس نیست، از معدل کل کنار گذاشته می‌شود
     if (bestRow && bestRow.get(r.courseCode) !== r) continue;
@@ -204,7 +204,7 @@ export function groupTranscript(rows: TranscriptRow[], cfg?: RegulationConfig | 
       });
 
       // اعمال حذف مردودی از نیمسال (فقط EXCLUDE_IF_PASSED_1391)
-      // کدهای منجمد (۵/۶/۷/۲۲) آیین‌نامه رویشان اثر ندارد: نه تغییر، نه برچسب
+      // کد‌های منجمد (۵/۶/۷/۲۲) آیین‌نامه رویشان اثر ندارد: نه تغییر، نه برچسب
       let effectiveRows = deduped;
       if (th.exclFromTerm && passedSet) {
         effectiveRows = deduped.map(r => {
@@ -233,9 +233,9 @@ export function groupTranscript(rows: TranscriptRow[], cfg?: RegulationConfig | 
         rows: effectiveRows,
         taken: s.taken, passed: s.passed, failed: s.failed, points: s.wsum,
         gpa,
-        /** واحدهای موثر در معدل نیمسال (مخرج معدل) — سطر «موثر» سما */
+        /** واحد‌های موثر در معدل نیمسال (مخرج معدل) — سطر «موثر» سما */
         effectiveUnits: s.wunits,
-        /** واحدهای حذف‌شدهٔ احتساب‌نشده در اخذشده — سطر «حذف» سما */
+        /** واحد‌های حذف‌شدهٔ احتساب‌نشده در اخذشده — سطر «حذف» سما */
         droppedUnits: s.dropped,
         cumTaken: 0, cumPassed: 0, cumFailed: 0, cumPoints: 0, cumGpa: null, cumEffectiveUnits: 0,
       }];
@@ -286,7 +286,7 @@ export const faStr = (v: string | null | undefined, digits = 2): string => {
 
 /**
  * عنوان نمایشی نیمسال برای سربرگ کارنامهٔ سما («نیمسال اول ۱۴۰۳-۱۴۰۴»).
- * اگر عنوان واقعی از فایل آمده همان می‌ماند؛ فقط کدهای خامی مثل «ترم 14002»
+ * اگر عنوان واقعی از فایل آمده همان می‌ماند؛ فقط کد‌های خامی مثل «ترم 14002»
  * یا «14002» (سال ۴رقمی/۳رقمی + شمارهٔ نیمسال) به فارسی ساخته می‌شوند.
  */
 export function termDisplayTitle(termCode: string, termTitle: string | null): string {

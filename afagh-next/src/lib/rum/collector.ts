@@ -59,7 +59,7 @@ function normalizeRoute(pathname: string): string {
   return normalized.join('/') || '/';
 }
 
-/** ساخت نمونهٔ نهایی — فقط کلیدهای مجاز و مقادیر گِردشده. */
+/** ساخت نمونهٔ نهایی — فقط کلید‌های مجاز و مقادیر گِردشده. */
 function buildSample(input: {
   pathname: string;
   width: number;

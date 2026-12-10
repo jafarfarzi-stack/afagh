@@ -86,7 +86,7 @@ export default function RulesClient(props: {
 
   const tabs = [
     { id: 'discount', label: '🎖️ انواع تخفیف' },
-    { id: 'sponsor', label: '🏛️ بنیادهای حامی' },
+    { id: 'sponsor', label: '🏛️ بنیاد‌های حامی' },
     { id: 'formula', label: '🧮 فرمول تخصیص' },
     { id: 'loan', label: '💰 وام‌ها' },
     { id: 'coefficient', label: '📈 ضریب افزایشی نیمسال' },
@@ -220,7 +220,7 @@ export default function RulesClient(props: {
         </div>
       )}
 
-      {/* ═══ بنیادها ═══ */}
+      {/* ═══ بنیاد‌ها ═══ */}
       {tab === 'sponsor' && (
         <div className="card space-y-4">
           <form

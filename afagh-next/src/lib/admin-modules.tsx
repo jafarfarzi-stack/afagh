@@ -17,42 +17,42 @@ import Icon from '@/components/ui/Icon';
 export type ModuleGroupKey =
   | 'edu' | 'fin' | 'plan' | 'exam' | 'research' | 'reports' | 'archive' | 'settings';
 
-/** زیردستهٔ ماژولهای مالی — ترتیب نمایش کاشیها در `/admin/c/fin` */
+/** زیردستهٔ ماژول‌های مالی — ترتیب نمایش کاشی‌ها در `/admin/c/fin` */
 export type FinanceSubgroup = 'worklist' | 'rules' | 'tools';
-/** زیردستهٔ ماژولهای آموزش — ترتیب نمایش کاشیها در `/admin/c/edu` */
+/** زیردستهٔ ماژول‌های آموزش — ترتیب نمایش کاشی‌ها در `/admin/c/edu` */
 export type EduSubgroup = 'student-affairs';
 
-/** عنوان و توضیح زیردستههای مالی — تنها منبع نامگذاری آنها */
+/** عنوان و توضیح زیردسته‌های مالی — تنها منبع نامگذاری آن‌ها */
 export const FINANCE_SUBGROUPS: {
   key: FinanceSubgroup;
   title: string;
   icon: React.ReactNode;
   desc: string;
 }[] = [
-  { key: 'worklist', title: 'کارتابل و بررسیها', icon: <Icon emoji="🗂️" />, desc: 'دفتر مالی، کارتابل کارشناس و حقوق و دستمزد' },
-  { key: 'tools', title: 'ابزارها و گزارشها', icon: <Icon emoji="🧰" />, desc: 'POS، مرکز گزارشهای مالی و صورت حساب دانشجو' },
-  { key: 'rules', title: 'قواعد و تنظیمات', icon: <Icon emoji="⚙️" />, desc: 'موتور شهریه، نوع درس مالی، پوشش فرمولها و دادهٔ پایه' },
+  { key: 'worklist', title: 'کارتابل و بررسی‌ها', icon: <Icon emoji="🗂️" />, desc: 'دفتر مالی، کارتابل کارشناس و حقوق و دستمزد' },
+  { key: 'tools', title: 'ابزار‌ها و گزارش‌ها', icon: <Icon emoji="🧰" />, desc: 'POS، مرکز گزارش‌های مالی و صورت حساب دانشجو' },
+  { key: 'rules', title: 'قواعد و تنظیمات', icon: <Icon emoji="⚙️" />, desc: 'موتور شهریه، نوع درس مالی، پوشش فرمول‌ها و دادهٔ پایه' },
 ];
 
-/** عنوان و توضیح زیردستههای آموزش */
+/** عنوان و توضیح زیردسته‌های آموزش */
 export const EDU_SUBGROUPS: {
   key: EduSubgroup;
   title: string;
   icon: React.ReactNode;
   desc: string;
 }[] = [
-  { key: 'student-affairs', title: 'امور دانشجویی', icon: <Icon emoji="🎒" />, desc: 'کمیته انضباطی، شوراهای آموزشی، کارت سکونت و کارت دانشجویی' },
+  { key: 'student-affairs', title: 'امور دانشجویی', icon: <Icon emoji="🎒" />, desc: 'کمیته انضباطی، شورا‌های آموزشی، کارت سکونت و کارت دانشجویی' },
 ];
 
 /** دسته‌های کلی فرانت‌اند — ترتیب نمایش در داشبورد */
 export const MODULE_GROUPS: { key: ModuleGroupKey; title: string; icon: React.ReactNode; desc: string }[] = [
   { key: 'edu', title: 'آموزش', icon: <Icon emoji="🎓" />, desc: 'دانشجویان، پذیرش، کاتالوگ، دروس و آیین‌نامه' },
-  { key: 'fin', title: 'مالی', icon: <Icon emoji="💰" />, desc: 'کارتابل و بررسیها، قواعد و تنظیمات، ابزارها و گزارشها' },
-  { key: 'plan', title: 'برنامه‌ریزی درسی', icon: <Icon emoji="🗓️" />, desc: 'کارتابل مدیر گروه و فرآیندها' },
+  { key: 'fin', title: 'مالی', icon: <Icon emoji="💰" />, desc: 'کارتابل و بررسی‌ها، قواعد و تنظیمات، ابزار‌ها و گزارش‌ها' },
+  { key: 'plan', title: 'برنامه‌ریزی درسی', icon: <Icon emoji="🗓️" />, desc: 'کارتابل مدیر گروه و فرآیند‌ها' },
   { key: 'exam', title: 'امتحانات', icon: <Icon emoji="📝" />, desc: 'برنامه‌ریزی و مدیریت امتحانات' },
   { key: 'research', title: 'پژوهش و فارغ‌التحصیلی', icon: <Icon emoji="🔬" />, desc: 'دفاع، فارغ‌التحصیلی و مدارک' },
   { key: 'reports', title: 'گزارش‌ها', icon: <Icon emoji="📑" />, desc: 'مرکز گزارش‌ها و هوش تجاری' },
-  { key: 'archive', title: 'سامانه بایگانی و درخواستها', icon: <Icon emoji="🗄️" />, desc: 'اسناد، ثمین و موارد خاص' },
+  { key: 'archive', title: 'سامانه بایگانی و درخواست‌ها', icon: <Icon emoji="🗄️" />, desc: 'اسناد، ثمین و موارد خاص' },
   { key: 'settings', title: 'تنظیمات', icon: <Icon emoji="⚙️" />, desc: 'دسترسی‌ها، دانشگاه‌ها، انتقال داده و پیکربندی' },
 ];
 
@@ -63,7 +63,7 @@ export interface AdminModule {
   group?: ModuleGroupKey;
   /** نقش‌هایی که این ماژول را می‌بینند و می‌توانند باز کنند */
   roles: string[];
-  /** کدهای مجوزی که (به‌تنهایی) دسترسی به ماژول می‌دهند — مکمل roles */
+  /** کد‌های مجوزی که (به‌تنهایی) دسترسی به ماژول می‌دهند — مکمل roles */
   permissions?: string[];
   /** گرادیان کارت در داشبورد */
   accent: string;
@@ -71,7 +71,7 @@ export interface AdminModule {
   iconBg: string;
   /** آیکون — React element (جایگزین اموجی) */
   icon: React.ReactNode;
-  /** زیردستهٔ اختیاری — ماژولهای مالی و آموزش */
+  /** زیردستهٔ اختیاری — ماژول‌های مالی و آموزش */
   subgroup?: FinanceSubgroup | EduSubgroup;
   /** آیا در منوی افقی بالای صفحه هم نمایش داده شود؟ */
   inNav?: boolean;
@@ -125,7 +125,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     href: '/admin/sanjesh',
     icon: <Icon emoji="🗂️" />,
     title: 'تبدیل اطلاعات سازمان سنجش',
-    desc: 'فایل‌ها، تطبیق فیلدها، براورد، تطبیق و صف پذیرش',
+    desc: 'فایل‌ها، تطبیق فیلد‌ها، براورد، تطبیق و صف پذیرش',
     group: 'settings',
     roles: EDU,
     accent: 'from-teal-950 to-cyan-950 border-teal-700/50',
@@ -136,7 +136,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/codes',
     icon: <Icon emoji="🔑" />,
-    title: 'مرکز کدها',
+    title: 'مرکز کد‌ها',
     desc: 'تعریف و بازبینی کد دانشکده، گروه، رشته، مقطع و درس',
     group: 'settings',
     roles: ['ADMIN', 'VICE_EDU', 'EDU_EXPERT'],
@@ -185,7 +185,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/grade-status-codes',
     icon: <Icon emoji="🏷️" />,
-    title: 'مدیریت دروس و کدهای وضعیت نمره',
+    title: 'مدیریت دروس و کد‌های وضعیت نمره',
     desc: 'تعریف، ویرایش و کدگذاری وضعیت نمره دروس بانک و چارت',
     group: 'settings',
     roles: ['ADMIN', 'EDU_EXPERT', 'VICE_EDU'],
@@ -221,8 +221,8 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/compliance-policy',
     icon: <Icon emoji="📜" />,
-    title: 'سیاستهای انطباق آییننامه',
-    desc: 'پیشفرضهای قانونی ۱۴۰۲، اورراید دامنهدار و منبع هر حکم',
+    title: 'سیاست‌های انطباق آیین‌نامه',
+    desc: 'پیش‌فرض‌های قانونی ۱۴۰۲، اورراید دامنهدار و منبع هر حکم',
     group: 'settings',
     roles: EDU,
     accent: 'from-emerald-950 to-teal-950 border-emerald-700/50',
@@ -344,8 +344,8 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/regulation-check',
     icon: <Icon emoji="🔍" />,
-    title: 'بررسی کدهای وضعیت نمره',
-    desc: 'تشخیص و اصلاح خودکار کدهای وضعیت نمره سما بر اساس آیین‌نامه',
+    title: 'بررسی کد‌های وضعیت نمره',
+    desc: 'تشخیص و اصلاح خودکار کد‌های وضعیت نمره سما بر اساس آیین‌نامه',
     group: 'settings',
     roles: ['ADMIN'],
     accent: 'from-red-950 to-rose-950 border-red-700/50',
@@ -369,7 +369,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     href: '/admin/scheduling',
     icon: <Icon emoji="🗓️" />,
     title: 'برنامه‌ریزی درسی مدیر گروه',
-    desc: 'ماتریس حضور، سناریوها و تقویم جلسات',
+    desc: 'ماتریس حضور، سناریو‌ها و تقویم جلسات',
     group: 'plan',
     roles: EDU,
     accent: 'from-slate-900 to-indigo-900 border-slate-700/50',
@@ -440,7 +440,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/warnings',
     icon: <Icon emoji="⏰" />,
-    title: 'هشدارهای زمان‌بندی‌شده',
+    title: 'هشدار‌های زمان‌بندی‌شده',
     desc: 'هشدار شهریه، غیبت، مدارک و امتحان به دانشجویان',
     group: 'edu',
     roles: ['ADMIN', 'EDU_EXPERT', 'VICE_EDU'],
@@ -501,8 +501,8 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/code-hub',
     icon: <Icon emoji="🧩" />,
-    title: 'کدها و وضعیت نمره',
-    desc: 'مرکز کدها + کدهای وضعیت نمره + بررسی خودکار سما — یکجا',
+    title: 'کد‌ها و وضعیت نمره',
+    desc: 'مرکز کد‌ها + کد‌های وضعیت نمره + بررسی خودکار سما — یکجا',
     group: 'settings',
     roles: ['ADMIN', 'EDU_EXPERT', 'VICE_EDU'],
     accent: 'from-amber-900 to-orange-950 border-amber-600/50',
@@ -563,7 +563,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     inNav: true,
     inGrid: true,
   },
-  /* ── زیردستهٔ ۱: کارتابل و بررسیها ── */
+  /* ── زیردستهٔ ۱: کارتابل و بررسی‌ها ── */
   {
     href: '/admin/finance',
     icon: <Icon emoji="🗂️" />,
@@ -596,7 +596,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     href: '/admin/student-finance',
     icon: <Icon emoji="💳" />,
     title: 'دفتر مالی دانشجویان',
-    desc: 'تراکنشها، نوع واریز و ماندهٔ کلی دانشجویان',
+    desc: 'تراکنش‌ها، نوع واریز و ماندهٔ کلی دانشجویان',
     group: 'fin',
     subgroup: 'worklist',
     roles: ['ADMIN', 'FINANCE_EXPERT', 'FINANCE'],
@@ -653,8 +653,8 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/payroll/coverage',
     icon: <Icon emoji="🗺️" />,
-    title: 'پوشش فرمولها',
-    desc: 'کدام درسها فرمول دارند، کدام ندارند و چرا',
+    title: 'پوشش فرمول‌ها',
+    desc: 'کدام درس‌ها فرمول دارند، کدام ندارند و چرا',
     group: 'fin',
     subgroup: 'rules',
     roles: ['ADMIN', 'EDU_EXPERT', 'VICE_EDU', 'FINANCE_EXPERT', 'FINANCE'],
@@ -679,7 +679,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     inGrid: true,
   },
 
-  /* ── زیردستهٔ ۳: ابزارها و گزارشها ── */
+  /* ── زیردستهٔ ۳: ابزار‌ها و گزارش‌ها ── */
   {
     href: '/admin/finance/base-data',
     icon: <Icon emoji="🗂️" />,
@@ -700,7 +700,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     href: '/admin/accounting',
     icon: <Icon emoji="📒" />,
     title: 'حسابداری و دفتر کل',
-    desc: 'کدینگ حساب، قواعد نگاشت رویدادها، دوره‌های مالی، اسناد و بازسازی دفتر کل',
+    desc: 'کدینگ حساب، قواعد نگاشت رویداد‌ها، دوره‌های مالی، اسناد و بازسازی دفتر کل',
     group: 'fin',
     subgroup: 'rules',
     roles: ['ADMIN', 'FINANCE_EXPERT', 'FINANCE'],
@@ -712,7 +712,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/finance/reports',
     icon: <Icon emoji="📊" />,
-    title: 'مرکز گزارشهای مالی',
+    title: 'مرکز گزارش‌های مالی',
     desc: 'شهریه، صورت حساب، کارتابل مالی، حقالتدریس و BI مالی',
     group: 'fin',
     subgroup: 'tools',
@@ -726,7 +726,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/finance/pos',
     icon: <Icon emoji="🏧" />,
-    title: 'ترمینالهای POS (پرداخت حضوری)',
+    title: 'ترمینال‌های POS (پرداخت حضوری)',
     desc: 'ثبت پرداخت کارتخوان فیزیکی، ویدی، گزارش روزانه صندوق',
     group: 'fin',
     subgroup: 'tools',
@@ -791,8 +791,8 @@ export const ADMIN_MODULES: AdminModule[] = [
   {
     href: '/admin/workflows',
     icon: <Icon emoji="🔀" />,
-    title: 'فرآیندها، سطح خدمت و کارتابل',
-    desc: 'موتور فرآیندها و پایش گلوگاه‌ها',
+    title: 'فرآیند‌ها، سطح خدمت و کارتابل',
+    desc: 'موتور فرآیند‌ها و پایش گلوگاه‌ها',
     group: 'archive',
     // کارشناس مالی هم باید درخواست‌های تأیید کارنامهٔ مالی (FINANCE_STATEMENT) را تأیید کند
     roles: [...EDU, 'FINANCE_EXPERT', 'FINANCE'],
@@ -842,7 +842,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     href: '/admin/bi',
     icon: <Icon emoji="📊" />,
     title: 'ارزشیابی اساتید و کارکنان',
-    desc: 'داشبوردها و تحلیل ارزشیابی',
+    desc: 'داشبورد‌ها و تحلیل ارزشیابی',
     group: 'reports',
     roles: ['ADMIN'],
     accent: 'from-blue-950 to-indigo-950 border-blue-700/50',
@@ -854,7 +854,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     href: '/admin/permissions',
     icon: <Icon emoji="🛡️" />,
     title: 'ماتریس دسترسی‌ها (RBAC)',
-    desc: 'نقش‌ها، مجوزها و کاربران',
+    desc: 'نقش‌ها، مجوز‌ها و کاربران',
     group: 'settings',
     roles: ['ADMIN'],
     accent: 'from-rose-950 to-red-950 border-rose-700/50',
@@ -965,7 +965,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     href: '/admin/login-showcase',
     icon: <Icon emoji="🖼️" />,
     title: 'ویترین صفحه ورود',
-    desc: 'اطلاعیه‌ها، اسلایدها و ارم دانشگاه‌ها',
+    desc: 'اطلاعیه‌ها، اسلاید‌ها و ارم دانشگاه‌ها',
     group: 'settings',
     roles: ['ADMIN'],
     accent: 'from-emerald-900 to-teal-950 border-emerald-700/50',
@@ -1001,7 +1001,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     href: '/admin/settings',
     icon: <Icon emoji="⚙️" />,
     title: 'پیکربندی سامانه',
-    desc: 'تنظیمات سراسری، پارامترها و داده‌های پایه (کلاس‌ها و…)',
+    desc: 'تنظیمات سراسری، پارامتر‌ها و داده‌های پایه (کلاس‌ها و…)',
     group: 'settings',
     roles: ['ADMIN'],
     accent: 'from-slate-800 to-slate-950 border-slate-600/50',
@@ -1011,7 +1011,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   },
 ];
 
-/** آیا کاربر با این نقش‌ها/مجوزها مجاز به دیدن ماژول است؟ (ADMIN همیشه عبور می‌کند) */
+/** آیا کاربر با این نقش‌ها/مجوز‌ها مجاز به دیدن ماژول است؟ (ADMIN همیشه عبور می‌کند) */
 export function canSeeModule(
   roles: string[],
   m: AdminModule,
@@ -1037,7 +1037,7 @@ export function gridModules(roles: string[], permissions?: ReadonlySet<string> |
 }
 
 /**
- * مرتبسازی پایدار کاشیهای مالی: کارتابل → قواعد → ابزارها.
+ * مرتبسازی پایدار کاشی‌های مالی: کارتابل → قواعد → ابزار‌ها.
  * ترتیب داخل هر زیردسته همان ترتیب تعریف در `ADMIN_MODULES` است
  * (مرتبساز آرایهٔ جاوااسکریپت پایدار است).
  */

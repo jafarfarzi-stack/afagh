@@ -6,7 +6,7 @@
 // D3: الگوی استاندارد ماژول‌ها «Server Actions» است — هر اکشن:
 //   ① requireRole مستقیم (گارد CI: audit-actions.mjs)
 //   ② تراکنش اتمی + auditChain (زنجیرهٔ حسابرسی) در همان تراکنش
-//   ③ خطاها: هرگز throw خام به Client نمی‌رود؛ { ok:false, error } فارسی.
+//   ③ خطا‌ها: هرگز throw خام به Client نمی‌رود؛ { ok:false, error } فارسی.
 //
 // فاز ۶ = اتصال واقعی صفحه به موتور موجود + تولید جلسات واقعی از schedules.
 // هیچ UI جدیدی ساخته نشده؛ فقط دادهٔ واقعی جایگزین Mock می‌شود.
@@ -595,7 +595,7 @@ async function listCurriculumDemands(
       isCoTaught,
       coProfId: isCoTaught ? (profs.find(id => id !== r.professorId) ?? profs[1]) : null,
       enrolledCount: r.enrolledCount,
-      // این سطرها از چارتِ همین رشته آمده‌اند ⇒ تعلقشان به همین رشته قطعی است
+      // این سطر‌ها از چارتِ همین رشته آمده‌اند ⇒ تعلقشان به همین رشته قطعی است
       programId,
       programTitle: major.name,
       programIds: [programId],
@@ -620,7 +620,7 @@ const entryCohortTitle = (year: number, term: number | null | undefined) =>
     ? `نیمسال ورود ${ENTRY_TERM_NAMES[term]} ${year}`
     : `نیمسال ورود ${year}`;
 
-/** برنامهٔ مصوب واقعی: سطرهای schedules با scheduleType='CLASS' + جزئیات درس/استاد/سالن — فیلتر شده بر اساس universityId */
+/** برنامهٔ مصوب واقعی: سطر‌های schedules با scheduleType='CLASS' + جزئیات درس/استاد/سالن — فیلتر شده بر اساس universityId */
 async function listApprovedOfferings(termId: number, universityId?: number) {
   const uniFilter = universityEq(course_offerings.universityId, universityId);
   const rows = await db
@@ -753,7 +753,7 @@ async function listRoomGrants(termId: number, universityId?: number) {
 export type SchedulingWorkspaceResult =
   | {
       ok: true;
-      /** true = نسخهٔ سبکِ اسکلتی؛ لیستهای سنگین را کلاینت پس از paint واکشی میکند */
+      /** true = نسخهٔ سبکِ اسکلتی؛ لیست‌های سنگین را کلاینت پس از paint واکشی میکند */
       partial?: boolean;
       /** نقش‌های نشستِ فعلی — گیتِ مدل «فشرده» در کلاینت */
       roles?: string[];
@@ -796,8 +796,8 @@ export type SchedulingWorkspaceResult =
   | { ok: false; error: string };
 
 /**
- * نسخهٔ سبکِ کارتابل — فقط اسکلت (ترم‌ها/رشته‌ها/دپارتمان‌ها/فازها/تقویم) و
- * لیستهای سنگین خالی. ~۵ کوئری کوچک به‌جای ~۱۳ کوئری سنگینِ نسخهٔ کامل.
+ * نسخهٔ سبکِ کارتابل — فقط اسکلت (ترم‌ها/رشته‌ها/دپارتمان‌ها/فاز‌ها/تقویم) و
+ * لیست‌های سنگین خالی. ~۵ کوئری کوچک به‌جای ~۱۳ کوئری سنگینِ نسخهٔ کامل.
  *
  * چرا؟ HAR نشان داد RSC این صفحه ۱٫۷MB است (کل workspace داخل payload
  * سریالایز میشود) و روی لینکِ کند دانلودش ۸+ ثانیه طول میکشد، در حالی‌که
@@ -996,7 +996,7 @@ export async function getSchedulingWorkspaceAction(termId?: number, _universityI
       }
     }
 
-    // ── دامنهٔ مدیرگروه: فقط ارائههای دروسِ گروههای تحت مدیریتِ خودش ──
+    // ── دامنهٔ مدیرگروه: فقط ارائه‌های دروسِ گروه‌های تحت مدیریتِ خودش ──
     // (ادمین/کارشناس آموزش: isDeptHead=false ⇒ هیچ فیلتری اعمال نمیشود)
     if (isDeptHead) {
       const allowed = new Set(deptIds);
@@ -1661,7 +1661,7 @@ export async function getSmartSuggestionsAction(px: {
 // ─────────────────────────── گام ۴: ۴ مدل چیدمان ───────────────────────────
 
 /**
- * ساخت فهرست تقاضاهای واقعی برای پیش‌نمایش/اعمال مدل‌های چیدمان.
+ * ساخت فهرست تقاضا‌های واقعی برای پیش‌نمایش/اعمال مدل‌های چیدمان.
  * همان منبعِ گام ۱ (`listRealDemands`) + همان دامنهٔ مدیرگروه. هیچ داده‌ای
  * ساخته یا تخمین زده نمی‌شود.
  */
@@ -1713,7 +1713,7 @@ export type ScheduleModelPreviewActionResult =
 /**
  * پیش‌نمایش «۴ مدل چیدمان» گام ۴ — فقط‌خواندنی.
  * موتور برای هر مدل یک‌بار روی ارائه‌های واقعیِ ترم اجرا می‌شود؛ اعداد
- * (روزهای هفته، جلسات، تداخل سخت، تناسب استاد/سالن) از همان اجرا می‌آیند و
+ * (روز‌های هفته، جلسات، تداخل سخت، تناسب استاد/سالن) از همان اجرا می‌آیند و
  * هیچ چیدمانی در مرورگر یا خارج از موتور ساخته نمی‌شود.
  */
 export async function previewScheduleModelsAction(input: {

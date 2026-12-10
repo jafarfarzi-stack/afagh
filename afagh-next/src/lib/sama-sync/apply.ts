@@ -83,7 +83,7 @@ export async function applyPlan(plan: SyncPlan, opts: ApplyOptions = {}): Promis
       }
 
       /* ── ۳) هم‌ترازیِ شمارندهٔ ثبت‌نامِ ارائه‌ها ──
-         تعریفِ یکتا (REGISTERED + رزروهای معتبرِ bypass) و در همان تراکنش. */
+         تعریفِ یکتا (REGISTERED + رزرو‌های معتبرِ bypass) و در همان تراکنش. */
       if (touchedOfferings.size > 0) {
         await recountOfferings([...touchedOfferings], tx);
       }

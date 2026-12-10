@@ -6,7 +6,7 @@
  * نوشته نمی‌شود؛ منطق ظرفیت در `quota-engine.ts` است.
  */
 
-// ── کلیدهای تنظیمات (هم‌راستا با src/lib/settings.ts) ──
+// ── کلید‌های تنظیمات (هم‌راستا با src/lib/settings.ts) ──
 export const THESIS_SETTING_KEYS = {
   quotaEnabled: 'THESIS_QUOTA_ENABLED',
   requestEnabled: 'THESIS_REQUEST_ENABLED',
@@ -199,7 +199,7 @@ export const THESIS_DOCUMENT_LABELS: Record<string, string> = {
   FINAL_THESIS: 'فایل نهایی پایان‌نامه',
 };
 
-/** تبدیل مقدار تنظیمات «PROPOSAL,SUPPORT_LETTER» به آرایهٔ کدهای شناخته‌شده */
+/** تبدیل مقدار تنظیمات «PROPOSAL,SUPPORT_LETTER» به آرایهٔ کد‌های شناخته‌شده */
 export function parseRequiredDocumentCodes(raw: string | null | undefined): string[] {
   if (!raw) return [];
   const seen = new Set<string>();

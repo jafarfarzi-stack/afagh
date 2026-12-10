@@ -96,7 +96,7 @@ export default async function StudentCurriculumChartPage() {
   // انتخاب واحد باز باشد (پرچم ترم + کلید سراسری مدیر + بازهٔ تاریخ‌ها) — همان
   // مرجعِ سروریِ assertEnrollmentWrite.
   const enrollmentWindowOpen = await getBool('ENROLLMENT_WINDOW_OPEN').catch(() => true);
-  // `getTermScope` فقط فیلدهای سبک را برمی‌گرداند؛ برای سنجش پنجرهٔ انتخاب واحد
+  // `getTermScope` فقط فیلد‌های سبک را برمی‌گرداند؛ برای سنجش پنجرهٔ انتخاب واحد
   // به ردیفِ کاملِ ترم (تاریخ‌ها و پرچم بازبودن) نیاز است.
   const windowTerm = filteredTerm
     ? (await db.select().from(academic_terms).where(eq(academic_terms.id, filteredTerm.id)).limit(1))[0] ?? currentTerm
@@ -137,7 +137,7 @@ export default async function StudentCurriculumChartPage() {
 
   // هم‌ارزی درس (courses.equivalentCourseCodes): درسِ پاس‌شده با کد هم‌ارز هم
   // همان درس است — بدون این، ادغامِ درس‌های تکراری در چارت، تیک «پاس‌شده»
-  // دانشجو را برمی‌داشت. واحدها گسترده نمی‌شوند (فقط مجموعهٔ شناسه‌ها).
+  // دانشجو را برمی‌داشت. واحد‌ها گسترده نمی‌شوند (فقط مجموعهٔ شناسه‌ها).
   const equivRows = await db
     .select({ id: courses.id, code: courses.code, equivalentCourseCodes: courses.equivalentCourseCodes })
     .from(courses)
@@ -324,7 +324,7 @@ export default async function StudentCurriculumChartPage() {
         <div className="card p-6 text-center space-y-2">
           <p className="text-sm font-bold text-slate-700">چارت برای این دانشجو تعریف نشده است.</p>
           <p className="text-xs text-slate-500">
-            نسخهٔ برنامهٔ درسیِ منتشرشده‌ای برای رشته و مقطع شما (سال ورود {me.entryYear}) ثبت نشده است؛ به همین دلیل فهرست دروس و واحدهای مصوب نمایش داده نمی‌شود.
+            نسخهٔ برنامهٔ درسیِ منتشرشده‌ای برای رشته و مقطع شما (سال ورود {me.entryYear}) ثبت نشده است؛ به همین دلیل فهرست دروس و واحد‌های مصوب نمایش داده نمی‌شود.
           </p>
           <p className="text-xs text-slate-500">
             سوابق واقعی دروس اخذشدهٔ شما: {enrollmentRows.length} عنوان درسی در کارنامه ثبت شده است.
@@ -390,7 +390,7 @@ export default async function StudentCurriculumChartPage() {
                           <th scope="col" className="p-2">عنوان درس</th>
                           <th scope="col" className="p-2 text-center">واحد</th>
                           <th scope="col" className="p-2">نوع</th>
-                          <th scope="col" className="p-2">پیش‌نیازها</th>
+                          <th scope="col" className="p-2">پیش‌نیاز‌ها</th>
                           <th scope="col" className="p-2 text-left">وضعیت شما</th>
                         </tr>
                       </thead>
@@ -448,7 +448,7 @@ export default async function StudentCurriculumChartPage() {
           </div>
 
           <div className="rounded-xl bg-amber-50/80 p-3.5 text-xs text-amber-900 border border-amber-200">
-            💡 <b>راهنمای سرفصل:</b> بر اساس چارت مصوب رشته، در صورت تمایل به اخذ دروس ترم‌های بالاتر، رعایت تمامی پیش‌نیازها و سقف واحدهای ترم الزامی است.
+            💡 <b>راهنمای سرفصل:</b> بر اساس چارت مصوب رشته، در صورت تمایل به اخذ دروس ترم‌های بالاتر، رعایت تمامی پیش‌نیاز‌ها و سقف واحد‌های ترم الزامی است.
           </div>
 
           {/* جمع‌بندی نوع درس + چک‌لیست پیشرفت دانشجو */}

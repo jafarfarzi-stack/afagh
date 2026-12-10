@@ -20,7 +20,7 @@ export default async function GroupManagerLayout({ children }: { children: React
 
   // ── ⚡ واکشیِ موازیِ سربرگ ─────────────────────────────────────────────────
   // پیش‌تر: مدتِ قفل → وضعیت قفل → پروندهٔ کارمند → گروه‌های سرپرستی → کوکیِ
-  // گروه → مجوزهای سفارشی → حساب‌های هم‌شخص؛ هفت رفت‌و‌برگشتِ پشتِ سرِ هم.
+  // گروه → مجوز‌های سفارشی → حساب‌های هم‌شخص؛ هفت رفت‌و‌برگشتِ پشتِ سرِ هم.
   const alreadyAdmin = user.roles.some(r => (ADMIN_PANEL_ROLES as readonly string[]).includes(r));
   const { evaluateIdleLock, resolveIdleTimeoutMinutes, idleMinutes, resolveReauthMinutes } = await import('@/lib/session-lock');
   const { getUserCustomPermissionCodes } = await import('@/lib/permissions-enforcer');
@@ -30,8 +30,8 @@ export default async function GroupManagerLayout({ children }: { children: React
     getStaffByUser(user.id),
     // حساب‌های هم‌شخصِ همین کدملی (کد پرسنلی/دانشجویی دیگر) در همان سوییچر می‌آیند
     getSiblingAccounts().catch(() => []),
-    // فقط مجوزهای «نقش سفارشی» شمرده می‌شود؛ نقش‌های سیستمی (DEP_HEAD/PROFESSOR/
-    // STUDENT) مجوزهای ذاتی دارند و نباید لینک «داشبورد مدیریت» بسازند.
+    // فقط مجوز‌های «نقش سفارشی» شمرده می‌شود؛ نقش‌های سیستمی (DEP_HEAD/PROFESSOR/
+    // STUDENT) مجوز‌های ذاتی دارند و نباید لینک «داشبورد مدیریت» بسازند.
     alreadyAdmin ? Promise.resolve([] as string[]) : getUserCustomPermissionCodes(user.id).catch(() => [] as string[]),
     cookies(),
   ]);
@@ -87,7 +87,7 @@ export default async function GroupManagerLayout({ children }: { children: React
               </p>
             </div>
           </div>
-          {/* ابزارها: همان `HeaderActions` مشترکِ سه کارتابل دیگر (راهنما/PDF/تم/خروج) */}
+          {/* ابزار‌ها: همان `HeaderActions` مشترکِ سه کارتابل دیگر (راهنما/PDF/تم/خروج) */}
           <div className="relative flex flex-wrap items-center gap-1.5">
             <PanelSwitcher
               roles={user.roles}

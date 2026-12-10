@@ -50,7 +50,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  // نقشی که فقط از ماتریس دسترسی، مجوزِ یک ماژول را گرفته) اگر حداقل یک
  // ماژولِ منو را ببیند هم عبور می‌کند. گاردِ هر صفحه همچنان مستقل است.
  // ⚠ پیش‌تر `requireRole` این‌جا صدا زده می‌شد و نقشِ سفارشی پیش از رسیدن به
- // بررسیِ مجوز، redirect می‌شد؛ یعنی مجوزهای ماتریس برایشان بی‌اثر بود.
+ // بررسیِ مجوز، redirect می‌شد؛ یعنی مجوز‌های ماتریس برایشان بی‌اثر بود.
  const user = await getSessionUser({ allowPendingPasswordChange: true });
  if (!user) redirect('/login');
  if (user.mustChangePassword) redirect('/change-password');
@@ -62,7 +62,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  if (!seesModule) redirect(homeFor(user.roles));
  }
  // ── ⚡ واکشیِ موازیِ سربرگ ─────────────────────────────────────────────────
- // پیش‌تر این‌ها **پشتِ سرِ هم** اجرا می‌شدند: مجوزها، مجوزهای سفارشی، فهرست
+ // پیش‌تر این‌ها **پشتِ سرِ هم** اجرا می‌شدند: مجوز‌ها، مجوز‌های سفارشی، فهرست
  // دانشگاه‌ها، دانشگاه فعال، عکس، مدتِ قفل و حساب‌های هم‌شخص — یعنی ۷ رفت‌و‌برگشتِ
  // دیتابیس که تأخیرشان جمع می‌شد. هیچ‌کدام به هم وابسته نیستند، پس با هم اجرا
  // می‌شوند؛ فقط مرحلهٔ دوم (تم/نیمسال/قفل) به `curUni` و `lockMin` نیاز دارد.
@@ -79,9 +79,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  siblings,
  globalLogo,
  ] = await Promise.all([
- // بارگذاری مجوزهای کاربر (بدون نقش سیستمی هم کار می‌کند) برای منوی مبتنی بر RBAC
+ // بارگذاری مجوز‌های کاربر (بدون نقش سیستمی هم کار می‌کند) برای منوی مبتنی بر RBAC
  getUserPermissionCodes(user.id).catch(() => [] as string[]),
- // سوییچر کارتابل‌ها فقط باید مجوزهای «نقش سفارشی» را ملاک بگیرد (نه مجوزهای
+ // سوییچر کارتابل‌ها فقط باید مجوز‌های «نقش سفارشی» را ملاک بگیرد (نه مجوز‌های
  // ذاتیِ نقش‌های سیستمی)؛ وگرنه مدیرگروه/استادِ صرف هم لینک «داشبورد مدیریت»
  // می‌بیند. `permissionCodes` بالا برای منوی مبتنی بر RBAC دست‌نخورده می‌ماند.
  getUserCustomPermissionCodes(user.id).catch(() => [] as string[]),
@@ -104,7 +104,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  // وقتی کاربر به هیچ دانشگاهی مجاز نیست، `getCurrentUniversity` شناسهٔ ۰
  // (DENY_UNI) برمی‌گرداند. پیش از این، صفحه‌ها و کوئری‌های زیرشاخه با
  // «شرط حذف‌شده» اجرا می‌شدند و دادهٔ همهٔ دانشگاه‌ها را نشان می‌دادند
- // (fail-open). اینجا ورود به شاخه بسته می‌شود؛ تک‌تک مسیرهای API هم
+ // (fail-open). اینجا ورود به شاخه بسته می‌شود؛ تک‌تک مسیر‌های API هم
  // مستقلاً با `universityEq` بسته شده‌اند.
  if (!(curUni.id > 0)) {
  return (
@@ -139,7 +139,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  redirect('/login?expired=1');
  }
  }
- // سوییچرهای سراسری (نقش/نیمسال/دانشگاه) — ردیف دوم هدر، دقیقاً مثل کارتابل استاد.
+ // سوییچر‌های سراسری (نقش/نیمسال/دانشگاه) — ردیف دوم هدر، دقیقاً مثل کارتابل استاد.
  // روی همهٔ اندازه‌ها نمایش داده می‌شوند تا در موبایل هم دیده شوند (پیش‌تر فقط
  // دسکتاپ و وگرنه داخل کشوی ☰ می‌رفتند و کاربر موبایل آن‌ها را گم می‌کرد).
  const headerSwitchers = (
@@ -173,18 +173,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  <header className={`app-header ${th.header} text-white transition-colors sticky top-0 z-40 print:hidden`}>
  {/*
  هدرِ دو‌ردیفیِ صریح (همان الگوی کارتابل استاد):
- ردیف ۱ — [جای دکمهٔ شناور «منو»] + هویت + ابزارها
- ردیف ۲ — سوییچرهای کارتابل / نیمسال / دانشگاه
+ ردیف ۱ — [جای دکمهٔ شناور «منو»] + هویت + ابزار‌ها
+ ردیف ۲ — سوییچر‌های کارتابل / نیمسال / دانشگاه
 
  پیش‌تر همه در یک سطرِ flex-wrap بودند؛ در موبایل ترتیبشان به‌هم
- می‌ریخت، سوییچرها زیر دکمهٔ شناور می‌افتادند و چیپِ دانشگاه از لبهٔ
+ می‌ریخت، سوییچر‌ها زیر دکمهٔ شناور می‌افتادند و چیپِ دانشگاه از لبهٔ
  صفحه بیرون می‌زد. با دو ردیفِ صریح، ترتیب در همهٔ عرض‌ها پایدار است.
  ⚠ این هدر مشترکِ **همهٔ** نقش‌های شاخهٔ مدیریت است (ADMIN، EDU_EXPERT،
  FINANCE_EXPERT، ARCHIVE_EXPERT، DEP_HEAD، VICE_EDU و…)، پس اصلاح
  همین‌جا برای همهٔ کارتابل‌ها اعمال می‌شود.
  */}
  <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-2 p-3 sm:p-3.5 lg:flex-nowrap lg:gap-3">
- {/* ردیف ۱: هویت + ابزارهای کاربر */}
+ {/* ردیف ۱: هویت + ابزار‌های کاربر */}
  <div className="order-1 flex min-w-0 flex-1 items-center gap-2">
  {/* رزروِ جای دکمهٔ شناور «منو» (AdminNav: fixed top-3 right-3) — فقط موبایل؛
  در دسکتاپ ناوبری به سایدبار منتقل شده و این فضا لازم نیست. */}
@@ -223,18 +223,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  </div>
  </div>
 
- {/* ردیف ۲ (موبایل) / ستونِ میانیِ همان خط (دسکتاپ): سوییچرهای
+ {/* ردیف ۲ (موبایل) / ستونِ میانیِ همان خط (دسکتاپ): سوییچر‌های
  کارتابل / نیمسال — مشترک بین همهٔ نقش‌ها (سوییچر دانشگاه کنار ارم در ردیف ۱ است).
  `relative` لازم است: در موبایل پنل هر سوییچر تمام‌عرض و چسبیده به
  همین ردیف باز می‌شود تا از لبهٔ صفحه بیرون نزند.
- در دسکتاپ `lg:order-2` این بلوک را بین هویت و ابزارها می‌آورد تا
+ در دسکتاپ `lg:order-2` این بلوک را بین هویت و ابزار‌ها می‌آورد تا
  همهٔ عناصر هدر در یک خط و هم‌تراز بنشینند (درخواست کاربر: پیش‌تر
- سوییچرها یک سطح پایین‌تر از ابزارها بودند و پراکنده دیده می‌شدند). */}
+ سوییچر‌ها یک سطح پایین‌تر از ابزار‌ها بودند و پراکنده دیده می‌شدند). */}
  <div className="hdr-controls relative order-3 flex w-full flex-wrap items-center gap-1.5 sm:gap-2 lg:order-2 lg:w-auto lg:flex-nowrap lg:justify-center">
  {headerSwitchers}
  </div>
 
- {/* ابزارهای کاربر — یک ارتفاع و یک تراز، از کامپوننت مشترک
+ {/* ابزار‌های کاربر — یک ارتفاع و یک تراز، از کامپوننت مشترک
  `HeaderActions` (راهنما/PDF/تم/خروج) که در هر سه کارتابل یکی است. */}
  <div className="hdr-controls order-2 flex shrink-0 items-center gap-1.5 lg:order-3">
  <HeaderActions helpHref="/help/admin" pdfHref="/help/pdfs/admin.pdf" theme={th} />
@@ -247,10 +247,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
  <div className="mx-auto flex w-full max-w-[2100px] items-start gap-4 p-3 pb-16 sm:p-5 lg:gap-6">
  <AdminNav roles={user.roles} permissions={permissionCodes} theme={th} />
  <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto pb-4 scroll-mt-[6rem]">
- {/* نوارِ بازگشت — **دو سطحی**: اگر زیرصفحهٔ یک کارتابل باشیم (مثل
+ {/* نوارِ بازگشت — **دوسطحی**: اگر زیرصفحهٔ یک کارتابل باشیم (مثل
  `/admin/finance/pos`) به همان کارتابل (`/admin/finance`) برمی‌گردد،
  نه به داشبورد کل؛ و میان‌بر داشبورد هم کنارش می‌ماند.
- فهرست مقصدها از رجیستری ماژول‌ها می‌آید و به مجوزهای همین کاربر
+ فهرست مقصد‌ها از رجیستری ماژول‌ها می‌آید و به مجوز‌های همین کاربر
  محدود است تا لینکِ بازگشت هرگز به صفحهٔ «دسترسی ندارید» نرسد. */}
  <AdminBackBar
  modules={ADMIN_MODULES

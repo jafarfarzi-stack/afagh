@@ -150,10 +150,10 @@ export async function assertUniqueVersionCode(majorId: number, degreeLevelId: nu
   }
 }
 
-/** بارگیری کامل دادهٔ یک نسخه + دروس + قواعد + کدهای بانکِ ارجاع‌شده — برای اعتبارسنجی */
+/** بارگیری کامل دادهٔ یک نسخه + دروس + قواعد + کد‌های بانکِ ارجاع‌شده — برای اعتبارسنجی */
 
 
-/** بارگیری کامل دادهٔ یک نسخه + دروس + قواعد + کدهای بانکِ ارجاع‌شده — برای اعتبارسنجی */
+/** بارگیری کامل دادهٔ یک نسخه + دروس + قواعد + کد‌های بانکِ ارجاع‌شده — برای اعتبارسنجی */
 export async function loadVersionData(versionId: number) {
   const { getCurrentUniversity, isRealUniversityId } = await import('@/lib/university-scope');
   // چهار خواندنِ مستقل با هم (پیش‌تر سریالی بود ⇒ چهار رفت‌وبرگشتِ جدا به DB).
@@ -199,13 +199,13 @@ export async function loadVersionData(versionId: number) {
 
   const rules = buildRulesWithCatalogFallback(rows, rulesRows);
 
-  // ── بانک کدها: فقط کدهای ارجاع‌شده، نه اسکنِ کلِ `courses` ────────────────
+  // ── بانک کد‌ها: فقط کد‌های ارجاع‌شده، نه اسکنِ کلِ `courses` ────────────────
   // پیش‌تر `db.select().from(courses)` بدون هیچ فیلتری اجرا می‌شد و در دانشگاه
   // بزرگ، کلِ بانک دروس (چندهزار ردیف) برای ساختن یک Set خوانده می‌شد؛ در حالی
   // که فقط دو چیز لازم است:
-  //   ۱) `existingCodes` برای چک «ارجاع نامعتبر» (فقط کدهای داخل درخت قواعد)،
-  //   ۲) `extraTitles` برای کدهای ارجاع‌شده‌ای که در این چارت نیستند.
-  // پس همان مجموعهٔ ارجاع‌شده (کدهای چارت + کدهای درخت قواعد) با inArray
+  //   ۱) `existingCodes` برای چک «ارجاع نامعتبر» (فقط کد‌های داخل درخت قواعد)،
+  //   ۲) `extraTitles` برای کد‌های ارجاع‌شده‌ای که در این چارت نیستند.
+  // پس همان مجموعهٔ ارجاع‌شده (کد‌های چارت + کد‌های درخت قواعد) با inArray
   // خوانده می‌شود. اعتبارسنجی تضعیف نمی‌شود: کدی که در این مجموعه نباشد،
   // قبلاً هم فقط «در بانک نیست» شمرده می‌شد و اکنون هم در existingCodes نیست
   // ⇒ همان خطای PREREQ_REFERENCES_VALID.
@@ -213,7 +213,7 @@ export async function loadVersionData(versionId: number) {
   const referenced = new Set<string>(inVersion);
   for (const r of rules) for (const code of collectCourseCodes(r.logicTree)) referenced.add(code);
   const referencedCodes = [...referenced].filter((c) => c.length > 0);
-  // فیلتر دانشگاهِ فعال؛ دروسِ بدون دانشگاه (رکوردهای مهاجرت قدیم) معتبر می‌مانند
+  // فیلتر دانشگاهِ فعال؛ دروسِ بدون دانشگاه (رکورد‌های مهاجرت قدیم) معتبر می‌مانند
   // (همان قاعدهٔ admin/codes و api/admin/curriculum/bank). شناسهٔ غیرواقعی (۰) =
   // بدون فیلتر، تا DENY_UNI باعث خطای کاذب «کد ناموجود» نشود.
   const uniId = uni?.id ?? null;
@@ -227,7 +227,7 @@ export async function loadVersionData(versionId: number) {
         ? or(eq(courses.universityId, actingUniId), isNull(courses.universityId))
         : undefined,
     ));
-  // کدهای ارجاع‌شده‌ای که در دامنهٔ این دانشگاه پیدا نشدند ممکن است در بانک
+  // کد‌های ارجاع‌شده‌ای که در دامنهٔ این دانشگاه پیدا نشدند ممکن است در بانک
   // (دانشگاه دیگر / رکورد بی‌مالکِ مهاجرت) موجود باشند. برای اینکه چک
   // PREREQ_REFERENCES_VALID هیچ خطای کاذبی ندهد، فقط همان چند کدِ گمشده را
   // بدون فیلتر می‌پرسیم — مسیر رایج (صفرِ گمشده) کوئری دومی اجرا نمی‌کند.
@@ -245,7 +245,7 @@ export async function loadVersionData(versionId: number) {
     if (referenced.has(b.code) && !inVersion.has(b.code) && b.title) extraTitles[b.code] = b.title;
   }
 
-  // کدهای خودِ چارت با innerJoin قطعاً در بانک موجودند؛ افزودنشان به مجموعه
+  // کد‌های خودِ چارت با innerJoin قطعاً در بانک موجودند؛ افزودنشان به مجموعه
   // باعث می‌شود فیلتر دانشگاهِ بالا هرگز «کد چارت = ناموجود» نسازد، پس
   // اعتبارسنجی هیچ‌جا تضعیف نمی‌شود — فقط دامنهٔ اسکن کوچک شده است.
   const existingCodes = new Set<string>(inVersion);
@@ -364,7 +364,7 @@ export async function deepCopyCourseData(tx: any, fromVersionId: number, toVersi
 
 
 /**
- * باطل‌سازی کش مسیرهای وابسته به چارت پس از یک نوشتن.
+ * باطل‌سازی کش مسیر‌های وابسته به چارت پس از یک نوشتن.
  *
  * `scope`:
  *  • `'full'` (پیش‌فرض) — تغییر ساختاری/انتشار: چارت، برنامه‌ریزی، انتخاب واحد،

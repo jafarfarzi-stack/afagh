@@ -60,7 +60,7 @@ export default async function StudentEnrollConfirmPage() {
   let qr = '';
   if (token) {
     try {
-      // PNG با رزولوشن بالا: در خروجی PDF/چاپ، SVG درون‌خطی بعضی موتورها به
+      // PNG با رزولوشن بالا: در خروجی PDF/چاپ، SVG درون‌خطی بعضی موتور‌ها به
       // تصویر کم‌کیفیت تبدیل می‌شود و QR ناخوانا می‌افتد. PNG ۶۰۰px تضمین می‌کند
       // ماژول‌ها تیز بمانند.
       qr = await qrDataUrl(`${publicBaseUrl}/verify-enrollment/${encodeURIComponent(token)}`, {

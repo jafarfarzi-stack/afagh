@@ -69,7 +69,7 @@ export default async function FinanceRulesPage() {
           <div>
             <h1 className="text-lg font-black sm:text-xl">⚙️ تعاریف موتور مالی</h1>
             <p className="mt-1 text-xs text-emerald-50/90">
-              انواع تخفیف شهریه، بنیادهای حامی، فرمول‌ها، ضریب افزایشی نیمسال و مبالغ موضوعی
+              انواع تخفیف شهریه، بنیاد‌های حامی، فرمول‌ها، ضریب افزایشی نیمسال و مبالغ موضوعی
             </p>
           </div>
         </div>

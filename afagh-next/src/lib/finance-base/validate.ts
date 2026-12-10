@@ -2,7 +2,7 @@
  * اعتبارسنجیِ خالصِ «دادهٔ پایهٔ مالی» — بدون DB، بدون React.
  *
  * ورودی: مقادیرِ خامِ فرم (رشته/عدد/تهی) + توصیفِ موجودیت.
- * خروجی: یا مقادیرِ پاک‌شدهٔ آمادهٔ درج، یا فهرستِ خطاهای فارسی.
+ * خروجی: یا مقادیرِ پاک‌شدهٔ آمادهٔ درج، یا فهرستِ خطا‌های فارسی.
  *
  * ⚠ قواعدِ کلیدی:
  *   • مبلغ همیشه «عدد صحیح ریال» است (نه float) — هم‌راستا با safeRials.
@@ -35,7 +35,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export function validateField(f: FieldSpec, raw: unknown): { value?: string | number | null; error?: string } {
   if (isBlank(raw)) {
     if (f.required) return { error: `«${f.label}» الزامی است.` };
-    // مقدار پیش‌فرض برای فیلدهای عددی/مبلغی که NOT NULL DEFAULT '0' دارند
+    // مقدار پیش‌فرض برای فیلد‌های عددی/مبلغی که NOT NULL DEFAULT '0' دارند
     if (f.kind === 'money' || f.kind === 'number') return { value: 0 };
     if (f.kind === 'select' && f.options?.length) return { value: null };
     return { value: null };
@@ -107,7 +107,7 @@ export function validateField(f: FieldSpec, raw: unknown): { value?: string | nu
  * اعتبارسنجیِ کلِ یک ردیف.
  * @param spec توصیفِ موجودیت
  * @param raw مقادیرِ فرم
- * @param partial اگر true، فقط کلیدهای موجود اعتبارسنجی می‌شوند (برای ویرایشِ جزئی)
+ * @param partial اگر true، فقط کلید‌های موجود اعتبارسنجی می‌شوند (برای ویرایشِ جزئی)
  */
 export function validateRow(spec: EntitySpec, raw: RawValues, partial = false): ValidationResult {
   const values: Record<string, string | number | null> = {};

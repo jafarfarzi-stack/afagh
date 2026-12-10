@@ -16,7 +16,7 @@ interface Props {
   filters: StudentReportFilters;
   ran: boolean;
   result: StudentReportResult | null;
-  /** لینک خروجی CSV با همان فیلترها */
+  /** لینک خروجی CSV با همان فیلتر‌ها */
   csvHref: string;
 }
 
@@ -140,7 +140,7 @@ export default function ReportPanel({
             <a
               href={csvHref}
               className="min-h-9 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded flex items-center"
-              title="خروجی کامل با همین فیلترها (قابل باز شدن در Excel)"
+              title="خروجی کامل با همین فیلتر‌ها (قابل باز شدن در Excel)"
             >
               ⬇ دریافت Excel (CSV)
             </a>
@@ -151,14 +151,14 @@ export default function ReportPanel({
               href="/admin/students?rep=1"
               className="min-h-9 px-3 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs rounded flex items-center"
             >
-              ✖ پاک‌کردن فیلترها
+              ✖ پاک‌کردن فیلتر‌ها
             </a>
           )}
         </form>
 
         {!ran && (
           <div className="border border-dashed border-slate-300 rounded-md bg-slate-50 px-4 py-6 text-center">
-            <p className="text-xs font-bold text-slate-700">برای دیدن ردیف‌ها، فیلترها را انتخاب کنید و «اجرای گزارش» را بزنید.</p>
+            <p className="text-xs font-bold text-slate-700">برای دیدن ردیف‌ها، فیلتر‌ها را انتخاب کنید و «اجرای گزارش» را بزنید.</p>
             <p className="text-2xs text-slate-500 mt-1">
               تا وقتی اجرا نزنید، هیچ کوئری‌ای روی ۴۲هزار پرونده اجرا نمی‌شود؛ صفحه سریع می‌ماند.
             </p>
@@ -181,8 +181,8 @@ export default function ReportPanel({
 
             {result.rows.length === 0 ? (
               <div className="border border-dashed border-slate-300 rounded-md bg-slate-50 px-4 py-6 text-center">
-                <p className="text-xs font-bold text-slate-700">با این فیلترها ردیفی پیدا نشد.</p>
-                <p className="text-2xs text-slate-500 mt-1">فیلترها را ساده‌تر کنید یا «پاک‌کردن فیلترها» را بزنید.</p>
+                <p className="text-xs font-bold text-slate-700">با این فیلتر‌ها ردیفی پیدا نشد.</p>
+                <p className="text-2xs text-slate-500 mt-1">فیلتر‌ها را ساده‌تر کنید یا «پاک‌کردن فیلتر‌ها» را بزنید.</p>
               </div>
             ) : (
               <div className="overflow-x-auto border border-slate-300 rounded">

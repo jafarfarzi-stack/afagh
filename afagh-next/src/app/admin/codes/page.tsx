@@ -7,8 +7,8 @@ import CodesClient from './CodesClient';
 export const dynamic = 'force-dynamic';
 
 /**
- * مرکز کدها — تعریف و بازبینی کد همهٔ جدول‌های مرجع در یک صفحه.
- * تا پیش از این کدها پراکنده بودند و کد دانشکده اصلاً رابط ویرایش نداشت.
+ * مرکز کد‌ها — تعریف و بازبینی کد همهٔ جدول‌های مرجع در یک صفحه.
+ * تا پیش از این کد‌ها پراکنده بودند و کد دانشکده اصلاً رابط ویرایش نداشت.
  */
 export default async function CodesPage() {
  await requireRole(['ADMIN', 'VICE_EDU', 'EDU_EXPERT']);
@@ -69,11 +69,11 @@ export default async function CodesPage() {
  return (
  <div className="space-y-4">
  <div className="rounded-2xl border border-slate-200 bg-white p-5">
- <h1 className="text-lg font-extrabold text-slate-800">🔑 مرکز کدها</h1>
+ <h1 className="text-lg font-extrabold text-slate-800">🔑 مرکز کد‌ها</h1>
  <p className="mt-1 text-xs leading-6 text-slate-500">
  کد، سند اصالت هر رکورد است: کد رشته می‌گوید کدام رشته، در چه مقطعی، ذیل کدام گروه و کدام دانشکده. انتقال
  داده هم <b>اول با کد</b> تطبیق می‌دهد و تنها اگر کد نبود سراغ نام می‌رود. اینجا می‌توانید کد همهٔ جدول‌های
- مرجع را ببینید، اصلاح کنید و رکوردهای بی‌کد یا دارای کد تکراری را پیدا کنید.
+ مرجع را ببینید، اصلاح کنید و رکورد‌های بی‌کد یا دارای کد تکراری را پیدا کنید.
  </p>
  <div className="mt-3 flex flex-wrap gap-2 text-xs">
  {totalMissing > 0 && (
@@ -87,11 +87,11 @@ export default async function CodesPage() {
  </span>
  )}
  {totalMissing === 0 && totalDup === 0 && (
- <span className="rounded-lg bg-emerald-100 px-2.5 py-1 font-bold text-emerald-700">✓ همهٔ کدها سالم‌اند</span>
+ <span className="rounded-lg bg-emerald-100 px-2.5 py-1 font-bold text-emerald-700">✓ همهٔ کد‌ها سالم‌اند</span>
  )}
  </div>
  <p className="mt-2 text-2xs leading-6 text-slate-400">
- پیش از هر انتقال داده، این صفحه را بررسی کنید. رکوردهای بی‌کد فقط با نام تطبیق می‌خورند و اگر نام تکراری
+ پیش از هر انتقال داده، این صفحه را بررسی کنید. رکورد‌های بی‌کد فقط با نام تطبیق می‌خورند و اگر نام تکراری
  باشد، سامانه به‌جای حدس‌زدن خطا می‌دهد و آن ردیف وصل نمی‌شود.
  </p>
  </div>
@@ -115,7 +115,7 @@ export default async function CodesPage() {
 
  <p className="text-center text-xs text-slate-400">
  نگاشت کد قدیمی به کد جدید در{' '}
- <Link prefetch={false} href="/admin/migration" className="text-indigo-600 hover:underline">انتقال داده ← تطبیق کدها</Link>{' '}
+ <Link prefetch={false} href="/admin/migration" className="text-indigo-600 hover:underline">انتقال داده ← تطبیق کد‌ها</Link>{' '}
  انجام می‌شود · ساخت گروه آموزشی در{' '}
  <Link prefetch={false} href="/admin/departments" className="text-indigo-600 hover:underline">گروه‌های آموزشی</Link>{' '}
  · مقطع، دانشکده و رشته را از دکمهٔ «افزودن» همین صفحه بسازید

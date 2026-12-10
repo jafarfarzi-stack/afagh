@@ -8,7 +8,7 @@ import { createLogger } from '@/lib/logger';
 import { assertProdSecrets } from '@/lib/secret-guard';
 import * as schema from './schema';
 
-// ── گارد production: در پروداکشن متغیرهای زیرساخت باید تعیین شوند، نه با پیش‌فرض ──
+// ── گارد production: در پروداکشن متغیر‌های زیرساخت باید تعیین شوند، نه با پیش‌فرض ──
 // (NEXT_PHASE یعنی در حال build هستیم؛ اتصال ایجاد نمی‌شود)
 const isBuilding = !!process.env.NEXT_PHASE;
 const log = createLogger({ mod: 'db' });

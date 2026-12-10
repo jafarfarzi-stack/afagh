@@ -33,13 +33,13 @@ export default function TransferTab() {
  <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
  <h4 className="font-extrabold text-slate-900 text-sm">🔄 انتقال / کپی عمیق کاتالوگ «{selectedVersion.versionCode}»</h4>
  <p className="text-2xs text-slate-500 font-bold leading-relaxed">
- کپی عمیق = کل چارت (دروس + پیشنیازها + همنیازها + ترمبندی + نمرهها + سقف واحد) به یک نسخهٔ جدید منتقل میشود؛ هیچ دادهٔ مشترکی بین دو نسخه باقی نمیماند.
+ کپی عمیق = کل چارت (دروس + پیش‌نیاز‌ها + هم‌نیاز‌ها + ترمبندی + نمره‌ها + سقف واحد) به یک نسخهٔ جدید منتقل میشود؛ هیچ دادهٔ مشترکی بین دو نسخه باقی نمیماند.
  </p>
 
  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
  <div className="rounded-xl border border-slate-200 p-3 space-y-2">
  <span className="font-black text-xs text-slate-800">1️⃣ نسخهٔ جدید (R+1) از همین نسخه</span>
- <p className="text-2xs text-slate-500 font-bold">مناسب اصلاحات پس از انتشار/تأیید — نسخههای نهایی هرگز درجا ویرایش نمیشوند.</p>
+ <p className="text-2xs text-slate-500 font-bold">مناسب اصلاحات پس از انتشار/تأیید — نسخه‌های نهایی هرگز درجا ویرایش نمیشوند.</p>
  <button
  onClick={handleCreateRevision}
  disabled={busy}

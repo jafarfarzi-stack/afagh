@@ -19,7 +19,7 @@ import { dispatchWorkflowEvent, fireWorkflowEvent, type WorkflowEventCode } from
 import { notifyUserMultichannel } from '@/lib/messaging';
 import { createLogger } from '@/lib/logger';
 import { ledgerBalance } from '@/lib/ledger-balance';
-// import با اثر جانبی عمدی: بارگذاری این فایل، هندلرهای رویداد را رجیستر می‌کند
+// import با اثر جانبی عمدی: بارگذاری این فایل، هندلر‌های رویداد را رجیستر می‌کند
 import '@/lib/workflow-handlers';
 
 // ══════════════════════════════════════════════════════════════════════
@@ -79,7 +79,7 @@ async function nextTrackingCode(tx: DbTx, prefix: string, year: string): Promise
   // 🎯 بازبینی ۵ (جای بهبود ۱): شماره از «دنبالهٔ دیتابیس» گرفته می‌شود، نه count+حلقهٔ ۵۰تایی.
   // nextval در چند نسخهٔ همزمان سرور بی‌رقابت است؛ هیچ برخوردی رخ نمی‌دهد و همیشه یکتا می‌ماند
   // (حتی اگر دو درخواست همزمان در دو سرور ثبت شوند). دنباله در apply-patches ساخته و
-  // بر اساس رکوردهای موجود پس‌زمینه‌سازی (setval) می‌شود؛ مصرف یک جای خالی در تراکنشِ
+  // بر اساس رکورد‌های موجود پس‌زمینه‌سازی (setval) می‌شود؛ مصرف یک جای خالی در تراکنشِ
   // برگشت‌خورده طبیعی است (شماره‌های پرشی — همان رفتار استاندارد sequences).
   try {
     const res = await tx.execute(sql`select nextval('tracking_code_seq')::text as n`);
@@ -118,19 +118,19 @@ async function safeMultichannel(userId: number | null | undefined, eventCode: st
 }
 
 // ============================================================================
-// عملیات آماده‌سازی و راه‌اندازی فرآیندها در پایگاه داده
+// عملیات آماده‌سازی و راه‌اندازی فرآیند‌ها در پایگاه داده
 // ============================================================================
 
 // 🎯 بازبینی ۵ (جای بهبود ۲): کش محلیِ ماژول (processCache) حذف شد.
 // در استقرار چند-نمونه‌ای (چند سرور/پاد)، هر نمونه کش خودش را داشت و پس از ویرایش
-// تعریف فرآیندها در یک نمونه، بقیه تا ۳۰ ثانیه تعریف کهنه را می‌دیدند (ناهماهنگی).
+// تعریف فرآیند‌ها در یک نمونه، بقیه تا ۳۰ ثانیه تعریف کهنه را می‌دیدند (ناهماهنگی).
 // بها: یک SELECT کوچک روی process_definitions (چند ردیف) به ازای هر فراخوانی؛
 // درستی بر بهینه‌سازیِ زودرس اولویت دارد. اگر پروفایل‌گیری بعداً نشان داد،
 // همان‌جا سراغ Redis/کش مشترک می‌رویم — نه در لایهٔ ماژول. (invalidProcessCache
 // هم حذف شد؛ فراخوانی‌اش از پنل مدیر — actions.ts — پاکسازی شد.)
 
 /**
- * اطمینان از وجود فرآیندهای پیش‌فرض.
+ * اطمینان از وجود فرآیند‌های پیش‌فرض.
  * به‌جای ۲ کوئری به ازای هر فرایند، یک واکشی جمعی + نوشتن فقط در صورت نیاز؛
  * کل عملیات هم در یک تراکنش است تا نیمه‌کاره نماند.
  */
@@ -357,7 +357,7 @@ export async function submitStudentRequest(params: {
         assignedAt: now,
         actorRole: 'MULTI_CHECKPOINT',
         action: 'SUBMIT',
-        note: 'پرونده تسویه حساب موازی تشکیل شد و برای واحدهای پنج‌گانه ارسال گردید.',
+        note: 'پرونده تسویه حساب موازی تشکیل شد و برای واحد‌های پنج‌گانه ارسال گردید.',
         slaStatus: 'ON_TIME',
       });
 
@@ -366,7 +366,7 @@ export async function submitStudentRequest(params: {
       return { created: row };
     }
 
-    // ── سایر فرآیندهای عمومی ──
+    // ── سایر فرآیند‌های عمومی ──
     const [row] = await tx
       .insert(student_requests)
       .values({
@@ -415,7 +415,7 @@ export async function submitStudentRequest(params: {
 }
 
 // ============================================================================
-// تعاریف پیش‌فرض فرآیندهای گردش کار (Built-in Dynamic BPM Process Templates)
+// تعاریف پیش‌فرض فرآیند‌های گردش کار (Built-in Dynamic BPM Process Templates)
 // ============================================================================
 
 export interface FormFieldSchema {
@@ -707,7 +707,7 @@ export const BUILTIN_PROCESSES: ProcessTemplate[] = [
         label: 'چکیده پایان‌نامه',
         type: 'textarea',
         required: true,
-        placeholder: 'خلاصه دستاوردها و روش پژوهش را در حداکثر ۲۰۰ کلمه بنویسید...',
+        placeholder: 'خلاصه دستاورد‌ها و روش پژوهش را در حداکثر ۲۰۰ کلمه بنویسید...',
       },
     ],
     steps: [
@@ -752,7 +752,7 @@ export const BUILTIN_PROCESSES: ProcessTemplate[] = [
         label: 'آدرس پستی جهت ارسال مدارک',
         type: 'textarea',
         required: true,
-        placeholder: 'نشانی دقیق پستی به همراه کد پستی ۱۰ رقمی...',
+        placeholder: 'نشانی دقیق پستی به‌همراه کد پستی ۱۰ رقمی...',
       },
       {
         key: 'postalCode',
@@ -793,7 +793,7 @@ export const BUILTIN_PROCESSES: ProcessTemplate[] = [
     code: 'EMERGENCY_DROP',
     title: 'درخواست حذف اضطراری تک‌درس',
     category: 'آموزش و سرفصل',
-    description: 'حذف یک عنوان درسی تئوری در بازه اضطراری پایان ترم با رعایت حداقل حدنصاب واحدهای ترم (۱۲ واحد).',
+    description: 'حذف یک عنوان درسی تئوری در بازه اضطراری پایان ترم با رعایت حداقل حدنصاب واحد‌های ترم (۱۲ واحد).',
     outputTemplate: 'DROP_REPORT',
     feeAmount: 0,
     formSchema: [
@@ -806,7 +806,7 @@ export const BUILTIN_PROCESSES: ProcessTemplate[] = [
       },
       {
         key: 'remainingUnits',
-        label: 'تعداد واحدهای باقی‌مانده پس از حذف',
+        label: 'تعداد واحد‌های باقی‌مانده پس از حذف',
         type: 'number',
         required: true,
         placeholder: 'حداقل ۱۲ واحد',
@@ -830,7 +830,7 @@ export const BUILTIN_PROCESSES: ProcessTemplate[] = [
       },
       {
         stepOrder: 2,
-        title: 'تأیید مدیر گروه و بررسی سقف حداقل واحدها',
+        title: 'تأیید مدیر گروه و بررسی سقف حداقل واحد‌ها',
         stepType: 'USER',
         roleCode: 'DEPARTMENT_HEAD',
         slaHours: 24,
@@ -1025,7 +1025,7 @@ export async function advanceWorkflowStep(params: {
     // اجرای اثر تجاری پس از commit توسط هندلرِ ماژول صاحب اثر انجام می‌شود.
     await fireWorkflowEvent(tx, { requestId: req.id, processCode, eventCode: 'WORKFLOW_FINAL_APPROVED', formDataRaw: req.formData });
 
-    const text = `درخواست شما با کد رهگیری ${req.trackingCode} به طور کامل تایید و نهایی گردید.`;
+    const text = `درخواست شما با کد رهگیری ${req.trackingCode} به‌طور کامل تایید و نهایی گردید.`;
 
     return {
       result: { status: 'APPROVED_FINAL' as const, certificateNumber: certNumber },
@@ -1039,7 +1039,7 @@ export async function advanceWorkflowStep(params: {
     };
   });
 
-  // ── پس از commit: هندلرهای رویداد + اعلان بیرونی ──
+  // ── پس از commit: هندلر‌های رویداد + اعلان بیرونی ──
   if (dispatch) {
     const events = await dispatchWorkflowEvent(params.requestId, {
       processCode: dispatch.processCode,

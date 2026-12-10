@@ -28,7 +28,7 @@ export const STUDENT_REPORT_PERMS = ['students:view_dossier'] as const;
 export interface StudentReportFilters {
   /** سال ورود (مثلاً ۱۴۰۳) */
   year: number | null;
-  /** نام رشته — عمداً «نام»، نه id: رکوردهای تکراریِ majors نباید دانشجو را گم کنند */
+  /** نام رشته — عمداً «نام»، نه id: رکورد‌های تکراریِ majors نباید دانشجو را گم کنند */
   major: string | null;
   degreeLevelId: number | null;
   status: string | null;
@@ -51,7 +51,7 @@ export interface StudentReportRow {
 export interface StudentReportResult {
   rows: StudentReportRow[];
   total: number;
-  /** توضیح خوانا از فیلترهای اعمال‌شده */
+  /** توضیح خوانا از فیلتر‌های اعمال‌شده */
   summary: string;
 }
 
@@ -133,7 +133,7 @@ const SELECT_COLS = sql`
   ${students.status} AS status,
   ${users.mobile} AS mobile`;
 
-/** `db.execute` در درایورهای مختلف شکل متفاوت دارد؛ اینجا یکسان می‌شود. */
+/** `db.execute` در درایور‌های مختلف شکل متفاوت دارد؛ اینجا یکسان می‌شود. */
 function rowsOf<T>(res: unknown): T[] {
   if (Array.isArray(res)) return res as T[];
   const r = res as { rows?: T[] };

@@ -54,7 +54,7 @@ export function getSource(key: string): ReportSource | null {
 
 /**
  * فیلدِ یک منبع با کلیدش — اگر نبود، null.
- * 🔒 موتور اجرا فقط از همین راه فیلدها را پیدا می‌کند؛ پس هیچ کلیدِ
+ * 🔒 موتور اجرا فقط از همین راه فیلد‌ها را پیدا می‌کند؛ پس هیچ کلیدِ
  * ناشناخته‌ای هرگز به SQL راه پیدا نمی‌کند.
  */
 export function getField(source: ReportSource, fieldKey: string) {

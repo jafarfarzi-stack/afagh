@@ -217,7 +217,7 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  return Array.from(byKey.entries()).filter(([, v]) => v.length > 1);
  }, [courses]);
 
- // ── فاز ۹ هندلرها ──
+ // ── فاز ۹ هندلر‌ها ──
  const handleSaveZoning = async () => {
  setBusyPlanning(true);
  try {

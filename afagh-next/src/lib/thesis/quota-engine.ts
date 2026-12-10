@@ -288,7 +288,7 @@ export async function proposeQuota(input: {
 
 /**
  * تأیید/رد سهمیه توسط معاون آموزش (یا ادمین).
- * فقط رکوردهای PROPOSED قابل بررسی‌اند؛ تصمیم دوباره روی APPROVED مجاز نیست
+ * فقط رکورد‌های PROPOSED قابل بررسی‌اند؛ تصمیم دوباره روی APPROVED مجاز نیست
  * تا شمارنده‌ها و تاریخچه دستکاری نشوند.
  */
 export async function reviewQuota(input: {

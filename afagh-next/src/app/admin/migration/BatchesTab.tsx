@@ -9,8 +9,8 @@ import { Msg, Stat, fmt } from './ui';
 import { askConfirm } from '@/lib/ui-feedback';
 
 // ═══ ناحیهٔ موقت و واگرد ═══
-// هر فایل آپلودشده یک «دسته» است؛ سطرهای خام نگه داشته می‌شوند تا:
-// • سطرهای خطادار بعد از تکمیل نگاشت کدها دوباره پردازش شوند (بدون آپلود مجدد)
+// هر فایل آپلودشده یک «دسته» است؛ سطر‌های خام نگه داشته می‌شوند تا:
+// • سطر‌های خطادار بعد از تکمیل نگاشت کد‌ها دوباره پردازش شوند (بدون آپلود مجدد)
 // • هر چیزی که روی جدول‌های عملیاتی نوشته شده قابل «واگرد» باشد
 
 type Batch = {
@@ -28,7 +28,7 @@ type Rollback = {
 };
 
 const KIND_FA: Record<string, string> = {
- codes: 'تطبیق کدها', 'tuition-formula': 'فرمول شهریه',
+ codes: 'تطبیق کد‌ها', 'tuition-formula': 'فرمول شهریه',
  'legacy-financial': 'دادهٔ مالی قدیمی', grades: 'نمرات',
 };
 const STATUS_FA: Record<string, string> = {
@@ -92,7 +92,7 @@ export default function BatchesTab({ sourceCode }: { sourceCode: string }) {
  const okRollback = await askConfirm({
  title: 'واگرد عملیات مهاجرت',
  body: `واگرد ${what}؟ هر چیزی که این عملیات روی سامانه نوشته حذف یا به مقدار قبلی برگردانده می‌شود.` +
- (force ? ' ⚠ حالت اجباری فعال است: سطرهایی که بعد از مهاجرت دستی تغییر کرده‌اند هم برگردانده می‌شوند.' : ''),
+ (force ? ' ⚠ حالت اجباری فعال است: سطر‌هایی که بعد از مهاجرت دستی تغییر کرده‌اند هم برگردانده می‌شوند.' : ''),
  confirmText: 'واگرد کن',
  danger: true,
  });
@@ -131,7 +131,7 @@ export default function BatchesTab({ sourceCode }: { sourceCode: string }) {
  <h3 className="font-bold">ناحیهٔ موقت و واگرد</h3>
  <p className="mt-1 text-xs leading-6 text-slate-500">
  هر فایلی که بارگذاری می‌کنید ابتدا <b>خام</b> در ناحیهٔ موقت ذخیره می‌شود و بعد پردازش.
- به همین دلیل دو کار همیشه ممکن است: <b>پردازش دوبارهٔ سطرهای خطادار</b> بعد از تکمیل نگاشت کدها
+ به همین دلیل دو کار همیشه ممکن است: <b>پردازش دوبارهٔ سطر‌های خطادار</b> بعد از تکمیل نگاشت کد‌ها
  (بدون آپلود مجدد فایل) و <b>واگرد کامل</b> هر عملیاتی که روی سامانه نوشته شده — مثلاً نمراتی که
  اشتباهی روی ترم دیگری اعمال شده‌اند.
  </p>
@@ -144,7 +144,7 @@ export default function BatchesTab({ sourceCode }: { sourceCode: string }) {
  </div>
  <label className="flex items-center gap-2 text-2xs text-slate-600">
  <input type="checkbox" checked={force} onChange={e => setForce(e.target.checked)} />
- واگرد اجباری: سطرهایی که <b>بعد از</b> مهاجرت دستی تغییر کرده‌اند هم برگردانده شوند (با احتیاط)
+ واگرد اجباری: سطر‌هایی که <b>بعد از</b> مهاجرت دستی تغییر کرده‌اند هم برگردانده شوند (با احتیاط)
  </label>
  {msg && <Msg kind={msg.kind}>{msg.text}</Msg>}
  </div>
@@ -185,7 +185,7 @@ export default function BatchesTab({ sourceCode }: { sourceCode: string }) {
  </button>
  {b.errorRows > 0 && (
  <button className="text-emerald-700 hover:underline" disabled={!!busy} onClick={() => reprocess(b.id, false)}>
- {busy === 're:' + b.id ? '…' : 'پردازش دوبارهٔ خطادارها'}
+ {busy === 're:' + b.id ? '…' : 'پردازش دوبارهٔ خطادار‌ها'}
  </button>
  )}
  <button className="text-slate-500 hover:underline" disabled={!!busy} onClick={() => reprocess(b.id, true)}>پردازش کل دسته</button>
@@ -218,7 +218,7 @@ export default function BatchesTab({ sourceCode }: { sourceCode: string }) {
 
  {openBatch && rows && (
  <div className="mt-3 overflow-x-auto">
- <p className="mb-1 text-xs font-bold text-slate-600">سطرهای خطادار دستهٔ {openBatch} ({fmt(rows.length)})</p>
+ <p className="mb-1 text-xs font-bold text-slate-600">سطر‌های خطادار دستهٔ {openBatch} ({fmt(rows.length)})</p>
  {rows.length === 0 ? <p className="p-2 text-2xs text-slate-400">سطر خطاداری نمانده.</p> : (
  <table className="w-full text-right text-2xs rt rt--scroll">
  <thead><tr className="text-slate-500"><th scope="col" className="p-1">خط</th><th scope="col" className="p-1">خطا</th><th scope="col" className="p-1">دادهٔ خام</th></tr></thead>

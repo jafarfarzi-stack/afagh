@@ -42,7 +42,7 @@ const INITIAL: SaveClassroomResult = { ok: false };
  * قالبِ ستون‌ها — یک منبعِ واحد برای سرسطر و ردیف‌ها.
  *
  * چرا ثابتِ مشترک؟ قبلاً سرسطر ۷ عنوان داشت ولی هر ردیف یک `<td colSpan={7}>`
- * با فرمِ flex-wrap بود؛ یعنی عنوان‌ها هیچ‌وقت روی کادرها نمی‌افتادند و معلوم
+ * با فرمِ flex-wrap بود؛ یعنی عنوان‌ها هیچ‌وقت روی کادر‌ها نمی‌افتادند و معلوم
  * نبود هر کادر مال کدام عنوان است. حالا سرسطر و هر ردیف همان template را
  * می‌گیرند، پس ستون‌ها دقیقاً زیر هم می‌نشینند.
  *
@@ -69,7 +69,7 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
  );
 }
 
-/** کلیدهای مرتب‌سازی — همان ستون‌هایی که سرسطرِ کلیک‌پذیر دارند. */
+/** کلید‌های مرتب‌سازی — همان ستون‌هایی که سرسطرِ کلیک‌پذیر دارند. */
 type SortKey = 'code' | 'name' | 'capacity' | 'roomType' | 'faculty' | 'floor' | 'seats' | 'status' | 'examHall';
 
 const HEADERS: Array<{ label: string; hint: string; key: SortKey | null }> = [
@@ -144,7 +144,7 @@ function AddForm({ faculties, departments }: { faculties: FacultyOption[]; depar
  <input type="checkbox" name="isActive" value="1" defaultChecked className="h-4 w-4" /> فعال
  </label>
  <label className="flex items-center gap-1.5 pb-2 text-xs font-bold text-slate-600">
- <input type="checkbox" name="isExamHall" value="1" className="h-4 w-4" /> قابل استفاده به عنوان سالن امتحان
+ <input type="checkbox" name="isExamHall" value="1" className="h-4 w-4" /> قابل استفاده به‌عنوان سالن امتحان
  </label>
  <label className={LBL}>ظرفیت امتحان
  <input name="examCapacity" type="number" min={1} className={INP} dir="ltr" placeholder="—" />
@@ -566,7 +566,7 @@ export default function ClassroomManager({ rooms, faculties, departments }: { ro
  </button>
  {dirty && (
  <button type="button" onClick={resetFilters} className="rounded-lg border border-slate-300 px-2.5 py-1 font-bold text-slate-600 hover:bg-slate-50">
- ✕ پاک کردن فیلترها
+ ✕ پاک کردن فیلتر‌ها
  </button>
  )}
  </div>
@@ -691,9 +691,9 @@ export default function ClassroomManager({ rooms, faculties, departments }: { ro
 
  {filtered.length === 0 && (
  <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs text-slate-500">
- هیچ اتاقی با این فیلترها پیدا نشد.
+ هیچ اتاقی با این فیلتر‌ها پیدا نشد.
  <button type="button" onClick={resetFilters} className="ms-2 font-bold text-indigo-700 hover:underline">
- پاک کردن فیلترها
+ پاک کردن فیلتر‌ها
  </button>
  </p>
  )}

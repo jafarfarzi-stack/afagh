@@ -49,7 +49,7 @@ export default async function SamaSyncPage() {
  />
 
  <div className="card">
- <h2 className="mb-2 font-bold">آخرین اجراها</h2>
+ <h2 className="mb-2 font-bold">آخرین اجرا‌ها</h2>
  {runs.length === 0 ? (
  <p className="text-xs text-slate-500">تا امروز اجرایی ثبت نشده است.</p>
  ) : (

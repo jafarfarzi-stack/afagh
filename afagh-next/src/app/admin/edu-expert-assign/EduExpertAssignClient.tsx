@@ -36,7 +36,7 @@ export default function EduExpertAssignClient({ init }: { init: EduExpertAssignI
  () => init.terms.find((t) => t.isCurrent)?.id ?? init.terms[init.terms.length - 1]?.id ?? 0,
  );
  /* تبِ اصلی «اتاق‌ها» است چون واحدِ واقعیِ مسئولیت همان است؛ جدولِ درس‌ها
- فقط برای استثناها لازم می‌شود. */
+ فقط برای استثنا‌ها لازم می‌شود. */
  const [tab, setTab] = useState<'rooms' | 'offerings'>('rooms');
 
  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -49,7 +49,7 @@ export default function EduExpertAssignClient({ init }: { init: EduExpertAssignI
  const [roomOverrides, setRoomOverrides] = useState<Map<number, number[]>>(new Map());
  const [bulkExpert, setBulkExpert] = useState<number | null>(null);
 
- /* ── استثناها ── */
+ /* ── استثنا‌ها ── */
  const [query, setQuery] = useState('');
  const [scheduledOnly, setScheduledOnly] = useState(true);
  const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -275,7 +275,7 @@ export default function EduExpertAssignClient({ init }: { init: EduExpertAssignI
  اتاق‌ها ({init.rooms.length})
  </button>
  <button className={tab === 'offerings' ? 'btn btn-primary' : 'btn'} onClick={() => setTab('offerings')}>
- استثناهای درس ({offExplicit})
+ استثنا‌های درس ({offExplicit})
  </button>
  </div>
 
@@ -321,7 +321,7 @@ export default function EduExpertAssignClient({ init }: { init: EduExpertAssignI
 
  <p className="text-2xs leading-5 text-slate-600">
  کارشناس را به <b>اتاق</b> بدهید، نه به درس. هر درسی که در آن اتاق سانس دارد خودکار مالِ همان کارشناس می‌شود و با
- جابه‌جاییِ برنامه هم خودش را به‌روز می‌کند. برای حالتِ خاص، تبِ «استثناهای درس».
+ جابه‌جاییِ برنامه هم خودش را به‌روز می‌کند. برای حالتِ خاص، تبِ «استثنا‌های درس».
  </p>
  </div>
 
@@ -476,7 +476,7 @@ export default function EduExpertAssignClient({ init }: { init: EduExpertAssignI
  جایگزینی روی {selected.size} درس
  </button>
  <button className="btn" onClick={clearTerm} disabled={pending}>
- آزاد کردن استثناهای ترم
+ آزاد کردن استثنا‌های ترم
  </button>
  </div>
 

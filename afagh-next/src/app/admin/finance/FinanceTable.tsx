@@ -59,7 +59,7 @@ export default function FinanceTable({ students }: { students: FinanceStudent[] 
           روی کلِ کارتابل اثر دارد، حال آنکه فقط همین صفحه را می‌گردد. */}
       <p className="mb-2 text-2xs text-slate-500 print:hidden">
         💡 فیلتر و مرتب‌سازیِ داخلِ جدول فقط روی <b>همین صفحه</b> اثر دارد؛ برای فیلترِ
-        کلِ کارتابل از فیلترهای بالای صفحه استفاده کنید.
+        کلِ کارتابل از فیلتر‌های بالای صفحه استفاده کنید.
       </p>
 
       {activeFilters.length > 0 && (
@@ -166,7 +166,7 @@ export default function FinanceTable({ students }: { students: FinanceStudent[] 
             </tr>
           ))}
           {t.visible.length === 0 && (
-            <tr><td colSpan={13} className="p-8 text-center text-xs text-slate-500">دانشجویی با این فیلترها یافت نشد.</td></tr>
+            <tr><td colSpan={13} className="p-8 text-center text-xs text-slate-500">دانشجویی با این فیلتر‌ها یافت نشد.</td></tr>
           )}
         </tbody>
         <tfoot>
@@ -217,7 +217,7 @@ export default function FinanceTable({ students }: { students: FinanceStudent[] 
           📄 کارنامهٔ مالی
         </Link>
       )}
-      empty={<div className="p-8 text-center text-xs text-slate-500">دانشجویی با این فیلترها یافت نشد.</div>}
+      empty={<div className="p-8 text-center text-xs text-slate-500">دانشجویی با این فیلتر‌ها یافت نشد.</div>}
     />
     </>
   );

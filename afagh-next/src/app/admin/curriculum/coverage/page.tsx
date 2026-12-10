@@ -352,7 +352,7 @@ export default async function CurriculumCoveragePage() {
  </div>
  <p className="text-2xs text-amber-800 leading-relaxed font-bold">
  انتشار، خودش چارت را دوباره اعتبارسنجی می‌کند و چارتی را که «خطای بازدارنده» دارد
- منتشر نمی‌کند؛ ابتدا خطاهای تبِ «بررسی و خاتمه» را برطرف کنید.
+ منتشر نمی‌کند؛ ابتدا خطا‌های تبِ «بررسی و خاتمه» را برطرف کنید.
  </p>
  </div>
 

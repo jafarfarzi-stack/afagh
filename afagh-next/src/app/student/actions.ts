@@ -85,8 +85,8 @@ async function waitlistGateCheck(opts: {
 }
 
 /** ارتقای خودکار لیست انتظار پس از آزاد شدن صندلی.
- *  نامزدها به ترتیب لیست بررسی می‌شوند (حداکثر WAITLIST_MAX_CANDIDATES نفر)؛
- *  نخستین نامزدی که همهٔ گیت‌ها را بگذرد REGISTERED می‌شود. نامزدهای گیت‌خورده
+ *  نامزد‌ها به ترتیب لیست بررسی می‌شوند (حداکثر WAITLIST_MAX_CANDIDATES نفر)؛
+ *  نخستین نامزدی که همهٔ گیت‌ها را بگذرد REGISTERED می‌شود. نامزد‌های گیت‌خورده
  *  روی لیست می‌مانند و «waitlist_promotion_blocked» برایشان ثبت می‌شود. */
 async function promoteFromWaitlist(opts: {
   actingUserId: number;
@@ -235,7 +235,7 @@ export async function dropCourseAction(enrollmentId: number): Promise<{ ok: bool
       ));
     const otherRows = currentRows.filter(r => r.code !== row.code);
     if (otherRows.length > 0) {
-      // مجموعهٔ کدهای ثبت‌شدهٔ همین ترم (بدون درسِ در حالِ حذف) برای ارزیابی درخت‌ها
+      // مجموعهٔ کد‌های ثبت‌شدهٔ همین ترم (بدون درسِ در حالِ حذف) برای ارزیابی درخت‌ها
       const registeredCodes = new Set(otherRows.map(r => r.code));
       const candidateRules = await db
         .select({ courseId: course_rules.courseId, tree: course_rules.logicTree, title: courses.title })

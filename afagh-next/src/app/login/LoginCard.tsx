@@ -43,7 +43,7 @@ export default function LoginCard() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    // اعتبارسنجی داخل submit، نه صرفاً غیرفعال‌کردن دکمه — چون در برخی مرورگرهای
+    // اعتبارسنجی داخل submit، نه صرفاً غیرفعال‌کردن دکمه — چون در برخی مرورگر‌های
     // قدیمی رویداد onChange برای autofill/برخی روش‌های تایپ ممکن است به‌درستی
     // شلیک نشود و دکمه‌ی صرفاً وابسته به state برای همیشه غیرفعال بماند.
     if (!code.trim() || !pass) { setErr('کد (ملی یا پرسنلی) و رمز عبور را وارد کنید.'); return; }

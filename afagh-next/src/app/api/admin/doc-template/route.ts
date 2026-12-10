@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
     if (!placeholders.length) {
       return NextResponse.json({
         ok: false,
-        error: 'در فایل هیچ فیلدی پیدا نشد. فیلدها را {{fullName}} بنویسید یا از Insert → Field → MergeField استفاده کنید.',
+        error: 'در فایل هیچ فیلدی پیدا نشد. فیلد‌ها را {{fullName}} بنویسید یا از Insert → Field → MergeField استفاده کنید.',
       }, { status: 400 });
     }
 

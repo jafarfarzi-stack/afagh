@@ -7,7 +7,7 @@ type Payment = {
  id: number; staffId: number; staffName: string; staffCode: string | null;
  termId: number; source: string; sessionCount: number; unitCount: number;
  amount: number; decreeId: number | null; createdAt: string | null;
- /** تعداد تحویلهای اوراق این استاد در ترم + تعداد در انتظار بازگشت به بایگانی */
+ /** تعداد تحویل‌های اوراق این استاد در ترم + تعداد در انتظار بازگشت به بایگانی */
  archiveDeliveries?: number;
  archivePending?: number;
 };

@@ -69,7 +69,7 @@ export default async function AdminAdmissionsPage() {
  parsedData = {};
  }
 
- // فیلدهای کاملِ سنجش — برای جدول «بازبینی و تأیید» که همهٔ اطلاعات
+ // فیلد‌های کاملِ سنجش — برای جدول «بازبینی و تأیید» که همهٔ اطلاعات
  // هر داوطلب را نشان می‌دهد، نه فقط رشته را.
  let profileFields: Record<string, string> = {};
  try {

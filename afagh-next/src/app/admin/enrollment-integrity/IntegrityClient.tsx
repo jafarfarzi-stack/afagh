@@ -209,7 +209,7 @@ export default function IntegrityClient({ universityName, scopeTermCode, kpi, dr
  </p>
  </div>
  <div className="text-3xs text-slate-500 leading-5 max-w-md">
- تعریفِ رسمی: صندلیِ اشغال‌شده = ثبت‌نام‌های «ثبت‌شده» + رزروهای معتبرِ درخواست‌های بدون
+ تعریفِ رسمی: صندلیِ اشغال‌شده = ثبت‌نام‌های «ثبت‌شده» + رزرو‌های معتبرِ درخواست‌های بدون
  پیش‌نیاز/تداخل (در انتظار مدیر یا کارشناس).
  </div>
  </div>

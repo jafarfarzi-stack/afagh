@@ -25,7 +25,7 @@ export default function DoorSignDetailSelect({ value }: { value: '' | '1' | '2' 
  name="d"
  defaultValue={value}
  onChange={(e) => {
- // ۱) نگه‌داری برای مسیرهای چاپی که پارامتر ندارند
+ // ۱) نگه‌داری برای مسیر‌های چاپی که پارامتر ندارند
  document.cookie = `${DOOR_DETAIL_COOKIE}=${e.target.value}; path=/; max-age=31536000; samesite=lax`;
  // ۲) اعمالِ فوری روی همان صفحه (بدون نیاز به دکمهٔ «نمایش»)
  ref.current?.form?.requestSubmit();

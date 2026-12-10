@@ -43,7 +43,7 @@ export default function SemestersTab() {
 
  /**
  * آیا همین درس در حال ذخیره است؟ (pending تک‌ردیفی)
- * کست به `| undefined` برای رندرهای تستی که این کلید را در context ندارند.
+ * کست به `| undefined` برای رندر‌های تستی که این کلید را در context ندارند.
  */
  const isCourseBusy = (courseId: number) =>
  (busyCourses as Set<number> | undefined)?.has(courseId) === true;
@@ -143,11 +143,11 @@ export default function SemestersTab() {
  <h4 className="font-extrabold text-slate-900 text-sm">🗺️ ترمبندی چارت — {selectedVersion.title}</h4>
  <p className="text-2xs text-slate-500 font-bold mt-0.5">
  چارت {faNum(chartTermCount)} ترمه (مقطع: {degreeMajor?.degreeTitle ?? '—'}{degreeMajor?.degreeIsGraduate === 1 ? ' · تکمیلی' : ''}) + تابستان؛
- موتور انتخاب واحد و تطبیق فارغالتحصیلی بر اساس همین ترمبندی عمل میکنند.
+ موتور انتخاب واحد و تطبیق فارغ‌التحصیلی بر اساس همین ترمبندی عمل میکنند.
  </p>
  </div>
  <div className="text-2xs bg-indigo-50 border border-indigo-100 rounded-xl px-3 py-2 font-black text-indigo-900">
- مجموع واحدهای چارت: {faNum(totalPlannedUnits)} از {faNum(detail.version.totalRequiredUnits)} واحد الزامی
+ مجموع واحد‌های چارت: {faNum(totalPlannedUnits)} از {faNum(detail.version.totalRequiredUnits)} واحد الزامی
  {detail.version.maxUnitsPerTerm != null ? ` · سقف هر ترم: ${faNum(detail.version.maxUnitsPerTerm)} واحد` : ''}
  </div>
  </div>

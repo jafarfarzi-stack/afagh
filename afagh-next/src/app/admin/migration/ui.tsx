@@ -223,14 +223,14 @@ export function ReportBox({ report }: { report: (ImportReport & { error?: string
  {report.sheets?.length ? <p className="text-2xs text-slate-400">برگه‌های فایل: {report.sheets.join('، ')} — برگهٔ استفاده‌شده: <b>{report.sheet}</b></p> : null}
  {report.errors?.length > 0 && (
  <Msg kind="err">
- <p className="mb-1 font-bold">خطاها:</p>
+ <p className="mb-1 font-bold">خطا‌ها:</p>
  {report.errors.slice(0, 8).map((e, i) => <p key={i}>{e.row ? `خط ${e.row}: ` : ''}{e.msg}</p>)}
  {report.errors.length > 8 && <p>… و {fmt(report.errors.length - 8)} مورد دیگر</p>}
  </Msg>
  )}
  {report.warnings?.length > 0 && (
  <Msg kind="warn">
- <p className="mb-1 font-bold">هشدارها:</p>
+ <p className="mb-1 font-bold">هشدار‌ها:</p>
  {report.warnings.slice(0, 6).map((w, i) => <p key={i}>{w.row ? `خط ${w.row}: ` : ''}{w.msg}</p>)}
  {report.warnings.length > 6 && <p>… و {fmt(report.warnings.length - 6)} مورد دیگر</p>}
  </Msg>
