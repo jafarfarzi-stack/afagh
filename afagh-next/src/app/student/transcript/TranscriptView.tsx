@@ -431,7 +431,15 @@ export default async function TranscriptView({
 
       {/* سند رسمی کارنامه (کاغذ رسمی کارنامه دانشگاهی) */}
       <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0 print:overflow-visible print:mx-0 print:px-0">
-      <div className="transcript-print-area bg-white text-slate-900 border-2 border-slate-800 p-4 sm:p-8 shadow-xl print-area print:shadow-none print:border print:m-0 print:p-4 text-xs font-sans min-w-0 print:min-w-0">
+      <div className="transcript-print-area relative bg-white text-slate-900 border-2 border-slate-800 p-4 sm:p-8 shadow-xl print-area print:shadow-none print:border print:m-0 print:p-4 text-xs font-sans min-w-0 print:min-w-0">
+        {!transcriptQr && (
+          <div className="tr-watermark" aria-hidden="true">
+            <span>غیرقابل استناد</span>
+            <span>غیرقابل استناد</span>
+            <span>غیرقابل استناد</span>
+            <span>غیرقابل استناد</span>
+          </div>
+        )}
         
         {/* ۱. سربرگ سه‌بخشی رسمی دانشگاه */}
         <div className="border-b-2 border-slate-800 pb-4 mb-4">
@@ -469,10 +477,17 @@ export default async function TranscriptView({
             عمداً «متن + کادر ضخیم» است نه فقط پس‌زمینهٔ رنگی (بسیاری از چاپگرها
             پس‌زمینه را حذف می‌کنند). متنِ نوار همان سیاست سند است: نسخهٔ مشاهده‌ای
             تا تأیید کارشناس، سند استنادی نیست و نسخهٔ معتبر از مسیر درخواست صادر می‌شود. */}
-        <div className="tr-unverified-band mb-3 flex flex-wrap items-center justify-between gap-2 border-2 border-amber-700 bg-amber-50 px-3 py-1.5 text-3xs font-black text-amber-950">
-          <span>⚠️ این کارنامه تا تأیید کارشناس امور آموزشی <u>غیرقابل استناد</u> است.</span>
-          <span className="shrink-0 font-mono text-[9px] text-amber-900">نسخهٔ مشاهده‌ای — بدون رمز تایید</span>
-        </div>
+        {transcriptQr ? (
+          <div className="tr-verified-band mb-3 flex flex-wrap items-center justify-between gap-2 border-2 border-emerald-700 bg-emerald-50 px-3 py-1.5 text-3xs font-black text-emerald-950">
+            <span>✅ این کارنامه <u>معتبر</u> است — درخواست شما تأیید شده و رمز تایید (QR) دارد.</span>
+            <span className="shrink-0 font-mono text-[9px] text-emerald-900">نسخهٔ استنادی — با QR</span>
+          </div>
+        ) : (
+          <div className="tr-unverified-band mb-3 flex flex-wrap items-center justify-between gap-2 border-2 border-amber-700 bg-amber-50 px-3 py-1.5 text-3xs font-black text-amber-950">
+            <span>⚠️ این کارنامه تا تأیید کارشناس امور آموزشی <u>غیرقابل استناد</u> است.</span>
+            <span className="shrink-0 font-mono text-[9px] text-amber-900">نسخهٔ مشاهده‌ای — بدون رمز تایید</span>
+          </div>
+        )}
 
         {/* ۲. جدول مشخصات هویتی، آموزشی و آیین‌نامه اجرایی */}
         <div className="border border-slate-800 mb-5 overflow-hidden">
@@ -752,8 +767,30 @@ export default async function TranscriptView({
         {/* ۶. متن حقوقی سند و محل امضا و مهرهای رسمی */}
         <div className="mt-6 pt-3 border-t border-slate-400 text-3xs text-slate-600 space-y-4">
           <p className="leading-relaxed">
-            <b>تذکر مهم:</b> این کارنامه صرفاً جهت اطلاع و مشاهدهٔ شخصی دانشجو صادر گردیده و <b>فاقد اعتبار اداری (غیرقابل استناد)</b> می‌باشد؛ هرگونه سوءاستفاده یا جعل قابل پیگرد قانونی است. برای دریافت کارنامهٔ معتبر با رمز تایید (QR) از بخش «درخواست‌ها → درخواست کارنامه معتبر» اقدام نمایید. نمرات دروس توصیفی در مخرج معدل عددی لحاظ نمی‌شوند.
+            {transcriptQr ? (
+              <>این کارنامه پس از تأیید کارشناس امور آموزشی صادر شده و <b>دارای اعتبار اداری</b> است؛ اصالت آن با اسکن رمز تایید (QR) در سامانه قابل استعلام می‌باشد. نمرات دروس توصیفی در مخرج معدل عددی لحاظ نمی‌شوند.</>
+            ) : (
+              <><b>تذکر مهم:</b> این کارنامه صرفاً جهت اطلاع و مشاهدهٔ شخصی دانشجو صادر گردیده و <b>فاقد اعتبار اداری (غیرقابل استناد)</b> می‌باشد؛ هرگونه سوءاستفاده یا جعل قابل پیگرد قانونی است. برای دریافت کارنامهٔ معتبر با رمز تایید (QR) از بخش «درخواست‌ها → درخواست کارنامه معتبر» اقدام نمایید. نمرات دروس توصیفی در مخرج معدل عددی لحاظ نمی‌شوند.</>
+            )}
           </p>
+
+          {transcriptQr ? (
+            <div className="flex flex-wrap items-center gap-3 border-2 border-emerald-700 bg-emerald-50 px-3 py-2">
+              <div className="w-[34mm] shrink-0">
+                <VerifyQrBlock
+                  title="استعلام اصالت"
+                  url={transcriptQr.url}
+                  qr={transcriptQr.qr}
+                  expiresAt={transcriptQr.expiresAt}
+                  shortUrl
+                  compact
+                />
+              </div>
+              <p className="min-w-0 flex-1 text-3xs leading-relaxed text-emerald-950">
+                برای استعلام اصالت، <b>رمز تایید (QR)</b> را با دوربینِ گوشی اسکن کنید یا نشانی درج‌شده را در مرورگر باز کنید. اعتبار این رمز محدود است و پس از انقضا باید از بخش درخواست‌ها کارنامهٔ جدید بگیرید.
+              </p>
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-3 text-center pt-6 pb-4 font-bold text-slate-800">
             <div>
@@ -783,9 +820,10 @@ export default async function TranscriptView({
       <div className="space-y-3 print:hidden">
         {transcriptQr ? (
           <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 shadow-sm">
-            <h3 className="font-extrabold text-emerald-900 text-sm mb-1">✅ کارنامهٔ معتبر (پس از تأیید کارشناس) — رمز تایید برخط</h3>
-            <p className="text-xs text-emerald-800 mb-3">این کارنامه دارای اعتبار اداری است و با اسکن رمز تایید (QR) در آدرس زیر قابل استعلام می‌باشد.</p>
-            <VerifyQrBlock title="استعلام برخط اصالت کارنامهٔ معتبر" url={transcriptQr.url} qr={transcriptQr.qr} expiresAt={transcriptQr.expiresAt} shortUrl />
+            <h3 className="font-extrabold text-emerald-900 text-sm mb-1">✅ کارنامهٔ معتبر (پس از تأیید کارشناس)</h3>
+            <p className="text-xs text-emerald-800 leading-relaxed">
+              این کارنامه دارای اعتبار اداری است و <b>رمز تایید (QR)</b> آن در پایینِ خودِ سند (کنار محل امضا) درج شده و در نسخهٔ چاپی هم می‌آید. اعتبار رمز محدود است؛ برای استعلام، QR را با دوربینِ گوشی اسکن کنید.
+            </p>
           </div>
         ) : (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm">

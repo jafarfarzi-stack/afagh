@@ -99,8 +99,9 @@ export default function OfficialTranscriptView({
  ...(printOptions.showAllQuotas ? [
  ['سهمیه قبولی', quotaFinalFa(student.quotaType)] as [string, string],
  ['سهمیه نهایی', quotaFinalFa(student.quotaType)] as [string, string],
- ] : []),
- ['سهمیه ثبت‌نامی', quotaFinalFa(student.quotaType)],
+ ] : [
+ ['سهمیه نهایی', quotaFinalFa(student.quotaType)] as [string, string],
+ ]),
  ...(printOptions.showNationality ? [[
  'ملیت',
  student.nationality === '120001' ? 'ایرانی' : (!student.nationality || /^\s*unknown\s*$/i.test(student.nationality) ? '—' : student.nationality),
@@ -192,7 +193,7 @@ export default function OfficialTranscriptView({
  </table>
  <div className="tr-term-footer border-t-2 border-slate-400 text-[9px] px-1 py-1 space-y-0.5 bg-slate-50">
  <p><b>نیمسال</b> — اخذشده: <b className="font-mono">{faNum(t.taken, 0)}</b> گذرانده: <b className="font-mono">{faNum(t.passed, 0)}</b> مردودی: <b className="font-mono">{faNum(t.failed, 0)}</b></p>
- <p>معدل: <b className="font-mono">{faNum(t.gpa)}</b> امتیاز: <b className="font-mono">{faNum(t.points, 1)}</b> حذف: <b className="font-mono">{faNum(t.droppedUnits, 0)}</b></p>
+ <p>معدل: <b className="font-mono">{faNum(t.gpa)}</b> امتیاز: <b className="font-mono">{faNum(t.points, 1)}</b> موثر ترم: <b className="font-mono">{faNum(t.effectiveUnits, 0)}</b> حذف: <b className="font-mono">{faNum(t.droppedUnits, 0)}</b></p>
  <p className="border-t border-slate-300 pt-0.5"><b>کل</b> — اخذشده: <b className="font-mono">{faNum(t.cumTaken, 0)}</b> گذرانده: <b className="font-mono">{faNum(t.cumPassed, 0)}</b> مردودی: <b className="font-mono">{faNum(t.cumFailed, 0)}</b></p>
  <p>معدل: <b className="font-mono">{faNum(t.cumGpa)}</b> امتیاز: <b className="font-mono">{faNum(t.cumPoints, 1)}</b> موثر: <b className="font-mono">{faNum(t.cumEffectiveUnits, 0)}</b></p>
  </div>
@@ -200,7 +201,7 @@ export default function OfficialTranscriptView({
  );
 
  return (
- <div dir="rtl" className="tr-root border-2 border-slate-700 text-slate-900 bg-white">
+ <div dir="rtl" className="tr-root tr-unverified-root relative border-2 border-slate-700 text-slate-900 bg-white">
  {/* کل کادر بالا (سربرگ + مشخصات) در thead است تا در همهٔ صفحات چاپ تکرار شود */}
  <table className="tr-doc rt rt--scroll">
  <thead>
@@ -242,6 +243,12 @@ export default function OfficialTranscriptView({
  <div key={`filler-${i}`} className="bg-white px-2 py-1" aria-hidden="true" />
  ))}
  </div>
+ {printOptions.unverified && (
+ <div className="tr-unverified-band flex flex-wrap items-center justify-between gap-2 border-b-2 border-rose-700 bg-rose-50 px-3 py-1 text-2xs font-black text-rose-950">
+ <span>⚠️ نسخهٔ غیرقابل استناد — فاقد اعتبار اداری (بدون رمز تایید)</span>
+ <span className="shrink-0 text-[9px] font-bold text-rose-800">واترمارک فعال است</span>
+ </div>
+ )}
  </td></tr>
  </thead>
  <tbody>
@@ -320,8 +327,9 @@ export default function OfficialTranscriptView({
  </div>
  )}
 </div>
- {/* QR در فضای خالیِ سمت چپِ پانوشت — نه یک بلوکِ جدا زیرِ متن (درخواست کاربر) */}
- {verifyQr && (
+ {/* QR در فضای خالیِ سمت چپِ پانوشت — نه یک بلوکِ جدا زیرِ متن (درخواست کاربر).
+     در حالت «غیرقابل استناد» عمداً هیچ QR چاپ نمی‌شود. */}
+ {verifyQr && !printOptions.unverified && (
  <div className="w-[38mm] shrink-0">
  <VerifyQrBlock
  title="استعلام اصالت"
@@ -358,6 +366,14 @@ export default function OfficialTranscriptView({
  </td></tr>
  </tbody>
  </table>
+ {printOptions.unverified && (
+ <div className="tr-watermark" aria-hidden="true">
+ <span>غیرقابل استناد</span>
+ <span>غیرقابل استناد</span>
+ <span>غیرقابل استناد</span>
+ <span>غیرقابل استناد</span>
+ </div>
+ )}
  </div>
  );
 }

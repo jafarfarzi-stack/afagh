@@ -1044,6 +1044,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  ['showAcceptance', 'نحوه ورود'],
  ['showStudyMode', 'شیوه آموزشی'],
  ['showAllQuotas', 'همهٔ انواع سهمیه'],
+ ['unverified', 'غیرقابل استناد (واترمارک)'],
  ['thesisQualitative', 'پایان‌نامه کیفی'],
  ] as [keyof Omit<TranscriptPrintOptions, 'layout'>, string][]).map(([k, label]) => (
  <label

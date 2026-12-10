@@ -1002,6 +1002,31 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 
 /* ── چاپ کارنامه: گرید ۳ستونهٔ هم‌ارتفاع (پانوشت نیمسال‌های یک ردیف هم‌تراز) ── */
 .transcript-print-area .tr-root { font-family: 'Vazirmatn', Tahoma, 'Segoe UI', Arial, sans-serif; }
+/* ── واترمارک «غیرقابل استناد» (کارنامهٔ ادمین و کارتابل دانشجو) ──
+   ریشهٔ سند position:relative می‌گیرد و لایهٔ واترمارک مطلق روی کل سند
+   می‌نشیند؛ رنگ کم‌رنگ با print-color-adjust تقریباً همیشه چاپ می‌شود. */
+.tr-unverified-root { position: relative; }
+.tr-watermark {
+  position: absolute; inset: 0; z-index: 5; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-around;
+  pointer-events: none; user-select: none;
+  transform: rotate(-24deg) scale(1.35);
+  print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+.tr-watermark > span {
+  display: block; white-space: nowrap;
+  font-size: 40pt; font-weight: 900; line-height: 1.4;
+  letter-spacing: 2px; color: rgba(190, 18, 60, 0.14);
+  border: 3px solid rgba(190, 18, 60, 0.12); border-radius: 10px;
+  padding: 0 14px;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+@media print {
+  .tr-watermark { display: flex !important; }
+  .transcript-print-area .tr-unverified-band {
+    print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important;
+  }
+}
 .transcript-print-area .term-grid { width: 100%; }
 .transcript-print-area .tr-term-row {
   display: grid;

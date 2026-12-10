@@ -221,6 +221,7 @@ export type TranscriptPrintOptions = {
   showAcceptance: boolean;    // نحوه ورود
   showStudyMode: boolean;     // شیوه آموزشی
   showAllQuotas?: boolean;    // همهٔ انواع سهمیه (سهمیه قبولی و نهایی)
+  unverified?: boolean;       // «غیرقابل استناد»: واترمارک روی سند + حذف QR
   thesisQualitative: boolean; // نمرهٔ پایان‌نامه/رساله به‌صورت کیفی
   layout?: '3col' | '2col'; // تعداد ستون نیمسالها (پیشفرض ۳)
 };
@@ -236,6 +237,7 @@ export const DEFAULT_PRINT_OPTIONS: TranscriptPrintOptions = {
   showAcceptance: true,
   showStudyMode: true,
   showAllQuotas: true,
+  unverified: false,
   thesisQualitative: false,
 };
 
