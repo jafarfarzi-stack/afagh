@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { db } from '@/db';
 import { degree_level_configs, majors, student_cards, students, users } from '@/db/schema';
 import { requireRole } from '@/lib/auth';
-import { escapeLikeChars, normalizeFa, normCol, toEnDigits } from '@/lib/persian-search';
+import { escapeLikeChars, fullNameCond, toEnDigits } from '@/lib/persian-search';
 import { getNumber, getSetting } from '@/lib/settings';
 import { getCardDesigns } from '@/lib/student-card-designs';
 import { getCurrentUniversity, universityEq } from '@/lib/university-scope';
@@ -82,8 +82,7 @@ export default async function AdminStudentCardsPage({
  or(
  sql`${students.studentCode} ILIKE ${`%${escapeLikeChars(toEnDigits(q))}%`} ESCAPE '\\'`,
  sql`${users.nationalCode} ILIKE ${`%${escapeLikeChars(toEnDigits(q))}%`} ESCAPE '\\'`,
- sql`${normCol(users.firstName)} ILIKE ${`%${escapeLikeChars(normalizeFa(q))}%`} ESCAPE '\\'`,
- sql`${normCol(users.lastName)} ILIKE ${`%${escapeLikeChars(normalizeFa(q))}%`} ESCAPE '\\'`,
+ fullNameCond(users.firstName, users.lastName, q)!,
  )!,
  );
  }

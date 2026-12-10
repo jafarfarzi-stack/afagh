@@ -3,7 +3,7 @@ import { PER, joinAnd, paged, studentWhere } from './report-helpers';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { CREDIT_LEDGER_TYPES, DEBT_LEDGER_TYPES, DISCOUNT_LEDGER_TYPES, PAID_LEDGER_TYPES, ledgerTypesCsv } from '@/lib/ledger-balance';
-import { escapeLikeChars } from '@/lib/persian-search';
+import { escapeLikeChars, fullNameCond } from '@/lib/persian-search';
 import { requireRole } from '@/lib/auth';
 import { faNum } from '@/lib/report-format';
 import { loadLegacyFinancial, sumTotals, withBalance } from '@/app/admin/finance/reports/legacy-financial';
@@ -474,7 +474,7 @@ export async function run(kind: string, f: ReportFilters): Promise<ReportResult 
     if (f.q) {
       const like = `%${escapeLikeChars(String(f.q))}%`;
       conds.push(sql`(s."studentCode" ILIKE ${like} ESCAPE '\\'
-        OR (u."firstName" || ' ' || u."lastName") ILIKE ${like} ESCAPE '\\'
+        OR ${fullNameCond(sql`u."firstName"`, sql`u."lastName"`, String(f.q)) ?? sql`1 = 0`}
         OR sl."receiptNo" ILIKE ${like} ESCAPE '\\')`);
     }
     const cols = sql`s."studentCode" AS code, u."firstName" || ' ' || u."lastName" AS name,

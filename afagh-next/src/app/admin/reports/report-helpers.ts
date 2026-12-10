@@ -5,7 +5,7 @@
 import { db } from '@/db';
 import { sql } from 'drizzle-orm';
 import { STUDENT_STATUS_FA } from '@/lib/student-labels';
-import { escapeLikeChars, toEnDigits } from '@/lib/persian-search';
+import { escapeLikeChars, fullNameCond, toEnDigits } from '@/lib/persian-search';
 import { parseCodeList } from '@/lib/code-list';
 import { isRealUniversityId } from '@/lib/university-scope';
 
@@ -206,7 +206,9 @@ export function studentWhere(f: ReportFilters, alias = 's') {
   }
   if (f.q) {
     const like = `%${escapeLikeChars(toEnDigits(String(f.q)))}%`;
-    c.push(sql`(${a}."studentCode" ILIKE ${like} ESCAPE '\\' OR u."firstName" ILIKE ${like} ESCAPE '\\' OR u."lastName" ILIKE ${like} ESCAPE '\\' OR u."nationalCode" ILIKE ${like} ESCAPE '\\')`);
+    // نام و نام خانوادگی با هم («علی رضایی»)، هر ترتیبی، و پسوندِ فامیل
+    const nameCond = fullNameCond(sql`u."firstName"`, sql`u."lastName"`, String(f.q)) ?? sql`1 = 0`;
+    c.push(sql`(${a}."studentCode" ILIKE ${like} ESCAPE '\\' OR ${nameCond} OR u."nationalCode" ILIKE ${like} ESCAPE '\\')`);
   }
   return c;
 }

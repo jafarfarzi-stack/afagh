@@ -7,7 +7,7 @@ import {
 } from '@/db/schema';
 import { computeTermAdjustments, toNum, type TermCharge } from '../finance-rules';
 import { CREDIT_LEDGER_TYPES, DEBT_LEDGER_TYPES, ledgerTypesCsv } from '../ledger-balance';
-import { escapeLikeChars, faLikePattern, normCol, toEnDigits } from '@/lib/persian-search';
+import { escapeLikeChars, fullNameCond, toEnDigits } from '@/lib/persian-search';
 import { groupMajorRows, type MajorOption } from './major-groups';
 
 /**
@@ -134,14 +134,13 @@ function buildWhere(filters: FinanceListFilters, universityId?: number): SQL[] {
      * پیش‌تر نام‌ها با `ILIKE` خام سنجیده می‌شدند و «ي/ك/ة» یکسان نمی‌شدند؛
      * یعنی کاربری که با کیبورد فارسی «ذکریا» می‌زند، دانشجوی «ذكريا» را
      * پیدا نمی‌کرد (دادهٔ کهن با حروف عربی ذخیره شده است).
-     *  • نام‌ها: `normalizeFa` روی الگو + `normCol` روی ستون.
+     *  • نام‌ها: `fullNameCond` روی «نام + نام خانوادگی» — تا «علی رضایی» یک‌جا،
+     *    «رضایی علی» برعکس، و پسوندِ نام خانوادگی هر سه کار کنند.
      *  • شناسه‌ها (کد ملی/دانشجویی): فقط ارقام (`toEnDigits`)؛ حروف دست‌نخورده.
      */
-    const nameLike = faLikePattern(q);
     const codeLike = `%${escapeLikeChars(toEnDigits(q))}%`;
     const searchCond = or(
-      sql`${normCol(users.firstName)} ILIKE ${nameLike} ESCAPE '\\'`,
-      sql`${normCol(users.lastName)} ILIKE ${nameLike} ESCAPE '\\'`,
+      fullNameCond(users.firstName, users.lastName, q)!,
       sql`${users.nationalCode} ILIKE ${codeLike} ESCAPE '\\'`,
       sql`${students.studentCode} ILIKE ${codeLike} ESCAPE '\\'`,
     );

@@ -6,9 +6,16 @@ import { degree_level_configs, departments, educational_regulations, faculties, 
 import type { RegulationPick } from './types';
 import { currentExpertFilters, scopedMajorIds } from '@/lib/expert-scope';
 import { getCurrentUniversity, isRealUniversityId, universityEq } from '@/lib/university-scope';
-import { escapeLikeChars, normalizeFa, normCol, toEnDigits } from '@/lib/persian-search';
+import { escapeLikeChars, fullNameCond, normalizeFa, normCol, toEnDigits } from '@/lib/persian-search';
 import { getSetting } from '@/lib/settings';
 import StudentsManagerClient from './StudentsManagerClient';
+import ReportPanel from './ReportPanel';
+import {
+ getStudentReportOptions,
+ parseStudentReportFilters,
+ reportWasRun,
+ runStudentReport,
+} from './report-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +54,7 @@ async function setStudentNationalCodeFilter(code: string) {
 export default async function AdminStudentsPage({
  searchParams,
 }: {
- searchParams: Promise<{ q?: string; page?: string; status?: string; degree?: string; sort?: string; f_code?: string; f_name?: string; f_major?: string; f_year?: string; university?: string }>;
+ searchParams: Promise<{ q?: string; page?: string; status?: string; degree?: string; sort?: string; f_code?: string; f_name?: string; f_major?: string; f_year?: string; university?: string; rep?: string; rep_year?: string; rep_major?: string; rep_degree?: string; rep_status?: string; rep_q?: string }>;
 }) {
  const { requireRoleOrPermission } = await import('@/lib/permissions-enforcer');
  const user = await requireRoleOrPermission(
@@ -95,22 +102,18 @@ export default async function AdminStudentsPage({
  // شناسه‌ها (کد ملی/دانشجویی) در DB انگلیسی‌اند؛ ارقام فارسی ورودی ادمین
  // نرمال می‌شود تا «SA۰۱۲۵…» هم ردیف «SA0125…» را پیدا کند. حروف (SA/…) دست‌نخورده می‌مانند.
  // 🔒 ٪ _ \ ورودی با escapeLikeChars خنثی می‌شوند (با ESCAPE '\') تا wildcard تزریقی معنا نگیرد.
+ // نام‌ها با fullNameCond: «علی رضایی» یک‌جا، «رضایی علی» برعکس، و پسوندِ نام خانوادگی.
  const like = `%${escapeLikeChars(toEnDigits(q))}%`;
- const faLike = `%${escapeLikeChars(normalizeFa(q))}%`;
  conds.push(
  or(
  sql`${students.studentCode} ILIKE ${like} ESCAPE '\\'`,
  sql`${users.nationalCode} ILIKE ${like} ESCAPE '\\'`,
- sql`${normCol(users.firstName)} ILIKE ${faLike} ESCAPE '\\'`,
- sql`${normCol(users.lastName)} ILIKE ${faLike} ESCAPE '\\'`,
+ fullNameCond(users.firstName, users.lastName, q)!,
  )!,
  );
  }
  if (fCode) conds.push(sql`${students.studentCode} ILIKE ${`%${escapeLikeChars(fCode)}%`} ESCAPE '\\'`);
- if (fName) {
- const faLike = `%${escapeLikeChars(normalizeFa(fName))}%`;
- conds.push(or(sql`${normCol(users.firstName)} ILIKE ${faLike} ESCAPE '\\'`, sql`${normCol(users.lastName)} ILIKE ${faLike} ESCAPE '\\'`)!);
- }
+ if (fName) conds.push(fullNameCond(users.firstName, users.lastName, fName)!);
  if (fNc) conds.push(sql`${users.nationalCode} ILIKE ${`%${escapeLikeChars(toEnDigits(fNc))}%`} ESCAPE '\\'`);
  if (fMajor) conds.push(sql`${normCol(majors.name)} ILIKE ${`%${escapeLikeChars(normalizeFa(fMajor))}%`} ESCAPE '\\'`);
  if (/^\d{4}$/.test(fYear)) conds.push(eq(students.entryYear, Number(fYear)));
@@ -394,6 +397,27 @@ export default async function AdminStudentsPage({
 const [head] = await db.select().from(roles).where(eq(roles.code, 'DEP_HEAD')).limit(1);
  const roleRows = await db.select({ id: roles.id, code: roles.code, title: roles.title, isSystem: roles.isSystem }).from(roles).orderBy(roles.id);
 
+ // ── گزارش‌گیری از همین فهرست (گیت‌دار: بدون rep=1 هیچ کوئری‌ای اجرا نمی‌شود) ──
+ const repFilters = parseStudentReportFilters(sp as unknown as Record<string, unknown>);
+ const repRan = reportWasRun(sp as unknown as Record<string, unknown>);
+ const repScope = user.roles.includes('EDU_EXPERT')
+ ? await scopedMajorIds(await currentExpertFilters().catch(() => null), currentUniversityId).catch(() => null)
+ : null;
+ const [repOptions, repResult] = await Promise.all([
+ getStudentReportOptions(currentUniversityId).catch(() => ({ years: [] as number[], majorNames: [] as string[] })),
+ repRan
+ ? runStudentReport(repFilters, currentUniversityId, repScope).catch(() => null)
+ : Promise.resolve(null),
+ ]);
+ const csvParams = new URLSearchParams();
+ if (repFilters.year) csvParams.set('rep_year', String(repFilters.year));
+ if (repFilters.major) csvParams.set('rep_major', repFilters.major);
+ if (repFilters.degreeLevelId) csvParams.set('rep_degree', String(repFilters.degreeLevelId));
+ if (repFilters.status) csvParams.set('rep_status', repFilters.status);
+ if (repFilters.q) csvParams.set('rep_q', repFilters.q);
+ const csvQs = csvParams.toString();
+ const csvHref = `/admin/students/report${csvQs ? `?${csvQs}` : ''}`;
+
  return (
  <div className="space-y-4">
  <div className="card !p-4 bg-white border-slate-300 shadow-sm flex items-center justify-between">
@@ -404,6 +428,17 @@ const [head] = await db.select().from(roles).where(eq(roles.code, 'DEP_HEAD')).l
  </p>
  </div>
  </div>
+
+ <ReportPanel
+ years={repOptions.years}
+ majorNames={repOptions.majorNames}
+ degrees={degrees}
+ statuses={statusCounts.map(r => ({ status: r.status, n: Number(r.n) }))}
+ filters={repFilters}
+ ran={repRan}
+ result={repResult}
+ csvHref={csvHref}
+ />
 
  <StudentsManagerClient
  key={currentUniversity?.code ?? 'AFAGH'}

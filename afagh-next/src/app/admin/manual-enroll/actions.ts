@@ -14,7 +14,7 @@ import { buildPrereqContext, formatPrereq } from '@/lib/enroll-engine/prereqs';
 import { currentExpertFilters, scopedMajorIds } from '@/lib/expert-scope';
 import { resolveStudentCurriculum, resolutionReasonMessage } from '@/lib/curriculum-apply';
 import { evaluateLogicTree } from '@/lib/enroll-engine/prereqs';
-import { escapeLikeChars } from '@/lib/persian-search';
+import { escapeLikeChars, fullNameCond } from '@/lib/persian-search';
 import { assertEnrollmentWrite } from '@/lib/enrollment-window';
 import { assertFinancialClearance, clearedStudentIds } from '@/lib/enrollment-financial-gate';
 
@@ -63,7 +63,7 @@ export async function searchStudentsForManualEnroll(q: string): Promise<{
     .innerJoin(users, eq(users.id, students.userId))
     .where(and(...conds, or(
       sql`${students.studentCode} ILIKE ${'%' + escapeLikeChars(needle) + '%'} ESCAPE '\\'`,
-      sql`coalesce(${users.firstName}, '') || ' ' || coalesce(${users.lastName}, '') ILIKE ${'%' + escapeLikeChars(needle) + '%'} ESCAPE '\\'`,
+      fullNameCond(users.firstName, users.lastName, needle)!,
     )))
     .orderBy(desc(students.id)).limit(20);
   return { ok: true, items: rows.map(r => ({ userId: r.userId, studentId: r.studentId, studentCode: r.studentCode, status: r.status, entryYear: r.entryYear, name: `${r.firstName || ''} ${r.lastName || ''}`.trim() })) };

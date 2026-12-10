@@ -1,8 +1,8 @@
-import { and, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
 import { departments, faculties, staff, user_roles, users } from '@/db/schema';
 import { currentExpertFilters } from '@/lib/expert-scope';
-import { faLikePattern, normCol } from '@/lib/persian-search';
+import { faLikePattern, fullNameCond, normCol } from '@/lib/persian-search';
 import type { StaffItem } from './types';
 
 /**
@@ -48,14 +48,13 @@ export async function loadStaffBundle(opts: {
   // قبلاً همهٔ ~۱۴۰۰ نفر × ۲۸ فیلد یکجا به کلاینت می‌رفت؛ حالا سرور فیلتر
   // می‌کند و حداکثر `limit` ردیف برمی‌گردد.
   const q = (opts.q ?? '').trim();
-  const qConds = q
+  const qConds: SQL[] = q
     ? [
-        sql`${normCol(users.firstName)} ILIKE ${faLikePattern(q)} ESCAPE '\\'`,
-        sql`${normCol(users.lastName)} ILIKE ${faLikePattern(q)} ESCAPE '\\'`,
-        sql`${normCol(sql`${users.firstName} || ' ' || ${users.lastName}`)} ILIKE ${faLikePattern(q)} ESCAPE '\\'`,
+        // «نام + نام خانوادگی» با هم، هر ترتیبی، با نرمال‌سازی فارسی (اساتید هم مثل دانشجویان)
+        fullNameCond(users.firstName, users.lastName, q),
         sql`${normCol(staff.staffCode)} ILIKE ${faLikePattern(q)} ESCAPE '\\'`,
         sql`${normCol(users.nationalCode)} ILIKE ${faLikePattern(q)} ESCAPE '\\'`,
-      ]
+      ].filter((c): c is SQL => c !== null)
     : [];
 
   const where = and(

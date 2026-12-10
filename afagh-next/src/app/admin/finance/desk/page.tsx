@@ -4,7 +4,7 @@ import { requireRole } from '@/lib/auth';
 import { getStudentFinance, computeFormulaTuition } from '@/lib/finance-engine';
 import { computeTermTuition } from '@/lib/tuition-engine';
 import { getCurrentUniversity } from '@/lib/university-scope';
-import { escapeLikeChars, faLikePattern, normCol, toEnDigits } from '@/lib/persian-search';
+import { escapeLikeChars, fullNameCond, toEnDigits } from '@/lib/persian-search';
 import { toJalaliFromDate, faDigits } from '@/lib/calendar';
 import { db } from '@/db';
 import { degree_level_configs, financial_clearances, majors, student_ledger, students, users } from '@/db/schema';
@@ -109,8 +109,7 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
   let searchError: string | null = null;
 
   if (!studentParam && q.length >= 2) {
-    // نام‌ها با «ي/ك/ة» یکسان می‌شوند (نرمال‌سازی فارسی) تا «ذکریا» «ذكريا» را پیدا کند.
-    const nameNeedle = faLikePattern(q);
+    // نام‌ها با «ي/ك/ة» یکسان می‌شوند و «نام + نام خانوادگی» یک‌جا جست‌وجو می‌شود.
     const needle = `%${escapeLikeChars(toEnDigits(q))}%`;
     try {
       const rows = await db.select({
@@ -130,8 +129,7 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
         .leftJoin(degree_level_configs, eq(degree_level_configs.id, students.degreeLevelId))
         .where(and(
           or(
-            sql`${normCol(users.firstName)} ILIKE ${nameNeedle} ESCAPE '\\'`,
-            sql`${normCol(users.lastName)} ILIKE ${nameNeedle} ESCAPE '\\'`,
+            fullNameCond(users.firstName, users.lastName, q)!,
             sql`${users.nationalCode} ILIKE ${needle} ESCAPE '\\'`,
             sql`${students.studentCode} ILIKE ${needle} ESCAPE '\\'`,
           ),
