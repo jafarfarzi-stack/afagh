@@ -141,8 +141,9 @@ function rowsOf<T>(res: unknown): T[] {
 }
 
 function describeFilters(f: StudentReportFilters): string {
+  const faYear = (y: number) => String(y).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
   const parts: string[] = [];
-  if (f.year) parts.push(`ورودی ${f.year}`);
+  if (f.year) parts.push(`ورودی ${faYear(f.year)}`);
   if (f.major) parts.push(`رشتهٔ «${f.major}»`);
   if (f.degreeLevelId) parts.push('مقطع انتخابی');
   if (f.status) parts.push(`وضعیت ${studentStatusFa(f.status)}`);

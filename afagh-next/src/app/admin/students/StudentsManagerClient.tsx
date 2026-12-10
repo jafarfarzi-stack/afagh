@@ -21,7 +21,7 @@ import ExportWordButton from '@/components/ExportWordButton';
 import OfficialTranscriptView from './components/OfficialTranscriptView';
 import { adminSetGradeAction, getStudentGradeAuditLog, resolveSamaCodeForGradeAction } from '@/app/admin/grades/actions';
 import { GRADE_STATUS_CODES } from '@/lib/grade-status-codes';
-import { faIncludes } from '@/lib/persian-search';
+import { faAllTokens, faIncludes } from '@/lib/persian-search';
 
 // ── پنل‌های پرونده (ریفکتور UI/UX): فرم دانشجو و فرم استاد از این فایل جدا شدند ──
 import StudentProfilePanel from './profile/StudentProfilePanel';
@@ -777,7 +777,8 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  (!staffQuery ||
  faIncludes(s.staffCode ?? '', staffQuery) ||
  faIncludes(s.nationalCode ?? '', staffQuery) ||
- faIncludes(`${s.firstName ?? ''} ${s.lastName ?? ''}`, staffQuery)) &&
+ // «علی رضایی» یا «رضایی علی» — هر ترتیبی (هم‌رفتار با جست‌وجوی سروری)
+ faAllTokens(`${s.firstName ?? ''} ${s.lastName ?? ''}`, staffQuery)) &&
  (staffTypeFilter === 'ALL' || (staffTypeFilter === 'EDU' && (s.staffType ?? '').includes('هیئت')) || (staffTypeFilter === 'ADMIN' && (s.staffType ?? '').includes('اداری')) || (staffTypeFilter === 'OTHER' && s.staffType && !(s.staffType as string).includes('هیئت') && !(s.staffType as string).includes('اداری')))
  );
 

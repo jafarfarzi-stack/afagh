@@ -21,6 +21,8 @@ interface Props {
 }
 
 const fa = (n: number) => n.toLocaleString('fa-IR');
+/** سال ورود نباید جداکنندهٔ هزارگان بگیرد («۱٬۴۰۳» غلط است) */
+const faYear = (y: number) => String(y).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
 export default function ReportPanel({
   years,
@@ -67,7 +69,7 @@ export default function ReportPanel({
             >
               <option value="">همه</option>
               {years.map(y => (
-                <option key={y} value={y}>{fa(y)}</option>
+                <option key={y} value={y}>{faYear(y)}</option>
               ))}
             </select>
           </label>
@@ -218,7 +220,7 @@ export default function ReportPanel({
                         <td className="p-2 font-mono">{r.nc ?? '—'}</td>
                         <td className="p-2 truncate" title={r.degree ?? ''}>{r.degree ?? '—'}</td>
                         <td className="p-2 truncate" title={r.major ?? ''}>{r.major ?? '—'}</td>
-                        <td className="p-2 whitespace-nowrap">{r.year ? fa(Number(r.year)) : '—'}</td>
+                        <td className="p-2 whitespace-nowrap">{r.year ? faYear(Number(r.year)) : '—'}</td>
                         <td className="p-2 whitespace-nowrap">{studentStatusFa(r.status)}</td>
                         <td className="p-2 font-mono whitespace-nowrap">{r.mobile ?? '—'}</td>
                       </tr>

@@ -5,7 +5,7 @@ import {
  payrollComputeAction, payrollConfigAction, payrollExportAction,
  payrollMidtermAction, payrollPayslipAction,
 } from './actions';
-import { normalizeFa, faIncludes } from '@/lib/persian-search';
+import { faAllTokens, normalizeFa } from '@/lib/persian-search';
 import { askConfirm } from '@/lib/ui-feedback';
 
 // ═══ میز کار حق‌التدریس — دادهٔ واقعی از موتور مالی ═══
@@ -97,7 +97,7 @@ export default function LivePayrollClient({
  return list.filter(x => {
  if (onlyOpen && x.status === 'FINAL_SETTLED') return false;
  if (!q) return true;
- return faIncludes(`${x.name} ${x.staffCode ?? ''} ${x.rank ?? ''}`, q);
+ return faAllTokens(`${x.name} ${x.staffCode ?? ''} ${x.rank ?? ''}`, q);
  });
  }, [list, query, onlyOpen]);
 

@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  faAllTokens,
   faIncludes,
   faLikePattern,
   fullNameCond,
@@ -62,6 +63,15 @@ console.log('\n— nameTokens —');
   ok(nameTokens('دهقان‌خانقاهی').join(' ') === 'دهقان خانقاهی', 'نیم‌فاصلهٔ ورودی → فاصله (و دو توکن)');
   ok(nameTokens('').length === 0 && nameTokens(null).length === 0, 'عبارت خالی → بدون توکن');
   ok(nameTokens('a b c d e f g h').length === 6, 'سقف ۶ توکن (جلوگیری از کوئری سنگین)');
+}
+
+console.log('\n— faAllTokens (فیلتر کلاینتی هم‌رفتار با SQL) —');
+{
+  ok(faAllTokens('علی خضرلو', 'خضرلو علی') === true, 'ترتیب برعکس هم پیدا می‌شود');
+  ok(faAllTokens('علي خضرلو', 'علی خضرلو') === true, 'ي عربی در داده ↔ ی فارسی در ورودی');
+  ok(faAllTokens('دهقان خانقاهی', 'دهقان‌خانقاهی') === true, 'نیم‌فاصلهٔ ورودی');
+  ok(faAllTokens('علی خضرلو', 'رضایی') === false, 'نامرتبط → false');
+  ok(faAllTokens('هرچیز', '') === true, 'عبارت خالی → همه');
 }
 
 console.log('\n— fullNameCond —');

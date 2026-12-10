@@ -102,6 +102,21 @@ export function faIncludes(haystack: string | null | undefined, needle: string |
 }
 
 /**
+ * تطبیقِ چندتوکنیِ نرمال‌شده — **ترتیب توکن‌ها مهم نیست**.
+ * هم‌رفتار با `fullNameCond` سمت SQL، برای فیلترهای کلاینتی (فهرستِ آماده در مرورگر).
+ * مثال: `faAllTokens('علی خضرلو', 'خضرلو علی') === true`.
+ */
+export function faAllTokens(
+  haystack: string | null | undefined,
+  needle: string | null | undefined,
+): boolean {
+  const toks = nameTokens(needle);
+  if (!toks.length) return true;
+  const hay = toEnDigits(normalizeFa(haystack));
+  return toks.every(t => hay.includes(toEnDigits(t)));
+}
+
+/**
  * تبدیل ارقام فارسی (۰-۹) و عربی (٠-٩) به انگلیسی (0-9).
  * کاربرد: شناسه‌های ورود (کد ملی/پرسنلی/دانشجویی) و گذرواژه — کاربر گاهی با
  * کیبورد فارسی تایپ می‌کند و بدون این تبدیل، جست‌وجو ۰ ردیف برمی‌گرداند و
