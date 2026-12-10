@@ -151,6 +151,15 @@ export default async function VerifyTranscriptPage({ params }: { params: Promise
           )}
         </div>
 
+        {res.issuer ? (
+          <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-3xs leading-5 text-slate-600">
+            <b>صادرکنندهٔ این نسخه: </b>{res.issuer.name} — {res.issuer.roleTitle}
+            {res.issuer.self
+              ? ' · صدور خودکار از کارتابل دانشجو (بدون تأیید کارشناس)'
+              : ' · صادرشده از کارتابل کارشناس/مدیر سامانه'}
+          </p>
+        ) : null}
+
         <NationalIdCheck token={token} />
 
         {res.otherRecords.length > 0 && (

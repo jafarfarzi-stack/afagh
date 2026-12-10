@@ -61,8 +61,19 @@ export default async function AdminStudentsPage({
  ['ADMIN', 'EDU_EXPERT', 'ARCHIVE_EXPERT', 'MILITARY_OFFICER', 'GRADUATEAFFAIRS'],
  ['students:view_dossier'],
  );
- const canEditGrades = user.roles.some(r => r === 'ADMIN' || r === 'GRADUATEAFFAIRS');
+ // ویرایش نمره/حذف درس: مدیر، کارشناس فارغ‌التحصیلی، یا کارشناسی که کلید
+ // «مسئول نمرات» (expert_scopes.canEditGrades) برایش روشن است.
+ const canEditGradesBase = user.roles.some(r => r === 'ADMIN' || r === 'GRADUATEAFFAIRS');
+ const canEditGrades = canEditGradesBase || await (await import('@/lib/expert-scope')).expertCanEditGrades(user.id);
  const canViewFinance = user.roles.some(r => r === 'ADMIN' || r === 'FINANCE_EXPERT' || r === 'FINANCE');
+ // تغییر وضعیت نیمسال (مرخصی/حذف ترم) و ساخت ترم — کارشناس آموزش، مدیر، فارغ‌التحصیلی
+ const canEditTermStatus = user.roles.some(r => r === 'ADMIN' || r === 'EDU_EXPERT' || r === 'GRADUATEAFFAIRS');
+ // صادرکنندهٔ کارنامه: نام کاربر جاری + نقش اداری‌اش (نه نقش دانشجو)
+ const roleLabels = (await import('@/lib/panel-links')).ROLE_LABELS;
+ const issuerRole = user.roles
+  .filter(r => r !== 'STUDENT')
+  .map(r => roleLabels[r] ?? r)
+  .find(Boolean) ?? 'کارتابل سامانه';
  const sp = await searchParams;
  const cookieStore = await cookies();
 
@@ -546,6 +557,9 @@ const [head] = await db.select().from(roles).where(eq(roles.code, 'DEP_HEAD')).l
  staffList={undefined}
  canEditGrades={canEditGrades}
  canEditProfile={user.roles.includes('ADMIN')}
+ canEditTermStatus={canEditTermStatus}
+ issuerName={user.name}
+ issuerRole={issuerRole}
  canEditRegulation={user.roles.some(r => r === 'ADMIN' || r === 'EDU_EXPERT' || r === 'GRADUATEAFFAIRS')}
  canViewFinance={canViewFinance}
  rolesAll={roleRows}

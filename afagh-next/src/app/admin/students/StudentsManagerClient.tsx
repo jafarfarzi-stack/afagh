@@ -120,6 +120,11 @@ export default function StudentsManagerClient(props: {
  geoPlaces?: { title: string; ministryCode: string | null }[];
  statusCounts?: { status: string; n: number }[];
  canEditGrades?: boolean;
+ /** نام و نقش کاربر جاری — برای درج «صادرکننده» زیر کارنامه */
+ issuerName?: string;
+ issuerRole?: string;
+ /** EDU_EXPERT / ADMIN / GRADUATEAFFAIRS — تغییر وضعیت نیمسال و ساخت ترم مرخصی */
+ canEditTermStatus?: boolean;
  /** فقط ADMIN — ویرایش/ذخیرهٔ پروندهٔ دانشجو و استاد (سمت سرور هم همین است) */
  canEditProfile?: boolean;
  /** ADMIN / EDU_EXPERT / GRADUATEAFFAIRS — اکشن تغییر آیین‌نامهٔ دانشجو */
@@ -1024,6 +1029,13 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  />
  )}
  </div>
+ {props.issuerName && (
+ <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-slate-200 pt-1.5 text-3xs text-slate-600">
+ <span>🧾 <b>صادرکنندهٔ این نسخه:</b> {props.issuerName}</span>
+ {props.issuerRole ? <span>— {props.issuerRole}</span> : null}
+ <span className="text-slate-400">· صدور از کارتابل سامانه</span>
+ </p>
+ )}
  {transcript && transcript.length > 0 && (
  <p className="text-3xs text-slate-500">
  ⚖️ مبنای محاسبه: <b>{currentStudent.regulationTitle}</b>

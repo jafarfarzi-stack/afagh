@@ -4,7 +4,7 @@ import { academic_terms, course_offerings, courses, degree_level_configs, educat
 import { db, withUserRls } from '@/db';
 import { getStudentByUser, requireRole } from '@/lib/auth';
 import { calculateOfficialGPA, getRegulationConfig } from '@/lib/regulations-engine';
-import { maskNationalCode, issueTranscriptToken } from '@/lib/verification';
+import { maskNationalCode, issueTranscriptToken, issuerUserIdOfRequest } from '@/lib/verification';
 import { getPublicBaseUrl, getSetting, getBool } from '@/lib/settings';
 import { THESIS_SETTING_KEYS } from '@/lib/thesis/types';
 import { objectionDeadlineFor } from '@/lib/compliance-integrations';
@@ -293,7 +293,8 @@ export default async function TranscriptView({
   if (approvedTranscriptReq) {
     try {
       const publicBaseUrl = await getPublicBaseUrl();
-      const issued = await issueTranscriptToken(user.id, { id: me.id, code: me.studentCode, universityId: me.universityId });
+      const issuedBy = await issuerUserIdOfRequest(approvedTranscriptReq.id);
+      const issued = await issueTranscriptToken(user.id, { id: me.id, code: me.studentCode, universityId: me.universityId }, { issuedByUserId: issuedBy });
       const url = `${publicBaseUrl}/verify-transcript/${encodeURIComponent(issued.token)}`;
       transcriptQr = { url, qr: await qrSvg(url, { errorCorrectionLevel: 'Q', size: 128, margin: 4 }), expiresAt: issued.expiresAt };
     } catch (err) {

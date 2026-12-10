@@ -19,7 +19,7 @@ import {
   submitStudentRequest,
 } from '@/lib/workflow-engine';
 import { isGraduateDegreeLevel, isThesisProcess } from '@/lib/request-visibility';
-import { issueTranscriptToken } from '@/lib/verification';
+import { issueTranscriptToken, issuerUserIdOfRequest } from '@/lib/verification';
 import { qrSvg } from '@/lib/qr';
 import { getPublicBaseUrl, getSetting } from '@/lib/settings';
 import { objectionDeadlineFor } from '@/lib/compliance-integrations';
@@ -179,11 +179,12 @@ export async function issueApprovedTranscriptTokenAction(requestId: number): Pro
     } catch { /* نادیده گرفته شود */ }
 
     const publicBaseUrl = await getPublicBaseUrl();
+    const issuedBy = await issuerUserIdOfRequest(req.id);
     const issued = await issueTranscriptToken(user.id, {
       id: recordId,
       code: me.studentCode,
       universityId: me.universityId,
-    });
+    }, { issuedByUserId: issuedBy });
     const url = `${publicBaseUrl}/verify-transcript/${encodeURIComponent(issued.token)}`;
     const qr = await qrSvg(url, { errorCorrectionLevel: 'Q', size: 160, margin: 4 });
     return { ok: true, url, qr, expiresAt: issued.expiresAt };

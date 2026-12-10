@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(request: Request) {
   try {
-    await requireRoleOrPermission(
+    const me = await requireRoleOrPermission(
       ['ADMIN', 'EDU_EXPERT', 'ARCHIVE_EXPERT', 'MILITARY_OFFICER', 'GRADUATEAFFAIRS'],
       ['students:view_dossier'],
     );
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     if (!stu.userId) return Response.json({ error: 'این دانشجو حساب کاربری ندارد؛ استعلام ممکن نیست' }, { status: 409 });
 
     const publicBaseUrl = await getPublicBaseUrl();
-    const issued = await issueTranscriptToken(stu.userId, { id: stu.id, code: stu.studentCode, universityId: stu.universityId });
+    const issued = await issueTranscriptToken(stu.userId, { id: stu.id, code: stu.studentCode, universityId: stu.universityId }, { issuedByUserId: me.id });
     const verifyUrl = `${publicBaseUrl}/verify-transcript/${encodeURIComponent(issued.token)}`;
     const qr = await qrSvg(verifyUrl, { errorCorrectionLevel: 'M', size: 256, margin: 4 });
     // کدِ کوتاهِ قابلِ تایپ برای صفحهٔ /verify (توکن در چاپ قابل تایپ نیست)

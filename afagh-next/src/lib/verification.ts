@@ -5,7 +5,7 @@ import { db } from '@/db';
 import {
   academic_terms, course_offerings, courses, degree_level_configs, exam_course_packets, exam_halls,
   exam_minutes, exam_sessions, instructor_deliveries, majors, short_term_certificates,
-  short_term_courses, short_term_learners, short_term_registrations, staff, student_cards, student_ledger, students, users,
+  short_term_courses, short_term_learners, short_term_registrations, staff, student_cards, student_ledger, students, users, request_step_logs, roles, user_roles,
 } from '@/db/schema';
 import { getNumber, getSetting } from '@/lib/settings';
 import { calculateOfficialGpaBreakdown } from '@/lib/regulations-engine';
@@ -931,6 +931,13 @@ export type TranscriptVerification =
       probationThreshold: number;
       /** آیا پرونده با شناسه/شمارهٔ نهفته در خود QR تطبیق داده شد؟ (نه با حدس) */
       pinned: boolean;
+      /** صادرکنندهٔ همین QR: کارشناس/مدیری که از کارتابلش صادر شده (یا خود دانشجو) */
+      issuer: {
+        name: string;
+        roleTitle: string;
+        /** true = صدور خودکار از کارتابل خود دانشجو (نه کارشناس) */
+        self: boolean;
+      } | null;
       /** روش تطبیق پرونده: شناسهٔ دقیق / شمارهٔ دانشجویی / انتخاب قطعی کاربر */
       resolvedVia: 'SID' | 'SC' | 'UID_FALLBACK';
       /** سایر مقاطع همین شخص (دانش‌آموختهٔ چندمقطعی) */
@@ -961,6 +968,8 @@ export async function issueTranscriptToken(
    * برای افراد چندمقطعی حیاتی است: بدون آن، استعلام بین پرونده‌ها حدس می‌زند.
    */
   student?: { id: number; code: string | null; universityId?: number | null } | null,
+  /** کاربری که از کارتابلش این سند صادر شده (برای درج نام صادرکننده در استعلام) */
+  opts?: { issuedByUserId?: number | null },
 ): Promise<{ token: string; expiresAt: string }> {
   // تنظیم ممکن است هنوز ثبت نشده باشد؛ نبودِ آن نباید صدور کارنامه را بشکند
   // (پیش‌تر getNumber برای تنظیم ناشناخته خطا می‌داد و بلوک QR رندر نمی‌شد).
@@ -975,8 +984,28 @@ export async function issueTranscriptToken(
     sc: String(student?.code ?? ''),
     uni: Number(student?.universityId ?? 0),
     kind: 'TRANSCRIPT',
+    iby: Number(opts?.issuedByUserId ?? 0),
   }, ttlMin * 60);
   return { token, expiresAt: new Date(Date.now() + ttlMin * 60_000).toISOString() };
+}
+
+/**
+ * کاربری که درخواست را تأیید کرده (از `request_step_logs` → staff.userId).
+ * برای درج «صادرکننده» در QR کارنامهٔ معتبرِ دانشجو؛ نبودش نباید صدور را بشکند.
+ */
+export async function issuerUserIdOfRequest(requestId: number): Promise<number | null> {
+  try {
+    const [r] = await db
+      .select({ uid: staff.userId })
+      .from(request_step_logs)
+      .innerJoin(staff, eq(staff.id, request_step_logs.actorStaffId))
+      .where(and(eq(request_step_logs.requestId, requestId), eq(request_step_logs.action, 'APPROVE')))
+      .orderBy(desc(request_step_logs.completedAt))
+      .limit(1);
+    return r?.uid ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -985,7 +1014,7 @@ export async function issueTranscriptToken(
  * استعلام هیچ‌وقت با کارنامهٔ چاپی واگرا نمی‌شود.
  */
 export async function verifyTranscript(rawToken: string): Promise<TranscriptVerification> {
-  const sig = await verifyTokenSignature<{ uid: number; kind: string }>(rawToken);
+  const sig = await verifyTokenSignature<{ uid: number; kind: string; iby?: number }>(rawToken);
   if (!sig.ok) {
     return {
       ok: false,
@@ -1072,6 +1101,32 @@ export async function verifyTranscript(rawToken: string): Promise<TranscriptVeri
     return { ok: false, reason: 'EMPTY', message: 'محاسبهٔ کارنامهٔ تحصیلی برای این دانشجو ممکن نشد.' };
   }
 
+  // صادرکنندهٔ همین QR — کارشناس/مدیری که از کارتابلش صادر شده (یا خود دانشجو).
+  // قدیمی‌ترها `iby` ندارند؛ آن حالت‌ها null می‌مانند و صفحه چیز اضافه‌ای نشان نمی‌دهد.
+  let issuer: { name: string; roleTitle: string; self: boolean } | null = null;
+  const issuerUserId = Number(sig.payload.iby ?? 0);
+  if (issuerUserId > 0) {
+    try {
+      const [iu] = await db.select({ firstName: users.firstName, lastName: users.lastName })
+        .from(users).where(eq(users.id, issuerUserId)).limit(1);
+      if (iu) {
+        let roleCode = '';
+        try {
+          const rs = await db.select({ code: roles.code })
+            .from(user_roles).innerJoin(roles, eq(roles.id, user_roles.roleId))
+            .where(eq(user_roles.userId, issuerUserId)).limit(8);
+          roleCode = rs.map(r => r.code).find(c => c !== 'STUDENT') ?? rs[0]?.code ?? '';
+        } catch { /* نقش اختیاری است */ }
+        const { ROLE_LABELS } = await import('@/lib/panel-links');
+        issuer = {
+          name: `${iu.firstName ?? ''} ${iu.lastName ?? ''}`.trim() || 'کاربر سامانه',
+          roleTitle: ROLE_LABELS[roleCode] ?? (roleCode || 'کارتابل سامانه'),
+          self: issuerUserId === stu.userId,
+        };
+      }
+    } catch { /* نبودِ صادرکننده استعلام را نمی‌شکند */ }
+  }
+
   return {
     ok: true,
     studentId: stu.studentId,
@@ -1093,6 +1148,7 @@ export async function verifyTranscript(rawToken: string): Promise<TranscriptVeri
     policy: String(gpaData.policy ?? ''),
     probationThreshold: gpaData.probationThreshold,
     pinned: target.via !== 'UID_FALLBACK',
+    issuer,
     resolvedVia: target.via,
     otherRecords,
     terms: gpaData.terms.map(t => ({
