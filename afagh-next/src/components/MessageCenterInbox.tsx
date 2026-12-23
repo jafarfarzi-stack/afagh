@@ -103,7 +103,7 @@ export default function MessageCenterInbox({
                     type="button"
                     onClick={() => markRead(item.messageId)}
                     disabled={pending && pendingId === item.messageId}
-                    className="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-indigo-700 disabled:opacity-50"
+                    className="min-h-[44px] rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-indigo-700 disabled:opacity-50"
                   >
                     {pending && pendingId === item.messageId ? 'در حال ثبت…' : 'علامت‌گذاری به‌عنوان خوانده‌شده'}
                   </button>
@@ -119,7 +119,7 @@ export default function MessageCenterInbox({
           {data.hasPrev ? (
             <Link prefetch={false}
               href={`${basePath}?page=${data.page - 1}`}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               صفحهٔ قبل
             </Link>
@@ -132,7 +132,7 @@ export default function MessageCenterInbox({
           {data.hasNext ? (
             <Link prefetch={false}
               href={`${basePath}?page=${data.page + 1}`}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               صفحهٔ بعد
             </Link>

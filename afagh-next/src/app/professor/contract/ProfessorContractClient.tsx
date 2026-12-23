@@ -117,17 +117,17 @@ export default function ProfessorContractClient({ demo = false, initialContract,
             <span><span aria-hidden="true">✅</span></span>
             <span>{toastMessage}</span>
           </div>
-          <button onClick={() => setToastMessage(null)} className="text-white/60 hover:text-white text-xs" aria-label="بستن"><span aria-hidden="true">✕</span></button>
+          <button onClick={() => setToastMessage(null)} className="grid min-h-[44px] min-w-[44px] place-items-center text-white/60 hover:text-white text-xs" aria-label="بستن"><span aria-hidden="true">✕</span></button>
         </div>
       )}
 
       {/* Top Action Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs print:hidden">
         <div>
-          <h1 className="font-extrabold text-slate-900 text-lg sm:text-xl">
+          <h2 className="font-extrabold text-slate-900 text-lg sm:text-xl">
             
             <span aria-hidden="true">📑</span> فرم و متن رسمی قرارداد تدریس حق‌التدریس دانشگاه
-          </h1>
+          </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {contract.termTitle} · شماره قرارداد: {faNum(contract.contractNo)}
           </p>
@@ -136,7 +136,7 @@ export default function ProfessorContractClient({ demo = false, initialContract,
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrint}
-            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center gap-1.5"
+            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center gap-1.5"
           >
             <span><span aria-hidden="true">🖨️</span> چاپ قرارداد</span>
           </button>
@@ -144,19 +144,19 @@ export default function ProfessorContractClient({ demo = false, initialContract,
           {contract.signatureStatus === 'PENDING' ? (
             <button
               onClick={openSignModal}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-extrabold text-xs shadow-md transition flex items-center gap-1.5"
+              className="min-h-[44px] px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-extrabold text-xs shadow-md transition flex items-center gap-1.5"
             >
               <span><span aria-hidden="true">✍️</span> امضای الکترونیکی قرارداد</span>
             </button>
           ) : (
-            <span className="px-3 py-2 rounded-xl bg-emerald-100 text-emerald-900 font-extrabold text-xs flex items-center gap-1.5 border border-emerald-300">
+            <span className="inline-flex min-h-[44px] items-center px-3 py-2 rounded-xl bg-emerald-100 text-emerald-900 font-extrabold text-xs gap-1.5 border border-emerald-300">
               <span>✓ امضا شده در {contract.signedAt}</span>
             </span>
           )}
 
           <Link prefetch={false}
             href="/professor"
-            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+            className="inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
           >
             بازگشت
           </Link>

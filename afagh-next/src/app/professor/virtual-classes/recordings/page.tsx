@@ -21,7 +21,7 @@ export default async function ProfVirtualClassRecordingsPage() {
         <Link
           href="/professor/virtual-classes"
           prefetch={false}
-          className="inline-block whitespace-nowrap rounded-lg bg-slate-100 px-3 py-1.5 font-bold text-2xs text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg bg-slate-100 px-3 py-1.5 font-bold text-2xs text-slate-700 dark:bg-slate-800 dark:text-slate-200"
         >
           بازگشت به کلاس‌های مجازی
         </Link>

@@ -122,7 +122,7 @@ export default async function ProfessorLayout({ children }: { children: React.Re
             <div className="flex min-w-0 items-center gap-3">
               <UserAvatar userId={user.id} hasPhoto={!!photoRow?.photoKey} name={user.name} className="w-9 h-9 shrink-0" fallbackClass="bg-indigo-500" />
               <div className="min-w-0">
-                <Link prefetch={false} href="/professor" title="بازگشت به کارتابل استاد" className="block hover:opacity-90 transition-opacity">
+                <Link prefetch={false} href="/professor" title="بازگشت به کارتابل استاد" className="flex min-h-[44px] items-center hover:opacity-90 transition-opacity">
                   <p className="font-extrabold text-sm sm:text-base truncate">
                     <span className="sm:hidden">استاد {user.name}</span>
                     <span className="hidden sm:inline">خوش آمدید استاد گرامی {user.name}</span>

@@ -450,16 +450,16 @@ export default async function TranscriptView({
             <a
               href={`/student/transcript${wantedRecordId ? `?record=${wantedRecordId}` : ''}`}
               className={view === 'all'
-                ? 'bg-slate-800 px-3 py-1.5 text-white'
-                : 'bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50'}
+                ? 'inline-flex min-h-[44px] items-center bg-slate-800 px-3 py-1.5 text-white'
+                : 'inline-flex min-h-[44px] items-center bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50'}
             >
               کارنامهٔ کل
             </a>
             <a
               href={`/student/transcript?view=term&term=${activeBucket?.termId ?? ''}${wantedRecordId ? `&record=${wantedRecordId}` : ''}`}
               className={view === 'term'
-                ? 'border-r border-slate-300 bg-slate-800 px-3 py-1.5 text-white'
-                : 'border-r border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50'}
+                ? 'inline-flex min-h-[44px] items-center border-r border-slate-300 bg-slate-800 px-3 py-1.5 text-white'
+                : 'inline-flex min-h-[44px] items-center border-r border-slate-300 bg-white px-3 py-1.5 text-slate-600 hover:bg-slate-50'}
             >
               کارنامهٔ نیمسال
             </a>
@@ -471,13 +471,13 @@ export default async function TranscriptView({
               <select
                 name="term"
                 defaultValue={String(activeBucket?.termId ?? '')}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-700"
+                className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-700"
               >
                 {[...allTermsAsc].reverse().map(t => (
                   <option key={t.termId} value={t.termId}>{t.title}</option>
                 ))}
               </select>
-              <button type="submit" className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
+              <button type="submit" className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
                 نمایش
               </button>
             </form>
@@ -1063,7 +1063,7 @@ export default async function TranscriptView({
                 درخواست کارنامهٔ معتبر شما در حال بررسی است (کد رهگیری: <span className="font-mono" dir="ltr">{pendingTranscriptReq.trackingCode}</span>). پس از تأیید کارشناس، رمز تایید در همین صفحه نمایش داده می‌شود.
               </div>
             ) : null}
-            <a href="/student/requests" className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold shadow">
+            <a href="/student/requests" className="inline-flex min-h-[44px] items-center gap-1 px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold shadow">
               
               <span aria-hidden="true">📨</span> درخواست کارنامه معتبر (با QR)
             </a>

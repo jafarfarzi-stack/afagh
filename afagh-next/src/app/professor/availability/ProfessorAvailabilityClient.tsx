@@ -208,7 +208,7 @@ export default function ProfessorAvailabilityClient({ demo = false, professor, t
               <select
                 value={selectedTermId}
                 onChange={e => setSelectedTermId(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
               >
                 {terms.map(t => (
                   <option key={t.id} value={t.id}>{t.title} {t.isCurrent ? '(نیمسال جاری)' : ''}</option>
@@ -253,12 +253,12 @@ export default function ProfessorAvailabilityClient({ demo = false, professor, t
 
         {/* Presets — یک ردیفِ ثابت؛ در نمایشگرِ باریک اسکرول افقی */}
         <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto">
-            <button onClick={() => applyPreset('ALL_PREF')} className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold text-2xs hover:bg-emerald-200 transition whitespace-nowrap"><span aria-hidden="true">🟢</span> حضور کامل</button>
-            <button onClick={() => applyPreset('MORNING_ONLY')} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-2xs hover:bg-amber-200 transition whitespace-nowrap"><span aria-hidden="true">☀️</span> فقط صبح‌ها</button>
-            <button onClick={() => applyPreset('AFTERNOON_ONLY')} className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-bold text-2xs hover:bg-blue-200 transition whitespace-nowrap"><span aria-hidden="true">🌆</span> فقط بعدازظهر‌ها</button>
-            <button onClick={() => applyPreset('EVEN_DAYS')} className="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-900 font-bold text-2xs hover:bg-purple-200 transition whitespace-nowrap"><span aria-hidden="true">📅</span> روز‌های زوج</button>
-            <button onClick={() => applyPreset('ODD_DAYS')} className="px-2.5 py-1 rounded-lg bg-violet-100 text-violet-900 font-bold text-2xs hover:bg-violet-200 transition whitespace-nowrap"><span aria-hidden="true">🗓️</span> روز‌های فرد</button>
-            <button onClick={() => applyPreset('CLEAR')} className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 font-bold text-2xs hover:bg-rose-200 transition whitespace-nowrap"><span aria-hidden="true">🔴</span> مسدودسازی</button>
+            <button onClick={() => applyPreset('ALL_PREF')} className="min-h-[44px] px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold text-2xs hover:bg-emerald-200 transition whitespace-nowrap"><span aria-hidden="true">🟢</span> حضور کامل</button>
+            <button onClick={() => applyPreset('MORNING_ONLY')} className="min-h-[44px] px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-2xs hover:bg-amber-200 transition whitespace-nowrap"><span aria-hidden="true">☀️</span> فقط صبح‌ها</button>
+            <button onClick={() => applyPreset('AFTERNOON_ONLY')} className="min-h-[44px] px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-bold text-2xs hover:bg-blue-200 transition whitespace-nowrap"><span aria-hidden="true">🌆</span> فقط بعدازظهر‌ها</button>
+            <button onClick={() => applyPreset('EVEN_DAYS')} className="min-h-[44px] px-2.5 py-1 rounded-lg bg-purple-100 text-purple-900 font-bold text-2xs hover:bg-purple-200 transition whitespace-nowrap"><span aria-hidden="true">📅</span> روز‌های زوج</button>
+            <button onClick={() => applyPreset('ODD_DAYS')} className="min-h-[44px] px-2.5 py-1 rounded-lg bg-violet-100 text-violet-900 font-bold text-2xs hover:bg-violet-200 transition whitespace-nowrap"><span aria-hidden="true">🗓️</span> روز‌های فرد</button>
+            <button onClick={() => applyPreset('CLEAR')} className="min-h-[44px] px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 font-bold text-2xs hover:bg-rose-200 transition whitespace-nowrap"><span aria-hidden="true">🔴</span> مسدودسازی</button>
         </div>
 
         {/* Matrix Grid — در موبایل عرض کمتر + خانه‌های فشرده */}
@@ -301,7 +301,7 @@ export default function ProfessorAvailabilityClient({ demo = false, professor, t
                         onClick={() => toggleSlot(dayIdx, slot.id)}
                         className="p-1 sm:p-2 border border-slate-200 cursor-pointer select-none transition hover:opacity-90"
                       >
-                        <div className={`p-1.5 sm:p-3 rounded-xl text-center font-extrabold text-2xs sm:text-xs leading-tight transition border flex flex-col items-center justify-center gap-0.5 shadow-xs ${
+                        <div className={`min-h-[44px] p-1.5 sm:p-3 rounded-xl text-center font-extrabold text-2xs sm:text-xs leading-tight transition border flex flex-col items-center justify-center gap-0.5 shadow-xs ${
                           status === 'PREF'
                             ? 'bg-emerald-600 text-white border-emerald-700 shadow-emerald-200'
                             : status === 'AVAIL'

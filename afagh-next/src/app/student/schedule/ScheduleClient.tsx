@@ -151,7 +151,7 @@ export default function ScheduleClient({
 
         <button
           onClick={() => window.print()}
-          className="text-xs bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl font-extrabold transition-all shadow-md active:scale-95 flex items-center gap-1.5"
+          className="flex min-h-[44px] items-center gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl font-extrabold transition-all shadow-md active:scale-95"
         >
           <span>چاپ برنامه هفتگی</span>
         </button>

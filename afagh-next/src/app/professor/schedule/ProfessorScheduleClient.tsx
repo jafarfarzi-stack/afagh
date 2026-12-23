@@ -234,7 +234,7 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
                               (ProfessorCalendarGrid: ورود به حضور و غیاب درس) */}
                           <Link prefetch={false}
                             href={`/professor/attendance?offeringId=${it.id}`}
-                            className="min-w-0 flex-1 text-sm font-bold text-slate-900 underline decoration-slate-300 underline-offset-2 hover:text-indigo-800 hover:decoration-indigo-400"
+                            className="inline-flex min-h-[44px] min-w-0 flex-1 items-center text-sm font-bold text-slate-900 underline decoration-slate-300 underline-offset-2 hover:text-indigo-800 hover:decoration-indigo-400"
                             dir="auto">
                             {it.title}
                             <span className="mr-1 text-xs font-medium text-slate-500 no-underline">(گروه {faNum(it.group)})</span>

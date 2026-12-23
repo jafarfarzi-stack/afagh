@@ -998,7 +998,7 @@ export default function ProfessorAttendanceClient({
       <PrintTranscriptButton
         orientation="landscape"
         label="چاپ برگهٔ حضور کل جلسات"
-        className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-sm transition print:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+        className="inline-flex min-h-[44px] items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-sm transition print:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
       />
     </>
   );
@@ -1246,7 +1246,7 @@ export default function ProfessorAttendanceClient({
 
       {/* انتخاب کلاس/جلسه — سربرگ اصلی در صفحهٔ والد */}
       <div className="order-2 card space-y-3 print:hidden">
-        <h1 className="sr-only md:hidden"><span aria-hidden="true">📋</span> ثبت حضور و غیاب کلاسی و مدیریت جلسات جبرانی</h1>
+        <p className="sr-only md:hidden"><span aria-hidden="true">📋</span> ثبت حضور و غیاب کلاسی و مدیریت جلسات جبرانی</p>
 
         <details className="md:hidden group">
           <summary className="flex min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800">
@@ -1403,13 +1403,13 @@ export default function ProfessorAttendanceClient({
           <div className="flex items-center gap-2">
             <button
               onClick={() => markAll('PRESENT')}
-              className="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-xs transition flex items-center gap-1"
+              className="min-h-[44px] px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-xs transition flex items-center gap-1"
             >
               <span><span aria-hidden="true">🟢</span> حضور همه در جلسه {faNum(currentSession.sessionNo)}</span>
             </button>
             <button
               onClick={() => markAll('ABSENT')}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+              className="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
             >
               بازنشانی
             </button>

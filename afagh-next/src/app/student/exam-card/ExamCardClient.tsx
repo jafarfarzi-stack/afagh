@@ -247,7 +247,7 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
               <div className="rounded-xl border border-rose-300 bg-rose-50 p-2.5 text-2xs font-bold leading-5 text-rose-900">
                 پرداخت از طریق امور مالی دانشگاه انجام و در دفتر کل ثبت می‌شود؛ پس از ثبت تراکنش، این مرحله به‌صورت
                 خودکار سبز می‌شود. برای پیگیری، درخواست «تسویهٔ مالی» ثبت کنید.
-                <Link prefetch={false} href="/student/requests" className="mt-1 block text-rose-700 underline">ثبت درخواست تسویه ←</Link>
+                <Link prefetch={false} href="/student/requests" className="mt-1 inline-flex min-h-[44px] items-center text-rose-700 underline">ثبت درخواست تسویه ←</Link>
               </div>
             )}
           </div>
@@ -365,7 +365,7 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
                     type="button"
                     disabled
                     title={evaluationWindow?.message ?? 'زمان ارزشیابی برای این ترم تعیین نشده است — تا تعیین مهلت، دکمهٔ ارزشیابی قفل است.'}
-                    className="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 font-black text-xs border border-slate-300 cursor-not-allowed flex items-center gap-1.5"
+                    className="min-h-[44px] px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 font-black text-xs border border-slate-300 cursor-not-allowed flex items-center gap-1.5"
                   >
                     <span><span aria-hidden="true">🔒</span> ارزشیابی قفل است</span>
                   </button>
@@ -385,7 +385,7 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
                         anonymousFeedback: '',
                       });
                     }}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-slate-950 font-black text-xs shadow-xs transition flex items-center gap-1.5"
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-slate-950 font-black text-xs shadow-xs transition flex items-center gap-1.5"
                   >
                     <span><span aria-hidden="true">📝</span> شروع ارزشیابی استاد و کلاس</span>
                   </button>

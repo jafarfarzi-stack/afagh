@@ -351,7 +351,7 @@ async function RedisSection() {
  </div>
  </div>
  <form action={warmupAction}>
- <button className="btn-primary !py-1.5 text-xs">به‌روزرسانی ظرفیت کلاس‌ها</button>
+ <button className="btn-primary !py-1.5 min-h-[44px] text-xs">به‌روزرسانی ظرفیت کلاس‌ها</button>
  </form>
  </div>
  );

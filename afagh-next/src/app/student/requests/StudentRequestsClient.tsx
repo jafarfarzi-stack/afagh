@@ -586,7 +586,7 @@ export default function StudentRequestsClient({
               <button
                 key={cat}
                 onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                   categoryFilter === cat
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
@@ -804,7 +804,7 @@ export default function StudentRequestsClient({
               </p>
               <button
                 onClick={() => setActiveTab('NEW_REQUEST')}
-                className="mt-2 px-4 py-2 rounded-xl bg-indigo-600 text-white font-extrabold text-xs shadow"
+                className="mt-2 inline-flex min-h-[44px] items-center justify-center px-4 py-2 rounded-xl bg-indigo-600 text-white font-extrabold text-xs shadow"
               >
                 
                 <span aria-hidden="true">➕</span> ثبت اولین درخواست
@@ -1088,13 +1088,13 @@ export default function StudentRequestsClient({
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setRatingRequestId(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                className="inline-flex min-h-[44px] items-center justify-center px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
               >
                 انصراف
               </button>
               <button
                 onClick={handleRatingSubmit}
-                className="px-5 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow"
+                className="inline-flex min-h-[44px] items-center justify-center px-5 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shadow"
               >
                 ثبت نظر نهایی
               </button>
@@ -1112,14 +1112,14 @@ export default function StudentRequestsClient({
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow"
                 >
                   
                   <span aria-hidden="true">🖨️</span> چاپ مستقیم سند (Print)
                 </button>
                 <button
                   onClick={() => setViewingCertificate(null)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold"
                 >
                   ✕ بستن
                 </button>

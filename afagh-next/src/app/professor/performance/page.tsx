@@ -164,7 +164,7 @@ export default async function ProfessorPerformancePage({ embedded = false }: { e
             خط عمودی تیره روی هر نوار، میانگین واقعی {fa(perf.peers.count)} استاد دارای کلاس در همین ترم است.
             {perf.evaluation.respondents > 0 ? ` نمرهٔ ارزشیابی شما از ${fa(perf.evaluation.respondents)} پاسخ دانشجویی محاسبه شده است.` : ''}
           </p>
-          <Link prefetch={false} href="/professor/performance-evaluation?tab=evaluation" className="inline-block rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-slate-800">
+          <Link prefetch={false} href="/professor/performance-evaluation?tab=evaluation" className="inline-flex min-h-[44px] items-center rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-slate-800">
             
             <span aria-hidden="true">📈</span> کارنامهٔ تفصیلی ارزشیابی
           </Link>

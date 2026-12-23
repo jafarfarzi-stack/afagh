@@ -92,7 +92,7 @@ export default async function MessengerOnboardBanner() {
         </p>
         <Link prefetch={false}
           href="/messenger"
-          className="mt-1.5 inline-block rounded-xl bg-indigo-700 px-4 py-1.5 text-xs font-black text-white hover:bg-indigo-800"
+          className="mt-1.5 inline-flex min-h-[44px] items-center rounded-xl bg-indigo-700 px-4 py-1.5 text-xs font-black text-white hover:bg-indigo-800"
         >
           افزودن پیام‌رسان دیگر ←
         </Link>
