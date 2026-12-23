@@ -76,7 +76,7 @@ export default function AlumniClient({ me, services, initialRequests, degrees, i
 
   return (
     <div className="space-y-4">
-      <div className="card p-4 bg-gradient-to-l from-indigo-800 to-violet-900 text-white">
+      <div className="card p-4 bg-gradient-to-l from-indigo-800 to-violet-900 text-white cartable-header">
         <h1 className="text-base sm:text-lg font-black">{me.fullName} عزیز، به جمع دانش‌آموختگان خوش آمدید <span aria-hidden>🎓</span></h1>
         <p className="text-2xs text-indigo-100 mt-1 leading-6">
           شمارهٔ دانشجویی {faNum(me.studentCode)} — {me.majorName ?? '—'} / {me.degreeTitle ?? '—'}

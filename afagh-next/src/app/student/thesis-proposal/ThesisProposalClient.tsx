@@ -209,7 +209,7 @@ export default function ThesisProposalClient({
 
   return (
     <div className="space-y-4" dir="rtl">
-      <header className="card p-4 bg-gradient-to-l from-emerald-700 to-teal-800 text-white">
+      <header className="card p-4 bg-gradient-to-l from-emerald-700 to-teal-800 text-white cartable-header">
         <h1 className="text-base sm:text-lg font-black">پایان‌نامه و پروپوزال من</h1>
         <p className="text-2xs text-emerald-100 mt-1 leading-6">
           سه فاز پیش‌بینی شده است: فاز ۱ عنوان و استاد راهنما، فاز ۲ پروپوزال و تأیید همانندجویی،

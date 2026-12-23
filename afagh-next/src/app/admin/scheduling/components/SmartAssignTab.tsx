@@ -50,7 +50,7 @@ export default function SmartAssignTab() {
 
  return (
  <div className="space-y-5">
- <div className="bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-950 text-white rounded-2xl p-4 sm:p-5 space-y-3 border border-indigo-700/50">
+ <div className="bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-950 text-white rounded-2xl p-4 sm:p-5 space-y-3 border border-indigo-700/50 cartable-header">
  <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
  <div className="space-y-1">
  <h2 className="font-extrabold text-sm sm:text-base">

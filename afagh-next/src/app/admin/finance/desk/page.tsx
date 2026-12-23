@@ -158,7 +158,7 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
   return (
     <div className="space-y-4" dir="rtl">
       {/* سربرگ */}
-      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg sm:p-5">
+      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg sm:p-5 cartable-header">
         <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">🎯</span> میز کار مالی کارشناس</h1>
         <p className="mt-1 text-xs text-emerald-50/90">
           با شمارهٔ دانشجویی، کد ملی یا نام جستجو کنید تا کل پروندهٔ مالی دانشجو یکجا باز شود.
@@ -265,7 +265,7 @@ async function PayOnlyDesk({ studentId, uniId }: { studentId: number; uniId?: nu
 
   return (
     <div className="mx-auto max-w-3xl space-y-4" dir="rtl">
-      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg">
+      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg cartable-header">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-base font-black sm:text-lg"><span aria-hidden="true">💵</span> ثبت پرداخت سریع — {student.fullName}</h1>
@@ -353,7 +353,7 @@ async function StudentDesk({ studentId, uniId }: { studentId: number; uniId?: nu
   return (
     <div className="space-y-4" dir="rtl">
       {/* سربرگ + جستجوی جدید */}
-      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg sm:p-5">
+      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg sm:p-5 cartable-header">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {student.photoUrl ? (

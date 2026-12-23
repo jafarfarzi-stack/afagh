@@ -43,7 +43,7 @@ export default function StatementsCartableTab({ state, api }: Props) {
  </div>
 
  {/* Payment Policy Selector Banner */}
- <div className="p-3.5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+ <div className="p-3.5 cartable-header text-white rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
  <div className="space-y-0.5">
  <span className="text-amber-300 font-bold block"><span aria-hidden="true">⚖️</span> شیوه و خط‌مشی پرداخت حق‌التدریس دانشگاه:</span>
  <p className="text-indigo-200 text-2xs">

@@ -921,7 +921,7 @@ export default function EnrollClient(props: {
       {/* کلاس آنلاین — همیشه در دسترس (حتی خارج از زمان انتخاب واحد) */}
       <Link prefetch={false}
         href="/student/virtual-classes"
-        className="card !p-4 bg-gradient-to-r from-sky-900 via-blue-900 to-slate-900 text-white rounded-2xl border-0 shadow-lg flex flex-wrap items-center justify-between gap-3 no-underline"
+        className="card !p-4 cartable-header bg-gradient-to-r from-sky-900 via-blue-900 to-slate-900 text-white rounded-2xl border-0 shadow-lg flex flex-wrap items-center justify-between gap-3 no-underline"
       >
         <div>
           <h3 className="font-extrabold text-white text-sm sm:text-base flex items-center gap-2">
@@ -940,7 +940,7 @@ export default function EnrollClient(props: {
 
       {/* دکمه انتخاب هوشمند و سریع از روی چارت — فقط در زمان باز‌بودن پنجرهٔ انتخاب واحد */}
       {windowOpen && (
-        <div className="card !p-4 bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white rounded-2xl border-0 shadow-lg flex flex-wrap items-center justify-between gap-3">
+        <div className="card !p-4 bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white rounded-2xl border-0 shadow-lg flex flex-wrap items-center justify-between gap-3 cartable-header">
           <div>
             <h3 className="font-extrabold text-white text-sm sm:text-base flex items-center gap-2">
               <span aria-hidden="true">🤖</span>

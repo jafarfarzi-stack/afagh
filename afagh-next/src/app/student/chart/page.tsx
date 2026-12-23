@@ -446,7 +446,7 @@ export default async function StudentCurriculumChartPage() {
         <div><span aria-hidden="true">☑</span> = درس گذرانده‌شده · ☐ = پاس‌نشده</div>
       </div>
       {/* هدر راهنمای چارت */}
-      <div className="card !p-4 bg-gradient-to-r from-emerald-800 to-teal-900 text-white border-0 shadow-md print:hidden">
+      <div className="card !p-4 bg-gradient-to-r from-emerald-800 to-teal-900 text-white border-0 shadow-md print:hidden cartable-header">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-base font-extrabold"><span aria-hidden="true">🗺️</span> چارت تحصیلی و کاتالوگ سرفصل دروس مصوب</h1>

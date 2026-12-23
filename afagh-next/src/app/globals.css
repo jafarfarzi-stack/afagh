@@ -506,16 +506,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 }
 /* حلقهٔ فوکوسِ .input عمداً داخل @layer components تعریف شد (بالاتر). */
 
-/* ── کف تایپوگرافی دسکتاپ (نقشهٔ دسکتاپ P1-2) ──
-   پله‌های `text-2xs` (۱۲px) و `text-3xs` (۱۱px) عادتِ موبایل‌اند؛ در
-   دسکتاپ جا هست و کنترل‌های ستادی (برچسب/دکمهٔ فیلتر گزارش‌ها و…)
-   نباید با ریزنویسی پیش‌فرض بیایند. پس فقط روی صفحه (`screen`) و فقط
-   در `lg+` (≥۱۰۲۴px) و فقط داخل پوستهٔ پرتال‌ها (`.app-page`) این دو
-   پله یک پله بالا می‌آیند: 2xs⇒۱۳px و 3xs⇒۱۲px. موبایل و چاپ
-   دست‌نخورده‌اند؛ سرستون‌های کمکیِ جدول‌ها با 3xs در دسکتاپ حداکثر
-   ۱۲px می‌شوند (همان سقفِ مجازِ معیار پذیرش). */
+/* ── کف تایپوگرافی (P1-2 دسکتاپ + P1-1 موبایل) ──
+   پله‌های `text-2xs` (۱۲px) و `text-3xs` (۱۱px) برای خوانایی کوچک‌اند.
+   در دسکتاپ (`lg+`) هر دو یک پله بالا می‌آیند: 2xs⇒۱۳px و 3xs⇒۱۲px.
+   در موبایل کف حداقلی اعمال می‌شود تا هیچ متن UI زیر ۱۲px نرود:
+   3xs⇒۱۲px (2xs همان ۱۲px می‌ماند). چاپ دست‌نخورده است. */
 @media screen and (min-width: 1024px) {
   .app-page .text-2xs { font-size: 0.8125rem; }
+  .app-page .text-3xs { font-size: 0.75rem; }
+}
+@media screen and (max-width: 1023.98px) {
   .app-page .text-3xs { font-size: 0.75rem; }
 }
 
@@ -2272,3 +2272,66 @@ html {
 /* D) قاعدهٔ مردهٔ `data-density` حذف شد (نقشهٔ دسکتاپ P0-2): تنها سازوکار
       تراکم، `data-table-density` و قاعدهٔ بالا (۵۴۶-۵۵۳) است؛ نسخهٔ محلیِ
       DensityToggle با کلید/ویژگی متفاوت حذف و همه به نسخهٔ مشترک وصل شدند. */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   E) قاعدهٔ کلی «سربرگ فرعی کارتابل‌ها» (مبنا: کارتابل استاد / SubHeader.tsx)
+   ─────────────────────────────────────────────────────────────────────────
+   تمامی صفحاتِ همهٔ نقش‌ها از یک سربرگ فرعی روشن پیروی می‌کنند:
+   ۱) سربرگ اصلی = PanelHeroِ روشن (eyebrow/title/subtitle/stats).
+   ۲) سربرگ فرعی = `.cartable-header` (یا مؤلفهٔ <SubHeader>) — کارتِ روشن،
+      بدون گرادینت تیره/backdrop-blur، متن خوانا در روشن و تاریک.
+   ۳) دکمه/انتخابگر داخل سربرگ فرعی حداقل ۴۴px ارتفاع لمسی داشته باشد.
+   این قاعدهٔ واحد، بنرهای گرادینتی قدیمی را هم بدون بازنویسی ساختارشان
+   یکدست می‌کند و فقط روی «صفحه» اعمال می‌شود (چاپ دست‌نخورده می‌ماند).
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media screen {
+  .cartable-header {
+    background: var(--bg-secondary) !important;
+    background-image: none !important;
+    color: var(--t-900) !important;
+    border: 1px solid var(--b-200) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+    backdrop-filter: none !important;
+  }
+  .cartable-header :is(h1, h2, h3, h4, strong, b) { color: var(--t-900) !important; }
+  .cartable-header :is(p, span, label, li, small):not([class*="bg-"]):not([class*="text-emerald"]):not([class*="text-rose"]):not([class*="text-amber"]) {
+    color: var(--t-700) !important;
+  }
+  /* دکمه/پیوند شفافِ قدیمی روی تیره → دکمهٔ روشنِ استاندارد ۴۴px */
+  .cartable-header :is(button, a):not([class*="bg-indigo"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-rose"]) {
+    background-color: var(--bg-tertiary) !important;
+    color: var(--t-800) !important;
+    border-color: var(--b-200) !important;
+    min-height: 44px;
+  }
+  .cartable-header :is(select, input) { min-height: 44px; }
+  /* کاشی آمار قدیمی داخل بنر */
+  .cartable-header [class*="bg-white/"]:not(button):not(a) {
+    background-color: var(--bg-tertiary) !important;
+    border-color: var(--b-200) !important;
+  }
+  .cartable-header [class*="border-white/"],
+  .cartable-header [class*="border-indigo-"],
+  .cartable-header [class*="border-emerald-"],
+  .cartable-header [class*="border-teal-"],
+  .cartable-header [class*="border-red-"],
+  .cartable-header [class*="border-amber-"] { border-color: var(--b-200) !important; }
+  .cartable-header [class*="text-indigo-200"],
+  .cartable-header [class*="text-indigo-300"],
+  .cartable-header [class*="text-slate-200"],
+  .cartable-header [class*="text-slate-300"],
+  .cartable-header [class*="text-emerald-100"],
+  .cartable-header [class*="text-emerald-200"],
+  .cartable-header [class*="text-teal-100"],
+  .cartable-header [class*="text-teal-200"],
+  .cartable-header [class*="text-amber-100"],
+  .cartable-header [class*="text-amber-200"],
+  .cartable-header [class*="text-red-200"] { color: var(--t-600) !important; }
+  .cartable-header [class*="text-emerald-300"] { color: #047857 !important; }
+  .cartable-header [class*="text-rose-300"] { color: #be123c !important; }
+  .cartable-header [class*="text-amber-300"] { color: #b45309 !important; }
+}
+.dark .cartable-header [class*="text-emerald-300"] { color: #6ee7b7 !important; }
+.dark .cartable-header [class*="text-rose-300"] { color: #fda4af !important; }
+.dark .cartable-header [class*="text-amber-300"] { color: #fcd34d !important; }

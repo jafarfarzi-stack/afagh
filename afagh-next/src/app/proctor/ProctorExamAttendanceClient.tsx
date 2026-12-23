@@ -175,7 +175,7 @@ export default function ProctorExamAttendanceClient({ sessions, staffName }: { s
 
   return (
     <div className="space-y-5" dir="rtl">
-      <div className="bg-gradient-to-l from-teal-950 via-teal-900 to-slate-900 rounded-3xl p-5 text-white shadow-lg">
+      <div className="bg-gradient-to-l from-teal-950 via-teal-900 to-slate-900 rounded-3xl p-5 text-white shadow-lg cartable-header">
         <h1 className="font-black text-lg"><span aria-hidden>👁️</span> پنل مراقب امتحان — {staffName}</h1>
         <p className="text-xs text-teal-100 mt-1">
           {sessions.length} سالن تخصیصی · حضور و غیاب مستقیماً در سامانهٔ امتحانات ثبت می‌شود (زنجیرهٔ تحویل + ممیزی).

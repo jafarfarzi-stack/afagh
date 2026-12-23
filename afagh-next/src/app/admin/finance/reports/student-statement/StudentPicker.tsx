@@ -108,7 +108,7 @@ export default function StudentPicker({
   return (
     <div className="space-y-4 print:hidden" dir="rtl">
       {/* ── سربرگ premium ── */}
-      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-5 text-white shadow-lg">
+      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-5 text-white shadow-lg cartable-header">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">📄</span> صورت‌حساب / کارنامهٔ مالی دانشجو</h1>

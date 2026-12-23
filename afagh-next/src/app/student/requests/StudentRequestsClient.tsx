@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import SubHeader from '@/components/SubHeader';
 import { useRouter } from 'next/navigation';
 import type { FormFieldSchema } from '@/lib/workflow-engine';
 import {
@@ -519,42 +520,35 @@ export default function StudentRequestsClient({
 
   return (
     <div className="space-y-6" dir="rtl">
-      {/* هدر صفحه */}
-      <div className="bg-gradient-to-l from-slate-900 via-indigo-950 to-indigo-900 text-white rounded-3xl p-6 shadow-xl border border-indigo-700/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <span className="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
-            میز خدمات الکترونیک و گردش کار (BPM)
-          </span>
-          <h1 className="text-xl sm:text-2xl font-black mt-2">
-            کارتابل جامع درخواست‌های دانشجویی
-          </h1>
-        </div>
-
-        <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
-          <button
-            onClick={() => setActiveTab('MY_REQUESTS')}
-            className={`min-h-11 px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow ${
-              activeTab === 'MY_REQUESTS'
-                ? 'bg-white text-indigo-950 sm:scale-105'
-                : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
-            }`}
-          >
-            
-            <span aria-hidden="true">📋</span> پیگیری درخواست‌های من ({initialRequests.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('NEW_REQUEST')}
-            className={`min-h-11 px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow ${
-              activeTab === 'NEW_REQUEST'
-                ? 'bg-amber-400 text-slate-950 sm:scale-105'
-                : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
-            }`}
-          >
-            
-            <span aria-hidden="true">➕</span> ثبت درخواست جدید
-          </button>
-        </div>
-      </div>
+      {/* سربرگ فرعی — قاعدهٔ کلی SubHeader (کارتابل استاد) */}
+      <SubHeader
+        eyebrow={<span className="inline-block rounded-full bg-indigo-100 px-2.5 py-0.5 text-2xs font-bold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200">میز خدمات الکترونیک و گردش کار (BPM)</span>}
+        title="کارتابل جامع درخواست‌های دانشجویی"
+        controls={
+          <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
+            <button
+              onClick={() => setActiveTab('MY_REQUESTS')}
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+                activeTab === 'MY_REQUESTS'
+                  ? 'bg-indigo-700 text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+              }`}
+            >
+              <span aria-hidden="true">📋</span> پیگیری درخواست‌های من ({initialRequests.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('NEW_REQUEST')}
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+                activeTab === 'NEW_REQUEST'
+                  ? 'bg-emerald-600 text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+              }`}
+            >
+              <span aria-hidden="true">➕</span> ثبت درخواست جدید
+            </button>
+          </div>
+        }
+      />
 
       {feedbackSuccess && (
         <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center justify-between animate-fadeIn">

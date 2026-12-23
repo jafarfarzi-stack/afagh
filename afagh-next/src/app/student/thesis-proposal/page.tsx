@@ -79,7 +79,7 @@ export default async function StudentThesisProposalPage() {
     if (!inThesisTrack) {
       return (
         <div className="space-y-3" dir="rtl">
-          <div className="card p-4 bg-gradient-to-l from-emerald-700 to-teal-800 text-white">
+          <div className="card p-4 bg-gradient-to-l from-emerald-700 to-teal-800 text-white cartable-header">
             <h1 className="text-base sm:text-lg font-black">پایان‌نامه و پروپوزال من</h1>
             <p className="text-2xs text-emerald-100 mt-1 leading-6">
               این بخش برای دانشجویانی است که در مقطع تحصیلی خود پایان‌نامه دارند.
@@ -103,7 +103,7 @@ export default async function StudentThesisProposalPage() {
 
     return (
       <div className="space-y-3" dir="rtl">
-        <div className="card p-4 bg-gradient-to-l from-emerald-700 to-teal-800 text-white">
+        <div className="card p-4 bg-gradient-to-l from-emerald-700 to-teal-800 text-white cartable-header">
           <h1 className="text-base sm:text-lg font-black">پایان‌نامه و پروپوزال من</h1>
           <p className="text-2xs text-emerald-100 mt-1 leading-6">
             شما در مقطع <b>{level?.title || 'تحصیلات تکمیلی'}</b> تحصیل می‌کنید و پایان‌نامه برای شما الزامی است.

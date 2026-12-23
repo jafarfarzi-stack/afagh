@@ -712,7 +712,7 @@ export default function AdmissionsClient({
  return (
  <div className="space-y-6" dir="rtl">
  {/* سربرگ صفحه */}
- <div className="bg-gradient-to-l from-slate-900 via-indigo-950 to-indigo-900 text-white rounded-3xl p-6 shadow-xl border border-indigo-700/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+ <div className="cartable-header text-white rounded-3xl p-6 shadow-xl border border-indigo-700/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
  <div>
  <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950">
  ماژول هسته هویتی و پذیرش (Core Admissions & Staging)
@@ -864,7 +864,7 @@ export default function AdmissionsClient({
  <tbody>
  {autoLinked.map((it: any) => (
  <tr key={it.stagingId} className="border-t border-slate-100 dark:border-slate-800">
- <td className="p-1.5 font-bold text-slate-900 dark:text-slate-100">{it.fullName}</td>
+ <th scope="row" className="p-1.5 font-bold text-slate-900 dark:text-slate-100">{it.fullName}</th>
  <td className="p-1.5 tabular-nums text-slate-500" dir="ltr" title="کد ملی ماسک شده">{maskNationalCode(it.nationalCode)}</td>
  <td className="p-1.5 font-mono tabular-nums text-emerald-700 dark:text-emerald-400" dir="ltr">
  {it.autoLink.studentCode ?? '—'}
@@ -967,7 +967,7 @@ export default function AdmissionsClient({
  <tbody>
  {it.existing.map((e: any) => (
  <tr key={e.studentCode} className="border-t border-slate-100">
- <td className="p-1 font-mono tabular-nums" dir="ltr">{e.studentCode}</td>
+ <th scope="row" className="p-1 font-mono font-normal tabular-nums" dir="ltr">{e.studentCode}</th>
  <td className="p-1">{e.majorName ?? '—'}</td>
  <td className="p-1 tabular-nums">{e.entryYear} / {e.entryTerm ?? '—'}</td>
  <td className="p-1">{e.status}</td>
@@ -1351,7 +1351,7 @@ export default function AdmissionsClient({
  const options = majorsFor(g.degree);
  return (
  <tr key={g.code} className="border-t border-slate-100">
- <td className="p-2 font-mono font-bold text-indigo-900" dir="ltr">{g.code}</td>
+ <th scope="row" className="p-2 font-mono font-bold text-indigo-900" dir="ltr">{g.code}</th>
  <td className="p-2 text-slate-700">{g.group || '—'}</td>
  <td className="p-2 text-slate-600">{g.degree || '—'}</td>
  <td className="p-2 tabular-nums text-slate-700">{g.count.toLocaleString('fa-IR')}</td>
@@ -1654,7 +1654,7 @@ export default function AdmissionsClient({
 
  return (
  <tr key={st.id} className="border-b border-slate-100 hover:bg-slate-50 transition">
- <td className="p-3 font-mono font-bold text-slate-800" dir="ltr" title="کد ملی ماسک شده">{maskNationalCode(st.nationalCode)}</td>
+ <th scope="row" className="p-3 font-mono font-bold text-slate-800" dir="ltr" title="کد ملی ماسک شده">{maskNationalCode(st.nationalCode)}</th>
  <td className="p-3 font-semibold text-slate-900">{st.fullName}</td>
  <td className="p-3 font-mono text-indigo-900 font-bold">{st.rawSanjeshData?.sanjeshCode || ''}</td>
  <td className="p-3 text-slate-600 font-mono">{st.rawSanjeshData?.examType || ''}</td>
@@ -1965,7 +1965,7 @@ export default function AdmissionsClient({
  )}
  {models.map((m, i) => (
  <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50">
- <td className="p-2 text-slate-400 tabular-nums">{(i + 1).toLocaleString('fa-IR')}</td>
+ <th scope="row" className="p-2 font-normal text-slate-400 tabular-nums">{(i + 1).toLocaleString('fa-IR')}</th>
  <td className="p-2 font-bold text-slate-800">{m.title}</td>
  <td className="p-2 font-mono text-indigo-900" dir="ltr">{m.formula}</td>
  <td className="p-2 text-slate-500">{m.note || '—'}</td>
@@ -2267,7 +2267,7 @@ export default function AdmissionsClient({
  )}
  {initialApiLogs.map(lg => (
  <tr key={lg.id} className="border-b border-slate-100">
- <td className="p-3 font-bold text-slate-900">{lg.serviceName}</td>
+ <th scope="row" className="p-3 font-bold text-slate-900">{lg.serviceName}</th>
  <td className="p-3 font-mono text-slate-600 truncate max-w-[200px]" dir="ltr">{lg.requestUrl}</td>
  <td className="p-3 font-mono font-bold text-emerald-800">{lg.responseStatus || 200}</td>
  <td className="p-3 font-mono text-slate-600">{lg.durationMs || 210}ms</td>

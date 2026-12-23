@@ -246,7 +246,7 @@ export default function DocTemplatesClient({
 
   return (
     <div className="space-y-4" dir="rtl">
-      <header className="card p-4 sm:p-5 bg-gradient-to-l from-indigo-900 to-violet-950 text-white">
+      <header className="card p-4 sm:p-5 bg-gradient-to-l from-indigo-900 to-violet-950 text-white cartable-header">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h1 className="text-lg sm:text-xl font-black">قالب اسناد — تعریف سراسری</h1>

@@ -332,7 +332,7 @@ export default function GradeCodesClient({
  return (
  <div className="min-h-screen bg-sky-50/70 p-3 sm:p-6 space-y-5" dir="rtl">
  {/* هدر */}
- <div className="bg-gradient-to-l from-amber-900 to-orange-900 rounded-2xl p-5 text-white shadow-lg">
+ <div className="bg-gradient-to-l from-amber-900 to-orange-900 rounded-2xl p-5 text-white shadow-lg cartable-header">
  <div className="flex items-center gap-3">
  <span className="text-3xl"><span aria-hidden="true">🏷️</span></span>
  <div>
@@ -408,7 +408,7 @@ export default function GradeCodesClient({
  <tbody>
  {bankCourses.map((c, idx) => (
  <tr key={c.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
- <td className="p-1.5 border border-slate-200 text-center text-slate-500">{idx + 1}</td>
+ <th scope="row" className="p-1.5 border border-slate-200 text-center font-normal text-slate-500">{idx + 1}</th>
  <td className="p-1.5 border border-slate-200 font-mono text-center font-bold text-indigo-900">{c.code}</td>
  <td className="p-1.5 border border-slate-200 font-extrabold text-right">{c.title}</td>
  <td className="p-1.5 border border-slate-200 text-center font-black">{c.units}</td>
@@ -489,7 +489,7 @@ export default function GradeCodesClient({
  <tbody>
  {filtered.map((c, idx) => (
  <tr key={c.courseId} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
- <td className="p-2 border border-slate-200 text-center text-slate-500 font-bold">{idx + 1}</td>
+ <th scope="row" className="p-2 border border-slate-200 text-center text-slate-500 font-bold">{idx + 1}</th>
  <td className="p-2 border border-slate-200 font-mono text-center font-bold text-indigo-900">{c.code}</td>
  <td className="p-2 border border-slate-200 font-extrabold text-right">{c.title}</td>
  <td className="p-2 border border-slate-200 text-center font-black">{c.units}</td>
@@ -568,7 +568,7 @@ export default function GradeCodesClient({
  <tbody>
  {qualThresholds.map((t, idx) => (
  <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
- <td className="p-1.5 border border-slate-200 text-center text-slate-500">{idx + 1}</td>
+ <th scope="row" className="p-1.5 border border-slate-200 text-center font-normal text-slate-500">{idx + 1}</th>
  <td className="p-1.5 border border-slate-200">
  <input value={t.label} onChange={e => { const n = [...qualThresholds]; n[idx].label = e.target.value; setQualThresholds(n); }} className="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold" placeholder="مثلاً عالی" />
  </td>

@@ -598,7 +598,7 @@ function AccountsTab({ accounts }: { accounts: AccountRow[] }) {
  const parent = a.parentId ? byId.get(a.parentId) : null;
  return (
  <tr key={a.id} className="border-t border-slate-100">
- <td className="px-2 py-1.5 font-mono">{faNum(a.code)}</td>
+ <th scope="row" className="px-2 py-1.5 font-mono font-normal">{faNum(a.code)}</th>
  <td className="px-2 py-1.5 font-bold text-slate-800">
  <span style={{ paddingInlineStart: `${Math.max(0, a.level - 1) * 10}px` }}>{a.name}</span>
  </td>
@@ -741,14 +741,14 @@ function RulesTab({ rules, accounts }: { rules: PostingRuleRow[]; accounts: Acco
  : '';
  return (
  <tr key={ev.key} className="border-t border-slate-100">
- <td className="px-2 py-1.5">
+ <th scope="row" className="px-2 py-1.5 font-normal">
  <div className="font-bold text-slate-800">{ev.label}</div>
  <div dir="ltr" className="font-mono text-3xs text-slate-400">
  {ev.key}
  </div>
  {!v.exists ? <span className="text-3xs font-bold text-amber-700">تعریف‌نشده</span> : null}
  {v.dirty ? <span className="ms-1 text-3xs font-bold text-indigo-700">• تغییر ذخیره‌نشده</span> : null}
- </td>
+ </th>
  <td className="px-2 py-1.5">
  <select
  className="w-full min-w-40 rounded-lg border border-slate-300 bg-white p-1 text-xs"
@@ -881,7 +881,7 @@ function PeriodsTab({ periods, canReopen }: { periods: PeriodRow[]; canReopen: b
  ) : (
  periods.map((p) => (
  <tr key={p.id} className="border-t border-slate-100">
- <td className="px-2 py-1.5 font-mono font-bold">{faNum(p.title)}</td>
+ <th scope="row" className="px-2 py-1.5 font-mono font-bold">{faNum(p.title)}</th>
  <td className="px-2 py-1.5">{dateFa(p.startDate)}</td>
  <td className="px-2 py-1.5">{dateFa(p.endDate)}</td>
  <td className="px-2 py-1.5 text-center">
@@ -1115,7 +1115,7 @@ function VouchersTab({
  return (
  <Fragment key={v.id}>
  <tr className="border-t border-slate-100">
- <td className="px-2 py-1.5 font-mono font-bold">{faNum(v.voucherNo)}</td>
+ <th scope="row" className="px-2 py-1.5 font-mono font-bold">{faNum(v.voucherNo)}</th>
  <td className="px-2 py-1.5">{dateFa(v.voucherDate)}</td>
  <td className="px-2 py-1.5">
  {v.description || '—'}
@@ -1648,7 +1648,7 @@ export default function AccountingClient(props: AccountingProps) {
  return (
  <div className="space-y-4 pb-6" dir="rtl">
  {/* سربرگ */}
- <div className="overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-l from-indigo-800 via-slate-800 to-slate-900 p-5 text-white shadow-lg">
+ <div className="overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-l from-indigo-800 via-slate-800 to-slate-900 p-5 text-white shadow-lg cartable-header">
  <div className="flex flex-wrap items-start justify-between gap-3">
  <div>
  <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">📒</span> حسابداری و دفتر کل</h1>

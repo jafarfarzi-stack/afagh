@@ -45,7 +45,7 @@ export default async function AdminBiPage() {
  return (
  <div className="space-y-5 p-4" dir="rtl">
  {/* سربرگ */}
- <div className="rounded-3xl border border-indigo-700/50 bg-gradient-to-l from-indigo-950 via-slate-900 to-indigo-900 p-6 text-white shadow-xl">
+ <div className="rounded-3xl border border-indigo-700/50 cartable-header p-6 text-white shadow-xl">
  <div className="flex flex-wrap items-start justify-between gap-4">
  <div>
  <h1 className="text-xl font-extrabold"><span aria-hidden="true">📊</span> هوش تجاری ارزشیابی (BI)</h1>
@@ -101,7 +101,7 @@ export default async function AdminBiPage() {
  <tbody>
  {overview.list.map(s => (
  <tr key={s.staffId} className="border-b border-slate-800 hover:bg-slate-800/40">
- <td className="p-2 font-bold text-slate-100">{s.name}</td>
+ <th scope="row" className="p-2 font-bold text-slate-100">{s.name}</th>
  <td className="p-2 text-slate-400">{s.rank || '—'} / {s.department || '—'}</td>
  <td className={`p-2 font-extrabold ${s.flagged ? 'text-rose-400' : 'text-emerald-400'}`}>{s.score}</td>
  <td className="p-2"><Sparkline points={s.trend} threshold={overview.threshold} /></td>

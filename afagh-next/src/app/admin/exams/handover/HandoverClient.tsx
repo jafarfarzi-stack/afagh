@@ -73,7 +73,7 @@ export default function HandoverClient({
 
  return (
  <div className="space-y-4" dir="rtl">
- <div className="overflow-hidden rounded-2xl border border-slate-800/20 bg-gradient-to-l from-slate-900 via-slate-800 to-indigo-900 p-4 text-white shadow-lg">
+ <div className="overflow-hidden rounded-2xl border border-slate-800/20 cartable-header p-4 text-white shadow-lg">
  <h1 className="text-lg font-black"><span aria-hidden="true">🧾</span> زنجیرهٔ تحویل اوراق امتحان</h1>
  <p className="mt-1 text-xs text-slate-200/90">
  مراقب → مخزن (QR) · نهایی‌سازی مخزن · مخزن → استاد (QR) · استاد → بایگانی (QR، شرط پرداخت حق‌الزحمهٔ تصحیح).

@@ -259,7 +259,7 @@ export default function AdminShortCoursesClient({
  )}
 
  {/* Header Banner */}
- <div className="bg-gradient-to-l from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-3xl p-6 shadow-xl border border-indigo-800/50 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+ <div className="cartable-header text-white rounded-3xl p-6 shadow-xl border border-indigo-800/50 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
  <div>
  <div className="flex items-center gap-2 mb-1">
  <span className="px-2.5 py-0.5 rounded-full text-2xs font-black bg-amber-400 text-slate-950">

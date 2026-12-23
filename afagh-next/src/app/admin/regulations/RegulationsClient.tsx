@@ -264,7 +264,7 @@ export default function RegulationsClient(props: {
  return (
  <div className="space-y-6 text-slate-800" dir="rtl">
  {/* Header Banner */}
- <div className="card !p-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-900 text-white rounded-2xl shadow-xl border-0">
+ <div className="card !p-5 cartable-header text-white rounded-2xl shadow-xl border-0">
  <div className="flex flex-wrap items-center justify-between gap-4">
  <div>
  <div className="flex items-center gap-2 mb-1">
@@ -1292,7 +1292,7 @@ export default function RegulationsClient(props: {
 
  {/* TAB 6: REGULATION SANDBOX / SIMULATOR */}
  {activeTab === 'simulator' && (
- <div className="card !p-5 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-2xl shadow-xl border-0 space-y-4">
+ <div className="card !p-5 cartable-header rounded-2xl shadow-xl border-0 space-y-4">
  <div className="flex items-center justify-between">
  <div>
  <h2 className="font-black text-sm text-white flex items-center gap-2">

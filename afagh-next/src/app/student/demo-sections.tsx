@@ -46,7 +46,7 @@ export function DemoDashboard({
         </>
       ) : (
         <>
-          <div className="card bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white p-6 sm:p-7 rounded-3xl shadow-xl border border-emerald-700/40 relative overflow-hidden">
+          <div className="card bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white p-6 sm:p-7 rounded-3xl shadow-xl border border-emerald-700/40 relative overflow-hidden cartable-header">
             <div className="absolute top-0 left-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex items-center gap-4 sm:gap-5">
@@ -321,7 +321,7 @@ export function DemoChart({ filteredTermTitle }: { filteredTermTitle: string | n
             </div>
             <div><span aria-hidden="true">☑</span> = درس گذرانده‌شده · ☐ = پاس‌نشده</div>
           </div>
-          <div className="card !p-4 bg-gradient-to-r from-emerald-800 to-teal-900 text-white border-0 shadow-md print:hidden">
+          <div className="card !p-4 bg-gradient-to-r from-emerald-800 to-teal-900 text-white border-0 shadow-md print:hidden cartable-header">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="text-base font-extrabold"><span aria-hidden="true">🗺️</span> چارت تحصیلی و کاتالوگ سرفصل دروس مصوب</h1>

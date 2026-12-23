@@ -326,7 +326,7 @@ function ChannelsCard() {
 
 function Header() {
   return (
-    <header className="card p-4 bg-gradient-to-l from-emerald-700 to-teal-800 text-white">
+    <header className="card p-4 bg-gradient-to-l from-emerald-700 to-teal-800 text-white cartable-header">
       <h1 className="text-base sm:text-lg font-black">فارغ‌التحصیلی من</h1>
       <p className="text-2xs text-emerald-100 mt-1 leading-6">
         این فرآیند کاملاً خودکار است؛ لازم نیست درخواستی ثبت کنید یا بین دفاتر مراجعه کنید.

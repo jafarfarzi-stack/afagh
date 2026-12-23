@@ -580,7 +580,7 @@ export default function AdminWorkflowsClient({
  return (
  <div className="space-y-6" dir="rtl">
  {/* هدر صفحه */}
- <div className="bg-gradient-to-l from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-3xl p-6 shadow-xl border border-indigo-700/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+ <div className="cartable-header text-white rounded-3xl p-6 shadow-xl border border-indigo-700/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
  <div>
  <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950">
  موتور گردش کار و مدیریت فرآیند‌ها
@@ -740,9 +740,9 @@ export default function AdminWorkflowsClient({
 
  return (
  <tr key={req.id} className="border-b border-slate-100 hover:bg-slate-50/80 transition">
- <td className="p-3 font-mono font-bold text-indigo-900" dir="ltr">
+ <th scope="row" className="p-3 text-right font-mono font-bold text-indigo-900" dir="ltr">
  {req.trackingCode}
- </td>
+ </th>
  <td className="p-3">
  <p className="font-bold text-slate-900">{req.studentName}</p>
  <p className="text-2xs font-mono text-slate-400" dir="ltr">{req.studentCode}</p>
@@ -1332,7 +1332,7 @@ export default function AdminWorkflowsClient({
        const fmt = (iso: string | null) => iso ? formatJalaliDate(iso) : '';
        return (
         <tr key={proc.id} className={`border-b ${selectedProcessId===proc.id ? 'bg-indigo-50/60' : ''}`}>
-         <td className="p-2 font-bold text-slate-800 whitespace-nowrap">{proc.title}</td>
+         <th scope="row" className="p-2 font-bold text-slate-800 whitespace-nowrap">{proc.title}</th>
          <td className="p-2 whitespace-nowrap">{(p.windowStartAt||p.windowEndAt) ? `${fmt(p.windowStartAt)} تا ${fmt(p.windowEndAt)}` : <span className="text-slate-400">—</span>}</td>
          <td className="p-2 font-mono">{p.maxCountPerTerm ?? <span className="text-slate-400">—</span>}</td>
          <td className="p-2 font-mono">{p.maxUnits ?? <span className="text-slate-400">—</span>}</td>
@@ -1358,7 +1358,7 @@ export default function AdminWorkflowsClient({
  <div className="space-y-6">
  {/* ۰. داشبورد زنده عملیاتی و پرونده‌های فوری (Real-time Operations Dashboard) */}
  {analytics.urgentCases && analytics.urgentCases.length > 0 && (
- <div className="card p-5 bg-gradient-to-r from-red-950 via-slate-900 to-indigo-950 text-white rounded-2xl shadow-lg border border-red-700/50 space-y-4">
+ <div className="card p-5 bg-gradient-to-r from-red-950 via-slate-900 to-indigo-950 text-white rounded-2xl shadow-lg border border-red-700/50 space-y-4 cartable-header">
  <div className="flex items-center justify-between border-b border-red-800/60 pb-3">
  <div className="flex items-center gap-2">
  <span className="w-3 h-3 rounded-full bg-red-500 animate-ping" />
@@ -1575,10 +1575,10 @@ export default function AdminWorkflowsClient({
  <tbody>
  {analytics.staffKpiList.map((st, idx) => (
  <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50">
- <td className="p-3">
+ <th scope="row" className="p-3">
  <p className="font-extrabold text-slate-900">{st.fullName}</p>
  <span className="text-3xs text-slate-400">{roleLabel(st.actorRole)}</span>
- </td>
+ </th>
  <td className="p-3 text-center font-mono font-bold text-indigo-950">
  {st.totalResolved} پرونده
  </td>
@@ -1646,7 +1646,7 @@ export default function AdminWorkflowsClient({
  const schema = processesList.find(p => p.code === detailReq.processCode)?.formSchema ?? null;
  return (
  <tr key={k} className="border-b border-slate-100 last:border-0">
- <td className="p-2 font-bold text-slate-600 bg-slate-50 w-40">{formDataLabel(schema, k)}</td>
+ <th scope="row" className="p-2 font-bold text-slate-600 bg-slate-50 w-40">{formDataLabel(schema, k)}</th>
  <td className="p-2 text-slate-800 whitespace-pre-wrap break-words">{formDataValueLabel(schema, k, v)}</td>
  </tr>
  );

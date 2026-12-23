@@ -103,7 +103,7 @@ export default function ClassSessionsClient({
 
  return (
  <div className="space-y-4" dir="rtl">
- <div className="overflow-hidden rounded-2xl border border-slate-800/20 bg-gradient-to-l from-slate-900 via-slate-800 to-indigo-900 p-4 text-white shadow-lg">
+ <div className="overflow-hidden rounded-2xl border border-slate-800/20 cartable-header p-4 text-white shadow-lg">
  <h1 className="text-lg font-black"><span aria-hidden="true">📅</span> مدیریت جلسات درس</h1>
  <p className="mt-1 text-xs text-slate-200/90">
  انتخاب نیمسال و درس → جدول کامل جلسات با پرچم‌های «تعطیل / فوق‌برنامه / فعال»، مهر‌های زمانی ممیزی،

@@ -581,7 +581,7 @@ export default async function AdminAdvancedSearchPage({
 
   return (
     <div dir="rtl" className="space-y-4">
-      <div className="overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-l from-indigo-800 via-indigo-700 to-slate-900 p-4 text-white shadow-lg sm:p-5">
+      <div className="overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-l from-indigo-800 via-indigo-700 to-slate-900 p-4 text-white shadow-lg sm:p-5 cartable-header">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="flex items-center gap-2 text-lg font-black sm:text-xl">
@@ -801,11 +801,11 @@ export default async function AdminAdvancedSearchPage({
                 <tbody>
                   {studentRows.map(r => (
                     <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50">
-                      <td className="px-3 py-2 font-bold text-slate-800 dark:text-slate-100">
+                      <th scope="row" className="px-3 py-2 font-bold text-slate-800 dark:text-slate-100">
                         <Link href={`/admin/students?f_code=${encodeURIComponent(r.studentCode)}`} prefetch={false} className="text-indigo-700 hover:underline dark:text-indigo-300">
                           {r.fullName}
                         </Link>
-                      </td>
+                      </th>
                       <td className="px-3 py-2 font-mono" dir="ltr">{r.studentCode}</td>
                       <td className="px-3 py-2 font-mono" dir="ltr">{r.nationalCodeMasked || '—'}</td>
                       <td className="px-3 py-2">{r.degreeTitle || '—'}</td>
@@ -836,7 +836,7 @@ export default async function AdminAdvancedSearchPage({
                 <tbody>
                   {courseRows.map(r => (
                     <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50">
-                      <td className="px-3 py-2 font-mono" dir="ltr">{r.code}</td>
+                      <th scope="row" className="px-3 py-2 font-mono font-normal" dir="ltr">{r.code}</th>
                       <td className="px-3 py-2 font-bold text-slate-800 dark:text-slate-100">
                         <Link href="/admin/curriculum" prefetch={false} className="text-indigo-700 hover:underline dark:text-indigo-300">
                           {r.title}
@@ -870,11 +870,11 @@ export default async function AdminAdvancedSearchPage({
                 <tbody>
                   {professorRows.map(r => (
                     <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50">
-                      <td className="px-3 py-2 font-bold text-slate-800 dark:text-slate-100">
+                      <th scope="row" className="px-3 py-2 font-bold text-slate-800 dark:text-slate-100">
                         <Link href="/admin/staff" prefetch={false} className="text-indigo-700 hover:underline dark:text-indigo-300">
                           {r.fullName}
                         </Link>
-                      </td>
+                      </th>
                       <td className="px-3 py-2 font-mono" dir="ltr">{r.staffCode}</td>
                       <td className="px-3 py-2 font-mono" dir="ltr">{r.personnelNo || '—'}</td>
                       <td className="px-3 py-2 font-mono" dir="ltr">{r.nationalCodeMasked || '—'}</td>

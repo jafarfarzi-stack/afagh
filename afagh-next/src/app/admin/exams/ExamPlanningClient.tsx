@@ -308,7 +308,7 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  )}
 
  {/* Header */}
- <div className="bg-gradient-to-l from-indigo-950 via-indigo-900 to-slate-900 text-white rounded-2xl p-5 shadow-lg border border-indigo-700/50 space-y-4">
+ <div className="cartable-header text-white rounded-2xl p-5 shadow-lg border border-indigo-700/50 space-y-4">
  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
  <div>
  <div className="flex items-center gap-2 mb-1">
@@ -377,7 +377,7 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  <tbody>
  {sessions.map((s, idx) => (
  <tr key={s.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
- <td className="p-2.5 border border-slate-200 text-center font-black text-indigo-900">{faNum(idx + 1)}</td>
+ <th scope="row" className="p-2.5 border border-slate-200 text-center font-black text-indigo-900">{faNum(idx + 1)}</th>
  <td className="p-2.5 border border-slate-200 text-center font-bold">{faNum(s.examDate)}</td>
  <td className="p-2.5 border border-slate-200 text-center font-mono font-bold">{faNum(s.startTime)} تا {faNum(s.endTime)}</td>
  <td className="p-2.5 border border-slate-200">
@@ -440,7 +440,7 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  <tbody>
  {courses.map((c, idx) => (
  <tr key={c.offeringId} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
- <td className="p-2.5 border border-slate-200 font-mono text-center font-bold text-indigo-900">{c.courseCode}</td>
+ <th scope="row" className="p-2.5 border border-slate-200 font-mono text-center font-bold text-indigo-900">{c.courseCode}</th>
  <td className="p-2.5 border border-slate-200 font-extrabold text-right" dir="auto">{c.courseTitle}</td>
  <td className="p-2.5 border border-slate-200 text-center font-bold">{faNum(c.groupNumber)}</td>
  <td className="p-2.5 border border-slate-200 font-bold" dir="auto">{c.professorName}</td>

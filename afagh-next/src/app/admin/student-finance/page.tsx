@@ -1,4 +1,4 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { requireRole } from '@/lib/auth';
@@ -212,7 +212,7 @@ export default async function StudentFinancePage({
  return (
  <div className="space-y-4" dir="rtl">
  {/* ── سربرگ premium ── */}
- <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg print:hidden sm:p-5">
+ <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg print:hidden sm:p-5 cartable-header">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div>
  <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">💳</span> امور مالی دانشجویان</h1>
@@ -284,7 +284,7 @@ export default async function StudentFinancePage({
  )}
  {debtors.map(d => (
  <tr key={d.studentCode} className="border-t border-slate-100">
- <td className="p-2 font-semibold text-slate-800">{d.firstName} {d.lastName}</td>
+ <th scope="row" className="p-2 font-semibold text-slate-800">{d.firstName} {d.lastName}</th>
  <td className="p-2 font-mono text-xs text-slate-500 whitespace-nowrap" dir="ltr">{d.studentCode}</td>
  <td className="p-2 font-bold text-rose-700 text-end tabular-nums whitespace-nowrap" dir="ltr">{fa(d.bal)}</td>
  </tr>
@@ -317,7 +317,7 @@ export default async function StudentFinancePage({
  )}
  {pending.map(p => (
  <tr key={p.trackingCode} className="border-t border-slate-100">
- <td className="p-2 font-mono text-xs font-bold text-slate-700 whitespace-nowrap" dir="ltr">{p.trackingCode}</td>
+ <th scope="row" className="p-2 font-mono text-xs font-bold text-slate-700 whitespace-nowrap" dir="ltr">{p.trackingCode}</th>
  <td className="p-2 text-slate-800">{p.firstName} {p.lastName}</td>
  <td className="p-2 text-xs text-slate-600">
  {p.title ?? '—'} · {p.step}
@@ -396,7 +396,7 @@ export default async function StudentFinancePage({
  )}
  {byMethod.map(r => (
  <tr key={r.deposit_type} className="border-t border-slate-100">
- <td className="p-2 font-semibold text-slate-800">{r.deposit_type}</td>
+ <th scope="row" className="p-2 font-semibold text-slate-800">{r.deposit_type}</th>
  <td className="p-2 text-slate-600 text-end tabular-nums whitespace-nowrap" dir="ltr">{fa(r.txn_count)}</td>
  <td className={`p-2 font-bold text-end tabular-nums whitespace-nowrap ${r.total_amount < 0 ? 'text-rose-700' : 'text-emerald-700'}`} dir="ltr">
  {fa(r.total_amount)}

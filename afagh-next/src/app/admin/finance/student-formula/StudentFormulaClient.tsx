@@ -133,7 +133,7 @@ export default function StudentFormulaClient() {
   return (
     <div className="space-y-4" dir="rtl">
       {/* ── سربرگ premium ── */}
-      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg print:hidden sm:p-5">
+      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg print:hidden sm:p-5 cartable-header">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">🎯</span> فرمول ویژهٔ شهریهٔ دانشجو</h1>
@@ -177,10 +177,10 @@ export default function StudentFormulaClient() {
         </label>
       </div>
 
-      <div className="card overflow-x-auto">
-        <table className="w-full min-w-[860px] text-xs rt">
+      <div className="card rt-wrap">
+        <table className="w-full min-w-[860px] text-xs rt dt-head">
           <caption className="sr-only">فرمول ویژهٔ شهریهٔ دانشجو</caption>
-          <thead className="sticky top-0 z-10 bg-white">
+          <thead className="bg-white">
             <tr className="border-b border-slate-200 text-slate-500">
               <th scope="col" className="whitespace-nowrap py-2 px-2 text-start">دانشجو</th>
               <th scope="col" className="whitespace-nowrap py-2 px-2 text-start">دامنه</th>
@@ -194,10 +194,10 @@ export default function StudentFormulaClient() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-slate-100 transition-colors hover:bg-slate-50/70">
-                <td className="py-2 px-2">
+                <th scope="row" className="py-2 px-2 text-right font-normal">
                   <div className="font-medium text-slate-800">{r.studentName}</div>
                   <div className="text-2xs text-slate-500">{r.studentCode}</div>
-                </td>
+                </th>
                 <td className="whitespace-nowrap py-2 px-2 text-start">{r.termTitle}</td>
                 <td className="whitespace-nowrap py-2 px-2 text-end tabular-nums" dir="ltr">{faNum(r.fixedAmount)}</td>
                 <td className="whitespace-nowrap py-2 px-2 text-end tabular-nums" dir="ltr">{faNum(r.perUnitAmount)}</td>

@@ -74,7 +74,7 @@ export default function BiometricChainTab({ state, api }: Props) {
  </div>
 
  {/* Logic Explanation Box */}
- <div className="p-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-2xl space-y-2 text-xs">
+ <div className="p-4 cartable-header text-white rounded-2xl space-y-2 text-xs">
  <h4 className="font-black text-amber-300 text-xs">
  
  <span aria-hidden="true">💡</span> نحوه عملکرد منطق پیوستگی زنجیره‌ای (Chain Matching Logic) برای کلاس‌های پشت‌سرهم:
@@ -113,7 +113,7 @@ export default function BiometricChainTab({ state, api }: Props) {
  log.isFlaggedSuspicious ? 'bg-rose-50/80 font-bold' : 'hover:bg-slate-50'
  }`}
  >
- <td className="p-2.5 font-mono" dir="ltr">{log.staffCode}</td>
+ <th scope="row" className="p-2.5 font-mono font-normal" dir="ltr">{log.staffCode}</th>
  <td className="p-2.5 font-black text-slate-900">{log.profName}</td>
  <td className="p-2.5 text-center font-mono font-bold text-slate-700">{log.sessionDate}</td>
  <td className="p-2.5 font-bold text-indigo-950">

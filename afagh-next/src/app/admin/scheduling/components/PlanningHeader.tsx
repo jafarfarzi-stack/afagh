@@ -51,7 +51,7 @@ export default function PlanningHeader() {
  }, [cohorts, selectedProgramId]);
 
  return (
- <div className="bg-gradient-to-l from-indigo-950 via-indigo-900 to-slate-900 text-white rounded-2xl p-5 shadow-lg border border-indigo-700/50 space-y-4">
+ <div className="cartable-header text-white rounded-2xl p-5 shadow-lg border border-indigo-700/50 space-y-4">
  
  {/* Title Bar */}
  <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">

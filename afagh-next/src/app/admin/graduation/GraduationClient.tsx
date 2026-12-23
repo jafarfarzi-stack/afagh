@@ -130,7 +130,7 @@ export default function GraduationClient({
 
  return (
  <div className="space-y-4" dir="rtl">
- <header className="card p-4 sm:p-5 bg-gradient-to-l from-emerald-800 to-teal-900 text-white">
+ <header className="card p-4 sm:p-5 bg-gradient-to-l from-emerald-800 to-teal-900 text-white cartable-header">
  <h1 className="text-lg sm:text-xl font-black">فارغ‌التحصیلی، تسویه‌حساب و صدور مدارک</h1>
  <p className="text-2xs sm:text-xs text-emerald-100 mt-1 leading-6">
  سامانه رویدادمحور است: با قطعی‌شدن آخرین نمره، پروندهٔ دانشجو خودکار باز می‌شود، به کارتابل مدیر گروه می‌رود،
@@ -228,10 +228,10 @@ export default function GraduationClient({
  <tbody>
  {filtered.map(r => (
  <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50/60">
- <td className="p-2">
+ <th scope="row" className="p-2 font-normal">
  <div className="font-black text-slate-800">{r.fullName}</div>
  <div className="font-mono text-3xs text-slate-500">{faNum(r.studentCode)}</div>
- </td>
+ </th>
  <td className="p-2">{r.majorName ?? '—'}<div className="text-3xs text-slate-500">{r.degreeTitle ?? ''}</div></td>
  <td className="p-2 font-mono">{faNum(r.passedUnits)}/{faNum(r.requiredUnits)}</td>
  <td className="p-2 font-mono">{r.gpa == null ? '—' : faNum(r.gpa)}</td>
@@ -575,7 +575,7 @@ function DeptsTab({ depts, onSave, onDelete, pending }: {
  <tbody>
  {depts.sort((a, b) => a.sortOrder - b.sortOrder).map(d => (
  <tr key={d.id} className="border-t border-slate-100">
- <td className="p-2 font-mono">{d.code}</td>
+ <th scope="row" className="p-2 font-mono font-normal">{d.code}</th>
  <td className="p-2 font-bold">{d.title}</td>
  <td className="p-2">{d.autoCheck === 'FINANCE_LEDGER' ? 'از دفتر مالی' : d.autoCheck === 'HTTP_API' ? 'سرویس بیرونی' : 'دستی'}</td>
  <td className="p-2 font-mono text-3xs">{d.responsibleRoleCode ?? '—'}</td>
@@ -681,7 +681,7 @@ function AlumniTab({ rows, services, pending, onFilter, onResolve }: {
           <tbody>
             {visible.map(r => (
               <tr key={r.id} className="border-t border-slate-100">
-                <td className="p-2 font-mono">{r.trackingCode}</td>
+                <th scope="row" className="p-2 font-mono font-normal">{r.trackingCode}</th>
                 <td className="p-2 font-bold">{r.fullName}<div className="font-mono text-3xs text-slate-500">{faNum(r.studentCode)}</div></td>
                 <td className="p-2">{services.find(s => s.code === r.requestType)?.title ?? r.requestType}</td>
                 <td className="p-2">{r.destination ?? '—'}</td>

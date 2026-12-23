@@ -606,7 +606,7 @@ export default function TemplateEngineClient({ settings, initialTemplates }: { s
  return (
  <div className="space-y-4" dir="rtl">
  {/* Top Banner */}
- <div className="card bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-900 text-white p-5 rounded-3xl shadow-lg border border-indigo-800/40">
+ <div className="card cartable-header text-white p-5 rounded-3xl shadow-lg border border-indigo-800/40">
  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
  <div className="flex items-center gap-3.5">
  <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-3xl shadow-inner">

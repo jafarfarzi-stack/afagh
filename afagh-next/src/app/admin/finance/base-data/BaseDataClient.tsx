@@ -150,7 +150,7 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
   return (
     <div className="space-y-4" dir="rtl">
       {/* ── سربرگ ── */}
-      <div className="overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-l from-indigo-700 via-slate-800 to-slate-900 p-4 text-white shadow-lg print:hidden sm:p-5">
+      <div className="overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-l from-indigo-700 via-slate-800 to-slate-900 p-4 text-white shadow-lg print:hidden sm:p-5 cartable-header">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">🗂️</span> دادهٔ پایهٔ مالی</h1>
@@ -235,7 +235,7 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
       )}
 
       {/* ── جدول ── */}
-      <div className="card overflow-x-auto">
+      <div className="card rt-wrap">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-slate-800">
             {spec.icon} {spec.title}
@@ -276,9 +276,10 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
             </div>
           </div>
         ) : (
-          <table className="w-full min-w-[720px] text-xs rt">
+          <div className="rt-wrap">
+          <table className="w-full min-w-[720px] text-xs rt dt-head">
             <caption className="sr-only">{spec.title}</caption>
-            <thead className="sticky top-0 z-10">
+            <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
                 <th scope="col" className="px-2 py-2 text-right font-bold">#</th>
                 {spec.list.map((c) => (
@@ -292,7 +293,7 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
             <tbody>
               {payload.rows.map((row) => (
                 <tr key={String(row.id)} className="border-b border-slate-100 transition-colors hover:bg-slate-50/70">
-                  <td className="whitespace-nowrap px-2 py-1.5 text-end tabular-nums text-slate-400" dir="ltr">{faId(String(row.id))}</td>
+                  <th scope="row" className="whitespace-nowrap px-2 py-1.5 text-end font-normal tabular-nums text-slate-400" dir="ltr">{faId(String(row.id))}</th>
                   {spec.list.map((c) => (
                     <td key={c} className="whitespace-nowrap px-2 py-1.5 text-slate-800">
                       {cellText(spec, c, row, refs)}
@@ -322,6 +323,7 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>

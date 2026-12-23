@@ -152,7 +152,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  return (
  <div className="space-y-4">
  {/* Top Banner & Title */}
- <div className="card bg-gradient-to-l from-indigo-950 via-slate-900 to-indigo-900 text-white p-5 rounded-2xl shadow-lg border border-indigo-800/40">
+ <div className="card cartable-header text-white p-5 rounded-2xl shadow-lg border border-indigo-800/40">
  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
  <div className="flex items-center gap-3.5">
  <div className="w-12 h-12 rounded-2xl bg-indigo-700/80 border border-indigo-400/30 flex items-center justify-center text-3xl shadow-inner">
@@ -427,7 +427,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  <tbody>
  {selectedDecreeForView.coursesList.map((c, idx) => (
  <tr key={idx} className="border-b">
- <td className="p-2 font-mono" dir="ltr">{c.code}</td>
+ <th scope="row" className="p-2 font-mono font-normal" dir="ltr">{c.code}</th>
  <td className="p-2 font-bold">{c.title}</td>
  <td className="p-2 text-center">گروه {c.group}</td>
  <td className="p-2 text-center font-bold">{c.units} واحد</td>
@@ -566,7 +566,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  <tbody>
  {detailedPayslipRecord.courses.map(crs => (
  <tr key={crs.id} className="border-b border-slate-100">
- <td className="p-2 font-mono" dir="ltr">{crs.courseCode}</td>
+ <th scope="row" className="p-2 font-mono font-normal" dir="ltr">{crs.courseCode}</th>
  <td className="p-2 font-black">{crs.courseTitle}</td>
  <td className="p-2 text-slate-600">{crs.degreeLevel}</td>
  <td className="p-2">{crs.courseType}</td>
@@ -660,7 +660,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  </div>
 
  {/* Net Payable Banner */}
- <div className="p-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-2xl shadow-md flex items-center justify-between">
+ <div className="p-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-2xl shadow-md flex items-center justify-between cartable-header">
  <div>
  <span className="text-xs text-emerald-100 block font-bold">مبلغ خالص قابل پرداخت و واریز به حساب بانکی:</span>
  <span className="font-mono font-black text-xl sm:text-2xl">
