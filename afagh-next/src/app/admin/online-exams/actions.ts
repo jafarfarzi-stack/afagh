@@ -7,7 +7,7 @@ import { redirect } from 'next/navigation';
 import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
-  academic_terms, course_offerings, courses, online_exam_defs, online_exam_offerings,
+  academic_terms, course_offerings, courses, online_exam_attempts, online_exam_defs, online_exam_offerings,
   online_exam_pool_rules,
   online_exam_questions, online_exam_sections, question_bank_items, question_bank_options,
 } from '@/db/schema';
@@ -607,6 +607,13 @@ export async function unpublishExamAction(examId: number): Promise<Result> {
     // UNPUBLISH = گذار PUBLISHED/PENDING_APPROVAL → DRAFT (ماشین حالت)
     if (!canTransitionExamStatus(exam.status, 'DRAFT')) {
       return { ok: false, error: 'این آزمون منتشر نشده است.' };
+    }
+    const [participation] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(online_exam_attempts)
+      .where(and(eq(online_exam_attempts.examId, examId), sql`${online_exam_attempts.startedAt} is not null`));
+    if ((participation?.n ?? 0) > 0 && !user.roles.includes('ADMIN')) {
+      return { ok: false, error: 'حداقل یک دانشجو در این آزمون شرکت کرده است؛ لغو انتشار فقط توسط مدیر امکان‌پذیر است.' };
     }
     await db.transaction(async (tx) => {
       await tx.update(online_exam_defs).set({

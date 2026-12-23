@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatJalaliDateTime } from '@/lib/calendar';
+import { answerObjectionFromGradingAction } from './actions';
 
 type QueueRow = {
   attemptId: number; studentName: string; studentCode: string; attemptNo: number;
@@ -52,6 +53,8 @@ export default function GradingClient({ examId }: { examId: number }) {
   const [grades, setGrades] = useState<Record<number, { score: string; comment: string }>>({});
   const [busy, setBusy] = useState(false);
   const [toast, setToast2] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [replyBusy, setReplyBusy] = useState(false);
 
   const loadList = useCallback(async () => {
     try {
@@ -107,6 +110,26 @@ export default function GradingClient({ examId }: { examId: number }) {
     finally { setBusy(false); }
   };
 
+  const submitReply = async (requestId: number) => {
+    if (replyText.trim().length < 5) {
+      setToast2('پاسخ استاد باید حداقل ۵ کاراکتر باشد.');
+      return;
+    }
+    setReplyBusy(true);
+    try {
+      const r = await answerObjectionFromGradingAction(requestId, replyText.trim());
+      if (r.ok) {
+        setToast2(r.message);
+        setReplyText('');
+        if (openId) {
+          await open(openId);
+          await loadList();
+        }
+      } else setToast2(r.error);
+    } catch { setToast2('ثبت پاسخ ناموفق بود.'); }
+    finally { setReplyBusy(false); }
+  };
+
   const toastBox = toast ? (
     <div className="flex items-center justify-between rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
       <span>{toast}</span><button onClick={() => setToast2(null)} className="font-bold">×</button>
@@ -148,14 +171,35 @@ export default function GradingClient({ examId }: { examId: number }) {
               {detail.objection.reasonText}
             </p>
             {detail.objection.professorReply && (
-              <p className="rounded-lg bg-emerald-50 p-2 text-2xs text-emerald-900">
+              <p className="rounded-lg bg-emerald-50 p-2 text-xs text-emerald-900">
                 پاسخ ثبت‌شدهٔ شما: {detail.objection.professorReply}
               </p>
             )}
+
+            {/* پاسخ مستقیم به اعتراض همان‌جا — بدون رفتن به صفحهٔ «اعتراض و بازبینی» */}
+            {detail.objection.status === 'OBJECTION_PENDING' && (
+              <div className="rounded-xl border border-amber-200 bg-white/80 p-2.5 space-y-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  پاسخ استاد به اعتراض (پس از ثبت، نتیجه به دانشجو اعلان و پیام داده می‌شود)
+                  <textarea value={replyText} onChange={e => setReplyText(e.target.value)} rows={3}
+                    placeholder="دلیل بررسی و نتیجهٔ تصحیح را بنویسید…"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => void submitReply(detail.objection!.id)} disabled={replyBusy}
+                    className="min-h-[44px] flex-1 rounded-lg bg-amber-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+                    ثبت پاسخ و اعلام به دانشجو
+                  </button>
+                  <Link prefetch={false} href="/admin/exam-reviews"
+                    className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700">
+                    اعتراض و بازبینی
+                  </Link>
+                </div>
+              </div>
+            )}
+
             <p className="text-2xs text-amber-900">
-              نمرهٔ سؤال‌ها را در همین صفحه می‌توانید اصلاح و «ثبت نمره» کنید. برای ثبت پاسخ رسمی اعتراض به{' '}
-              <Link prefetch={false} href="/admin/exam-reviews" className="font-bold underline">اعتراض و بازبینی</Link>{' '}
-              بروید.
+              نمرهٔ سؤال‌ها را در همین صفحه می‌توانید اصلاح و «ثبت نمره» کنید؛ سپس پاسخ اعتراض را ثبت نمایید تا نتیجه به دانشجو برسد.
             </p>
           </div>
         )}

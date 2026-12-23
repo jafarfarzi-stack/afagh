@@ -199,33 +199,6 @@ export default function ProfessorAvailabilityClient({ demo = false, professor, t
         </div>
       )}
 
-      {/* اطلاع‌رسانی صادقانه (بدون ادعای نهایی‌سازی ساختگی)
-          بازخورد موبایل: در موبایل توضیحات مقدماتی لازم نیست — از `sm` به بالا
-          نمایش داده می‌شود؛ راهنمای رنگ‌ها داخل خودِ کارت ماتریس هست. */}
-      <div className="hidden sm:flex p-4 bg-gradient-to-r from-sky-900 via-indigo-900 to-blue-900 text-white rounded-2xl shadow-lg border border-sky-600/60 flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-extrabold text-2xs">
-              زمان‌بندی کلاس‌ها
-            </span>
-            <span className="text-xs font-bold text-sky-200">مبنای برنامهٔ هفتگی ترم</span>
-          </div>
-          <p className="font-extrabold text-sm sm:text-base">
-            این ماتریس در پایگاه داده ثبت می‌شود و مدیر گروه هنگام زمان‌بندی دروس به آن استناد می‌کند.
-          </p>
-          <p className="text-xs text-sky-200">
-            برنامهٔ هفتگی نهایی را پس از تأیید گروه از کارتابل خود پیگیری کنید.
-          </p>
-        </div>
-        <Link prefetch={false}
-          href="/professor/schedule"
-          className="px-4 py-2 rounded-xl bg-white text-indigo-950 font-extrabold text-xs shadow hover:bg-sky-50 transition shrink-0 flex items-center gap-1.5"
-        >
-          <span><span aria-hidden="true">🗓️</span> برنامه هفتگی تدریس</span>
-          <span>←</span>
-        </Link>
-      </div>
-
       {/* انتخاب نیمسال و مشخصات — سربرگ اصلی در صفحهٔ والد */}
       <div className="card space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

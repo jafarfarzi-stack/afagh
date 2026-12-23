@@ -446,7 +446,7 @@ export default function ExamBuilderClient({
                 setStartTime(p.time);
               }}
               disabled={!editable}
-              showPicker={false}
+              showPicker={true}
               placeholder="1405/10/20 09:00"
               className="mt-1"
             />
@@ -461,7 +461,7 @@ export default function ExamBuilderClient({
                 setEndTime(p.time);
               }}
               disabled={!editable}
-              showPicker={false}
+              showPicker={true}
               placeholder="1405/10/20 11:00"
               className="mt-1"
             />
@@ -471,9 +471,9 @@ export default function ExamBuilderClient({
             <input value={f.durationMinutes} onChange={e => setF({ ...f, durationMinutes: e.target.value })} disabled={!editable} inputMode="numeric"
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
           </label>
-          <label className="block text-2xs font-bold text-slate-600">
+          <label className="block text-2xs font-bold text-slate-600" title="زمان اضافه برای قطعی اینترنت/ارسال پاسخ‌ها پس از پایان آزمون (به ثانیه). در این مدت سامانه ارسال را می‌پذیرد.">
             مهلت شبکه (ثانیه)
-            <input value={f.graceSeconds} onChange={e => setF({ ...f, graceSeconds: e.target.value })} disabled={!editable} inputMode="numeric"
+            <input value={f.graceSeconds} title="مثلاً ۱۲۰ یعنی ۲ دقیقه بعد از پایان فرصت ارسال وجود دارد" onChange={e => setF({ ...f, graceSeconds: e.target.value })} disabled={!editable} inputMode="numeric"
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
           </label>
           <label className="block text-2xs font-bold text-slate-600">
@@ -677,7 +677,7 @@ export default function ExamBuilderClient({
                       className="w-16 rounded border border-slate-300 px-1.5 py-1 text-2xs disabled:bg-slate-100" />
                   </td>
                   <td className="p-2 text-2xs text-slate-500">
-                    {q.poolGroupId ? 'استخر' : q.hasSnapshot ? 'snapshot' : 'بانک'}
+                    {q.poolGroupId ? 'استخر' : q.hasSnapshot ? 'تصویر لحظه‌ای' : 'بانک'}
                   </td>
                   <td className="p-2 text-center">
                     {editable && <button onClick={() => run(() => removeExamQuestionAction(q.id), 'سؤال حذف شد.')} className="text-2xs text-rose-600">حذف</button>}
@@ -978,7 +978,7 @@ export default function ExamBuilderClient({
             <div className="max-h-[70vh] space-y-3 overflow-auto">
               {questions.map((q, i) => (
                 <div key={q.id} className="rounded-xl border border-slate-200 p-3">
-                  <div className="mb-1 text-2xs text-slate-500">سؤال {i + 1} · {q.type} · {q.score} نمره</div>
+                  <div className="mb-1 text-2xs text-slate-500">سؤال {i + 1} · {QUESTION_TYPE_LABELS[q.type] ?? q.type} · {q.score} نمره</div>
                   <div className="text-sm font-medium">{q.stem}</div>
                   {q.options.length > 0 && (
                     <ul className="mt-2 space-y-1 text-xs">

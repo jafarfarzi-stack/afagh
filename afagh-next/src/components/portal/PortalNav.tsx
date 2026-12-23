@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { PORTAL_THEME, type NavGroup, type PortalSurface } from '@/lib/portal-nav';
-import DensityToggle from '@/components/ui/DensityToggle';
 
 /**
  * سایدبارِ مشترکِ پنج کارتابل — **تنها** جزیرهٔ کلاینتِ ناوبری (برای `usePathname`).
@@ -123,8 +122,7 @@ export default function PortalNav({
       {help && (
         <div className={`shrink-0 border-t p-2 ${th.border}`}>
           <div className="mb-2">
-            <DensityToggle />
-          </div>
+              </div>
           <Link
             href={help.href}
             prefetch={false}
