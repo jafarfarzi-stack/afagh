@@ -165,7 +165,7 @@ export default function AttendanceControlClient({
  key={v}
  type="button"
  onClick={() => setFilter(v)}
- className={`rounded-xl px-3 py-1.5 text-2xs font-black ${
+ className={`rounded-xl min-h-[36px] px-3 py-1.5 text-2xs font-black ${
  filter === v ? 'bg-indigo-800 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
  }`}
  >
@@ -173,34 +173,34 @@ export default function AttendanceControlClient({
  </button>
  ))}
  <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
- <button type="button" onClick={() => setLayout('row')} className={`rounded-lg px-3 py-1 text-3xs font-black ${layout === 'row' ? 'bg-white text-indigo-800 shadow' : 'text-slate-600'}`}>ردیفی</button>
- <button type="button" onClick={() => setLayout('col')} className={`rounded-lg px-3 py-1 text-3xs font-black ${layout === 'col' ? 'bg-white text-indigo-800 shadow' : 'text-slate-600'}`}>ستونی</button>
+ <button type="button" onClick={() => setLayout('row')} className={`rounded-lg min-h-[36px] px-3 py-1 text-3xs font-black ${layout === 'row' ? 'bg-white text-indigo-800 shadow' : 'text-slate-600'}`}>ردیفی</button>
+ <button type="button" onClick={() => setLayout('col')} className={`rounded-lg min-h-[36px] px-3 py-1 text-3xs font-black ${layout === 'col' ? 'bg-white text-indigo-800 shadow' : 'text-slate-600'}`}>ستونی</button>
  </div>
- <select onChange={(e) => { if (e.target.value !== '') window.location.href = '/admin/attendance-control?day=' + e.target.value; }} className="rounded-xl border border-slate-300 px-3 py-1.5 text-2xs font-bold">
+ <select onChange={(e) => { if (e.target.value !== '') window.location.href = '/admin/attendance-control?day=' + e.target.value; }} className="rounded-xl border border-slate-300 min-h-[36px] px-3 py-1.5 text-2xs font-bold">
  <option value="">همهٔ روز‌ها</option>
  {['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنج‌شنبه','جمعه'].map((d, i) => (
  <option key={i} value={i}>{d}</option>
  ))}
  </select>
- <select value={filterFaculty} onChange={(e) => setFilterFaculty(e.target.value)} className="rounded-xl border border-slate-300 px-3 py-1.5 text-2xs font-bold">
+ <select value={filterFaculty} onChange={(e) => setFilterFaculty(e.target.value)} className="rounded-xl border border-slate-300 min-h-[36px] px-3 py-1.5 text-2xs font-bold">
  <option value="">همهٔ دانشکده‌ها</option>
  {[...new Set(rows.map((r) => r.facultyName).filter(Boolean))].map((f) => (
  <option key={f as string} value={f as string}>{f as string}</option>
  ))}
  </select>
- <select value={filterRoom} onChange={(e) => setFilterRoom(e.target.value)} className="rounded-xl border border-slate-300 px-3 py-1.5 text-2xs font-bold">
+ <select value={filterRoom} onChange={(e) => setFilterRoom(e.target.value)} className="rounded-xl border border-slate-300 min-h-[36px] px-3 py-1.5 text-2xs font-bold">
  <option value="">همهٔ اتاق‌ها</option>
  {[...new Set(rows.filter((r) => !filterFaculty || r.facultyName === filterFaculty).map((r) => r.roomName))].map((r) => (
  <option key={r} value={r}>{r}</option>
  ))}
  </select>
- <input value={filterProfCode} onChange={(e) => setFilterProfCode(e.target.value)} placeholder="کد استاد" className="w-24 rounded-xl border border-slate-300 px-3 py-1.5 text-2xs font-bold" dir="ltr" />
- <input value={filterCourseCode} onChange={(e) => setFilterCourseCode(e.target.value)} placeholder="کد درس" className="w-24 rounded-xl border border-slate-300 px-3 py-1.5 text-2xs font-bold" dir="ltr" />
+ <input value={filterProfCode} onChange={(e) => setFilterProfCode(e.target.value)} placeholder="کد استاد" className="w-24 rounded-xl border border-slate-300 min-h-[36px] px-3 py-1.5 text-2xs font-bold" dir="ltr" />
+ <input value={filterCourseCode} onChange={(e) => setFilterCourseCode(e.target.value)} placeholder="کد درس" className="w-24 rounded-xl border border-slate-300 min-h-[36px] px-3 py-1.5 text-2xs font-bold" dir="ltr" />
  <input
  value={q}
  onChange={(e) => setQ(e.target.value)}
  placeholder="جست‌وجوی اتاق / درس / استاد…"
- className="flex-1 min-w-[180px] rounded-xl border border-slate-300 px-3 py-1.5 text-2xs font-bold"
+ className="flex-1 min-w-[180px] rounded-xl border border-slate-300 min-h-[36px] px-3 py-1.5 text-2xs font-bold"
  />
  </div>
 
@@ -292,7 +292,7 @@ export default function AttendanceControlClient({
  type="button"
  disabled={busy}
  onClick={() => record(r)}
- className="shrink-0 rounded-lg bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white text-3xs font-black px-3 py-1.5 shadow-sm"
+ className="shrink-0 rounded-lg bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white text-3xs font-black min-h-[36px] px-3 py-1.5 shadow-sm"
  >
  {busy ? '…' : 'ثبت حضور'}
  </button>

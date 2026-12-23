@@ -30,7 +30,7 @@ function MySummary({ snap }: { snap: RankSnapshot }) {
     <section className="card !p-4 cartable-header bg-gradient-to-r from-emerald-800 to-teal-900 text-white border-0 shadow-md space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-extrabold"><span aria-hidden="true">📊</span> رتبه و مقایسهٔ معدل</h2>
+          <h1 className="text-base font-extrabold"><span aria-hidden="true">📊</span> رتبه و مقایسهٔ معدل</h1>
           <p className="text-xs text-emerald-200 mt-0.5">
             معدل شما بر پایهٔ واحد درس و فقط بر اساس نمرات نهاییِ ثبت‌شده محاسبه می‌شود.
           </p>

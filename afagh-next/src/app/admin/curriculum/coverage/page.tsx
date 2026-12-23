@@ -343,13 +343,13 @@ export default async function CurriculumCoveragePage() {
  <span aria-hidden="true">⚠️</span> دانشجو تا وقتی چارت رشته‌اش منتشر نشده، در صفحهٔ انتخاب واحد هیچ درسی نمی‌بیند.
  </p>
  <div className="flex flex-wrap items-center gap-1.5 text-2xs font-black text-amber-900">
- <span className="px-2.5 py-1 rounded-lg bg-white border border-amber-300">۱. پیش‌نویس</span>
+ <span className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white border border-amber-300">۱. پیش‌نویس</span>
  <span className="text-amber-500">→</span>
- <span className="px-2.5 py-1 rounded-lg bg-white border border-amber-300">۲. ارسال برای بررسی</span>
+ <span className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white border border-amber-300">۲. ارسال برای بررسی</span>
  <span className="text-amber-500">→</span>
- <span className="px-2.5 py-1 rounded-lg bg-white border border-amber-300">۳. تأیید</span>
+ <span className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white border border-amber-300">۳. تأیید</span>
  <span className="text-amber-500">→</span>
- <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white border border-emerald-700">انتشار</span>
+ <span className="min-h-[36px] px-2.5 py-1 rounded-lg bg-emerald-600 text-white border border-emerald-700">انتشار</span>
  </div>
  <p className="text-2xs text-amber-800 leading-relaxed font-bold">
  انتشار، خودش چارت را دوباره اعتبارسنجی می‌کند و چارتی را که «خطای بازدارنده» دارد
@@ -452,7 +452,7 @@ export default async function CurriculumCoveragePage() {
  <Link
  href={`/admin/curriculum?version=${r.newestDraftId}`}
  prefetch={false}
- className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 text-2xs font-extrabold transition"
+ className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 text-2xs font-extrabold transition"
  >
  باز کردن پیش‌نویس
  </Link>

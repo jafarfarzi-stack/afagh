@@ -48,7 +48,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
       <PanelHero
         tone="teal"
         icon="🗂️"
-        eyebrow="کارتابل مدیر گروه"
+        eyebrow={undefined}
         title={`دروس گروه ${dept?.name ?? ''}`.trim()}
         subtitle="تعریف و ویرایش دروسِ گروه؛ ارائه‌های ترم، برنامه‌ریزی درسی و معادل‌سازی از منوی کارتابل در دسترس است."
         stats={[{ label: 'درس ثبت‌شده', value: total.toLocaleString('fa-IR') }]}

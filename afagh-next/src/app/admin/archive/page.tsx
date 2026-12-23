@@ -71,7 +71,7 @@ export default async function ArchivePage() {
  return (
  <div className="space-y-4">
  <div className="card">
- <h2 className="font-bold">بایگانی الکترونیک مدارک</h2>
+ <h1 className="font-bold">بایگانی الکترونیک مدارک</h1>
  <p className="mt-1 text-xs text-slate-500">
  فایل‌ها در فضای ذخیره‌سازی امن سامانه نگهداری می‌شوند؛ در دیتابیس فقط نشانی و اثر انگشت فایل ثبت می‌شود. مشاهدهٔ فایل با پیوند موقت و زمان‌دار انجام می‌شود.
  </p>

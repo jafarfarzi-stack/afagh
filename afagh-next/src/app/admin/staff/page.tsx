@@ -248,7 +248,7 @@ export default async function StaffPage() {
 
  return (
  <div className="card">
- <h2 className="mb-1 font-bold">استاد و کارکنان</h2>
+ <h1 className="mb-1 font-bold">استاد و کارکنان</h1>
  <p className="mb-2 text-xs leading-6 text-slate-500">
  مدیر گروه به پنل مدیر گروه می‌رسد و دروس و ارائه‌های گروه‌های زیر نظر خودش را مدیریت می‌کند. اگر استاد باشد،
  هر دو کارتابل برایش یکی می‌شود و از سربرگ بین‌شان جابه‌جا می‌شود.

@@ -392,16 +392,16 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
                 <td className="p-2.5 text-2xs text-slate-500">{it.usageCount}</td>
                 <td className="p-2.5">
                   <div className="flex flex-wrap justify-center gap-2 text-2xs">
-                    <button onClick={() => setDraft(draftFrom(it))} className="font-bold text-sky-700 hover:underline">ویرایش</button>
+                    <button onClick={() => setDraft(draftFrom(it))} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-sky-700 hover:underline">ویرایش</button>
                     {it.status !== 'APPROVED' && (
-                      <button onClick={() => setStatus(it.id, 'APPROVED')} className="font-bold text-emerald-700 hover:underline">تأیید</button>
+                      <button onClick={() => setStatus(it.id, 'APPROVED')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-emerald-700 hover:underline">تأیید</button>
                     )}
                     {it.status !== 'RETIRED' ? (
-                      <button onClick={() => setStatus(it.id, 'RETIRED')} className="font-bold text-amber-700 hover:underline">بازنشسته</button>
+                      <button onClick={() => setStatus(it.id, 'RETIRED')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-amber-700 hover:underline">بازنشسته</button>
                     ) : (
-                      <button onClick={() => setStatus(it.id, 'DRAFT')} className="font-bold text-slate-700 hover:underline">بازگردانی</button>
+                      <button onClick={() => setStatus(it.id, 'DRAFT')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-slate-700 hover:underline">بازگردانی</button>
                     )}
-                    <button onClick={() => remove(it.id)} className="font-bold text-rose-700 hover:underline">حذف</button>
+                    <button onClick={() => remove(it.id)} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-rose-700 hover:underline">حذف</button>
                   </div>
                 </td>
               </tr>

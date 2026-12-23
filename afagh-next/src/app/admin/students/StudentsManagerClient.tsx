@@ -1334,12 +1334,12 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  {/* چیپ‌های وضعیت — در موبایل پنهان پنهان شده می‌شود */}
  <div className="flex flex-wrap items-center gap-1.5 text-2xs">
  <div className="hidden flex-wrap items-center gap-1.5 md:flex">
- <button onClick={() => nav({ status: 'ALL' })} className={`px-2.5 py-1 rounded-full border font-bold ${(!pg || pg.status === 'ALL') ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`}>
+ <button onClick={() => nav({ status: 'ALL' })} className={`inline-flex min-h-[36px] items-center px-2.5 py-1 rounded-full border font-bold ${(!pg || pg.status === 'ALL') ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`}>
  همه ({(props.statusCounts ?? []).reduce((a, c) => a + c.n, 0).toLocaleString('fa-IR')})
  </button>
  {(props.statusCounts ?? []).map(c => (
  <button key={c.status} onClick={() => nav({ status: c.status })} title={c.status}
- className={`px-2.5 py-1 rounded-full border font-bold ${pg?.status === c.status ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`}>
+ className={`inline-flex min-h-[36px] items-center px-2.5 py-1 rounded-full border font-bold ${pg?.status === c.status ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`}>
  {studentStatusFa(c.status)} <span className="opacity-70">({c.n.toLocaleString('fa-IR')})</span>
  </button>
  ))}

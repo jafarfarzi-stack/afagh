@@ -122,7 +122,7 @@ export function ClientTh<T>({
           onClick={onSort}
           title="مرتب‌سازی"
           aria-label={`مرتب‌سازی بر اساس ${col.label}`}
-          className={`inline-flex min-h-[44px] items-center font-bold hover:text-indigo-700 whitespace-nowrap sm:min-h-0 ${active ? 'text-indigo-700' : ''}`}
+          className={`inline-flex min-h-[44px] items-center font-bold hover:text-indigo-700 whitespace-nowrap sm:min-h-[36px] ${active ? 'text-indigo-700' : ''}`}
         >
           {col.label}{' '}
           <span aria-hidden className="inline-block w-4 text-center">
@@ -137,7 +137,7 @@ export function ClientTh<T>({
           onClick={e => e.stopPropagation()}
           placeholder="فیلتر…"
           aria-label={`فیلتر ${col.label}`}
-          className="mt-1 block min-h-[44px] w-full min-w-0 rounded border border-slate-300 bg-white px-1.5 py-2 text-2xs font-normal sm:min-h-0 sm:h-7 sm:py-0.5"
+          className="mt-1 block min-h-[44px] w-full min-w-0 rounded border border-slate-300 bg-white px-1.5 py-2 text-2xs font-normal sm:min-h-[36px] sm:h-9 sm:py-0.5"
         />
       )}
     </th>
@@ -256,7 +256,7 @@ export function ServerTh({
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
       className={`p-2 align-top ${className ?? ''}`}
     >
-      <button onClick={onSort} title="مرتب‌سازی" aria-label={`مرتب‌سازی بر اساس ${label}`} className={`inline-flex min-h-[44px] items-center font-bold hover:text-indigo-700 whitespace-nowrap sm:min-h-0 ${active ? 'text-indigo-700' : ''}`}>
+      <button onClick={onSort} title="مرتب‌سازی" aria-label={`مرتب‌سازی بر اساس ${label}`} className={`inline-flex min-h-[44px] items-center font-bold hover:text-indigo-700 whitespace-nowrap sm:min-h-[36px] ${active ? 'text-indigo-700' : ''}`}>
         {label}{' '}
         <span aria-hidden className="inline-block w-4 text-center">
           {active ? (dir === 'asc' ? '▲' : '▼') : <span className="opacity-30">⇅</span>}
@@ -268,7 +268,7 @@ export function ServerTh({
           onChange={e => onFilter(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onApply?.(); } }}
           placeholder={filterPlaceholder ?? 'فیلتر…'}
-          className="mt-1 block min-h-[44px] w-full min-w-0 rounded border border-slate-300 bg-white px-1.5 py-2 text-2xs font-normal sm:min-h-0 sm:h-7 sm:py-0.5"
+          className="mt-1 block min-h-[44px] w-full min-w-0 rounded border border-slate-300 bg-white px-1.5 py-2 text-2xs font-normal sm:min-h-[36px] sm:h-9 sm:py-0.5"
         />
       )}
     </th>

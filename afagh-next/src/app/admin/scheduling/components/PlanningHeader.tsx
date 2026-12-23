@@ -65,7 +65,7 @@ export default function PlanningHeader() {
  فاز: {PHASE_LABELS[currentPhase] ?? currentPhase}{isLoadingWorkspace ? ' — در حال بارگذاری…' : ''}
  </span>
  </div>
- <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight">
+ <h1 className="text-xl sm:text-2xl font-extrabold leading-snug tracking-tight">
  
  <span aria-hidden="true">🗓️</span> {isDeptScope ? 'برنامه‌ریزی درسی هوشمند دپارتمان' : 'کارتابل یکپارچه برنامه‌ریزی درسی و چیدمان متمرکز مدیر گروه'}
  </h1>
@@ -80,7 +80,7 @@ export default function PlanningHeader() {
  {!isDeptScope && (
  <button
  onClick={() => setActiveMainTab('DEPT_ROOMS')}
- className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-extrabold text-xs shadow-md transition transform active:scale-95"
+ className="flex min-h-[44px] items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-extrabold text-xs shadow-md transition transform active:scale-95"
  >
  <span><span aria-hidden="true">🏛️</span> مدیریت سهمیهٔ سالن‌ها</span>
  </button>
@@ -88,20 +88,20 @@ export default function PlanningHeader() {
  <button
  onClick={reloadWorkspace}
  disabled={isLoadingWorkspace}
- className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition transform active:scale-95 disabled:opacity-50"
+ className="flex min-h-[44px] items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition transform active:scale-95 disabled:opacity-50"
  >
  <span>{isLoadingWorkspace ? <><span aria-hidden="true">{"⏳"}</span>{" در حال بازخوانی…"}</> : <><span aria-hidden="true">{"📥"}</span>{" بازخوانی کارتابل از سرور"}</>}</span>
  </button>
  <Link prefetch={false}
  href={isDeptScope ? '/group-manager' : '/admin/exams'}
- className="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-700 to-indigo-800 hover:from-indigo-800 hover:to-indigo-900 text-white font-extrabold text-xs border border-indigo-500/50 flex items-center gap-1.5 shadow-md transition"
+ className="inline-flex min-h-[44px] items-center px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-700 to-indigo-800 hover:from-indigo-800 hover:to-indigo-900 text-white font-extrabold text-xs border border-indigo-500/50 flex items-center gap-1.5 shadow-md transition"
  >
  <span>{isDeptScope ? '← بازگشت به کارتابل مدیر گروه' : <><span aria-hidden="true">{"📝"}</span>{" ماژول مدیریت و تخصیص امتحانات ←"}</>}</span>
  </Link>
  {!isDeptScope && (
  <Link prefetch={false}
  href="/admin/curriculum"
- className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition"
+ className="inline-flex min-h-[44px] items-center px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition"
  >
  
  <span aria-hidden="true">📚</span> چارت کلی دانشگاه
@@ -111,7 +111,7 @@ export default function PlanningHeader() {
  </div>
 
  {/* Global Context Bar */}
- <div className="bg-white/10 backdrop-blur-md p-3.5 rounded-xl border border-white/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+ <div className="bg-white/10 backdrop-blur-md p-3.5 rounded-xl border border-white/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 text-xs">
  <div>
  <label className="text-indigo-200 font-bold block mb-1">۱. نیمسال تحصیلی:</label>
  <select

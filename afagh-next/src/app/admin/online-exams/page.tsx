@@ -203,7 +203,7 @@ export default async function OnlineExamsPage({ searchParams }: { searchParams: 
                 <td className="p-2.5 text-2xs text-slate-600">{e.startAt ? formatJalaliDateTime(e.startAt) : '—'}</td>
                 <td className="p-2.5 font-bold text-slate-700">{e.questions}</td>
                 <td className="p-2.5 text-center">
-                  <Link prefetch={false} href={`/admin/online-exams/${e.id}`} className="font-bold text-sky-700 hover:underline">
+                  <Link prefetch={false} href={`/admin/online-exams/${e.id}`} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-sky-700 hover:underline">
                     سازنده / پایش
                   </Link>
                 </td>

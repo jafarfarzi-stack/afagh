@@ -263,9 +263,9 @@ ok(/afagh:admin-shortcuts-disabled/.test(adminNavSrc) && /afagh:admin-shortcuts-
   'میانبرهای مدیریت قابل خاموش‌کردن هستند و تنظیم‌شان ذخیره می‌شود (P2-1)');
 ok(/type="checkbox"/.test(adminShortcutsSrc) && /فعال بودن میانبرهای صفحه‌کلید/.test(adminShortcutsSrc),
   'پنل میانبرها دکمهٔ فعال/غیرفعال دارد (P2-1)');
-ok(/<DensityToggle \/>/.test(adminNavSrc), 'تاگل تراکم جدول در فوتر سایدبار مدیریت هست (P2-4)');
-ok(existsSync(path.join(SRC, 'components', 'ui', 'DensityToggle.tsx')), 'کامپوننت DensityToggle وجود دارد');
-ok(/data-table-density="compact"/.test(globals), 'قاعدهٔ تراکم فشردهٔ جدول در globals.css هست');
+ok(!/DensityToggle/.test(adminNavSrc), 'دکمهٔ تراکم در فوتر سایدبار مدیریت نیست (حذف محصولی)');
+ok(!existsSync(path.join(SRC, 'components', 'ui', 'DensityToggle.tsx')), 'کامپوننت DensityToggle حذف شده است');
+ok(!/html\[data-table-density/.test(globals), 'قاعدهٔ تراکم فشرده در globals.css نیست (دکمهٔ تراکم حذف شد)');
 ok(/--portal-shell-max: 1600px/.test(globals) && /--app-header-h: 6\.5rem/.test(globals),
   'توکن‌های عرض پوسته و ارتفاع هدر منبع واحد دارند (P0-1/P1-1)');
 ok(/\.dt-head thead th\s*\{/.test(globals), 'سرستون چسبان دسکتاپ (.dt-head) در globals.css تعریف شده است (P0-2)');
@@ -331,7 +331,7 @@ ok(/وظیفهٔ بعدی/.test(profDashSrc) && /listInboxForUser/.test(profDash
 ok(/min-h-\[44px\]/.test(read(path.join(SRC, 'app', 'student', 'StudentNav.tsx'))),
   'ردیف‌های شیت و راهنمای موبایل دانشجو کف ۴۴px دارند');
 const portalNavSrc = read(path.join(SRC, 'components', 'portal', 'PortalNav.tsx'));
-ok(!/import DensityToggle|<DensityToggle/.test(portalNavSrc) && /<DensityToggle \/>/.test(read(path.join(SRC, 'app', 'admin', 'AdminNav.tsx'))),
+ok(!/DensityToggle/.test(portalNavSrc) && !/DensityToggle/.test(read(path.join(SRC, 'app', 'admin', 'AdminNav.tsx'))),
   'تاگل تراکم عمداً فقط در سایدبار مدیریت هست؛ در فوتر مشترک پرتال‌ها نیست (تصمیم محصولی)');
 for (const [tf, tl] of [
   ['finance/FinanceTable.tsx', 'مالی'],
@@ -618,12 +618,12 @@ console.log('\n— انسجام P0 دسکتاپ —');
     }
   };
   findDensity(SRC);
-  ok(densityFiles.length === 1 && densityFiles[0] === 'src/components/ui/DensityToggle.tsx',
-    `تنها یک DensityToggle وجود دارد (${densityFiles.length ? densityFiles.join('، ') : 'هیچ'})`);
+  ok(densityFiles.length === 0,
+    `هیچ DensityToggle در کد نیست — دکمهٔ تراکم کامل حذف شد (${densityFiles.join('، ')})`);
   ok(!/html\[data-density/.test(globals), 'قاعدهٔ مردهٔ html[data-density] در globals.css حذف شده است (P0-2)');
   const adminLayout = read(path.join(SRC, 'app', 'admin', 'layout.tsx'));
-  ok(/from '@\/components\/ui\/DensityToggle'/.test(adminLayout), 'سربرگ مدیریت از DensityToggle مشترک استفاده می‌کند (P0-2)');
-  ok(/afagh-table-density/.test(read(path.join(SRC, 'components', 'ui', 'DensityToggle.tsx'))), 'ذخیره‌ساز تراکم فقط کلید afagh-table-density است (P0-2)');
+  ok(!/DensityToggle/.test(adminLayout), 'سربرگ مدیریت دکمهٔ تراکم ندارد (حذف محصولی)');
+  ok(!existsSync(path.join(SRC, 'components', 'ui', 'DensityToggle.tsx')), 'فایل DensityToggle وجود ندارد (حذف کامل)');
 
   // P0-1: آفست سرستون چسبان از توکن ارتفاع سربرگ، نه top: 0
   const dtHead = globals.match(/\.dt-head thead th\s*\{[^}]*\}/)?.[0] ?? '';

@@ -144,9 +144,9 @@ export default function ScheduleClient({
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-sm print:hidden">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-slate-600 font-bold">
+          <h1 className="text-xs text-slate-600 font-bold">
             برنامه هفتگی — <bdi>{term.title}</bdi>
-          </span>
+          </h1>
         </div>
 
         <button

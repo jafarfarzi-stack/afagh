@@ -87,7 +87,7 @@ export default function HandoverClient({
  <select
  value={termId}
  onChange={e => { window.location.href = `/admin/exams/handover?term=${e.target.value}`; }}
- className="mt-1 block min-w-[220px] rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+ className="mt-1 block min-w-[220px] rounded-lg border border-slate-300 min-h-[36px] px-2 py-1.5 text-xs"
  >
  {terms.map(t => <option key={t.id} value={t.id}>{t.title} ({t.termCode}){t.isActive ? ' — فعال' : ''}</option>)}
  </select>
@@ -145,7 +145,7 @@ export default function HandoverClient({
  type="button"
  disabled={pending || !s.hallId}
  onClick={() => void makeQr(`تحویل اوراق سالن ${s.hallName} به مخزن`, `step=VAULT&sessionId=${s.sessionId}&hallId=${s.hallId ?? 0}`)}
- className="rounded-lg bg-indigo-700 px-2 py-1 text-3xs font-black text-white hover:bg-indigo-800 disabled:opacity-40"
+ className="rounded-lg bg-indigo-700 min-h-[36px] px-2 py-1 text-3xs font-black text-white hover:bg-indigo-800 disabled:opacity-40"
  >
  QR تحویل به مخزن
  </button>
@@ -153,7 +153,7 @@ export default function HandoverClient({
  type="button"
  disabled={pending}
  onClick={() => void makeQr(`نهایی‌سازی تحویل جلسه ${s.sessionId}`, `step=FINALIZE&sessionId=${s.sessionId}`)}
- className="mr-1 rounded-lg border border-slate-300 px-2 py-1 text-3xs font-black text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+ className="mr-1 rounded-lg border border-slate-300 min-h-[36px] px-2 py-1 text-3xs font-black text-slate-700 hover:bg-slate-100 disabled:opacity-40"
  >
  QR نهایی‌سازی
  </button>
@@ -161,7 +161,7 @@ export default function HandoverClient({
  type="button"
  disabled={pending}
  onClick={() => finalize(s)}
- className="mr-1 rounded-lg bg-slate-800 px-2 py-1 text-3xs font-black text-white hover:bg-slate-900 disabled:opacity-40"
+ className="mr-1 rounded-lg bg-slate-800 min-h-[36px] px-2 py-1 text-3xs font-black text-white hover:bg-slate-900 disabled:opacity-40"
  >
  نهایی‌سازی
  </button>
@@ -209,7 +209,7 @@ export default function HandoverClient({
  <button
  type="button"
  onClick={() => void makeQr(`بازگشت اوراق ${d.courseCode} به بایگانی`, `step=ARCHIVE&offeringId=${d.offeringId}`)}
- className="rounded-lg bg-emerald-700 px-2 py-1 text-3xs font-black text-white hover:bg-emerald-800"
+ className="rounded-lg bg-emerald-700 min-h-[36px] px-2 py-1 text-3xs font-black text-white hover:bg-emerald-800"
  >
  QR تحویل به بایگانی
  </button>
@@ -217,7 +217,7 @@ export default function HandoverClient({
  <button
  type="button"
  onClick={() => void makeQr(`تحویل اوراق ${d.courseCode} به استاد`, `step=INSTRUCTOR&offeringId=${d.offeringId}`)}
- className="mr-1 rounded-lg border border-indigo-300 bg-indigo-50 px-2 py-1 text-3xs font-black text-indigo-800 hover:bg-indigo-100"
+ className="mr-1 rounded-lg border border-indigo-300 bg-indigo-50 min-h-[36px] px-2 py-1 text-3xs font-black text-indigo-800 hover:bg-indigo-100"
  >
  QR تحویل به استاد
  </button>

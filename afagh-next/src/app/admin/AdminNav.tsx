@@ -7,7 +7,6 @@ import { groupedModules, navModules } from '@/lib/admin-modules';
 import { normalizeFa, faIncludes } from '@/lib/persian-search';
 import type { UniTheme } from '@/lib/university-theme';
 import Icon from '@/components/ui/Icon';
-import DensityToggle from '@/components/ui/DensityToggle';
 import ThemeToggle from '@/components/ThemeToggle';
 import { logoutAction } from '@/app/login/actions';
 import { useFocusTrap } from '@/components/ui/useFocusTrap';
@@ -384,11 +383,8 @@ export default function AdminNav({ roles, permissions, theme, mobileTools, navLa
  )}
  </nav>
 
- {/* دکمهٔ راهنما + تراکمِ جدول‌های ستادی */}
+ {/* راهنمای کارتابل مدیریت */}
  <div className={`border-t ${th.navBorder} p-2 dark:border-slate-700`}>
- <div className="mb-2">
- <DensityToggle />
- </div>
  <Link
  href="/help/admin"
  prefetch={false}

@@ -163,7 +163,7 @@ export default async function AdminHome({
  <PanelHero
  tone="indigo"
  icon="🧭"
- eyebrow="کارتابل مدیریت"
+ eyebrow={undefined}
  title="داشبورد مدیریت جامع"
  subtitle={`${moduleCount.toLocaleString('fa-IR')} بخش در دسترسِ نقش شما — برای ورود به هر حوزه، دستهٔ مربوط را انتخاب کنید.`}
  statsSlot={

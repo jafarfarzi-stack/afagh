@@ -495,13 +495,13 @@ export default function GradeCodesClient({
  <td className="p-2 border border-slate-200 text-center font-black">{c.units}</td>
  <td className="p-2 border border-slate-200 text-center font-bold">{c.recommendedSemester ?? '—'}</td>
  <td className="p-2 border border-slate-200 text-center">
- <select value={c.passGradeStatusCode ?? ''} onChange={e => updateCode(c.courseId, 'passGradeStatusCode', e.target.value)} disabled={saving === c.courseId} className="border border-slate-300 rounded px-1.5 py-1 text-2xs font-bold bg-white max-w-[180px] disabled:opacity-50" title={gradeStatusTitleOf(c.passGradeStatusCode) ?? 'پیش‌فرض: 1'}>
+ <select value={c.passGradeStatusCode ?? ''} onChange={e => updateCode(c.courseId, 'passGradeStatusCode', e.target.value)} disabled={saving === c.courseId} className="border border-slate-300 rounded min-h-[36px] px-1.5 py-1 text-2xs font-bold bg-white max-w-[180px] disabled:opacity-50" title={gradeStatusTitleOf(c.passGradeStatusCode) ?? 'پیش‌فرض: 1'}>
  <option value="">پیش‌فرض (1)</option>
  {GRADE_STATUS_CODES.filter(g => g.passed).map(g => <option key={g.code} value={g.code}>{gradeStatusOptionLabel(g)}</option>)}
  </select>
  </td>
  <td className="p-2 border border-slate-200 text-center">
- <select value={c.failGradeStatusCode ?? ''} onChange={e => updateCode(c.courseId, 'failGradeStatusCode', e.target.value)} disabled={saving === c.courseId} className="border border-slate-300 rounded px-1.5 py-1 text-2xs font-bold bg-white max-w-[180px] disabled:opacity-50" title={gradeStatusTitleOf(c.failGradeStatusCode) ?? 'پیش‌فرض: 2'}>
+ <select value={c.failGradeStatusCode ?? ''} onChange={e => updateCode(c.courseId, 'failGradeStatusCode', e.target.value)} disabled={saving === c.courseId} className="border border-slate-300 rounded min-h-[36px] px-1.5 py-1 text-2xs font-bold bg-white max-w-[180px] disabled:opacity-50" title={gradeStatusTitleOf(c.failGradeStatusCode) ?? 'پیش‌فرض: 2'}>
  <option value="">پیش‌فرض (2)</option>
  {GRADE_STATUS_CODES.filter(g => !g.passed).map(g => <option key={g.code} value={g.code}>{gradeStatusOptionLabel(g)}</option>)}
  </select>
@@ -547,7 +547,7 @@ export default function GradeCodesClient({
  <div className="space-y-3">
  <div className="flex items-center justify-between">
  <h3 className="font-extrabold text-slate-900 text-sm"><span aria-hidden="true">🎓</span> آستانه‌های نمره کیفی</h3>
- <button onClick={() => setQualThresholds([...qualThresholds, { label: '', minValue: '0', maxValue: '20', passed: true }])} className="text-xs bg-amber-600 text-white px-3 py-1.5 rounded-lg font-bold">
+ <button onClick={() => setQualThresholds([...qualThresholds, { label: '', minValue: '0', maxValue: '20', passed: true }])} className="text-xs bg-amber-600 text-white min-h-[36px] px-3 py-1.5 rounded-lg font-bold">
  + افزودن ردیف
  </button>
  </div>
@@ -570,13 +570,13 @@ export default function GradeCodesClient({
  <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
  <th scope="row" className="p-1.5 border border-slate-200 text-center font-normal text-slate-500">{idx + 1}</th>
  <td className="p-1.5 border border-slate-200">
- <input value={t.label} onChange={e => { const n = [...qualThresholds]; n[idx].label = e.target.value; setQualThresholds(n); }} className="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold" placeholder="مثلاً عالی" />
+ <input value={t.label} onChange={e => { const n = [...qualThresholds]; n[idx].label = e.target.value; setQualThresholds(n); }} className="w-full border border-slate-300 rounded min-h-[36px] px-2 py-1 text-xs font-bold" placeholder="مثلاً عالی" />
  </td>
  <td className="p-1.5 border border-slate-200">
- <input type="number" step="0.25" min="0" max="20" value={t.minValue} onChange={e => { const n = [...qualThresholds]; n[idx].minValue = e.target.value; setQualThresholds(n); }} className="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold text-center" />
+ <input type="number" step="0.25" min="0" max="20" value={t.minValue} onChange={e => { const n = [...qualThresholds]; n[idx].minValue = e.target.value; setQualThresholds(n); }} className="w-full border border-slate-300 rounded min-h-[36px] px-2 py-1 text-xs font-bold text-center" />
  </td>
  <td className="p-1.5 border border-slate-200">
- <input type="number" step="0.25" min="0" max="20" value={t.maxValue} onChange={e => { const n = [...qualThresholds]; n[idx].maxValue = e.target.value; setQualThresholds(n); }} className="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold text-center" />
+ <input type="number" step="0.25" min="0" max="20" value={t.maxValue} onChange={e => { const n = [...qualThresholds]; n[idx].maxValue = e.target.value; setQualThresholds(n); }} className="w-full border border-slate-300 rounded min-h-[36px] px-2 py-1 text-xs font-bold text-center" />
  </td>
  <td className="p-1.5 border border-slate-200 text-center">
  <input type="checkbox" checked={t.passed} onChange={e => { const n = [...qualThresholds]; n[idx].passed = e.target.checked; setQualThresholds(n); }} className="w-4 h-4 accent-emerald-600" />

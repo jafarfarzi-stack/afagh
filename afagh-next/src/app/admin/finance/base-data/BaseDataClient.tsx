@@ -160,7 +160,7 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
           </div>
           <button
             onClick={openCreate}
-            className="rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-black backdrop-blur transition hover:bg-white/25"
+            className="rounded-lg border border-white/25 bg-white/15 min-h-[36px] px-3 py-1.5 text-xs font-black backdrop-blur transition hover:bg-white/25"
           >
             ＋ ردیف جدید
           </button>
@@ -178,7 +178,7 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
               setPayload(null);
               setFormOpen(false);
             }}
-            className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+            className={`shrink-0 rounded-lg border min-h-[36px] px-3 py-1.5 text-xs font-bold transition ${
               active === e.key
                 ? 'border-indigo-500 bg-indigo-50 text-indigo-800'
                 : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -217,13 +217,13 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
             <button
               onClick={submit}
               disabled={busy}
-              className="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-black text-white transition hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-lg bg-indigo-600 min-h-[36px] px-4 py-1.5 text-xs font-black text-white transition hover:bg-indigo-700 disabled:opacity-50"
             >
               {editing ? 'ذخیرهٔ تغییرات' : 'ثبت'}
             </button>
             <button
               onClick={() => setFormOpen(false)}
-              className="rounded-lg border border-slate-300 px-4 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-slate-300 min-h-[36px] px-4 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               انصراف
             </button>
@@ -248,7 +248,7 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
               <button
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded border border-slate-300 px-2 py-1 disabled:opacity-40"
+                className="rounded border border-slate-300 min-h-[36px] px-2 py-1 disabled:opacity-40"
               >
                 قبلی
               </button>
@@ -258,7 +258,7 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
               <button
                 disabled={page >= pages}
                 onClick={() => setPage((p) => Math.min(pages, p + 1))}
-                className="rounded border border-slate-300 px-2 py-1 disabled:opacity-40"
+                className="rounded border border-slate-300 min-h-[36px] px-2 py-1 disabled:opacity-40"
               >
                 بعدی
               </button>
@@ -293,17 +293,17 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
             <tbody>
               {payload.rows.map((row) => (
                 <tr key={String(row.id)} className="border-b border-slate-100 transition-colors hover:bg-slate-50/70">
-                  <th scope="row" className="whitespace-nowrap px-2 py-1.5 text-end font-normal tabular-nums text-slate-400" dir="ltr">{faId(String(row.id))}</th>
+                  <th scope="row" className="whitespace-nowrap min-h-[36px] px-2 py-1.5 text-end font-normal tabular-nums text-slate-400" dir="ltr">{faId(String(row.id))}</th>
                   {spec.list.map((c) => (
-                    <td key={c} className="whitespace-nowrap px-2 py-1.5 text-slate-800">
+                    <td key={c} className="whitespace-nowrap min-h-[36px] px-2 py-1.5 text-slate-800">
                       {cellText(spec, c, row, refs)}
                     </td>
                   ))}
-                  <td className="px-2 py-1.5 text-center">
+                  <td className="min-h-[36px] px-2 py-1.5 text-center">
                     <div className="inline-flex items-center gap-1">
                       <button
                         onClick={() => openEdit(row)}
-                        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded px-2 py-1 text-indigo-700 hover:bg-indigo-50"
+                        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded min-h-[36px] px-2 py-1 text-indigo-700 hover:bg-indigo-50"
                         title="ویرایش"
                       >
                         
@@ -311,7 +311,7 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
                       </button>
                       <button
                         onClick={() => remove(row)}
-                        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded px-2 py-1 text-rose-700 hover:bg-rose-50"
+                        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded min-h-[36px] px-2 py-1 text-rose-700 hover:bg-rose-50"
                         title="حذف"
                       >
                         
@@ -346,7 +346,7 @@ function FieldInput({
   terms: Opt[];
 }) {
   const cls =
-    'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none';
+    'w-full rounded-lg border border-slate-300 bg-white min-h-[36px] px-2 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none';
 
   const label = (
     <label className="mb-1 block text-2xs font-bold text-slate-600">

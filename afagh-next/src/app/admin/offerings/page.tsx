@@ -175,10 +175,10 @@ export default async function OfferingsPage({ searchParams }: { searchParams: Pr
  <input type="checkbox" name="isOpen" defaultChecked={!!term?.isEnrollmentOpen} className="ms-2 size-4 align-middle" />
  </label>
  <label className="text-xs text-slate-500">شروع (شمسی)
- <JalaliDateTimeField name="start" defaultValue={toLocalInput(win.start)} className="mt-1" />
+ <JalaliDateTimeField name="start" defaultValue={toLocalInput(win.start)} className="mt-1 min-h-[36px]" />
  </label>
  <label className="text-xs text-slate-500">پایان (شمسی)
- <JalaliDateTimeField name="end" defaultValue={toLocalInput(win.end)} className="mt-1" />
+ <JalaliDateTimeField name="end" defaultValue={toLocalInput(win.end)} className="mt-1 min-h-[36px]" />
  </label>
  <button className="btn-primary">ذخیرهٔ بازه</button>
  </form>

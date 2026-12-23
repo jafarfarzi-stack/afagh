@@ -1,3 +1,4 @@
+import HeaderHeightSync from '@/components/HeaderHeightSync';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { eq } from 'drizzle-orm';
@@ -113,7 +114,7 @@ export default async function ProfessorLayout({ children }: { children: React.Re
 
   return (
     <div className="app-page min-h-screen bg-slate-50 print:!bg-white" dir="rtl">
-            <header className="app-header print:hidden bg-slate-900 text-white sticky top-0 z-40">
+            <header className="app-header print:hidden bg-slate-900 text-white sticky top-0 z-40"><HeaderHeightSync />
         <div className="mx-auto flex max-w-[var(--portal-shell-max)] items-center gap-2 px-3 py-3 sm:px-4">
           {/* ناحیهٔ راست: هویت/زمینه */}
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">

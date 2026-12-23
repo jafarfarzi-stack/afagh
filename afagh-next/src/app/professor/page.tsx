@@ -254,7 +254,7 @@ export default async function ProfessorHome() {
         <PanelHero
           tone="indigo"
           icon="🎓"
-          eyebrow="کارتابل استاد"
+          eyebrow={undefined}
           title="میز کار استاد"
           subtitle={
             term?.title

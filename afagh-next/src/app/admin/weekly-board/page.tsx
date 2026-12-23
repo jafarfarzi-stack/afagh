@@ -92,7 +92,7 @@ function BoardHeader({ logoUrl, title, meta }: {
  {/* صفحه: یک سطر، بدون شلوغی */}
  <div className="print:hidden flex items-center gap-2 pb-2 mb-1 border-b border-slate-200 overflow-hidden">
  {logoUrl && <img src={logoUrl} alt="ارم دانشگاه" className="h-8 w-8 shrink-0 object-contain" />}
- <h2 className="text-sm font-black text-slate-900 truncate shrink-0 max-w-[46%]">{title}</h2>
+ <h1 className="text-sm font-black text-slate-900 truncate shrink-0 max-w-[46%]">{title}</h1>
  <span className="text-slate-300 shrink-0">|</span>
  <p className="text-2xs font-bold text-slate-500 truncate">{meta}</p>
  </div>

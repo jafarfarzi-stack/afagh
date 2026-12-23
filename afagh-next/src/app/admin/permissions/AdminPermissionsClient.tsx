@@ -502,7 +502,7 @@ export default function AdminPermissionsClient({
  <button
  key={cat}
  onClick={() => setSelectedCategory(cat)}
- className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+ className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
  selectedCategory === cat ? 'bg-indigo-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
  }`}
  >
@@ -713,7 +713,7 @@ export default function AdminPermissionsClient({
  </td>
  <td className="p-3 align-top">
  <span
- className={`px-2 py-1 rounded-lg text-3xs font-black whitespace-nowrap ${
+ className={`min-h-[36px] px-2 py-1 rounded-lg text-3xs font-black whitespace-nowrap ${
  statusTone[r.statusLabel] ?? 'bg-slate-100 text-slate-700'
  }`}
  >

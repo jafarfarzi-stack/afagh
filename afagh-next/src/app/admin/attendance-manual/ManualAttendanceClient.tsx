@@ -118,7 +118,7 @@ export default function ManualAttendanceClient({
  <select
  value={termId}
  onChange={e => { window.location.href = `/admin/attendance-manual?term=${e.target.value}`; }}
- className="mt-1 block min-w-[220px] rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+ className="mt-1 block min-w-[220px] rounded-lg border border-slate-300 min-h-[36px] px-2 py-1.5 text-xs"
  >
  {terms.map(t => (
  <option key={t.id} value={t.id}>
@@ -129,7 +129,7 @@ export default function ManualAttendanceClient({
  </label>
  <label className="text-2xs font-bold text-slate-700">
  جست‌وجو (درس/استاد/تاریخ)
- <input value={q} onChange={e => setQ(e.target.value)} className="mt-1 block w-56 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+ <input value={q} onChange={e => setQ(e.target.value)} className="mt-1 block w-56 rounded-lg border border-slate-300 min-h-[36px] px-2 py-1.5 text-xs" />
  </label>
  <label className="flex items-center gap-1 pb-2 text-2xs font-bold text-slate-700">
  <input type="checkbox" checked={onlyMissing} onChange={e => setOnlyMissing(e.target.checked)} />
@@ -220,7 +220,7 @@ export default function ManualAttendanceClient({
  type="button"
  disabled={pending}
  onClick={() => markHeld(r, true)}
- className="rounded-lg bg-indigo-700 px-2.5 py-1 text-3xs font-black text-white transition hover:bg-indigo-800 disabled:opacity-40"
+ className="rounded-lg bg-indigo-700 min-h-[36px] px-2.5 py-1 text-3xs font-black text-white transition hover:bg-indigo-800 disabled:opacity-40"
  >
  تیک تشکیل کلاس
  </button>
@@ -231,7 +231,7 @@ export default function ManualAttendanceClient({
  type="button"
  disabled={pending || !r.staffId}
  onClick={() => act(r, true)}
- className="rounded-lg bg-emerald-700 px-2.5 py-1 text-3xs font-black text-white transition hover:bg-emerald-800 disabled:opacity-40"
+ className="rounded-lg bg-emerald-700 min-h-[36px] px-2.5 py-1 text-3xs font-black text-white transition hover:bg-emerald-800 disabled:opacity-40"
  >
  تأیید حضور
  </button>
@@ -240,7 +240,7 @@ export default function ManualAttendanceClient({
  type="button"
  disabled={pending}
  onClick={() => act(r, false)}
- className="mr-1 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1 text-3xs font-black text-rose-800 transition hover:bg-rose-100 disabled:opacity-40"
+ className="mr-1 rounded-lg border border-rose-300 bg-rose-50 min-h-[36px] px-2.5 py-1 text-3xs font-black text-rose-800 transition hover:bg-rose-100 disabled:opacity-40"
  >
  لغو
  </button>

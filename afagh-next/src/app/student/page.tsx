@@ -106,7 +106,7 @@ export default async function StudentDashboardPage() {
       <PanelHero
         tone="emerald"
         icon={<Icon emoji="🎓" className="h-7 w-7" />}
-        eyebrow="کارتابل دانشجو"
+        eyebrow={undefined}
         title={`سلام ${user.name.split(' ')[0]}`}
         subtitle={
           term?.title
