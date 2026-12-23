@@ -140,7 +140,7 @@ export default async function StudentCardPrintPage({ params }: { params: Promise
  />
  </div>
  )}
- <PrintIssuerFooter issuer={issuer} className="mt-2 border-t border-slate-300 pt-1 text-[8px] text-slate-600 print:text-black" />
+ <PrintIssuerFooter issuer={issuer} className="mt-2 border-t border-slate-300 pt-1 text-[12px] text-slate-600 print:text-black" />
  </div>
  </div>
  );

@@ -112,7 +112,7 @@ async function StudentDocBody({ kind, studentId, uniId }: { kind: string; studen
         <div className="transcript-print-area mx-auto bg-white shadow" style={{ width, maxWidth: '100%' }}>
           <div dangerouslySetInnerHTML={{ __html: html }} />
           {/* صادرکنندهٔ نسخه — داخل ناحیهٔ چاپی تا روی کاغذ بیاید */}
-          <PrintIssuerFooter issuer={issuer} className="border-t border-slate-300 px-4 py-1 text-[8px] text-slate-600 print:text-black" />
+          <PrintIssuerFooter issuer={issuer} className="border-t border-slate-300 px-4 py-1 text-[12px] text-slate-600 print:text-black" />
         </div>
       )}
     </>

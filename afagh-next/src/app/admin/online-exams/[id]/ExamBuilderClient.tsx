@@ -7,6 +7,7 @@ import type { ExamSettingsInput } from '@/lib/online-exam-builder';
 import { splitJalaliDateTime } from '@/lib/online-exam-builder';
 import { toGregorian, toJalali } from '@/lib/calendar';
 import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
+import Modal from '@/components/ui/Modal';
 import type { BankQuestionInput } from '@/lib/question-bank-core';
 import type { AnswerKey, ExamType, LevelCut, LockdownLevel, ReviewMatrix } from '@/lib/online-exam-types';
 import {
@@ -803,12 +804,7 @@ export default function ExamBuilderClient({
 
       {/* ساخت سؤال جدید همانجا */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3">
-          <div className="my-6 w-full max-w-2xl rounded-2xl bg-white p-4 shadow-xl">
-            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-              <h2 className="font-black">سؤال جدید (همانجا)</h2>
-              <button onClick={() => setCreateOpen(false)} className="text-xl text-slate-400">×</button>
-            </div>
+        <Modal open onClose={() => setCreateOpen(false)} title="سؤال جدید (همانجا)" size="lg" dismissable={false}>
             <p className="mb-3 text-2xs text-slate-500">
               سؤال در بانک با مالکیتِ شما ذخیره و همان لحظه به همین آزمون اضافه میشود — نیازی به رفتن به صفحهٔ بانک سؤال نیست.
             </p>
@@ -895,18 +891,12 @@ export default function ExamBuilderClient({
                 ساخت و افزودن
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* بارگذاری یکجای سؤال */}
       {importOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3">
-          <div className="my-6 w-full max-w-2xl rounded-2xl bg-white p-4 shadow-xl">
-            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-              <h2 className="font-black">بارگذاری گروهی سؤال</h2>
-              <button onClick={() => setImportOpen(false)} className="text-xl text-slate-400">×</button>
-            </div>
+        <Modal open onClose={() => setImportOpen(false)} title="بارگذاری گروهی سؤال" size="lg" dismissable={false}>
             <p className="text-2xs leading-5 text-slate-600">
               فایل اکسل/CSV را با همان قالب بانک سؤال بارگذاری کنید. سؤالها به درسِ همین آزمون تعلق میگیرند،
               بهصورت پیشنویس در بانک ذخیره و مستقیم به آزمون هم اضافه میشوند.
@@ -930,18 +920,12 @@ export default function ExamBuilderClient({
                   : importPreview.error}
               </div>
             )}
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* انتخاب سؤال */}
       {pickerOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3">
-          <div className="my-6 w-full max-w-4xl rounded-2xl bg-white p-4 shadow-xl">
-            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-              <h2 className="font-black">افزودن سؤال از بانک</h2>
-              <button onClick={() => setPickerOpen(false)} className="text-xl text-slate-400">×</button>
-            </div>
+        <Modal open onClose={() => setPickerOpen(false)} title="افزودن سؤال از بانک" size="lg" dismissable={false}>
             <div className="mb-2 flex gap-2">
               <input value={pickerQ} onChange={e => setPickerQ(e.target.value)} placeholder="جستجو…"
                 className="w-64 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
@@ -980,18 +964,12 @@ export default function ExamBuilderClient({
                 افزودن {picked.length > 0 ? `(${picked.length})` : ''}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* پیش‌نمایش */}
       {previewOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3">
-          <div className="my-6 w-full max-w-3xl rounded-2xl bg-white p-4 shadow-xl">
-            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-              <h2 className="font-black">پیش‌نمایش دانشجو</h2>
-              <button onClick={() => setPreviewOpen(false)} className="text-xl text-slate-400">×</button>
-            </div>
+        <Modal open onClose={() => setPreviewOpen(false)} title="پیش‌نمایش دانشجو" size="lg">
             <div className="max-h-[70vh] space-y-3 overflow-auto">
               {questions.map((q, i) => (
                 <div key={q.id} className="rounded-xl border border-slate-200 p-3">
@@ -1013,8 +991,7 @@ export default function ExamBuilderClient({
                 </div>
               )}
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

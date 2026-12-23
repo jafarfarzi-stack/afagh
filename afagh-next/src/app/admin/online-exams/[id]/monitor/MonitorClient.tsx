@@ -8,6 +8,7 @@ import {
 } from '@/lib/online-exam-integrity';
 import { formatJalaliDateTime, formatJalaliTime } from '@/lib/calendar';
 import { askConfirm } from '@/lib/ui-feedback';
+import Modal from '@/components/ui/Modal';
 
 type Row = {
   attemptId: number | null; studentId: number; studentName: string; studentCode: string; attemptNo: number; status: string;
@@ -622,13 +623,8 @@ export default function MonitorClient({ examId, initial }: { examId: number; ini
 
       {/* مودال ثبت تخلف — فهرست فارسی به‌جای کدهای انگلیسی window.prompt */}
       {incidentFor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" dir="rtl">
-          <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow-xl space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-black text-slate-900">ثبت گزارش تخلف — {incidentFor.studentName}</h2>
-              <button type="button" onClick={() => setIncidentFor(null)} aria-label="بستن"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-xl text-slate-500 hover:bg-slate-100">×</button>
-            </div>
+        <Modal open onClose={() => setIncidentFor(null)} title={`ثبت گزارش تخلف — ${incidentFor.studentName}`} dismissable={false}>
+          <div className="space-y-3">
             <label className="block text-xs font-bold text-slate-700">
               نوع تخلف
               <select value={incidentType} onChange={e => setIncidentType(e.target.value)}
@@ -655,7 +651,7 @@ export default function MonitorClient({ examId, initial }: { examId: number; ini
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

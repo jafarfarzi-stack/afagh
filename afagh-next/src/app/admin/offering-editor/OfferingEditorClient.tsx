@@ -146,7 +146,7 @@ export default function OfferingEditorClient({ terms }: { terms: { id: number; t
  <tbody>
  {filtered.map(r => (
  <tr key={r.offeringId} className="border-t border-slate-100">
- <td className="p-2"><b>{r.code}</b> {r.title}<div className="text-3xs text-slate-500">{r.professorName}</div></td>
+ <th scope="row" className="p-2 font-normal"><b>{r.code}</b> {r.title}<div className="text-3xs text-slate-500">{r.professorName}</div></th>
  <td className="p-2 text-center">{r.groupNumber}</td>
  <td className="p-2 text-center">{r.capacity}</td>
  <td className="p-2 text-center">{r.enrolledCount}</td>
@@ -200,7 +200,7 @@ export default function OfferingEditorClient({ terms }: { terms: { id: number; t
  title="از تخصیصِ اتاق به ارث رسیده — برای تغییر، در صفحهٔ «تخصیص کارشناس به اتاق‌ها» عوض کنید"
  >
  {experts.find(x => x.userId === id)?.name ?? `#${id}`}
- <span className="text-[9px] font-black opacity-70">اتاق</span>
+ <span className="text-[12px] font-black opacity-70">اتاق</span>
  </span>
  ))}
  <select

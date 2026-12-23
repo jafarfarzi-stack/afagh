@@ -242,12 +242,12 @@ ok(/notifyExamSubmit/.test(engineSrc) && /eventCode: 'EXAM_SUBMITTED'/.test(engi
 ok(/user_notification_prefs/.test(engineSrc), 'emit اعلان به ترجیح کاربر (examEvents) احترام میگذارد');
 ok(existsSync(path.join(ROOT, 'drizzle', '0184_user_notification_prefs.sql')),
   'مهاجرت ۰۱۸۴ جدول user_notification_prefs را میسازد');
-ok(existsSync(path.join(SRC, 'app', 'api', 'student', 'notifications', 'route.ts')),
-  'API مرکز اعلان دانشجو (GET/POST) موجود است');
-const bellSrc = read(path.join(SRC, 'app', 'student', 'online-exams', 'NotificationsBell.tsx'));
-ok(/NotificationsBell/.test(studentExams) && /aria-expanded/.test(bellSrc),
+ok(existsSync(path.join(SRC, 'app', 'api', 'notifications', 'route.ts')),
+  'API مرکز اعلان (GET/POST) موجود است');
+const bellSrc = read(path.join(SRC, 'components', 'notifications', 'NotificationBell.tsx'));
+ok(/NotificationBell/.test(studentExams) && /aria-expanded/.test(bellSrc),
   'زنگ اعلان در صفحهٔ آزمونها نصب و با aria-expanded قابل دسترس است');
-ok(/'pref'/.test(read(path.join(SRC, 'app', 'api', 'student', 'notifications', 'route.ts'))),
+ok(/'pref'/.test(read(path.join(SRC, 'app', 'api', 'notifications', 'route.ts'))),
   'تغییر ترجیح اعلان آزمون از سمت کلاینت ذخیره میشود');
 const gradingEngine = read(path.join(SRC, 'lib', 'online-exam-grading-engine.ts'));
 ok(/notifyGradePublished/.test(gradingEngine) && /result\.status === 'GRADED'/.test(gradingEngine),
@@ -331,8 +331,8 @@ ok(/وظیفهٔ بعدی/.test(profDashSrc) && /listInboxForUser/.test(profDash
 ok(/min-h-\[44px\]/.test(read(path.join(SRC, 'app', 'student', 'StudentNav.tsx'))),
   'ردیف‌های شیت و راهنمای موبایل دانشجو کف ۴۴px دارند');
 const portalNavSrc = read(path.join(SRC, 'components', 'portal', 'PortalNav.tsx'));
-ok(/import DensityToggle/.test(portalNavSrc) && /<DensityToggle \/>/.test(portalNavSrc),
-  'تاگل تراکم جدول در فوتر سایدبار مشترک پرتال‌ها هست');
+ok(!/import DensityToggle|<DensityToggle/.test(portalNavSrc) && /<DensityToggle \/>/.test(read(path.join(SRC, 'app', 'admin', 'AdminNav.tsx'))),
+  'تاگل تراکم عمداً فقط در سایدبار مدیریت هست؛ در فوتر مشترک پرتال‌ها نیست (تصمیم محصولی)');
 for (const [tf, tl] of [
   ['finance/FinanceTable.tsx', 'مالی'],
   ['staff/StaffTable.tsx', 'کارکنان'],
@@ -371,7 +371,7 @@ ok(/items-stretch/.test(studentNavSrc) && /items-stretch/.test(professorNavSrc),
 ok(/<p className="font-extrabold[^"]*">منوی استاد<\/p>/.test(professorNavSrc)
   && /<p className="font-extrabold[^"]*">منوی دانشجو<\/p>/.test(studentNavSrc),
   'هدر شیت استاد و دانشجو عنوان «منوی …» دارد');
-ok(/bottom-0 inset-x-0/.test(adminNavSrc) && /rounded-t-3xl/.test(adminNavSrc)
+ok(/top-0 inset-x-0/.test(adminNavSrc) && /rounded-b-3xl/.test(adminNavSrc)
   && !/absolute top-0 right-0 h-full w-80/.test(adminNavSrc),
   'منوی مدیریت در موبایل شیت پایین است (نه کشوی راست)؛ دسکتاپ سایدبار می‌ماند');
 const adminLayoutSrc2 = read(path.join(SRC, 'app', 'admin', 'layout.tsx'));
@@ -389,7 +389,7 @@ ok(/w-20 shrink-0 lg:hidden/.test(studentLayoutSrc2) && /w-20 shrink-0 lg:hidden
 console.log('\n— همسان‌سازی موبایل همهٔ کارتابل‌ها (مدیرگروه/مراقب/دانش‌آموخته + سطوح عمومی) —');
 const mobilePortalNavSrc = read(path.join(SRC, 'components', 'portal', 'MobilePortalNav.tsx'));
 ok(/fixed top-3 right-3/.test(mobilePortalNavSrc) && /useFocusTrap/.test(mobilePortalNavSrc)
-  && /bottom-0 inset-x-0/.test(mobilePortalNavSrc),
+  && /top-0 inset-x-0/.test(mobilePortalNavSrc),
   'منوی موبایل مشترک (شناور قرصی + شیت پایین + دام فوکوس) برای کارتابل‌های بدون الگو هست');
 ok(/بیشتر/.test(mobilePortalNavSrc) && /bottomHrefSet/.test(mobilePortalNavSrc)
   && /بیشتر/.test(adminNavSrc) && /bottomGroups/.test(adminNavSrc),
@@ -430,7 +430,6 @@ console.log('\n— باقیمانده‌های P0 (تب فعال، هدف لمس
 const navActiveFiles: [string, string][] = [
   ['StudentNav.tsx', read(path.join(SRC, 'app', 'student', 'StudentNav.tsx'))],
   ['ProfessorNav.tsx', read(path.join(SRC, 'app', 'professor', 'ProfessorNav.tsx'))],
-  ['MobileTabBar.tsx', read(path.join(SRC, 'components', 'MobileTabBar.tsx'))],
   ['PortalNav.tsx', read(path.join(SRC, 'components', 'portal', 'PortalNav.tsx'))],
   ['MobilePortalNav.tsx', read(path.join(SRC, 'components', 'portal', 'MobilePortalNav.tsx'))],
   ['AdminNav.tsx', read(path.join(SRC, 'app', 'admin', 'AdminNav.tsx'))],
@@ -578,6 +577,32 @@ console.log('\n— درخواست‌های زندهٔ UX —');
     && mcListBlock.includes('/professor/grades?offeringId=${item.id}')
     && mcListBlock.includes('/professor/lesson-plan/${item.id}'),
     'کارت جایگزین موبایل، سه دکمهٔ حضور و غیاب/ثبت نمره/طرح درس را دارد');
+
+  // ۱۲) برگهٔ چاپی ماتریس از فهرست/مرتب‌سازی فعلیِ بالای صفحه پیروی می‌کند
+  const matrixSheet = read(path.join(SRC, 'app', 'professor', 'attendance', 'AttendanceMatrixSheet.tsx'));
+  ok(/students\s*\?\s*:\s*StudentInfo\[\]/.test(matrixSheet)
+    && /const list = students \?\? offering\.students/.test(matrixSheet)
+    && (attendance.match(/students=\{visibleStudents\}/g) ?? []).length === 1
+    && /totalStudents=\{currentOffering\.students\.length\}/.test(attendance),
+    'برگهٔ چاپی ماتریس حضور، از ترتیب/فیلتر فعلیِ فهرست دانشجویان پیروی می‌کند');
+
+  // ۱۳) دکمهٔ وضعیت در فهرست کارتی موبایل: متن = وضعیت فعلی (نه اقدام بعدی)
+  ok(/ROSTER_STATUS_UI/.test(attendance)
+    && /\{ui\.label\}/.test(attendance)
+    && /\{isAbsent \? 'حاضر' : 'غایب'\}/.test(attendance) === false,
+    'متن دکمهٔ وضعیت موبایل، وضعیتِ ثبت‌شدهٔ فعلی را نشان می‌دهد و رنگ هم همان وضعیت است');
+
+  // ۱۴) شمارهٔ ردیف = موقعیت بصری پس از مرتب‌سازی/جست‌وجو (هم موبایل، هم دسکتاپ)
+  ok((attendance.match(/visibleStudents\.map\(\(st, i\) => \{/g) ?? []).length === 2
+    && /const rowNo = i \+ 1;/.test(attendance)
+    && !/rosterBaseOrder\.get\(st\.id\)/.test(attendance),
+    'شمارهٔ ردیف بعد از مرتب‌سازی «نام» با ترتیب بصری می‌خواند (موبایل و دسکتاپ)');
+
+  // ۱۵) متن دکمهٔ صفحهٔ حضور پیشنهادی استاد
+  const availability = read(path.join(SRC, 'app', 'professor', 'availability', 'ProfessorAvailabilityClient.tsx'));
+  ok(availability.includes('ثبت ساعات حضور پیشنهادی')
+    && !availability.includes('ثبت ماتریس ساعات حضور (پایگاه داده)'),
+    'دکمهٔ صفحهٔ حضور پیشنهادی، برچسب «ثبت ساعات حضور پیشنهادی» دارد');
 }
 
 // ── انسجام P0 دسکتاپ (نقشهٔ اصلاح گزارش دسکتاپ؛ گاردهای «وجود» این‌ها را نمی‌گرفتند) ──

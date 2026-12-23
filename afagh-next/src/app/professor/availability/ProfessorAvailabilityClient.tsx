@@ -309,7 +309,7 @@ export default function ProfessorAvailabilityClient({ demo = false, professor, t
                             : 'bg-rose-100 text-rose-900 border-rose-300'
                         }`}>
                           <span>{status === 'PREF' ? <><span aria-hidden="true">{"🟩"}</span>{" اولویت اصلی"}</> : status === 'AVAIL' ? <><span aria-hidden="true">{"🟨"}</span>{" در صورت لزوم"}</> : <><span aria-hidden="true">{"🟥"}</span>{" عدم حضور"}</>}</span>
-                          <span className="hidden sm:block text-[9px] opacity-80">
+                          <span className="hidden sm:block text-[12px] opacity-80">
                             {status === 'PREF' ? 'اولویت تدریس' : status === 'AVAIL' ? 'ساعت آزاد' : 'خارج از دانشگاه'}
                           </span>
                         </div>

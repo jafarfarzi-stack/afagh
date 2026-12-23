@@ -447,7 +447,7 @@ export default function FinancialTranscript({
             {logoUrl ? (
               <img src={logoUrl} alt="آرم دانشگاه" className="mb-1 h-12 w-12 shrink-0 object-contain" />
             ) : (
-              <span className="mb-1 rounded border border-dashed border-slate-300 px-1.5 py-1 text-[9px] text-slate-400">ارم دانشگاه</span>
+              <span className="mb-1 rounded border border-dashed border-slate-300 px-1.5 py-1 text-[12px] text-slate-400">ارم دانشگاه</span>
             )}
             <h2 className="border-b border-slate-800 pb-0.5 px-4 text-base font-black tracking-wide text-slate-950">کارنامهٔ مالی دانشجو</h2>
             <p className="mt-0.5 text-3xs text-slate-600">صورت وضعیت بدهی، تخفیف، پوشش، پرداخت، چک و وام — ترم‌به‌ترم</p>
@@ -472,7 +472,7 @@ export default function FinancialTranscript({
                   style={{ objectFit: 'cover', objectPosition: '50% 30%' }}
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-[9px] text-slate-400">عکس</div>
+                <div className="flex h-full w-full items-center justify-center text-[12px] text-slate-400">عکس</div>
               )}
             </div>
           </div>
@@ -485,13 +485,13 @@ export default function FinancialTranscript({
       {!isFinance && !official && (
         <div className="tr-unverified-band mx-4 mb-2 mt-1.5 flex flex-wrap items-center justify-between gap-2 border-2 border-amber-700 bg-amber-50 px-2 py-1 text-3xs font-black text-amber-950">
           <span><span aria-hidden="true">⚠️</span> این کارنامه تا تأیید و مهر کارشناس امور مالی <u>غیرقابل استناد</u> است.</span>
-          <span className="shrink-0 font-mono text-[9px] text-amber-900">وضعیت: در انتظار تأیید</span>
+          <span className="shrink-0 font-mono text-[12px] text-amber-900">وضعیت: در انتظار تأیید</span>
         </div>
       )}
       {!isFinance && official && (
         <div className="tr-official-band mx-4 mb-2 mt-1.5 flex flex-wrap items-center justify-between gap-2 border-2 border-emerald-700 bg-emerald-50 px-2 py-1 text-3xs font-black text-emerald-950">
           <span><span aria-hidden="true">✅</span> این کارنامه با تأیید کارشناس امور مالی، دارای <u>رمز استعلام اصالت (QR)</u> است.</span>
-          <span className="shrink-0 font-mono text-[9px] text-emerald-900">وضعیت: تأییدشده</span>
+          <span className="shrink-0 font-mono text-[12px] text-emerald-900">وضعیت: تأییدشده</span>
         </div>
       )}
             </td>
@@ -565,7 +565,7 @@ export default function FinancialTranscript({
               <td className="border border-slate-300 px-1.5 py-1">{faDigits(student.birthCertNo || '—')}</td>
               <td className="border border-slate-300 bg-slate-100 px-1.5 py-1 font-bold text-slate-700">وضعیت مالی</td>
               <td className="border border-slate-300 px-1.5 py-1">
-                <span className={`rounded-full border px-2 py-0.5 text-[9px] font-black ${grand.cls}`}>{grand.text}</span>
+                <span className={`rounded-full border px-2 py-0.5 text-[12px] font-black ${grand.cls}`}>{grand.text}</span>
               </td>
             </tr>
             {/* شناسه‌های سند — قبلاً در ستون چپ سربرگ بود؛ با انتقال عکس به سربرگ
@@ -618,10 +618,10 @@ export default function FinancialTranscript({
                       <div key={t.termId} className="term-block break-inside-avoid overflow-hidden rounded-lg border border-slate-700">
                         <div className="flex items-center justify-between gap-1 border-b border-slate-700 bg-slate-100 px-2 py-1.5">
                           <div className="min-w-0">
-                            <div className="text-[8px] font-medium text-slate-500">نام نیمسال</div>
+                            <div className="text-[12px] font-medium text-slate-500">نام نیمسال</div>
                             <h4 className="text-2xs font-black text-slate-900"><TermTitle t={t} /></h4>
                           </div>
-                          <span className={`shrink-0 rounded-full border px-1.5 py-px text-[9px] font-black ${b.cls}`}>{b.text}</span>
+                          <span className={`shrink-0 rounded-full border px-1.5 py-px text-[12px] font-black ${b.cls}`}>{b.text}</span>
                         </div>
                         {/* سربرگ ترم: وضع نیمسال + مبنای نرخ + کد گروه تعرفه.
                             «وضع نیمسال» همیشه چاپ میشود (حتی اگر داده نداشته باشد)
@@ -631,7 +631,7 @@ export default function FinancialTranscript({
                             ⚠ کد‌ها همگی از دیتابیس میآیند: ثابت از «قالب نیمسال ورود»،
                             متغیر از tuition_term_tariff همان سال. پیشتر هر سه کد
                             یک tariffGroupCode تکراری بودند؛ اینجا جدا و درستاند. */}
-                        <div className="tr-term-meta grid grid-cols-2 gap-x-2 gap-y-0.5 border-b border-slate-200 bg-white px-2 py-1 text-[9px] leading-tight sm:grid-cols-3 lg:grid-cols-6">
+                        <div className="tr-term-meta grid grid-cols-2 gap-x-2 gap-y-0.5 border-b border-slate-200 bg-white px-2 py-1 text-[12px] leading-tight sm:grid-cols-3 lg:grid-cols-6">
                           <div className="min-w-0"><span className="text-slate-500">نیمسال: </span><b className="font-mono font-bold text-slate-800" dir="ltr">{priceCode(t.termCode)}</b></div>
                           <div className="min-w-0"><span className="text-slate-500">وضعیت دانشجو: </span><b className="font-bold text-slate-800">{t.statusTitle || '—'}</b></div>
                           <div className="min-w-0"><span className="text-slate-500">کد ثابت: </span><b className="font-mono font-bold text-slate-800" dir="ltr">{priceCode(t.fixedPriceCode)}</b></div>
@@ -641,8 +641,8 @@ export default function FinancialTranscript({
                         </div>
                         {t.courses && t.courses.length > 0 && (
                           <div className="border-t border-slate-200">
-                            <p className="bg-slate-50 px-2 py-1 text-[9px] font-black text-slate-700">ریز شهریه متغیر دروس</p>
-                            <table className="tr-term-table tr-fin-courses w-full border-collapse text-[9px] rt" style={{ tableLayout: 'fixed' }}>
+                            <p className="bg-slate-50 px-2 py-1 text-[12px] font-black text-slate-700">ریز شهریه متغیر دروس</p>
+                            <table className="tr-term-table tr-fin-courses w-full border-collapse text-[12px] rt" style={{ tableLayout: 'fixed' }}>
                               <caption className="sr-only">ریز شهریهٔ متغیر دروس</caption>
                               {/* ۱۱ ستون دقیقِ سند قدیمی سما — بدون «ردیف».
                                   جدول RTL است: اولین <th scope="col"> سمت راست قرار میگیرد،
@@ -711,13 +711,13 @@ export default function FinancialTranscript({
                         {showEvents && t.events.some((e) => e.kind !== 'CHARGE') && (
                           <ul className="space-y-0.5 border-t border-slate-200 bg-slate-50/60 px-2 py-1.5">
                             {t.events.filter((e) => e.kind !== 'CHARGE').map((e, i) => (
-                              <li key={i} className="flex items-start justify-between gap-1 text-[9px]">
+                              <li key={i} className="flex items-start justify-between gap-1 text-[12px]">
                                 <span className="min-w-0 flex-1 text-slate-600">
                                   <span className="font-bold text-slate-700">{EVENT_LABEL[e.kind] || e.kind}:</span>{' '}
                                   <span className="break-words">{e.label}</span>
                                   {/* نوع واریز — ستون مستقل، نه تکرارِ داخل پرانتزِ شرح */}
                                   {e.depositType ? (
-                                    <span className="mx-1 inline-block whitespace-nowrap rounded border border-sky-300 bg-sky-50 px-1 py-px align-middle text-[8px] font-bold text-sky-800">
+                                    <span className="mx-1 inline-block whitespace-nowrap rounded border border-sky-300 bg-sky-50 px-1 py-px align-middle text-[12px] font-bold text-sky-800">
                                       {e.depositType}
                                     </span>
                                   ) : null}
@@ -744,7 +744,7 @@ export default function FinancialTranscript({
                                       «یادداشت اصل» چاپ نمی‌شود، پس نباید باعثِ
                                       رندرِ یک خطِ خالی شود. */}
                                   {(e.receiptNo || e.payerName || e.accountNo || e.cardNo || e.voucherNo || e.payTypeCode != null || e.recorderName) && (
-                                    <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0 text-[8px] leading-tight text-slate-500">
+                                    <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0 text-[12px] leading-tight text-slate-500">
                                       {e.receiptNo && <Meta k="فیش" v={faDigits(e.receiptNo)} mono />}
                                       {e.payerName && (
                                         <Meta
@@ -926,7 +926,7 @@ export default function FinancialTranscript({
               {/* فوتر صادرکننده — در پاصفحه تکرار می‌شود تا روی هر برگهٔ چاپی
                   معلوم باشد چه کسی سند را صادر/چاپ کرده (درخواست کاربر) */}
               {issuerName ? (
-                <div className="border-t border-slate-300 px-4 py-1 text-[8px] text-slate-600 print:text-black">
+                <div className="border-t border-slate-300 px-4 py-1 text-[12px] text-slate-600 print:text-black">
                   چاپ/صدور توسط: <span className="font-bold">{issuerName}</span>{issuerRole ? ` — ${issuerRole}` : ''} · سامانهٔ آفاق
                 </div>
               ) : null}
@@ -983,7 +983,7 @@ function TotalsBlock({
               {/* تفکیکِ شهریه در همان خانه — کارشناس مالی بدون بازکردن ترم‌ها
                   می‌بیند چه سهمی ثابت و چه سهمی متغیر است. */}
               {(sumFixed > 0 || sumVariable > 0) && (
-                <span className="mt-0.5 block text-[9px] font-medium text-slate-500">
+                <span className="mt-0.5 block text-[12px] font-medium text-slate-500">
                   ثابت {fa(sumFixed)} · متغیر {fa(sumVariable)}
                 </span>
               )}
@@ -993,7 +993,7 @@ function TotalsBlock({
               {/* تفکیکِ تخفیف — «از چه نوعی و چقدر». بدون این خط، کارشناس مالی
                   فقط یک عدد می‌بیند و نمی‌تواند آن را با سما تطبیق بدهد. */}
               {breakdown.length > 0 && (
-                <span className="mt-0.5 block space-y-0.5 text-[8px] font-medium text-slate-500">
+                <span className="mt-0.5 block space-y-0.5 text-[12px] font-medium text-slate-500">
                   {breakdown.map((d) => (
                     <span key={d.key} className="block">
                       {d.label}: {fa(d.amount)}
@@ -1008,12 +1008,12 @@ function TotalsBlock({
                   بدون این خط، کارشناس مالی نمی‌فهمد پوشش «سندِ واریز» دارد
                   یا فقط تخفیفِ دفتری است. */}
               {(totals.sponsorshipsFromDeposits ?? 0) > 0 && (
-                <span className="mt-0.5 block text-[9px] font-medium text-slate-500">
+                <span className="mt-0.5 block text-[12px] font-medium text-slate-500">
                   از واریز بنیاد {fa(totals.sponsorshipsFromDeposits ?? 0)}
                 </span>
               )}
               {(totals.charityCoverage ?? 0) > 0 && (
-                <span className="mt-0.5 block text-[9px] font-medium text-teal-700">
+                <span className="mt-0.5 block text-[12px] font-medium text-teal-700">
                   از خیرین {fa(totals.charityCoverage ?? 0)}
                 </span>
               )}
@@ -1071,7 +1071,7 @@ function TermSummary({ t, priorBalance = 0 }: { t: TranscriptTermView; priorBala
   for (let i = 0; i < items.length; i += 3) grid.push(items.slice(i, i + 3));
 
   return (
-    <table className="tr-fin-sum w-full border-collapse border border-slate-700 text-[9px] rt" style={{ tableLayout: 'fixed' }}>
+    <table className="tr-fin-sum w-full border-collapse border border-slate-700 text-[12px] rt" style={{ tableLayout: 'fixed' }}>
       <caption className="sr-only">خلاصهٔ مالی ترم</caption>
       <colgroup>
         {[0, 1, 2].map((i) => (
@@ -1255,7 +1255,7 @@ export function TermCompactTable({
           ) : null}
         </tfoot>
       </table>
-      <p className="mt-1 text-[9px] font-bold text-slate-600">
+      <p className="mt-1 text-[12px] font-bold text-slate-600">
         کل دوره: شهریهٔ ثابت {fa(sumFixed)} · شهریهٔ متغیر {fa(sumVariable)} · خالص {fa(totalNet)} ریال
       </p>
     </div>
@@ -1273,7 +1273,7 @@ export function FullDiscountSection({ terms }: { terms: TranscriptTermView[] }) 
   return (
     <div className="tr-breakdown break-inside-avoid mt-2 rounded-lg border border-violet-300 bg-violet-50/70 px-2 py-1.5">
       <h4 className="mb-1 text-2xs font-black text-violet-900">شرح تخفیف‌های صددرصدی</h4>
-      <ul className="space-y-0.5 text-[9px] text-slate-700">
+      <ul className="space-y-0.5 text-[12px] text-slate-700">
         {full.map((t) => (
           <li key={t.termId} className="flex flex-wrap items-baseline justify-between gap-1">
             <span className="font-bold">

@@ -95,7 +95,7 @@ export default async function DegreePrintPage(props: { params: Promise<{ id: str
       ) : (
         <div className="transcript-print-area mx-auto bg-white shadow" style={{ width, maxWidth: '100%' }}>
           <div dangerouslySetInnerHTML={{ __html: html }} />
-          <PrintIssuerFooter issuer={issuer} className="border-t border-slate-300 px-4 py-1 text-[8px] text-slate-600 print:text-black" />
+          <PrintIssuerFooter issuer={issuer} className="border-t border-slate-300 px-4 py-1 text-[12px] text-slate-600 print:text-black" />
         </div>
       )}
     </div>

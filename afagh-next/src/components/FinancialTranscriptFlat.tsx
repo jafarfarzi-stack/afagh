@@ -619,15 +619,15 @@ export default function FinancialTranscriptFlat({
                   • تأییدنشده: «غیرقابل استناد / در انتظار تأیید»
                   • تأییدشده: نوار سبز رسمیت + QR. */}
               {!isFinance && !official && (
-                <div className="tr-unverified-band mx-4 mb-2 mt-1.5 flex flex-wrap items-center justify-between gap-2 border-2 border-amber-700 bg-amber-50 px-2 py-1 text-[9px] font-black text-amber-950">
+                <div className="tr-unverified-band mx-4 mb-2 mt-1.5 flex flex-wrap items-center justify-between gap-2 border-2 border-amber-700 bg-amber-50 px-2 py-1 text-[12px] font-black text-amber-950">
                   <span><span aria-hidden="true">⚠️</span> این کارنامه تا تأیید و مهر کارشناس امور مالی <u>غیرقابل استناد</u> است.</span>
-                  <span className="shrink-0 font-mono text-[8px] text-amber-900">وضعیت: در انتظار تأیید</span>
+                  <span className="shrink-0 font-mono text-[12px] text-amber-900">وضعیت: در انتظار تأیید</span>
                 </div>
               )}
               {!isFinance && official && (
-                <div className="tr-official-band mx-4 mb-2 mt-1.5 flex flex-wrap items-center justify-between gap-2 border-2 border-emerald-700 bg-emerald-50 px-2 py-1 text-[9px] font-black text-emerald-950">
+                <div className="tr-official-band mx-4 mb-2 mt-1.5 flex flex-wrap items-center justify-between gap-2 border-2 border-emerald-700 bg-emerald-50 px-2 py-1 text-[12px] font-black text-emerald-950">
                   <span><span aria-hidden="true">✅</span> این کارنامه با تأیید کارشناس امور مالی، دارای <u>رمز استعلام اصالت (QR)</u> است.</span>
-                  <span className="shrink-0 font-mono text-[8px] text-emerald-900">وضعیت: تأییدشده</span>
+                  <span className="shrink-0 font-mono text-[12px] text-emerald-900">وضعیت: تأییدشده</span>
                 </div>
               )}
             </td>
@@ -1142,7 +1142,7 @@ export default function FinancialTranscriptFlat({
               </div>
               {/* فوتر صادرکننده — در پاصفحه تکرار می‌شود (درخواست کاربر) */}
               {issuerName ? (
-                <div className="border-t border-slate-300 px-4 py-1 text-[8px] text-slate-600 print:text-black">
+                <div className="border-t border-slate-300 px-4 py-1 text-[12px] text-slate-600 print:text-black">
                   چاپ/صدور توسط: <span className="font-bold">{issuerName}</span>{issuerRole ? ` — ${issuerRole}` : ''} · سامانهٔ آفاق
                 </div>
               ) : null}

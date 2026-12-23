@@ -163,7 +163,7 @@ export default function OfficialTranscriptView({
    </button>
   ) : (t.termStatusTitle || '—')} · <b className={t.probation ? 'text-red-700' : 'text-emerald-700'}>{t.probation ? 'مشروط' : 'عادی'}</b></span>
  </div>
- <table className="tr-term-table w-full text-[9px] rt rt--scroll" style={{ tableLayout: 'fixed' }}>
+ <table className="tr-term-table w-full text-[12px] rt rt--scroll" style={{ tableLayout: 'fixed' }}>
  <caption className="sr-only">دروس ترم</caption>
  <colgroup>
  {/* کدِ درس باید یک‌خطی بماند: با ۱۵٪، کدِ ۷ رقمی می‌شکست و ردیف
@@ -194,8 +194,8 @@ export default function OfficialTranscriptView({
  }}
  title={canEditGrades && onEditGrade ? 'برای ویرایش یا ثبت نمره کلیک کنید' : undefined}
  >
- <td className="whitespace-nowrap p-1 font-mono text-center text-[8px]" dir="ltr">{faDigits(r.courseCode)}</td>
- <td className={`tr-course-title p-1 leading-[1.12] ${(r.courseTitle || '').length > 18 ? 'text-[8px] break-words' : ''}`}>
+ <td className="whitespace-nowrap p-1 font-mono text-center text-[12px]" dir="ltr">{faDigits(r.courseCode)}</td>
+ <td className={`tr-course-title p-1 leading-[1.12] ${(r.courseTitle || '').length > 18 ? 'text-[12px] break-words' : ''}`}>
  {r.courseTitle}
  {r._excludedByRegulation && (
  <span className="block text-[7px] text-amber-600 font-bold">({r._excludedByRegulation} اعمال شد)</span>
@@ -203,12 +203,12 @@ export default function OfficialTranscriptView({
  </td>
  <td className="p-1 text-center font-mono">{r.units == null ? '—' : faStr(r.units, 1)}</td>
  <td className="tr-grade-cell p-1 text-center font-mono font-bold whitespace-nowrap">{gradeCell(r)}</td>
- <td className="p-1 text-center text-[8px]">{statusCell(r)}</td>
+ <td className="p-1 text-center text-[12px]">{statusCell(r)}</td>
  </tr>
  ))}
  </tbody>
  </table>
- <div className="tr-term-footer border-t-2 border-slate-400 text-[9px] px-1 py-1 space-y-0.5 bg-slate-50">
+ <div className="tr-term-footer border-t-2 border-slate-400 text-[12px] px-1 py-1 space-y-0.5 bg-slate-50">
  {/* سطر ۱ — برچسب «نیمسال» hanging است و سطر عمداً nowrap: قبلاً این سطر
      در ستونِ یک‌سوم صفحه دو خط می‌شد و جدول را می‌شکست. */}
  <p className="tr-term-sum">
@@ -241,7 +241,7 @@ export default function OfficialTranscriptView({
  </div>
  {/* آرم در وسط، نام دانشگاه زیرِ آن (درخواست کاربر) */}
  <div className="flex flex-1 flex-col items-center">
- {printOptions.showLogo ? (logoUrl ? <img src={logoUrl} alt="آرم دانشگاه" className="max-h-16 max-w-16 object-contain" /> : <span className="text-[9px] text-slate-400 border border-dashed border-slate-300 rounded p-1">آرم دانشگاه</span>) : null}
+ {printOptions.showLogo ? (logoUrl ? <img src={logoUrl} alt="آرم دانشگاه" className="max-h-16 max-w-16 object-contain" /> : <span className="text-[12px] text-slate-400 border border-dashed border-slate-300 rounded p-1">آرم دانشگاه</span>) : null}
  <p className="mt-1 text-center text-3xs">موسسه آموزش عالی غیرانتفاعی - غیردولتی آفاق</p>
  </div>
  {/* عکس دانشجو — چپ‌چین در انتهای سربرگ. کادرِ ۳×۴ِ ثابت با
@@ -269,7 +269,7 @@ export default function OfficialTranscriptView({
  {printOptions.unverified && (
  <div className="tr-unverified-band flex flex-wrap items-center justify-between gap-2 border-b-2 border-rose-700 bg-rose-50 px-3 py-1 text-2xs font-black text-rose-950">
  <span><span aria-hidden="true">⚠️</span> نسخهٔ غیرقابل استناد — فاقد اعتبار اداری (بدون رمز تایید)</span>
- <span className="shrink-0 text-[9px] font-bold text-rose-800">واترمارک فعال است</span>
+ <span className="shrink-0 text-[12px] font-bold text-rose-800">واترمارک فعال است</span>
  </div>
  )}
  </td></tr>
@@ -284,7 +284,7 @@ export default function OfficialTranscriptView({
  {/* راهنمای کد وضع نمره — فقط اگر تیک سما روشن و کدی در کارنامه استفاده شده باشد */}
  {printOptions.showLegend && statusLegend.size > 0 && (
  <tr><td className="tr-doc-cell">
- <div className="border-t-2 border-slate-700 px-3 py-1.5 text-[9px] bg-slate-50 leading-relaxed">
+ <div className="border-t-2 border-slate-700 px-3 py-1.5 text-[12px] bg-slate-50 leading-relaxed">
  <b>توضیح وضع نمرات:</b>{' '}
  {[...statusLegend.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([code, title]) => (
  <span key={code} className="inline-block ml-3">
@@ -319,9 +319,9 @@ export default function OfficialTranscriptView({
  </div>
  )}
  {printOptions.thesisQualitative && (
- <p className="text-slate-500 text-[9px]">توضیح: نمرهٔ دروس پایان‌نامه/رساله به‌صورت کیفی درج شده است ({thesisLegend(summary.passGrade)}).</p>
+ <p className="text-slate-500 text-[12px]">توضیح: نمرهٔ دروس پایان‌نامه/رساله به‌صورت کیفی درج شده است ({thesisLegend(summary.passGrade)}).</p>
  )}
- <p className="text-center text-slate-500 text-[9px]">سیستم مدیریت آموزش دانشگاه‌ها — آفاق · شماره دانشجویی <b className="font-mono">{faDigits(student.studentCode)}</b> · تاریخ تهیه <b className="font-mono">{faDigits(todayJalali())}</b></p>
+ <p className="text-center text-slate-500 text-[12px]">سیستم مدیریت آموزش دانشگاه‌ها — آفاق · شماره دانشجویی <b className="font-mono">{faDigits(student.studentCode)}</b> · تاریخ تهیه <b className="font-mono">{faDigits(todayJalali())}</b></p>
  {/* جدول وضعیت دروس گذرانده — در فضای خالیِ پانوشت کنارِ QR (درخواست کاربر) */}
  {printOptions.showBreakdown && (
  <div className="tr-breakdown border-t border-slate-300 pt-1">
@@ -399,7 +399,7 @@ export default function OfficialTranscriptView({
  </div>
  )}
    {issuerName && (
-   <div className="mt-2 border-t border-slate-300 px-2 py-1 text-[8px] text-slate-600 print:text-black">
+   <div className="mt-2 border-t border-slate-300 px-2 py-1 text-[12px] text-slate-600 print:text-black">
     چاپ/صدور توسط: <span className="font-bold">{issuerName}</span>{issuerRole ? ` — ${issuerRole}` : ''} · سامانهٔ آفاق
    </div>
   )}

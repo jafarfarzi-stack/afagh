@@ -13,7 +13,7 @@ import { logoutAction } from '@/app/login/actions';
 import { useFocusTrap } from '@/components/ui/useFocusTrap';
 
 /**
- * منوی کارتابل مدیریت — دکمهٔ ثابت بالا-راست + شیت پایین در موبایل
+ * منوی کارتابل مدیریت — دکمهٔ ثابت بالا-راست + شیت بالای صفحه در موبایل
  * (الگوی یکسان با استاد/دانشجو) و سایدبار دائمی در دسکتاپ؛ با جست‌وجو.
  *
  * بازطراحیِ بصری (بدونِ تغییرِ داده، نقش یا مسیر):
@@ -233,7 +233,7 @@ export default function AdminNav({ roles, permissions, theme, mobileTools, navLa
  <div
  ref={panelRef}
  className={`${open ? 'fixed inset-0 z-50' : 'hidden'} lg:static lg:inset-auto lg:z-auto lg:block lg:shrink-0 print:hidden`}
- {...(open ? { role: 'dialog', 'aria-modal': true as const, 'aria-label': 'منوی مدیریت' } : {})}
+ {...(open ? { role: 'dialog', 'aria-modal': true as const, 'aria-label': navLabel } : {})}
  >
  {/* پس‌زمینهٔ نیمه‌شفاف (فقط موبایل) */}
  <div className="absolute inset-0 bg-slate-950/60 lg:hidden" onClick={() => setOpen(false)} aria-hidden />

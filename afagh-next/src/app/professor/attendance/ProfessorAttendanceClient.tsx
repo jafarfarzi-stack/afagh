@@ -1637,7 +1637,7 @@ export default function ProfessorAttendanceClient({
                         <button
                           type="button"
                           onClick={() => setStudentStatus(st.id, 'PRESENT')}
-                          className={`px-2.5 py-1.5 rounded-xl font-bold text-2xs transition ${
+                          className={`min-h-[44px] px-2.5 py-1.5 rounded-xl font-bold text-2xs transition ${
                             recorded?.status === 'PRESENT'
                               ? 'bg-emerald-600 text-white shadow-xs'
                               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -1649,7 +1649,7 @@ export default function ProfessorAttendanceClient({
                         <button
                           type="button"
                           onClick={() => setStudentStatus(st.id, 'ABSENT')}
-                          className={`px-2.5 py-1.5 rounded-xl font-bold text-2xs transition ${
+                          className={`min-h-[44px] px-2.5 py-1.5 rounded-xl font-bold text-2xs transition ${
                             recorded?.status === 'ABSENT'
                               ? 'bg-rose-600 text-white shadow-xs'
                               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -1661,7 +1661,7 @@ export default function ProfessorAttendanceClient({
                         <button
                           type="button"
                           onClick={() => setStudentStatus(st.id, 'EXCUSED')}
-                          className={`px-2.5 py-1.5 rounded-xl font-bold text-2xs transition ${
+                          className={`min-h-[44px] px-2.5 py-1.5 rounded-xl font-bold text-2xs transition ${
                             recorded?.status === 'EXCUSED'
                               ? 'bg-amber-500 text-slate-950 shadow-xs'
                               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -1673,7 +1673,7 @@ export default function ProfessorAttendanceClient({
                         <button
                           type="button"
                           onClick={() => setStudentStatus(st.id, 'LATE')}
-                          className={`px-2.5 py-1.5 rounded-xl font-bold text-2xs transition ${
+                          className={`min-h-[44px] px-2.5 py-1.5 rounded-xl font-bold text-2xs transition ${
                             recorded?.status === 'LATE'
                               ? 'bg-sky-600 text-white shadow-xs'
                               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -1691,7 +1691,7 @@ export default function ProfessorAttendanceClient({
                               max={60}
                               value={sessionAtt.lateMinutes || 15}
                               onChange={e => setStudentLateMinutes(st.id, Number(e.target.value))}
-                              className="w-12 border border-slate-300 rounded-lg p-1 text-center font-bold text-xs"
+                              className="min-h-[44px] w-12 border border-slate-300 rounded-lg p-1 text-center font-bold text-xs"
                             />
                             <span className="text-3xs text-slate-500">دقیقه</span>
                           </div>
