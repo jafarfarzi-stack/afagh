@@ -14,7 +14,7 @@ export default async function ProfVirtualClassRecordingsPage() {
       <PanelHero
         tone="indigo"
         icon="🎬"
-        eyebrow="کارتابل استاد"
+        eyebrow={undefined}
         title="ضبط جلسات"
         subtitle="فقط ضبط‌های کلاس‌های آنلاین ارائه‌هایی نمایش داده می‌شوند که استاد آن‌ها هستید. باز کردن هر ضبط در تاریخچهٔ ممیزی ثبت می‌شود."
       >

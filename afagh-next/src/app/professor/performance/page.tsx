@@ -72,7 +72,7 @@ export default async function ProfessorPerformancePage({ embedded = false }: { e
         <PanelHero
           tone="indigo"
           icon="📈"
-          eyebrow="کارتابل استاد"
+          eyebrow={undefined}
           title="کارنامهٔ عملکرد"
           subtitle={
             <>

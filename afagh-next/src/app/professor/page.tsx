@@ -265,17 +265,6 @@ export default async function ProfessorHome() {
         />
       </div>
 
-      {showOnlineExamCard && (
-        <div className="order-4">
-          <Link prefetch={false} href="/admin/online-exams" className="card flex items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-violet-50/70 p-3 transition hover:border-violet-300 hover:bg-violet-50 sm:p-4">
-            <div className="min-w-0">
-              <p className="text-sm font-black text-violet-950"><span aria-hidden="true">🧪 </span>آزمون آنلاین</p>
-              <p className="mt-0.5 text-xs text-violet-800">ساخت، برگزاری و بررسی آزمون‌های آنلاین درس‌های شما</p>
-            </div>
-            <span className="shrink-0 text-sm font-bold text-violet-700" aria-hidden="true">ورود ←</span>
-          </Link>
-        </div>
-      )}
 
       {/* وظیفهٔ بعدی (نقشهٔ موبایل P1-2 — همتای کارتابل دانشجو؛ مجاز در سند
           تصمیم §۴): مهم‌ترین کارِ بازِ استاد در یک نوار — کلاسِ زندهٔ آنلاین ←
@@ -340,6 +329,19 @@ export default async function ProfessorHome() {
           <div>
             <h3 className="font-extrabold text-3xs sm:text-sm text-slate-900 leading-tight">کلاس آنلاین</h3>
             <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 leading-4">مدیریت و ورود به کلاس‌های برخط</p>
+          </div>
+        </Link>
+
+        <Link prefetch={false}
+          href="/admin/online-exams"
+          className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs hover:border-violet-400 hover:shadow-md transition space-y-1.5 sm:space-y-2 group"
+        >
+          <div className="flex items-start justify-between gap-2"><div className="shrink-0"><div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-violet-100 text-violet-700 flex items-center justify-center font-bold group-hover:scale-110 transition">
+              <Icon emoji="🧪" className="h-5 w-5" />
+            </div></div><span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm" aria-hidden="true">←</span></div>
+          <div>
+            <h3 className="font-extrabold text-3xs sm:text-sm text-slate-900 leading-tight">آزمون آنلاین</h3>
+            <p className="hidden sm:block text-2xs text-slate-500 mt-0.5 leading-4">ساخت، برگزاری و تصحیح آزمون</p>
           </div>
         </Link>
 
@@ -452,20 +454,25 @@ export default async function ProfessorHome() {
 
       <div className="hidden print:hidden md:grid gap-6 lg:order-6">
 
-        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 md:col-span-2 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-            <div>
-              <h2 className="font-extrabold text-slate-900 text-base">
-                کلاس‌های آموزشی {termTitle}
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">فهرست دروس تخصیص‌یافته به‌همراه عملیات سریع</p>
-            </div>
-            <Link prefetch={false} href="/professor/schedule" className="text-xs font-bold text-indigo-700 hover:underline">
-              مشاهده تقویم هفتگی ←
-            </Link>
-          </div>
+        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 md:col-span-2">
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+              <div>
+                <h2 className="font-extrabold text-slate-900 text-base">
+                  کلاس‌های آموزشی {termTitle}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">فهرست دروس تخصیص‌یافته به‌همراه عملیات سریع</p>
+              </div>
+              <span className="text-xs text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">▼</span>
+            </summary>
 
-          <div className="space-y-3">
+            <div className="mt-4 space-y-4 border-t border-slate-200 pt-4">
+              <div className="flex justify-end">
+                <Link prefetch={false} href="/professor/schedule" className="text-xs font-bold text-indigo-700 hover:underline">
+                  مشاهده تقویم هفتگی ←
+                </Link>
+              </div>
+              <div className="space-y-3">
             {classCards.length === 0 ? (
               <div className="text-center p-6 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-xs font-bold text-slate-500">
                 {demo
@@ -510,6 +517,8 @@ export default async function ProfessorHome() {
               </div>
             ))}
           </div>
+            </div>
+          </details>
         </div>
 
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">

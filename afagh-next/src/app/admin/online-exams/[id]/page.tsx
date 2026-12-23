@@ -237,7 +237,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
         </p>
         {!linkEditable && (
           <p className="mt-1 text-2xs font-bold text-amber-700">
-            این آزمون منتشر شده است؛ افزودن یا حذف گروه فقط در وضعیت «پیش‌نویس» یا «در انتظار تأیید» ممکن است.
+            این آزمون منتشر شده است؛ افزودن یا حذف گروه فقط در وضعیت «پیش‌نویس» یا «در انتظار تأیید» ممکن است. همچنین اگر حتی یک دانشجو در آزمون شرکت کرده باشد، لغو انتشار فقط توسط مدیر امکان‌پذیر است.
           </p>
         )}
         <div className="mt-2 flex flex-wrap gap-2">

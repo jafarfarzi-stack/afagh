@@ -19,7 +19,7 @@ export default async function ProfVirtualClassesPage() {
       <PanelHero
         tone="indigo"
         icon="📡"
-        eyebrow="کارتابل استاد"
+        eyebrow={undefined}
         title="کلاس‌های مجازی"
         subtitle="برای هر ارائهٔ این نیم‌سال یک کلاس مجازی تعریف کنید؛ دانشجو از داشبورد خودش وارد می‌شود و «شروع جلسه» اتاق مدیریت را برای شما باز می‌کند."
         stats={[

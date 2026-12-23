@@ -28,7 +28,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
       <PanelHero
         tone="indigo"
         icon="📄"
-        eyebrow="کارتابل استاد"
+        eyebrow={undefined}
         title="سند الکترونیک"
         subtitle={doc.title}
       />

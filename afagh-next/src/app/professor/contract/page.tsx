@@ -36,7 +36,7 @@ export default async function ProfessorContractPage({ embedded = false }: { embe
     return (
       <div className="space-y-3">
       {!embedded && (
-        <PanelHero tone="indigo" icon="📑" eyebrow="کارتابل استاد" title="قرارداد و مالی" subtitle="فرم رسمی قرارداد حق‌التدریس، جزئیات مالی و امضای دیجیتال شما" />
+        <PanelHero tone="indigo" icon="📑" eyebrow={undefined} title="قرارداد و مالی" subtitle="فرم رسمی قرارداد حق‌التدریس، جزئیات مالی و امضای دیجیتال شما" />
       )}
       {selectedTerm && (
         <div className="space-y-2 print:hidden">
@@ -133,7 +133,7 @@ export default async function ProfessorContractPage({ embedded = false }: { embe
   return (
     <div className="space-y-3">
       {!embedded && (
-        <PanelHero tone="indigo" icon="📑" eyebrow="کارتابل استاد" title="قرارداد و مالی" subtitle="فرم رسمی قرارداد حق‌التدریس، جزئیات مالی و امضای دیجیتال شما" />
+        <PanelHero tone="indigo" icon="📑" eyebrow={undefined} title="قرارداد و مالی" subtitle="فرم رسمی قرارداد حق‌التدریس، جزئیات مالی و امضای دیجیتال شما" />
       )}
       {selectedTerm && (
         <div className="space-y-2 print:hidden">

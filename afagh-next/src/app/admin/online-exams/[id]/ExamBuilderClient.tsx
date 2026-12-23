@@ -401,7 +401,12 @@ export default function ExamBuilderClient({
 
       {/* تنظیمات */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="mb-3 border-b border-slate-100 pb-2 font-black text-slate-900">تنظیمات آزمون</h2>
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 border-b border-slate-100 pb-2 font-black text-slate-900">
+            <span>تنظیمات آزمون</span>
+            <span className="text-xs text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">▼</span>
+          </summary>
+          <div className="pt-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <label className="block text-2xs font-bold text-slate-600 md:col-span-2">
             عنوان
@@ -530,14 +535,18 @@ export default function ExamBuilderClient({
         </div>
 
         {/* تعیین سطح — اختیاری؛ در کارنامه اثری ندارد */}
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <details className="group mt-4 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs font-black text-slate-800">تعیین سطح (اختیاری)</h3>
+              <span className="text-xs font-black text-slate-800">تعیین سطح (اختیاری)</span>
               <p className="mt-0.5 text-2xs text-slate-500">
                 نگاشت «حداقل درصد» به سطح (A1…C2). نتیجه در لحظهٔ نمره‌دهی قفل می‌شود و در کارنامه اثر ندارد.
               </p>
             </div>
+            <span className="text-xs text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">▼</span>
+          </summary>
+          <div className="mt-3">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {editable && (
               <div className="flex gap-2">
                 <button type="button"
@@ -586,7 +595,10 @@ export default function ExamBuilderClient({
               ))}
             </div>
           )}
-        </div>
+          </div>
+        </details>
+          </div>
+        </details>
       </section>
 
       {/* بخش‌ها */}
@@ -755,8 +767,12 @@ export default function ExamBuilderClient({
 
       {/* ماتریس بازخورد */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="mb-1 border-b border-slate-100 pb-2 font-black text-slate-900">ماتریس بازخورد</h2>
-        <p className="mb-2 text-2xs text-slate-500">در هر مرحله، چه چیزی به دانشجو نشان داده شود. پیش‌فرض: پس از بسته‌شدن، نمره و پاسخ صحیح.</p>
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 border-b border-slate-100 pb-2 font-black text-slate-900">
+            <span>ماتریس بازخورد</span>
+            <span className="text-xs text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">▼</span>
+          </summary>
+          <p className="mb-2 mt-3 text-2xs text-slate-500">در هر مرحله، چه چیزی به دانشجو نشان داده شود. پیش‌فرض: پس از بسته‌شدن، نمره و پاسخ صحیح.</p>
         <div className="overflow-x-auto">
           <table className="w-full text-right text-2xs">
             <caption className="sr-only">ماتریس بازخورد</caption>
@@ -782,6 +798,7 @@ export default function ExamBuilderClient({
             </tbody>
           </table>
         </div>
+        </details>
       </section>
 
       {/* ساخت سؤال جدید همانجا */}
