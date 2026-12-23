@@ -420,8 +420,8 @@ ok(/mc-desktop overflow-x-auto[^\n]*\n\s*<table[^\n]*rt rt--scroll/.test(student
 ok((studentsMgrSrcMobile.match(/<MobileCardList/g) || []).length >= 2,
   'لیست دانشجویان و فهرست اساتید هر دو نمای کارت موبایل دارند');
 const rosterTabSrc = read(path.join(SRC, 'app', 'professor', 'grades', 'components', 'RosterTab.tsx'));
-ok(!/hidden md:block overflow-x-auto/.test(rosterTabSrc) && /rt rt--scroll/.test(rosterTabSrc),
-  'جدول ورود نمرهٔ استاد روی موبایل قفل نیست (به‌جای hidden md:block اسکرول افقی مدل ۲)');
+ok(/hidden md:block overflow-x-auto/.test(rosterTabSrc) && /rt rt--scroll/.test(rosterTabSrc) && /md:hidden/.test(rosterTabSrc),
+  'جدول دسکتاپ ورود نمره روی موبایل پنهان است و کارت موبایل تنها نمای موبایل است (بدون تکرار ورود نمره)');
 const verifyDocSrc = read(path.join(SRC, 'app', 'verify', 'document', '[hash]', 'page.tsx'));
 ok(/<dl[\s>]/.test(verifyDocSrc) && !/<table[^>]*\brt\b/.test(verifyDocSrc),
   'صفحهٔ تأیید سند به‌جای جدول بدون thead از dl واکنش‌گرا استفاده می‌کند');

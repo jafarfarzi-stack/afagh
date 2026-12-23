@@ -98,7 +98,7 @@ export default function ProfessorGradesClient({
           <select
             value={currentOffering.id}
             onChange={e => dispatch({ type: 'SET_OFFERING', payload: Number(e.target.value) })}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/35 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/35 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
           >
             {state.offerings.map(o => (
               <option key={o.id} value={o.id}>
@@ -147,7 +147,7 @@ export default function ProfessorGradesClient({
             <button
               key={tab.key}
               onClick={() => dispatch({ type: 'SET_TAB', payload: tab.key })}
-              className={`px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 ${
                 active
                   ? tab.key === 'CERTIFICATE'
                     ? 'bg-emerald-700 text-white shadow-sm'
