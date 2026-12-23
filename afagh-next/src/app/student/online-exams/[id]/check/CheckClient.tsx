@@ -176,7 +176,7 @@ export default function CheckClient({
           </p>
           <a href={`/api/exam/seb-config?exam=${exam.id}`}
             download
-            className="mt-2 inline-block rounded-lg bg-indigo-700 px-3 py-2 text-sm font-bold text-white">
+            className="mt-2 inline-flex min-h-[44px] items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-bold text-white">
             دریافت فایل پیکربندی مرورگر امن
           </a>
         </div>

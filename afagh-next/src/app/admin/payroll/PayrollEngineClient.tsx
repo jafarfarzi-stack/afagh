@@ -450,7 +450,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  </span>
  )}
  {selectedDecreeForView.documentHash && (
- <span className="text-[9px] text-slate-500 font-mono block" dir="ltr">
+ <span className="text-[12px] text-slate-500 font-mono block" dir="ltr">
  Hash: {selectedDecreeForView.documentHash}
  </span>
  )}
@@ -461,7 +461,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  </div>
  </div>
 
- <PrintIssuerFooter issuer={{ name: issuerName ?? null, role: issuerRole ?? null }} className="border-t border-slate-300 px-6 py-1 text-[8px] text-slate-600 print:text-black" />
+ <PrintIssuerFooter issuer={{ name: issuerName ?? null, role: issuerRole ?? null }} className="border-t border-slate-300 px-6 py-1 text-[12px] text-slate-600 print:text-black" />
 
  <div className="p-4 bg-slate-50 border-t flex justify-end gap-2 print:hidden">
  <button
@@ -678,22 +678,22 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
  <span className="text-slate-500 font-bold block text-3xs">تایید مدیر گروه آموزشی:</span>
  <span className="font-black text-slate-800">دکتر رضا رضایی</span>
- <span className="text-emerald-700 font-mono text-[9px] block">✓ امضای دیجیتال ثبت شد</span>
+ <span className="text-emerald-700 font-mono text-[12px] block">✓ امضای دیجیتال ثبت شد</span>
  </div>
  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
  <span className="text-slate-500 font-bold block text-3xs">تایید معاونت آموزشی دانشکده:</span>
  <span className="font-black text-slate-800">دکتر محمدرضا صادقی</span>
- <span className="text-emerald-700 font-mono text-[9px] block">✓ امضای دیجیتال ثبت شد</span>
+ <span className="text-emerald-700 font-mono text-[12px] block">✓ امضای دیجیتال ثبت شد</span>
  </div>
  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
  <span className="text-slate-500 font-bold block text-3xs">مهر اداره کل امور مالی و پرداخت:</span>
  <span className="font-black text-slate-800">{universityTitle || '—'}</span>
- <span className="text-emerald-700 font-mono text-[9px] block">✓ پلمب و سند حسابداری صادر شد</span>
+ <span className="text-emerald-700 font-mono text-[12px] block">✓ پلمب و سند حسابداری صادر شد</span>
  </div>
  </div>
  </div>
 
- <PrintIssuerFooter issuer={{ name: issuerName ?? null, role: issuerRole ?? null }} className="border-t border-slate-300 px-6 py-1 text-[8px] text-slate-600 print:text-black" />
+ <PrintIssuerFooter issuer={{ name: issuerName ?? null, role: issuerRole ?? null }} className="border-t border-slate-300 px-6 py-1 text-[12px] text-slate-600 print:text-black" />
 
  {/* Payslip Footer */}
  <div className="p-4 bg-slate-50 border-t flex justify-end gap-2 print:hidden">

@@ -514,11 +514,11 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
                   <span className="text-3xs text-slate-400">QR در دسترس نیست</span>
                 )
               ) : (
-                <div className="flex h-[75px] w-[75px] flex-col items-center justify-center rounded-lg border border-amber-500/60 bg-amber-950/40 text-center text-[8px] font-bold leading-3 text-amber-200">
+                <div className="flex h-[75px] w-[75px] flex-col items-center justify-center rounded-lg border border-amber-500/60 bg-amber-950/40 text-center text-[12px] font-bold leading-3 text-amber-200">
                   کارت صادر<br />نشده
                 </div>
               )}
-              <span className="text-[9px] font-mono font-bold text-slate-700 block mt-0.5">{card?.studentCode ?? '—'}</span>
+              <span className="text-[12px] font-mono font-bold text-slate-700 block mt-0.5">{card?.studentCode ?? '—'}</span>
             </div>
           </div>
 

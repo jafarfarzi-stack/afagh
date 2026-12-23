@@ -258,7 +258,7 @@ export default function AttendanceControlClient({
  {r.merged ? (
  <span
  title={`این کلاس از ${faNum(r.memberCount)} عرضه تشکیل شده: ${r.memberTitles}`}
- className="shrink-0 text-[9px] font-black rounded-full px-1.5 py-0.5 bg-violet-100 text-violet-800 border border-violet-200"
+ className="shrink-0 text-[12px] font-black rounded-full px-1.5 py-0.5 bg-violet-100 text-violet-800 border border-violet-200"
  >
  
  <span aria-hidden="true">🔗</span> {mergeBadgeText(r.memberCount)}
@@ -269,7 +269,7 @@ export default function AttendanceControlClient({
  {r.professorName} · گروه {r.groupNumber} · {r.courseCode}
  </div>
  {r.merged && r.memberTitles ? (
- <div className="text-[9px] font-bold text-violet-700/80 truncate" title={r.memberTitles}>
+ <div className="text-[12px] font-bold text-violet-700/80 truncate" title={r.memberTitles}>
  {r.memberTitles}
  </div>
  ) : null}
@@ -277,11 +277,11 @@ export default function AttendanceControlClient({
 
  {ok ? (
  <div className="text-left shrink-0">
- <div className="text-[9px] font-black text-emerald-800 bg-emerald-100 border border-emerald-200 rounded-lg px-2 py-1">
+ <div className="text-[12px] font-black text-emerald-800 bg-emerald-100 border border-emerald-200 rounded-lg px-2 py-1">
  ثبت شد
  </div>
  {r.recordedAtLabel || done[r.sessionId] ? (
- <div className="text-[8px] font-bold text-emerald-700 mt-0.5">
+ <div className="text-[12px] font-bold text-emerald-700 mt-0.5">
  {r.recordedAtLabel ?? 'همین حالا'}
  {r.recordedBy ? ` · ${r.recordedBy}` : ''}
  </div>
@@ -298,13 +298,13 @@ export default function AttendanceControlClient({
  </button>
  ) : r.state === 'BEFORE' ? (
  <div className="text-left shrink-0">
- <div className="text-[9px] font-bold text-slate-400">هنوز باز نشده</div>
- <div className="text-[8px] font-bold text-slate-400" dir="ltr">
+ <div className="text-[12px] font-bold text-slate-400">هنوز باز نشده</div>
+ <div className="text-[12px] font-bold text-slate-400" dir="ltr">
  {r.windowFrom}–{r.windowTo}
  </div>
  </div>
  ) : (
- <div className="text-[9px] font-bold text-slate-400 shrink-0">گذشته</div>
+ <div className="text-[12px] font-bold text-slate-400 shrink-0">گذشته</div>
  )}
  </div>
  );
@@ -315,7 +315,7 @@ export default function AttendanceControlClient({
  })
  )}
 
- <div className="text-[9px] font-bold text-slate-400 text-center">
+ <div className="text-[12px] font-bold text-slate-400 text-center">
  بازهٔ مجازِ هر جلسه: از ۳۰ دقیقه پیش از شروع تا ۲۰ دقیقه پس از پایان · زمان فعلی:{' '}
  {String(Math.floor(minuteNow / 60)).padStart(2, '0')}:{String(minuteNow % 60).padStart(2, '0')}
  </div>

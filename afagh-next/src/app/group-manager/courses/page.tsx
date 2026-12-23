@@ -176,7 +176,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
                     </td>
                     <td className="p-1">
                       {/* دو فرمِ خواهر (نه تودرتو): ذخیرهٔ ویرایش و حذف */}
-                      <div className="flex items-center gap-2 whitespace-nowrap">
+                      <div className="flex items-center gap-3 whitespace-nowrap">
                         <form id={formId} action={updateCourseAction}>
                           <input type="hidden" name="id" value={c.id} />
                           <button className="btn-ghost !py-1 !px-2 min-h-[44px] lg:min-h-0">ذخیره</button>

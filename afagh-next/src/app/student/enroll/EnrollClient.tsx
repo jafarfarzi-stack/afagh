@@ -223,7 +223,7 @@ function TempWeeklySchedule({ cart }: { cart: CartItem[] }) {
                   {faNum(e.start)}–{faNum(e.end)}
                 </p>
                 <p className="leading-4 mt-0.5">{e.title}</p>
-                {e.room && <p className="text-[9px] text-slate-500 mt-0.5"><span aria-hidden="true">🏛️</span> {e.room}</p>}
+                {e.room && <p className="text-[12px] text-slate-500 mt-0.5"><span aria-hidden="true">🏛️</span> {e.room}</p>}
               </div>
             ))}
           </div>

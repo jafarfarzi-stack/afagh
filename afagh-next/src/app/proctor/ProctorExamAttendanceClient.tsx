@@ -55,6 +55,7 @@ export default function ProctorExamAttendanceClient({ sessions, staffName }: { s
         <div className="text-4xl mb-2" aria-hidden>🗓️</div>
         <p className="font-black text-slate-800">جلسهٔ امتحانی برای شما ثبت نشده است</p>
         <p className="text-xs text-slate-500 mt-2">با رسیدن نوبت مراقبت، تخصیص شما از کارتابل امتحانات به همین پنل اضافه می‌شود.</p>
+        <p className="text-xs text-slate-500 mt-1 leading-6">اگر جلسه‌ای برای شما تعیین شده ولی اینجا دیده نمی‌شود، با کارشناس آموزش دانشگاه یا مسئول برگزاری آزمون در همان دانشکده تماس بگیرید تا تخصیص مراقبت اصلاح شود.</p>
       </div>
     );
   }

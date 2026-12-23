@@ -119,7 +119,7 @@ export default function PanelHero({
             ) : null}
             <div className="min-w-0">
               {eyebrow ? (
-                <p className="text-3xs font-black uppercase tracking-widest text-slate-400">{eyebrow}</p>
+                <p className="text-3xs font-black uppercase tracking-widest text-slate-500">{eyebrow}</p>
               ) : null}
               <h1 className="truncate text-base font-black tracking-tight text-slate-900 sm:text-xl">{title}</h1>
             </div>
@@ -139,7 +139,7 @@ export default function PanelHero({
           <HeroStatsRow stats={stats} />
         ) : null}
 
-        {children ? <div className="shrink-0">{children}</div> : null}
+        {children ? <div className="min-w-0 w-full sm:w-auto [&>*]:max-w-full">{children}</div> : null}
       </div>
     </section>
   );
@@ -152,16 +152,16 @@ export default function PanelHero({
 export function HeroStatsRow({ stats }: { stats: HeroStat[] }) {
   return (
     <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:grid-cols-none sm:auto-cols-fr sm:grid-flow-col sm:gap-0 sm:[&>*+*]:border-r sm:[&>*+*]:border-slate-200">
-      {stats.map(s => (
+      {stats.map((s, i) => (
         <div
           key={s.label}
-          title={s.title}
-          className="rounded-xl bg-slate-50/80 px-3 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,.7)] ring-1 ring-inset ring-slate-200/60 dark:shadow-none dark:ring-slate-700/70 sm:rounded-none sm:bg-transparent sm:px-4 sm:shadow-none sm:ring-0"
+          title={s.title ?? s.value}
+          className={`rounded-xl bg-slate-50/80 px-3 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,.7)] ring-1 ring-inset ring-slate-200/60 dark:shadow-none dark:ring-slate-700/70 sm:rounded-none sm:bg-transparent sm:px-4 sm:shadow-none sm:ring-0 ${i === stats.length - 1 && stats.length % 2 === 1 ? 'col-span-2 sm:col-span-1' : ''}`}
         >
           <p className={`truncate text-base font-black tabular-nums leading-tight sm:text-lg ${s.tone ?? 'text-slate-900'}`}>
             {s.value}
           </p>
-          <p className="mt-0.5 truncate text-3xs font-bold text-slate-500">{s.label}</p>
+          <p className="mt-0.5 truncate text-3xs font-bold text-slate-500" title={s.label}>{s.label}</p>
         </div>
       ))}
     </div>

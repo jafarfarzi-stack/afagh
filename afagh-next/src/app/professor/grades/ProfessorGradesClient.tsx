@@ -124,13 +124,13 @@ export default function ProfessorGradesClient({
           <div className="flex gap-2">
             <button
               onClick={() => dispatch({ type: 'SWITCH_CO_ROLE', payload: 'THEORY' })}
-              className={`px-3 py-1.5 rounded-xl text-2xs font-black transition ${currentOffering.coTaughtDetails.currentProfRole === 'THEORY' ? 'bg-indigo-900 text-white' : 'bg-slate-100 text-slate-600'}`}
+              className={`min-h-[44px] px-3 py-1.5 rounded-xl text-2xs font-black transition ${currentOffering.coTaughtDetails.currentProfRole === 'THEORY' ? 'bg-indigo-900 text-white' : 'bg-slate-100 text-slate-600'}`}
             >
               دیدگاه تئوری
             </button>
             <button
               onClick={() => dispatch({ type: 'SWITCH_CO_ROLE', payload: 'LAB' })}
-              className={`px-3 py-1.5 rounded-xl text-2xs font-black transition ${currentOffering.coTaughtDetails.currentProfRole === 'LAB' ? 'bg-purple-800 text-white' : 'bg-slate-100 text-slate-600'}`}
+              className={`min-h-[44px] px-3 py-1.5 rounded-xl text-2xs font-black transition ${currentOffering.coTaughtDetails.currentProfRole === 'LAB' ? 'bg-purple-800 text-white' : 'bg-slate-100 text-slate-600'}`}
             >
               دیدگاه عملی
             </button>

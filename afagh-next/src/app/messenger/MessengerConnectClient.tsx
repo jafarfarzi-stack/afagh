@@ -150,7 +150,7 @@ export default function MessengerConnectClient() {
       {code && (
         <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-center dark:border-emerald-800 dark:bg-emerald-950">
           <div className="text-2xs text-emerald-700 font-bold dark:text-emerald-200">
-            در {ch?.label || 'پیام‌رسان'} به {ch?.bot || 'بات'} این پیام را بفرستید:
+            در {ch?.label || 'پیام‌رسان'} به <bdi className="font-mono">{ch?.bot || 'بات'}</bdi> این پیام را بفرستید:
           </div>
           <button
             onClick={copyCode}

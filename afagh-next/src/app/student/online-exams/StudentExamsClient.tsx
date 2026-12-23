@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import NotificationBell from '@/components/notifications/NotificationBell';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { StudentExamRow } from '@/lib/online-exam-attempt-engine';
@@ -9,7 +10,6 @@ import { EXAM_TYPE_LABELS, STATUS_LABELS } from '@/lib/online-exam-labels';
 import { askConfirm } from '@/lib/ui-feedback';
 import { createObjectionAction, createReviewRequestAction } from './actions';
 import { reviewStatusLabel } from '@/lib/grade-objection-core';
-import NotificationBell from '@/components/notifications/NotificationBell';
 
 export default function StudentExamsClient({ rows }: { rows: StudentExamRow[] }) {
   const router = useRouter();

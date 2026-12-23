@@ -121,8 +121,6 @@ export default function PortalNav({
 
       {help && (
         <div className={`shrink-0 border-t p-2 ${th.border}`}>
-          <div className="mb-2">
-              </div>
           <Link
             href={help.href}
             prefetch={false}

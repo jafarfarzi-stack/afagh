@@ -169,7 +169,7 @@ export default function ManualAttendanceClient({
  <tr key={r.sessionId} className={`border-b border-slate-100 ${recorded ? 'bg-emerald-50/40' : ''}`}>
  <td className="p-2.5 text-center font-mono font-black text-slate-700">
  {faNum(r.sessionNo)}
- {r.isMakeUp && <span className="mr-1 rounded bg-amber-100 px-1 text-[9px] font-black text-amber-800">جبرانی</span>}
+ {r.isMakeUp && <span className="mr-1 rounded bg-amber-100 px-1 text-[12px] font-black text-amber-800">جبرانی</span>}
  </td>
  <td className="p-2.5 text-center text-slate-600">
  <span className="block font-mono">{faNum(r.sessionDate)}</span>
@@ -181,7 +181,7 @@ export default function ManualAttendanceClient({
  {r.merged ? (
  <span
  title={`این کلاس از ${faNum(r.memberCount ?? 2)} عرضه تشکیل شده و ثبت روی همهٔ آن‌ها اعمال می‌شود.`}
- className="mt-0.5 inline-block rounded-full bg-violet-100 px-1.5 py-0.5 text-[9px] font-black text-violet-800 border border-violet-200"
+ className="mt-0.5 inline-block rounded-full bg-violet-100 px-1.5 py-0.5 text-[12px] font-black text-violet-800 border border-violet-200"
  >
  
  <span aria-hidden="true">🔗</span> {r.memberTitles ?? 'کلاس ادغامی'}
@@ -198,11 +198,11 @@ export default function ManualAttendanceClient({
  {recorded
  ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-3xs font-black text-emerald-800">✓ حاضر {manual ? '(دستی)' : ''}</span>
  : <span className="rounded-full bg-slate-100 px-2 py-0.5 text-3xs font-black text-slate-500">—</span>}
- {r.note && <span className="mt-1 block text-[9px] text-slate-500">{r.note}</span>}
+ {r.note && <span className="mt-1 block text-[12px] text-slate-500">{r.note}</span>}
  </td>
  <td className="p-2.5 text-center">
- {r.isHoliday && <span className="ml-1 rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-black text-rose-800">تعطیل</span>}
- {r.isExtraSession && <span className="ml-1 rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-black text-violet-800">فوق‌برنامه</span>}
+ {r.isHoliday && <span className="ml-1 rounded bg-rose-100 px-1.5 py-0.5 text-[12px] font-black text-rose-800">تعطیل</span>}
+ {r.isExtraSession && <span className="ml-1 rounded bg-violet-100 px-1.5 py-0.5 text-[12px] font-black text-violet-800">فوق‌برنامه</span>}
  {isHeld(r) ? (
  <>
  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-3xs font-black text-emerald-800">✓ برگزار شد</span>

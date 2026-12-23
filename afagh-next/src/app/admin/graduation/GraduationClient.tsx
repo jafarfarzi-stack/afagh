@@ -530,7 +530,7 @@ function DossierDrawer({ d, steps, pending, onClose, run }: {
  : v.status === 'FAILED' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'}`}>
  {v.status === 'SENT' ? 'ارسال شد' : v.status === 'FAILED' ? 'ناموفق' : 'ارسال نشد'}
  </span>
- {v.error && <div className="text-[9px] text-slate-500 mt-0.5">{v.error}</div>}
+ {v.error && <div className="text-[12px] text-slate-500 mt-0.5">{v.error}</div>}
  </td>
  <td className="p-1">{dt(v.createdAt)}</td>
  </tr>

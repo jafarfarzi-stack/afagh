@@ -40,6 +40,9 @@ const STATUS_LABELS: Record<string, string> = {
   IN_PROGRESS: 'در حال اجرا', SUBMITTED: 'ارسال‌شده', GRADING: 'در تصحیح',
   GRADED: 'تصحیح‌شده', PUBLISHED: 'منتشرشده', VOIDED: 'ابطال‌شده', CREATED: 'ایجادشده',
 };
+const LOCKDOWN_LABELS_FA: Record<string, string> = {
+  NONE: 'بدون قفل مرورگر', BASIC: 'قفل پایه', STRICT: 'قفل سخت‌گیرانه (مرورگر امن)',
+};
 const INCIDENT_LABELS: Record<string, string> = {
   SEB_MISMATCH: 'ناهم‌خوانی SEB', DEVICE_CHANGE: 'تغییر دستگاه', EXTENDED_DISPLAY: 'نمایشگر دوم',
   WEBCAM_DENIED: 'رد وب‌کم', TAB_SWITCH: 'جابه‌جایی تب', IDENTITY_DOUBT: 'تردید هویت',
@@ -304,7 +307,7 @@ export default function MonitorClient({ examId, initial }: { examId: number; ini
         subtitle={`${data.exam.courseTitle} · کد درس ${data.exam.courseCode} · گروه ${data.exam.groupNumber} · تازه‌سازی هر ۵ ثانیه · آخرین دریافت ${formatJalaliTime(now)}`}
         chips={
           <>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-2xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">قفل: {data.exam.lockdownLevel}</span>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-2xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">قفل: {LOCKDOWN_LABELS_FA[data.exam.lockdownLevel] ?? data.exam.lockdownLevel}</span>
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-2xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{data.exam.status}</span>
             {data.exam.webcamRequired && <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-2xs font-bold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200">وب‌کم</span>}
             <Link prefetch={false} href={`/admin/online-exams/${examId}`} className="rounded-full bg-indigo-50 px-2.5 py-1 text-2xs font-bold text-indigo-800 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-200">← سازندهٔ آزمون</Link>

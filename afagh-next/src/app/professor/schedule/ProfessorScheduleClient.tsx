@@ -76,11 +76,8 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
     (o, idx) => offerings.findIndex(x => x.id === o.id) === idx,
   );
 
-  const totalUnits = uniqueOfferings.reduce((s, o) => s + Number(o.units || 0), 0);
-  const totalStudents = uniqueOfferings.reduce((s, o) => s + Number(o.enrolledCount || 0), 0);
   const totalClasses = uniqueOfferings.length;
   const scheduledRows = offerings.filter(isScheduled);
-  const daysWithClass = new Set(scheduledRows.map(o => o.dayOfWeek as number)).size;
   const unscheduled = offerings.filter(o => !isScheduled(o));
   const sessionsOf = (offeringId: number) => scheduledRows.filter(o => o.id === offeringId).length;
   const filteredScheduled = collapseCalendarEntries(scheduledRows);
@@ -153,8 +150,12 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
           </div>
         </div>
       </div>
+      <div className="hidden md:flex items-center gap-2 mb-1 print:flex text-2xs text-slate-500">
+        <span className="font-bold">برنامه آموزشی مصوب</span>
+        <span>نیمسال: {termTitle || 'جاری'} — شامل شماره کلاس و زمان جلسات مصوب</span>
+      </div>
       {/* دکمه‌های عمل — سربرگ اصلی در صفحهٔ والد رندر می‌شود */}
-      <div className="flex flex-wrap gap-2 print:hidden">
+      <div className="grid w-full grid-cols-3 gap-2 print:hidden sm:flex">
         <button
           onClick={handlePrint}
           className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
@@ -173,53 +174,6 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
         >
           <span aria-hidden="true">📝</span> <span className="sm:hidden">نمرات</span><span className="hidden sm:inline">بارم‌بندی و ثبت نمرات</span>
         </Link>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print:hidden">
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-extrabold text-lg">
-            
-            <span aria-hidden="true">📚</span>
-          </div>
-          <div>
-            <div className="text-xs text-slate-500 font-bold">تعداد کلاس‌های ترم</div>
-            <div className="text-lg font-black text-slate-900">{faNum(totalClasses)} گروه درسی</div>
-          </div>
-        </div>
-
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-lg">
-            
-            <span aria-hidden="true">⚡</span>
-          </div>
-          <div>
-            <div className="text-xs text-slate-500 font-bold">مجموع واحد‌های تدریس</div>
-            <div className="text-lg font-black text-slate-900">{faNum(totalUnits)} واحد</div>
-          </div>
-        </div>
-
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-extrabold text-lg">
-            
-            <span aria-hidden="true">👥</span>
-          </div>
-          <div>
-            <div className="text-xs text-slate-500 font-bold">تعداد کل دانشجویان</div>
-            <div className="text-lg font-black text-slate-900">{faNum(totalStudents)} دانشجو</div>
-          </div>
-        </div>
-
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-extrabold text-lg">
-            
-            <span aria-hidden="true">📅</span>
-          </div>
-          <div>
-            <div className="text-xs text-slate-500 font-bold">روز‌های حضور در هفته</div>
-            <div className="text-lg font-black text-slate-900">{faNum(daysWithClass)} روز در هفته</div>
-          </div>
-        </div>
       </div>
 
       {totalClasses === 0 ? (

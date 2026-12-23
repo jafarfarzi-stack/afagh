@@ -52,7 +52,7 @@ export default function GradingClient({ examId }: { examId: number }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [grades, setGrades] = useState<Record<number, { score: string; comment: string }>>({});
   const [busy, setBusy] = useState(false);
-  const [toast, setToast2] = useState<string | null>(null);
+  const [toast, setToast2] = useState<{ text: string; kind: 'ok' | 'err' } | null>(null);
   const [replyText, setReplyText] = useState('');
   const [replyBusy, setReplyBusy] = useState(false);
 
@@ -102,37 +102,41 @@ export default function GradingClient({ examId }: { examId: number }) {
       });
       const d = await res.json();
       if (d.ok) {
-        setToast2('نمره ذخیره شد.');
+        setToast2({ text: 'نمره ذخیره شد.', kind: 'ok' });
         await open(openId);
         await loadList();
-      } else setToast2(d.error);
-    } catch { setToast2('خطا در ذخیره.'); }
+      } else setToast2({ text: d.error, kind: 'err' });
+    } catch { setToast2({ text: 'خطا در ذخیره.', kind: 'err' }); }
     finally { setBusy(false); }
   };
 
   const submitReply = async (requestId: number) => {
     if (replyText.trim().length < 5) {
-      setToast2('پاسخ استاد باید حداقل ۵ کاراکتر باشد.');
+      setToast2({ text: 'پاسخ استاد باید حداقل ۵ کاراکتر باشد.', kind: 'err' });
       return;
     }
     setReplyBusy(true);
     try {
       const r = await answerObjectionFromGradingAction(requestId, replyText.trim());
       if (r.ok) {
-        setToast2(r.message);
+        setToast2({ text: r.message, kind: 'ok' });
         setReplyText('');
         if (openId) {
           await open(openId);
           await loadList();
         }
-      } else setToast2(r.error);
-    } catch { setToast2('ثبت پاسخ ناموفق بود.'); }
+      } else setToast2({ text: r.error, kind: 'err' });
+    } catch { setToast2({ text: 'ثبت پاسخ ناموفق بود.', kind: 'err' }); }
     finally { setReplyBusy(false); }
   };
 
   const toastBox = toast ? (
-    <div className="flex items-center justify-between rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-      <span>{toast}</span><button onClick={() => setToast2(null)} className="font-bold">×</button>
+    <div role={toast.kind === 'ok' ? 'status' : 'alert'}
+      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${toast.kind === 'ok'
+        ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100'
+        : 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100'}`}>
+      <span>{toast.text}</span>
+      <button type="button" onClick={() => setToast2(null)} aria-label="بستن پیام" className="grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-md font-bold">×</button>
     </div>
   ) : null;
 

@@ -383,7 +383,7 @@ export default function ProfessorContractClient({ demo = false, initialContract,
               <div className="px-4 py-2 border-2 border-dashed border-indigo-500 rounded-xl text-indigo-900 font-extrabold text-2xs bg-indigo-50/50">
                 
                 <span aria-hidden="true">🏛️</span> مهر و امضای دیجیتال دانشگاه
-                <div className="text-[9px] font-mono text-slate-500">
+                <div className="text-[12px] font-mono text-slate-500">
                   {demo ? DEMO_CONTRACT_UNIVERSITY_SEAL_CODE : 'در انتظار تأیید اداره آموزش'}
                 </div>
               </div>
@@ -396,8 +396,8 @@ export default function ProfessorContractClient({ demo = false, initialContract,
               {contract.signatureStatus === 'SIGNED' ? (
                 <div className="px-4 py-2 border-2 border-emerald-600 rounded-xl text-emerald-900 font-extrabold text-2xs bg-emerald-50">
                   <span>✓ امضای الکترونیکی ثبت شد</span>
-                  <div className="text-[9px] font-mono text-slate-600">{contract.signedAt}</div>
-                  <div className="text-[8px] font-mono text-slate-400 break-all">{contract.digitalHash?.slice(0, 24)}...</div>
+                  <div className="text-[12px] font-mono text-slate-600">{contract.signedAt}</div>
+                  <div className="text-[12px] font-mono text-slate-400 break-all">{contract.digitalHash?.slice(0, 24)}...</div>
                 </div>
               ) : (
                 <button

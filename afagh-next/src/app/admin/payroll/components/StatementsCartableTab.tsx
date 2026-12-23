@@ -194,7 +194,7 @@ export default function StatementsCartableTab({ state, api }: Props) {
  {rec.netAmount.toLocaleString('fa-IR')}
  </td>
  <td className="p-2.5 text-center">
- <div className="flex flex-col gap-0.5 text-[9px] font-bold">
+ <div className="flex flex-col gap-0.5 text-[12px] font-bold">
  <span className={rec.gradesFinalized ? 'text-emerald-700' : 'text-rose-600'}>
  {rec.gradesFinalized ? '✓ نمرات نهایی' : <><span aria-hidden="true">{"⚠️"}</span>{" نمرات باز"}</>}
  </span>

@@ -72,6 +72,7 @@ export default function AttemptRunner({ attemptId }: { attemptId: number }) {
   const [answers, setAnswers] = useState<Record<number, StudentAnswer>>({});
   const [idx, setIdx] = useState(0);
   const [remaining, setRemaining] = useState(0);
+const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -418,20 +419,39 @@ export default function AttemptRunner({ attemptId }: { attemptId: number }) {
             <li>داخل مرورگر امن وارد شوید و به «آزمون‌های آنلاین» برگردید.</li>
             <li>گوشی موبایل: اگر مرورگر امن ندارید، از گزینهٔ ادامه در همین مرورگر استفاده کنید.</li>
           </ol>
+          <p className="mt-3 rounded-lg border border-amber-400 bg-amber-100 px-3 py-2 text-sm font-bold leading-7 text-amber-900">
+            توجه: ادامه در همین مرورگر یعنی آزمون بدون قفل مرورگر امن برگزار می‌شود؛ خروج از صفحه و رخدادها ثبت و به استاد/مدیر آزمون گزارش می‌شود. در صورت امکان، با مرورگر امن وارد شوید.
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a href={`/api/exam/seb-config?exam=${data.exam.id}`}
               download
-              className="inline-block rounded-lg bg-indigo-700 px-4 py-2 text-sm font-bold text-white">
+              className="inline-flex min-h-[44px] items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-bold text-white">
               دریافت فایل پیکربندی (رایانه)
             </a>
-            <button onClick={() => { try { sessionStorage.setItem(sebBypassKey, '1'); } catch {} window.location.reload(); }}
-              className="inline-block rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white">
-              ادامه در همین مرورگر
-            </button>
+            {!sebBypassConfirm ? (
+              <button onClick={() => setSebBypassConfirm(true)}
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white">
+                ادامه در همین مرورگر
+              </button>
+            ) : (
+              <>
+                <span className="w-full text-sm font-bold leading-7 text-amber-900">اطمینان دارید؟ بدون مرورگر امن ادامه می‌دهید؛ خروج از صفحه و رخدادها ثبت و به استاد گزارش می‌شود.</span>
+                <button onClick={() => {
+                    try { sessionStorage.setItem(sebBypassKey, '1'); } catch {} window.location.reload();
+                  }}
+                  className="inline-flex min-h-[44px] items-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white">
+                  بله، ادامه می‌دهم
+                </button>
+                <button onClick={() => setSebBypassConfirm(false)}
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-amber-500 bg-white px-4 py-2 text-sm font-bold text-amber-900">
+                  بازگشت
+                </button>
+              </>
+            )}
           </div>
         </div>
         <button onClick={() => window.location.reload()}
-          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700">
+          className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700">
           بررسی دوباره (اگر الان داخل مرورگر امن هستید)
         </button>
         <Link prefetch={false} href="/student/online-exams" className="block text-center text-sm text-slate-500 underline">

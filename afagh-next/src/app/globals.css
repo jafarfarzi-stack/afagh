@@ -95,8 +95,10 @@ body { @apply bg-slate-100 text-slate-800 font-sans; }
   --bg-tertiary: #f8fafc;     /* slate-50 */
   --bg-muted: #e2e8f0;        /* slate-200 */
   --t-900: #0f172a; --t-800: #1e293b; --t-700: #334155; --t-600: #475569; --t-500: #64748b;
-  --t-400: #94a3b8; --t-300: #cbd5e1; --t-200: #e2e8f0; --t-100: #f1f5f9;
-  --b-100: #f1f5f9; --b-200: #e2e8f0; --b-300: #cbd5e1; --b-400: #94a3b8;
+  /* --t-400 روشن: #94a3b8 روی سفید فقط ~۲٫۶:۱ بود؛ #64748b به ~۴٫۸:۱ (≥۴٫۵:۱) می‌رسد */
+  --t-400: #64748b; --t-300: #cbd5e1; --t-200: #e2e8f0; --t-100: #f1f5f9;
+  /* --b-400 روشن: مرز ورودی‌ها باید ≥۳:۱ باشد؛ #7d8da8 روی سفید ~۳٫۴:۱ */
+  --b-100: #f1f5f9; --b-200: #e2e8f0; --b-300: #cbd5e1; --b-400: #7d8da8;
   --header-bg: #0f172a;       /* slate-900 */
   --header-text: #ffffff;
   /* ── توکن ارتفاع سربرگ چسبان (منبع واحد، نقشهٔ دسکتاپ P1-1) ──
@@ -129,8 +131,10 @@ body { @apply bg-slate-100 text-slate-800 font-sans; }
   --bg-tertiary: #1e293b;     /* slate-800 */
   --bg-muted: #334155;        /* slate-700 */
   --t-900: #f8fafc; --t-800: #f1f5f9; --t-700: #e2e8f0; --t-600: #cbd5e1; --t-500: #94a3b8;
-  --t-400: #64748b; --t-300: #cbd5e1; --t-200: #e2e8f0; --t-100: #f1f5f9;
-  --b-100: #334155; --b-200: #334155; --b-300: #475569; --b-400: #64748b;
+  /* --t-400 تاریک: #64748b روی slate-800 فقط ~۳٫۱:۱ بود؛ #94a3b8 به ~۵٫۷:۱ می‌رسد */
+  --t-400: #94a3b8; --t-300: #cbd5e1; --t-200: #e2e8f0; --t-100: #f1f5f9;
+  /* --b-200 تاریک: مرز کارت/ورودی روی slate-800 باید ≥۳:۱ باشد (#64748b ≈ ۳٫۱:۱؛ قبلاً #334155 ≈ ۱٫۴:۱) */
+  --b-100: #334155; --b-200: #64748b; --b-300: #475569; --b-400: #64748b;
   --header-bg: #020617;       /* slate-950 */
   --header-text: #f8fafc;
   --accent-bg: #1e3a5f;       /* blue-900 */
@@ -141,7 +145,7 @@ body { @apply bg-slate-100 text-slate-800 font-sans; }
 /* Apply CSS variables to common elements */
 body { background-color: var(--bg-primary); color: var(--t-800); }
 .card { background-color: var(--bg-secondary); border-color: var(--b-200); }
-input, select, textarea { background-color: var(--bg-secondary); color: var(--t-800); border-color: var(--b-200); }
+input, select, textarea { background-color: var(--bg-secondary); color: var(--t-800); border-color: var(--b-400); }
 input:focus, select:focus, textarea:focus { border-color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-bg); }
 /* پس‌زمینه‌ها */
 .bg-white { background-color: var(--bg-secondary) !important; }
@@ -2295,16 +2299,22 @@ html {
     backdrop-filter: none !important;
   }
   .cartable-header :is(h1, h2, h3, h4, strong, b) { color: var(--t-900) !important; }
-  .cartable-header :is(p, span, label, li, small):not([class*="bg-"]):not([class*="text-emerald"]):not([class*="text-rose"]):not([class*="text-amber"]) {
+  /* `div` هم شامل باشد: متنِ سفیدِ روی div (مثل text-white بدون پس‌زمینه) روی کارتِ
+     روشن نامرئی می‌شد (نسبت ۱:۱)؛ divهای رنگی با bg- مستثنا می‌مانند. */
+  .cartable-header :is(div, p, span, label, li, small):not([class*="bg-"]):not([class*="text-emerald"]):not([class*="text-rose"]):not([class*="text-amber"]) {
     color: var(--t-700) !important;
   }
-  /* دکمه/پیوند شفافِ قدیمی روی تیره → دکمهٔ روشنِ استاندارد ۴۴px */
-  .cartable-header :is(button, a):not([class*="bg-indigo"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-rose"]) {
+  /* دکمه/پیوند شفافِ قدیمی روی تیره → دکمهٔ روشنِ استاندارد ۴۴px؛ اما دکمهٔ رنگی
+     (primary/فعال مثل bg-teal-800 و bg-sky-600) دست‌نخورده می‌ماند تا حالت
+     فعال/اقدام اصلی تخت و خاکستری نشود. */
+  .cartable-header :is(button, a):not([class*="bg-indigo"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-teal"]):not([class*="bg-sky"]):not([class*="bg-blue"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-cyan"]):not([class*="bg-red"]):not([class*="bg-green"]):not([class*="bg-orange"]):not([class*="bg-yellow"]):not([class*="bg-pink"]):not([class*="bg-fuchsia"]):not([class*="bg-lime"]):not([class*="bg-slate-700"]):not([class*="bg-slate-800"]):not([class*="bg-slate-900"]):not([class*="bg-gray-"]):not([class*="bg-zinc-"]):not([class*="bg-neutral-"]):not([class*="bg-stone-"]) {
     background-color: var(--bg-tertiary) !important;
     color: var(--t-800) !important;
     border-color: var(--b-200) !important;
     min-height: 44px;
   }
+  /* دکمه‌های رنگیِ حفظ‌شده هم کف لمسی ۴۴px می‌گیرند (فقط button، نه پیوندهای متنی) */
+  .cartable-header button { min-height: 44px; }
   .cartable-header :is(select, input) { min-height: 44px; }
   /* کاشی آمار قدیمی داخل بنر */
   .cartable-header [class*="bg-white/"]:not(button):not(a) {

@@ -242,7 +242,10 @@
    را انجام می‌دهد.
    ───────────────────────────────────────────────────────────── */
 @media screen and (min-width: 769px) {
-  table.rt > thead > tr > th {
+  /* جدول‌های dt-head از قاعدهٔ `.dt-head thead th` در globals.css می‌خوانند
+     (top از --app-header-h)؛ این بلوک فقط rtهای معمولی را می‌چسباند تا دو
+     قاعده با specificity هم‌جنگ نشوند. */
+  table.rt:not(.dt-head) > thead > tr > th {
     position: sticky;
     top: 0;
     z-index: 5;
@@ -268,11 +271,11 @@
     border-color: var(--b-100) !important;
   }
   /* سرستون: متنِ پررنگ و کمی کوچک‌تر با فاصلهٔ حروف، خطِ زیرینِ ملایم */
-  table.rt > thead > tr > th {
+  table.rt:not(.dt-head) > thead > tr > th {
     background: var(--bg-tertiary) !important;
     color: var(--t-800) !important;
     font-weight: 800 !important;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.015em;
     border-color: var(--b-200) !important;
   }

@@ -729,7 +729,7 @@ export default function TemplateEngineClient({ settings, initialTemplates }: { s
  <div className="flex items-center justify-between">
  <span className="font-bold text-xs">{tmpl.title}</span>
  <span
- className={`text-[9px] px-2 py-0.5 rounded-full font-mono font-bold ${
+ className={`text-[12px] px-2 py-0.5 rounded-full font-mono font-bold ${
  isSelected ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-600'
  }`}
  >
@@ -891,7 +891,7 @@ export default function TemplateEngineClient({ settings, initialTemplates }: { s
 
  <div className="p-3.5 bg-slate-800 rounded-2xl rounded-tr-none text-xs text-white leading-relaxed font-medium space-y-1 border border-slate-700">
  <p>{renderedPreviewText}</p>
- <span className="text-[9px] text-slate-400 block text-left font-mono">هم‌اکنون · اعلان دانشگاه</span>
+ <span className="text-[12px] text-slate-400 block text-left font-mono">هم‌اکنون · اعلان دانشگاه</span>
  </div>
 
  <div className="flex items-center justify-between text-2xs text-slate-400 pt-1">

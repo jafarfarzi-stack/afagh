@@ -199,7 +199,7 @@ export default function GradeObjectionPanel({
                       <td className="p-1.5 font-semibold text-slate-900" dir="auto">
                         {r.title}
                         {r.hasGrade && !r.isFinalized && (
-                          <span className="ms-1 inline-block text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200 rounded px-1">
+                          <span className="ms-1 inline-block text-[12px] font-bold bg-amber-100 text-amber-800 border border-amber-200 rounded px-1">
                             نمرهٔ موقت
                           </span>
                         )}

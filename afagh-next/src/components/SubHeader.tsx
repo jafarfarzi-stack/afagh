@@ -94,7 +94,7 @@ export default function SubHeader({
   const hasLeft = Boolean((actions && actions.length > 0) || controls);
   if (!hasRight && !hasLeft) return null;
   return (
-    <div className={`card flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between ${printHidden ? 'print:hidden' : ''} ${className}`}>
+    <div className={`card cartable-header flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between ${printHidden ? 'print:hidden' : ''} ${className}`}>
       {hasRight && (
         <div className="min-w-0">
           {eyebrow && <div className="text-2xs font-bold text-slate-500 dark:text-slate-400">{eyebrow}</div>}

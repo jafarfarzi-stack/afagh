@@ -712,7 +712,7 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  <div className="font-black text-slate-900 text-xs">{faNum(sug.examDate)} — {faNum(sug.startTime)}</div>
  <div className="flex flex-wrap gap-1">
  {sug.reasons.map((r, j) => (
- <span key={j} className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{r}</span>
+ <span key={j} className="text-[12px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{r}</span>
  ))}
  </div>
  </button>
