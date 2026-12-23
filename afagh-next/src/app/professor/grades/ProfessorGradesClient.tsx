@@ -91,8 +91,7 @@ export default function ProfessorGradesClient({
       {/* انتخاب درس فعال — سربرگ اصلی در صفحهٔ والد */}
       <div className="card flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-2xs font-bold text-slate-500">{termTitle || 'نیمسال تعیین نشده'} · کد پرسنلی {professor.staffCode}</p>
-          <p className="mt-1 text-xs font-bold text-slate-700 dark:text-slate-200">تعداد دروس این نیمسال: {faNum(state.offerings.length)}</p>
+          <p className="text-xs font-bold text-slate-700 dark:text-slate-200">تعداد دروس این نیمسال: {faNum(state.offerings.length)}</p>
         </div>
         <div className="w-full sm:w-72">
           <label className="mb-1.5 block text-2xs font-bold text-slate-600 dark:text-slate-300">درس فعال</label>

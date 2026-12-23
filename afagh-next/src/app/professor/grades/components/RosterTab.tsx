@@ -312,7 +312,7 @@ export default function RosterTab({ offering, termTitle, lastAutoSaveTime, onReq
   return (
     <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4 print:hidden">
       {/* نوار کاری */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-3 border-b border-slate-100">
         <div>
           <div className="flex items-center gap-2">
             <h3 className="font-black text-slate-900 text-base">
