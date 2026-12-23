@@ -940,7 +940,7 @@ export default function ProfessorAttendanceClient({
   const pickerControls = (
     <>
       <div>
-        <label className="text-indigo-200 font-bold block mb-1">۱. انتخاب کلاس و درس:</label>
+        <label className="text-slate-600 dark:text-slate-300 font-bold block mb-1">۱. انتخاب کلاس و درس:</label>
         <select
           value={selectedOfferingId}
           onChange={e => {
@@ -949,7 +949,7 @@ export default function ProfessorAttendanceClient({
             const firstSess = offerings.find(o => o.id === newOffId)?.sessions[0]?.sessionNo ?? 0;
             setSelectedSessionNo(firstSess);
           }}
-          className="w-full min-h-[44px] bg-slate-900/90 text-white border border-indigo-400/50 rounded-lg px-3 py-2 font-bold"
+          className="w-full min-h-[44px] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 font-bold"
         >
           {offerings.map(o => (
             <option key={o.id} value={o.id}>
@@ -960,13 +960,13 @@ export default function ProfessorAttendanceClient({
       </div>
 
       <div>
-        <label className="text-indigo-200 font-bold block mb-1">
+        <label className="text-slate-600 dark:text-slate-300 font-bold block mb-1">
           ۲. انتخاب جلسه آموزشی ({faNum(currentOffering.sessions.length)} جلسه ثبت‌شده):
         </label>
         <select
           value={selectedSessionNo}
           onChange={e => setSelectedSessionNo(Number(e.target.value))}
-          className="w-full min-h-[44px] bg-slate-900/90 text-white border-2 border-amber-400 rounded-lg px-3 py-2 font-extrabold"
+          className="w-full min-h-[44px] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-2 border-amber-400 rounded-lg px-3 py-2 font-extrabold"
         >
           {currentOffering.sessions.map(sess => (
             <option key={sess.sessionNo} value={sess.sessionNo}>
@@ -976,15 +976,7 @@ export default function ProfessorAttendanceClient({
         </select>
       </div>
 
-      <div>
-        <label className="text-indigo-200 font-bold block mb-1">۳. تاریخ برگزاری این جلسه:</label>
-        <input
-          type="text"
-          value={currentSession.sessionDate}
-          onChange={e => handleUpdateDate(e.target.value)}
-          className="w-full min-h-[44px] bg-slate-900/90 text-white border border-indigo-400/50 rounded-lg px-3 py-2 font-bold font-mono"
-        />
-      </div>
+
     </>
   );
 
@@ -992,13 +984,13 @@ export default function ProfessorAttendanceClient({
     <>
       <button
         onClick={() => setShowMakeupModal(true)}
-        className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow transition inline-flex items-center gap-1.5"
+        className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow-sm transition inline-flex items-center gap-1.5"
       >
         <span><span aria-hidden="true">➕</span> ایجاد جلسه جدید جبرانی</span>
       </button>
       <Link prefetch={false}
         href="/professor/schedule"
-        className="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition"
+        className="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-sm transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
       >
         
         <span aria-hidden="true">🗓️</span> برنامه هفتگی
@@ -1006,7 +998,7 @@ export default function ProfessorAttendanceClient({
       <PrintTranscriptButton
         orientation="landscape"
         label="چاپ برگهٔ حضور کل جلسات"
-        className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition print:hidden"
+        className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-sm transition print:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
       />
     </>
   );
@@ -1247,7 +1239,12 @@ export default function ProfessorAttendanceClient({
         </div>
       )}
 
-      {/* انتخاب کلاس/جلسه + ابزارها — سربرگ اصلی در صفحهٔ والد */}
+      {/* ابزارها — زیر سربرگ اصلی */}
+      <div className="order-2 flex flex-wrap items-center gap-2 print:hidden">
+        {heroToolButtons}
+      </div>
+
+      {/* انتخاب کلاس/جلسه — سربرگ اصلی در صفحهٔ والد */}
       <div className="order-2 card space-y-3 print:hidden">
         <h1 className="sr-only md:hidden"><span aria-hidden="true">📋</span> ثبت حضور و غیاب کلاسی و مدیریت جلسات جبرانی</h1>
 
@@ -1259,29 +1256,17 @@ export default function ProfessorAttendanceClient({
           <div className="mt-2 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-700 dark:bg-slate-800">{pickerControls}</div>
         </details>
 
-        <details className="md:hidden group">
-          <summary className="flex min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-            <span><span aria-hidden="true">🧰</span> ابزارها: جلسه جبرانی، برنامه هفتگی، چاپ</span>
-            <span className="shrink-0 text-2xs text-slate-500">باز کردن ▾</span>
-          </summary>
-          <div className="mt-2 flex flex-wrap items-center gap-2">{heroToolButtons}</div>
-        </details>
-
-        <div className="hidden md:block space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">{termTitle || 'نیمسال تعیین نشده'} · استاد: {profDisplayName}</p>
-            <div className="flex flex-wrap items-center gap-2">{heroToolButtons}</div>
-          </div>
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-slate-700 dark:bg-slate-800 sm:grid-cols-3">{pickerControls}</div>
+        <div className="hidden md:block">
+          <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-slate-700 dark:bg-slate-800 sm:grid-cols-2">{pickerControls}</div>
         </div>
       </div>
 
       {/* Professor Attendance Verification Banner (Fingerprint, Chain Matching & Status) */}
       <div className="order-4 space-y-3">
         {/* Biometric & Chain Matching Information Card */}
-        <div className="p-3.5 bg-slate-900 text-white rounded-2xl border border-indigo-500/40 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs">
+        <div className="p-3.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-700/80 border border-indigo-400/40 flex items-center justify-center text-lg shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-lg shrink-0">
               
               <span aria-hidden="true">🧬</span>
             </div>
@@ -1289,26 +1274,26 @@ export default function ProfessorAttendanceClient({
               {demo ? (
                 <>
                   <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-white text-xs">{DEMO_BIOMETRIC_BANNER.title}</span>
+                    <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs">{DEMO_BIOMETRIC_BANNER.title}</span>
                     <span className="px-2 py-0.5 rounded-full text-3xs font-black bg-emerald-500 text-white">
                       {DEMO_BIOMETRIC_BANNER.statusLabel}
                     </span>
                   </div>
-                  <p className="text-indigo-200 text-2xs leading-4">{DEMO_BIOMETRIC_BANNER.detail}</p>
+                  <p className="text-slate-600 dark:text-slate-300 text-2xs leading-4">{DEMO_BIOMETRIC_BANNER.detail}</p>
                 </>
               ) : (
                 <>
                   <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-white text-xs">تأیید حضور استاد در این جلسه:</span>
+                    <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs">تأیید حضور استاد در این جلسه:</span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-3xs font-black ${
-                        currentSession.professorCheck ? 'bg-emerald-500 text-white' : 'bg-slate-600 text-slate-200'
+                        currentSession.professorCheck ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                       }`}
                     >
                       {currentSession.professorCheck ? '✓ ثبت شده' : 'ثبت نشده'}
                     </span>
                   </div>
-                  <p className="text-indigo-200 text-2xs leading-4">
+                  <p className="text-slate-600 dark:text-slate-300 text-2xs leading-4">
                     {currentSession.professorCheck
                       ? `روش تأیید: ${verificationMethodLabel(currentSession.professorCheck.verificationMethod)} · زمان ثبت: ${
                           currentSession.professorCheck.recordedAt ?? 'ثبت نشده'
