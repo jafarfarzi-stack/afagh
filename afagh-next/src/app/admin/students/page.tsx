@@ -127,11 +127,12 @@ export default async function AdminStudentsPage({
  )!,
  );
  }
- if (fCode) conds.push(sql`${students.studentCode} ILIKE ${`%${escapeLikeChars(fCode)}%`} ESCAPE '\\'`);
+  if (fCode) conds.push(sql`${students.studentCode} ILIKE ${`%${escapeLikeChars(toEnDigits(fCode))}%`} ESCAPE '\\'`);
  if (fName) conds.push(fullNameCond(users.firstName, users.lastName, fName)!);
  if (fNc) conds.push(sql`${users.nationalCode} ILIKE ${`%${escapeLikeChars(toEnDigits(fNc))}%`} ESCAPE '\\'`);
  if (fMajor) conds.push(sql`${normCol(majors.name)} ILIKE ${`%${escapeLikeChars(normalizeFa(fMajor))}%`} ESCAPE '\\'`);
- if (/^\d{4}$/.test(fYear)) conds.push(eq(students.entryYear, Number(fYear)));
+  const fYearEn = toEnDigits(fYear);
+  if (/^\d{4}$/.test(fYearEn)) conds.push(eq(students.entryYear, Number(fYearEn)));
  const where = conds.length ? and(...conds) : undefined;
 
  // ── مرتب‌سازی ستونی (پیش‌فرض: جدیدترین) ──
