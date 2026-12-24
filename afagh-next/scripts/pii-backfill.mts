@@ -1,0 +1,204 @@
+#!/usr/bin/env node
+/**
+ * ══════════════════════════════════════════════════════════════════════
+ *  Backfill ستون‌های رمزشده و شاخص کورِ PII (کد ملی / موبایل)
+ *  ────────────────────────────────────────────────────────────────────
+ *  برای جدول‌هایی که هنوز ستون خام (plaintext) دارند، ستون‌های
+ *  *Enc و *BlindIndex را از مقدار خام پر می‌کند — ایدمپوتنت، دسته‌ای،
+ *  و با راستی‌آزماییِ رمزگشایی هر ردیف. هیچ مقدار PII لاگ نمی‌شود.
+ *
+ *  قراردادها دقیقاً از src/lib/pii.ts می‌آیند (encryptPii/decryptPii/
+ *  blindIndex)؛ context شاخص کور طبق قرارداد «<جدول>.<ستون خام>» است و
+ *  بعد از نوشتن هرگز نباید عوض شود.
+ *
+ *  ⚠ این اسکریپت ستون خام را حذف نمی‌کند (DROP COLUMN کارِ migration
+ *  جداگانه، پس از تأیید شمارش‌ها و پشتیبان است — ر.ک
+ *  docs/pii-cutover-status.md).
+ *
+ *  اجرا (پیش‌فرض: dry-run، فقط شمارش؛ نوشتن فقط با --execute):
+ *    npx tsx scripts/pii-backfill.mts --db postgres://…        # شمارش
+ *    npx tsx scripts/pii-backfill.mts --db postgres://… --execute
+ *    npx tsx scripts/pii-backfill.mts --db postgres://… --execute --table users
+ *    npx tsx scripts/pii-backfill.mts --db postgres://… --execute --limit 100
+ *  DATABASE_URL هم پذیرفته می‌شود؛ بدون آن و بدون --db اجرا نمی‌شود.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+import pg from 'pg';
+import { blindIndex, decryptPii, encryptPii, isPiiCiphertext } from '../src/lib/pii';
+
+const { Pool } = pg;
+
+type FieldSpec = {
+  /** ستون خام (plaintext) */
+  raw: string;
+  /** ستون رمزشده */
+  enc: string;
+  /** ستون شاخص کور — null یعنی فقط رمزنگاری (مثل موبایل) */
+  blind: string | null;
+  /** context دائمی شاخص کور */
+  context: string;
+};
+
+type TableSpec = { table: string; fields: FieldSpec[] };
+
+const TABLES: TableSpec[] = [
+  {
+    table: 'persons',
+    fields: [
+      { raw: 'canonicalNationalCode', enc: 'canonicalNationalCodeEnc', blind: 'canonicalNationalCodeBlindIndex', context: 'persons.canonicalNationalCode' },
+    ],
+  },
+  {
+    table: 'person_source_identities',
+    fields: [
+      { raw: 'sourceNationalCode', enc: 'sourceNationalCodeEnc', blind: 'sourceNationalCodeBlindIndex', context: 'person_source_identities.sourceNationalCode' },
+    ],
+  },
+  {
+    table: 'identity_resolution_reviews',
+    fields: [
+      { raw: 'sourceNationalCode', enc: 'sourceNationalCodeEnc', blind: 'sourceNationalCodeBlindIndex', context: 'identity_resolution_reviews.sourceNationalCode' },
+      { raw: 'candidateNationalCode', enc: 'candidateNationalCodeEnc', blind: 'candidateNationalCodeBlindIndex', context: 'identity_resolution_reviews.candidateNationalCode' },
+    ],
+  },
+  {
+    table: 'users',
+    fields: [
+      { raw: 'nationalCode', enc: 'nationalCodeEnc', blind: 'nationalCodeBlindIndex', context: 'users.nationalCode' },
+    ],
+  },
+  {
+    table: 'sanjesh_file_rows',
+    fields: [
+      // context موجود در کد (sanjesh/ingest.ts) — نباید عوض شود
+      { raw: 'nationalCode', enc: 'nationalCodeEnc', blind: 'nationalCodeBlindIndex', context: 'sanjesh_file_rows.nationalCode' },
+    ],
+  },
+  {
+    table: 'admissions_staging',
+    fields: [
+      { raw: 'nationalCode', enc: 'nationalCodeEnc', blind: 'nationalCodeBlindIndex', context: 'admissions_staging.nationalCode' },
+      { raw: 'mobile', enc: 'mobileEnc', blind: null, context: 'admissions_staging.mobile' },
+    ],
+  },
+];
+
+const BATCH = 500;
+
+function parseArgs(argv: string[]): { execute: boolean; table: string | null; limit: number | null; db: string | null; help: boolean } {
+  const out = { execute: false, table: null as string | null, limit: null as number | null, db: null as string | null, help: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--help' || a === '-h') out.help = true;
+    else if (a === '--execute') out.execute = true;
+    else if (a === '--table') out.table = argv[++i] ?? null;
+    else if (a === '--limit') out.limit = Number(argv[++i]);
+    else if (a === '--db') out.db = argv[++i] ?? null;
+  }
+  return out;
+}
+
+const USAGE = `استفاده:
+  npx tsx scripts/pii-backfill.mts (--db <url> | DATABASE_URL) [--execute] [--table <name>] [--limit <n>]
+پیش‌فرض dry-run است (فقط شمارش). نوشتن فقط با --execute.`;
+
+/** شناسهٔ امن SQL (نام جدول/ستون فقط از فهرست ثابت بالا می‌آید) */
+const qi = (ident: string) => `"${ident.replace(/"/g, '""')}"`;
+
+async function main(): Promise<void> {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) { console.log(USAGE); return; }
+
+  const dbUrl = args.db || process.env.DATABASE_URL || '';
+  if (!dbUrl) {
+    console.error('DATABASE_URL تنظیم نشده و --db داده نشده است — بدون آن اجرا نمی‌شود.');
+    process.exit(2);
+  }
+  if (args.table && !TABLES.some((t) => t.table === args.table)) {
+    console.error(`جدول «${args.table}» در فهرست نیست: ${TABLES.map((t) => t.table).join(', ')}`);
+    process.exit(2);
+  }
+
+  const pool = new Pool({ connectionString: dbUrl, max: 5 });
+  const specs = args.table ? TABLES.filter((t) => t.table === args.table) : TABLES;
+  const mode = args.execute ? 'EXECUTE' : 'DRY-RUN';
+  console.log(`[pii-backfill] حالت: ${mode}${args.limit ? ` — سقف هر جدول: ${args.limit}` : ''}`);
+
+  let failures = 0;
+  try {
+    for (const spec of specs) {
+      for (const field of spec.fields) {
+        const missingCond = `(${qi(field.enc)} IS NULL OR ${qi(field.enc)} = '')`;
+        const hasRawCond = `(${qi(field.raw)} IS NOT NULL AND ${qi(field.raw)} <> '')`;
+
+        const countRes = await pool.query(
+          `SELECT count(*)::int AS n FROM ${qi(spec.table)} WHERE ${missingCond} AND ${hasRawCond}`,
+        );
+        const missing = Number(countRes.rows[0]?.n ?? 0);
+        console.log(`— ${spec.table}.${field.raw}: ${missing} ردیفِ نیازمند backfill`);
+
+        if (!args.execute || missing === 0) continue;
+
+        let processed = 0;
+        let lastId = 0;
+        // keyset pagination روی id — ایدمپوتنت حتی با اجرای موازیِ دوباره
+        for (;;) {
+          const rows = (await pool.query(
+            `SELECT "id", ${qi(field.raw)} AS raw FROM ${qi(spec.table)}
+             WHERE "id" > $1 AND ${missingCond} AND ${hasRawCond}
+             ORDER BY "id" LIMIT ${BATCH}`,
+            [lastId],
+          )).rows as { id: number; raw: string }[];
+          if (!rows.length) break;
+
+          for (const r of rows) {
+            lastId = r.id;
+            if (args.limit != null && processed >= args.limit) break;
+            // مقدار خامی که خودش پاکت رمزشده است: رمز دوباره نکن (ردیفِ نیمه‌مهاجرت‌شده)
+            if (isPiiCiphertext(r.raw)) continue;
+
+            const enc = encryptPii(r.raw);
+            // راستی‌آزمایی پیش از نوشتن: رمزگشایی باید عینِ خام را برگرداند
+            if (decryptPii(enc) !== String(r.raw)) {
+              failures++;
+              console.error(`  ✗ ردیف id=${r.id} در ${spec.table}: عدم تطابق رمزگشایی — رد شد`);
+              continue;
+            }
+            const blind = field.blind ? blindIndex(r.raw, field.context) : null;
+            const sets = blind
+              ? `${qi(field.enc)} = $2, ${qi(field.blind)} = $3`
+              : `${qi(field.enc)} = $2`;
+            const params = blind ? [r.id, enc, blind] : [r.id, enc];
+            const upd = await pool.query(
+              `UPDATE ${qi(spec.table)} SET ${sets} WHERE "id" = $1 AND ${missingCond}`,
+              params,
+            );
+            if (upd.rowCount === 1) processed++;
+          }
+          if (args.limit != null && processed >= args.limit) break;
+        }
+        console.log(`  ✓ ${spec.table}.${field.enc}: ${processed} ردیف به‌روز شد`);
+
+        const after = await pool.query(
+          `SELECT count(*)::int AS n FROM ${qi(spec.table)} WHERE ${missingCond} AND ${hasRawCond}`,
+        );
+        const left = Number(after.rows[0]?.n ?? 0);
+        console.log(`  باقی‌ماندهٔ ${spec.table}.${field.raw}: ${left}`);
+        if (left > 0 && args.limit == null) failures++;
+      }
+    }
+  } finally {
+    await pool.end();
+  }
+
+  if (failures > 0) {
+    console.error(`[pii-backfill] ${failures} خطا — اجرا ناتمام/ناموفق تلقی می‌شود.`);
+    process.exit(1);
+  }
+  console.log('[pii-backfill] پایان — خطایی ثبت نشد.');
+}
+
+main().catch((e) => {
+  console.error('[pii-backfill] خطای اجرا:', e instanceof Error ? e.message : String(e));
+  process.exit(1);
+});
