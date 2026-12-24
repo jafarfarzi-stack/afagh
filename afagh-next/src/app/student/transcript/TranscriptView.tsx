@@ -694,13 +694,12 @@ export default async function TranscriptView({
         {academicYears.map(yearGroup => (
           <div key={yearGroup.academicYear} className="col-span-full space-y-3">
             {/* هدر سال تحصیلی — بلوک معادل‌سازی اول کارنامه با عنوان خودش */}
-            <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-800 text-white rounded-xl px-4 py-2.5 font-extrabold text-sm border border-indigo-700">
+            <div className="card px-4 py-2.5 font-extrabold text-sm">
               {yearGroup.academicYear === EQUIVALENCE_GROUP_YEAR ? (
-                <span><span aria-hidden="true">📚</span> {yearGroup.displayYear}</span>
+                <span>{yearGroup.displayYear}</span>
               ) : (
                 <span>
-                  
-                  <span aria-hidden="true">📅</span> سال تحصیلی{' '}
+                  سال تحصیلی{' '}
                   <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-mono">
                     {yearGroup.displayYear}
                   </bdi>

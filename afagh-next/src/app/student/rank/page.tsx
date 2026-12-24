@@ -6,6 +6,7 @@
  * - خروجی صرفاً آمار تجمیعیِ خودِ دانشجو است: نام/نمرهٔ هیچ دانشجوی دیگری
  *   نه در payload می‌آید و نه در UI.
  */
+import SubHeader from '@/components/SubHeader';
 import { requireRole } from '@/lib/auth';
 import { faNum } from '@/lib/report-format';
 import { formatGpa } from '@/lib/student-rank-core';
@@ -27,19 +28,16 @@ function StatCell({ label, value, hint }: { label: string; value: string; hint?:
 function MySummary({ snap }: { snap: RankSnapshot }) {
   const hasGpa = snap.my.gpa !== null;
   return (
-    <section className="card !p-4 cartable-header bg-gradient-to-r from-emerald-800 to-teal-900 text-white border-0 shadow-md space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-base font-extrabold"><span aria-hidden="true">📊</span> رتبه و مقایسهٔ معدل</h1>
-          <p className="text-xs text-emerald-200 mt-0.5">
-            معدل شما بر پایهٔ واحد درس و فقط بر اساس نمرات نهاییِ ثبت‌شده محاسبه می‌شود.
-          </p>
-        </div>
-        <span className="rounded-lg bg-white/15 border border-white/25 px-2.5 py-1 text-2xs font-black">
-          {hasGpa ? `معدل کل: ${faNum(formatGpa(snap.my.gpa))}` : 'معدل: ثبت نشده'}
-        </span>
-      </div>
+    <div className="space-y-3">
+      <SubHeader
+        eyebrow="کارتابل دانشجو"
+        titleLevel={1}
+        title="رتبه و مقایسهٔ معدل"
+        subtitle="معدل شما بر پایهٔ واحد درس و فقط بر اساس نمرات نهاییِ ثبت‌شده محاسبه می‌شود."
+        meta={<span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-2xs font-black text-emerald-900 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-200">{hasGpa ? `معدل کل: ${faNum(formatGpa(snap.my.gpa))}` : 'معدل: ثبت نشده'}</span>}
+      />
 
+      <section className="card !p-4 space-y-3">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <StatCell label="معدل کل شما" value={hasGpa ? faNum(formatGpa(snap.my.gpa)) : '—'} hint="از ۲۰" />
         <StatCell label="واحدِ لحاظ‌شده در معدل" value={faNum(snap.my.gradedUnits)} hint="واحد" />
@@ -47,16 +45,17 @@ function MySummary({ snap }: { snap: RankSnapshot }) {
       </div>
 
       {!hasGpa && (
-        <p className="rounded-lg bg-white/10 border border-white/20 p-2.5 text-2xs leading-6 text-emerald-50">
+        <p className="rounded-lg bg-white/10 border border-white/20 p-2.5 text-2xs leading-6 text-slate-700 dark:text-slate-300">
           هنوز نمرهٔ نهایی برای شما ثبت نشده است؛ به‌محض قطعی‌شدن نمرات، معدل و رتبهٔ شما همین‌جا نمایش داده می‌شود.
         </p>
       )}
 
-      <p className="text-3xs leading-6 text-emerald-200">
+      <p className="text-3xs leading-6 text-slate-500 dark:text-slate-400">
         فرمول: میانگینِ وزنیِ نمرات (نمره × واحد) تقسیم بر جمع واحدهای همان نمرات — فقط وضعیت‌های
         «نهایی‌شده / معاف / قبولِ بدون نمره» و دروسِ دارای اثر در معدل لحاظ می‌شوند.
       </p>
-    </section>
+      </section>
+    </div>
   );
 }
 

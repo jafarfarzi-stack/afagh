@@ -36,8 +36,11 @@ ok('قاعدهٔ سربرگ فرعی به توکن‌های تم وابسته ا
   css.includes('--bg-secondary') && css.includes('--t-900') && css.includes('--b-200')
   && css.includes('.dark .cartable-header') && css.includes('.dark {'));
 
-// دامنهٔ قاعده: کارتابل‌های نقش‌ها (نه صفحات عمومی استعلام/تأیید مدرک)
-const CARTABLES = ['admin', 'student', 'professor', 'proctor', 'group-manager', 'alumni'];
+// دامنهٔ قاعده: کارتابل‌های نقش‌ها (نه صفحات عمومی استعلام/تأیید مدرک).
+// از این پس کارتابل‌های غیرادمین نباید بنر گرادینتیِ سربرگ داشته باشند —
+// سربرگ باید مؤلفهٔ <SubHeader> (یا PanelHero) باشد، نه وصلهٔ CSS روی گرادینت.
+// (کارتابل ادمین هنوز در موج مهاجرت است؛ گارد آن بعد از اتمام موج فعال می‌شود.)
+const CARTABLES = ['student', 'professor', 'proctor', 'group-manager', 'alumni'];
 const tsx = CARTABLES.flatMap(role => walk(path.join(ROOT, 'src', 'app', role)));
 const grad = /bg-gradient-to-[lr] from-[a-z]+-[0-9]+/;
 const pad = /\b(?:p-4|p-5|p-6|sm:p-5|p-3\.5|!p-5)\b/;
@@ -47,12 +50,12 @@ for (const f of tsx) {
   const lines = read(path.relative(ROOT, f)).split(/\r?\n/);
   lines.forEach((line, i) => {
     if (!line.includes('text-white') || !grad.test(line) || !pad.test(line) || notBtn.test(line)) return;
-    if (!line.includes('cartable-header')) orphans.push(`${path.relative(ROOT, f)}:${i + 1}`);
+    orphans.push(`${path.relative(ROOT, f)}:${i + 1}`);
   });
 }
-ok('هیچ بنر سربرگ فرعیِ گرادینتی بدون قاعدهٔ cartable-header باقی نمانده است',
+ok('در کارتابل‌های غیرادمین هیچ بنر سربرگ فرعیِ گرادینتی باقی نمانده است',
   orphans.length === 0, );
-if (orphans.length) console.error('  orphan banners:', orphans.join(', '));
+if (orphans.length) console.error('  gradient banners (باید <SubHeader> شوند):', orphans.join(', '));
 
 for (const p of ['src/app/admin/page.tsx', 'src/app/student/page.tsx', 'src/app/professor/page.tsx',
   'src/app/group-manager/courses/page.tsx']) {

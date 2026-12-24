@@ -76,10 +76,13 @@ export default function SubHeader({
   controls,
   className = '',
   printHidden = true,
+  titleLevel = 2,
 }: {
   /** برچسب کوچک بالای عنوان (مثلاً «نیمسال جاری») */
   eyebrow?: React.ReactNode;
   title?: React.ReactNode;
+  /** سطح هدینگ عنوان: h1 برای سربرگ اصلی صفحه، h2 برای سربرگ فرعی (پیش‌فرض) */
+  titleLevel?: 1 | 2;
   subtitle?: React.ReactNode;
   /** خط توضیحی خلاصه (ترم، کد، تعداد…) */
   meta?: React.ReactNode;
@@ -98,7 +101,9 @@ export default function SubHeader({
       {hasRight && (
         <div className="min-w-0">
           {eyebrow && <div className="text-2xs font-bold text-slate-500 dark:text-slate-400">{eyebrow}</div>}
-          {title && <h2 className="mt-0.5 text-sm font-black text-slate-900 dark:text-slate-100">{title}</h2>}
+          {title && (titleLevel === 1
+            ? <h1 className="mt-0.5 text-sm font-black text-slate-900 dark:text-slate-100">{title}</h1>
+            : <h2 className="mt-0.5 text-sm font-black text-slate-900 dark:text-slate-100">{title}</h2>)}
           {subtitle && <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{subtitle}</p>}
           {meta && <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">{meta}</p>}
         </div>

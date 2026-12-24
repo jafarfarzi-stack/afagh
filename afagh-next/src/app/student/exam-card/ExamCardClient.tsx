@@ -3,6 +3,7 @@
 import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
 import type { ExamCardData } from '@/lib/verification';
+import SubHeader from '@/components/SubHeader';
 import QrSvg from '@/components/QrSvg';
 import { submitCourseEvaluationAction } from './actions';
 
@@ -146,51 +147,36 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
   return (
     <div className="space-y-4">
       {/* Top Banner */}
-      <div className="card bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white p-5 rounded-2xl shadow-md border border-emerald-700/50 print:hidden cartable-header">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-600 flex items-center justify-center text-3xl shadow-inner">
-              
-              <span aria-hidden="true">📇</span>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-black text-lg sm:text-xl tracking-tight">
-                  دریافت کارت ورود به جلسه و بررسی شرایط ارزشیابی
-                </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-400 text-slate-950 shadow-xs">
-                  {card?.termTitle ?? '—'}
-                </span>
-              </div>
-              <p className="text-xs text-emerald-200 mt-1">
-                صدور کارت ورود به جلسه مشروط به تسویه مالی و تکمیل ارزشیابی اساتید و کیفیت امکانات کلاس‌ها می‌باشد
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+      <SubHeader
+        eyebrow="کارتابل دانشجو"
+        titleLevel={1}
+        title="دریافت کارت ورود به جلسه و بررسی شرایط ارزشیابی"
+        subtitle="صدور کارت ورود به جلسه مشروط به تسویه مالی و تکمیل ارزشیابی اساتید و کیفیت امکانات کلاس‌ها می‌باشد"
+        meta={<span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-black text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{card?.termTitle ?? '—'}</span>}
+        controls={(
+          <>
             <span
-              className={`px-3 py-1.5 rounded-xl font-extrabold text-xs shadow-xs flex items-center gap-1.5 ${
+              className={`inline-flex min-h-[44px] items-center rounded-xl px-3 py-1.5 font-extrabold text-xs shadow-xs ${
                 isCardUnlocked
                   ? 'bg-emerald-500 text-white animate-pulse'
                   : 'bg-amber-500/90 text-slate-950'
               }`}
             >
-              <span>{isCardUnlocked ? '✓ کارت صادر و فعال شد' : <><span aria-hidden="true">{"🔒"}</span>{" کارت قفل است"}</>}</span>
+              {isCardUnlocked ? '✓ کارت صادر و فعال شد' : 'کارت قفل است'}
             </span>
             {isCardUnlocked && (
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-800"
               >
                 <span aria-hidden="true">🖨️</span>
                 <span>چاپ کارت</span>
               </button>
             )}
-          </div>
-        </div>
-      </div>
+          </>
+        )}
+      />
 
       {/* Toast Alert */}
       {toastMessage && (
