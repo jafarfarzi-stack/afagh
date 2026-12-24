@@ -130,7 +130,7 @@ export default function HandoverClient({
  <tbody>
  {sessions.map(s => (
  <tr key={s.sessionId} className="border-b border-slate-100">
- <td className="p-2.5 text-center font-mono font-black text-slate-700">{faNum(s.sessionId)}</td>
+ <th scope="row" className="p-2.5 text-center font-mono font-black text-slate-700">{faNum(s.sessionId)}</th>
  <td className="p-2.5 text-center text-slate-600">
  <span className="block font-mono">{faNum(s.examDate)}</span>
  <span className="block text-3xs text-slate-400" dir="ltr">{s.time}</span>
@@ -190,10 +190,10 @@ export default function HandoverClient({
  <tbody>
  {deliveries.map(d => (
  <tr key={d.deliveryId} className="border-b border-slate-100">
- <td className="p-2.5">
+ <th scope="row" className="p-2.5 text-right font-normal">
  <span className="font-black text-indigo-950">{d.courseCode}</span>
  <span className="block text-3xs text-slate-500">{d.courseTitle}</span>
- </td>
+ </th>
  <td className="p-2.5 font-bold text-slate-800">{d.professorName}</td>
  <td className="p-2.5 text-center">
  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-3xs font-black text-slate-700">{d.status}</span>

@@ -296,7 +296,7 @@ export default function TermWindowsClient({ universityName, terms, selectedTermI
                 {windows.map((w) => (
                   <tr key={w.id} className="border-t align-top">
                     <td className="px-4 py-3 whitespace-nowrap">{KIND_LABELS[w.kind] ?? w.kind}</td>
-                    <td className="px-4 py-3">{w.title}</td>
+                    <th scope="row" className="px-4 py-3 font-normal text-right">{w.title}</th>
                     <td className="px-4 py-3 whitespace-nowrap">{AUDIENCE_LABELS[w.audience] ?? w.audience}</td>
                     <td className="px-4 py-3 whitespace-nowrap" title={new Date(w.startsAt).toLocaleString('fa-IR')}>{formatJalaliDateTime(w.startsAt)}</td>
                     <td className="px-4 py-3 whitespace-nowrap" title={new Date(w.endsAt).toLocaleString('fa-IR')}>{formatJalaliDateTime(w.endsAt)}</td>

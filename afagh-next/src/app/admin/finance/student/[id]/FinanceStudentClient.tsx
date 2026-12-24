@@ -212,7 +212,7 @@ export default function FinanceStudentClient(props: {
                 <tbody>
                   {props.discounts.map((d) => (
                     <tr key={d.id} className="border-b border-slate-100 last:border-0">
-                      <td className="p-2 text-slate-800">{d.typeTitle || '—'}</td>
+                      <th scope="row" className="p-2 text-slate-800 text-right font-normal">{d.typeTitle || '—'}</th>
                       <td className="p-2 text-slate-600">{termName(d.termId)}</td>
                       <td className="p-2">{d.kind === 'PERCENT' ? `${fa(d.percent)}٪` : fa(d.amount)}</td>
                       <td className="p-2">
@@ -326,7 +326,7 @@ export default function FinanceStudentClient(props: {
                 <tbody>
                   {props.sponsorships.map((s) => (
                     <tr key={s.id} className="border-b border-slate-100 last:border-0">
-                      <td className="p-2 text-slate-800">{s.sponsorTitle || '—'}</td>
+                      <th scope="row" className="p-2 text-slate-800 text-right font-normal">{s.sponsorTitle || '—'}</th>
                       <td className="p-2 text-slate-600">{termName(s.termId)}</td>
                       <td className="p-2">{s.coverageKind === 'PERCENT' ? `${fa(s.percent)}٪` : fa(s.amount)}</td>
                       <td className="p-2 text-slate-500">{s.referenceNo || '—'}</td>
@@ -416,7 +416,7 @@ export default function FinanceStudentClient(props: {
                 <tbody>
                   {props.cheques.map((c) => (
                     <tr key={c.id} className="border-b border-slate-100 last:border-0">
-                      <td className="p-2 text-slate-800">{c.chequeNo || '—'}</td>
+                      <th scope="row" className="p-2 text-slate-800 text-right font-normal">{c.chequeNo || '—'}</th>
                       <td className="p-2 text-slate-600">{c.bankName || '—'}</td>
                       <td className="p-2">{fa(c.amount)}</td>
                       {/* dueDate میلادی ISO می‌آید (`2027-01-18`) — نمایش همیشه شمسی */}
@@ -547,7 +547,7 @@ export default function FinanceStudentClient(props: {
                 <tbody>
                   {props.loans.map((l) => (
                     <tr key={l.id} className="border-b border-slate-100 last:border-0">
-                      <td className="p-2 text-slate-800">{l.productTitle || '—'}</td>
+                      <th scope="row" className="p-2 text-slate-800 text-right font-normal">{l.productTitle || '—'}</th>
                       <td className="p-2 text-slate-600">{l.lender}</td>
                       <td className="p-2 text-slate-500">{l.loanCode || '—'}</td>
                       <td className="p-2">{fa(l.amount)}</td>

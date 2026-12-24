@@ -526,7 +526,7 @@ export default async function EnrollmentKpiPage({
               <tbody>
                 {table.map((r) => (
                   <tr key={r.key} className="text-center hover:bg-slate-50 transition">
-                    <td className="p-2.5 border border-slate-200 text-right font-extrabold text-slate-800">{r.facultyName}</td>
+                    <th scope="row" className="p-2.5 border border-slate-200 text-right font-extrabold text-slate-800">{r.facultyName}</th>
                     <td className="p-2.5 border border-slate-200 text-right font-bold text-slate-700">{r.majorName}</td>
                     <td className="p-2.5 border border-slate-200 font-bold text-slate-700">{r.degreeTitle}</td>
                     <td className="p-2.5 border border-slate-200 font-extrabold text-slate-900">{fa(r.total)}</td>

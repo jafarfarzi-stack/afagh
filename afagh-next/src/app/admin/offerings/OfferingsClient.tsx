@@ -18,7 +18,7 @@ export default function OfferingsClient(props: {
  <thead><tr className="text-slate-500"><th scope="col" className="p-2">درس</th><th scope="col" className="p-2">گروه</th><th scope="col" className="p-2">ظرفیت</th><th scope="col" className="p-2">نوع ارائه</th><th scope="col" className="p-2">مقطع هدف</th><th scope="col" className="p-2">رشتهٔ هدف</th><th scope="col" className="p-2">ورودی از (سال/نیمسال)</th><th scope="col" className="p-2">تا (سال/نیمسال)</th><th scope="col" className="p-2"></th></tr></thead> <tbody>
  {props.rows.map(r => (
  <tr key={r.id} className="border-t border-slate-100">
- <td className="p-2 text-right font-normal"><span className="font-medium text-slate-900">{r.title}</span><span className="block font-mono text-3xs text-slate-400" dir="ltr">{r.code} · اکنون: {r.label}</span></td>
+ <th scope="row" className="p-2 text-right font-normal"><span className="font-medium text-slate-900">{r.title}</span><span className="block font-mono text-3xs text-slate-400" dir="ltr">{r.code} · اکنون: {r.label}</span></th>
  <td className="p-2">{r.group}</td>
  <td className="p-2">{r.enr}/{r.cap}</td>
  <td className="p-2">

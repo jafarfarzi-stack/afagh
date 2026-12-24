@@ -413,7 +413,7 @@ export default function TuitionRulesClient({ rules, degrees, majors, equivFixedM
  const maj = majorTitle(r.majorId);
  return (
  <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50">
- <td className="p-3">{deg}</td>
+ <th scope="row" className="p-3 text-right font-normal">{deg}</th>
  <td className="p-3">
  {r.majorId
  ? <span className="font-bold text-slate-700">{maj}</span>

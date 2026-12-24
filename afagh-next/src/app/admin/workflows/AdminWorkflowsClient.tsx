@@ -1490,7 +1490,7 @@ export default function AdminWorkflowsClient({
  <tbody>
  {analytics.heatmap.map((item, idx) => (
  <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50">
- <td className="p-2.5 font-bold text-slate-800">{item.processTitle}</td>
+ <th scope="row" className="p-2.5 font-bold text-slate-800 text-right">{item.processTitle}</th>
  <td className="p-2.5">{item.stepTitle}</td>
  <td className="p-2.5 font-medium">{roleLabel(item.roleCode)}</td>
  <td className="p-2.5 font-mono">{item.targetSlaHours} ساعت</td>

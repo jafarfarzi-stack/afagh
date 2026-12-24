@@ -218,7 +218,7 @@ export default function ReportPanel({
                   <tbody>
                     {result.rows.map((r, i) => (
                       <tr key={`${r.code ?? 'x'}-${i}`} className="border-b border-slate-200 hover:bg-slate-50">
-                        <td className="p-2 font-mono">{r.code ?? '—'}</td>
+                        <th scope="row" className="p-2 font-mono text-right font-normal">{r.code ?? '—'}</th>
                         <td className="p-2 truncate" title={r.first ?? ''}>{r.first ?? '—'}</td>
                         <td className="p-2 truncate" title={r.last ?? ''}>{r.last ?? '—'}</td>
                         <td className="p-2 font-mono">{r.nc ?? '—'}</td>

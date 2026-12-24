@@ -392,12 +392,12 @@ export default function SemestersTab() {
  </thead>
  <tbody>
  <tr>
- <td className="border border-slate-400 px-1 py-0.5 text-center font-bold">تعداد دروس</td>
+ <th scope="row" className="border border-slate-400 px-1 py-0.5 text-center font-bold">تعداد دروس</th>
  {typeSummary.map(r => <td key={r.role} className="border border-slate-400 px-1 py-0.5 text-center">{faNum(r.count)}</td>)}
  <td className="border border-slate-400 px-1 py-0.5 text-center font-extrabold">{faNum(typeSummary.reduce((s, r) => s + r.count, 0))}</td>
  </tr>
  <tr>
- <td className="border border-slate-400 px-1 py-0.5 text-center font-bold">واحد</td>
+ <th scope="row" className="border border-slate-400 px-1 py-0.5 text-center font-bold">واحد</th>
  {typeSummary.map(r => <td key={r.role} className="border border-slate-400 px-1 py-0.5 text-center">{faNum(r.units)}</td>)}
  <td className="border border-slate-400 px-1 py-0.5 text-center font-extrabold">{faNum(typeSummary.reduce((s, r) => s + r.units, 0))}</td>
  </tr>

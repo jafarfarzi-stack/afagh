@@ -216,9 +216,9 @@ export default function TariffClient({
  const dirty = edits[keyOf(g.uPriceCode, r.maliType)] !== undefined;
  return (
  <tr key={r.maliType} className={dirty ? 'bg-amber-50' : ''}>
- <td className="border-t border-slate-100 min-h-[36px] px-2 py-1 font-medium text-slate-800">
+ <th scope="row" className="border-t border-slate-100 min-h-[36px] px-2 py-1 font-medium text-slate-800 text-right">
  {r.maliType} — {labels[r.maliType] ?? '—'}
- </td>
+ </th>
  <td className="border-t border-slate-100 min-h-[36px] px-2 py-1 text-center">
  <input
  type="number"

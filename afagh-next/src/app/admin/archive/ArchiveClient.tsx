@@ -172,7 +172,7 @@ export default function ArchiveClient(props: {
          <tbody>
            {openRequests.map(rq => (
              <tr key={rq.id} className="border-t border-slate-100 align-top">
-               <td className="p-2">{rq.student}<span className="block font-mono text-3xs text-slate-400" dir="ltr">{rq.studentCode ?? ''}</span></td>
+               <th scope="row" className="p-2 font-normal">{rq.student}<span className="block font-mono text-3xs text-slate-400" dir="ltr">{rq.studentCode ?? ''}</span></th>
                <td className="p-2">
                  <span className="font-bold">{rq.title}</span>
                  {rq.note && <span className="block text-3xs text-slate-500">{rq.note}</span>}
@@ -272,7 +272,7 @@ export default function ArchiveClient(props: {
  {rows.length === 0 && <tr><td colSpan={8} className="p-4 text-center text-slate-400">{view === 'active' ? 'مدرک در انتظار بررسی نیست.' : 'مدرکی در بایگانی نیست.'}</td></tr>}
  {rows.map(r => (
  <tr key={r.id} className="border-t border-slate-100">
- <td className="p-2 font-mono text-xs">{r.id}</td>
+ <th scope="row" className="p-2 font-mono font-normal text-xs">{r.id}</th>
  <td className="p-2">{r.student}<span className="block font-mono text-3xs text-slate-400" dir="ltr">{r.nationalCode}</span></td>
  <td className="p-2 text-xs">{r.category} / {r.type}</td>
  <td className="p-2 text-xs">

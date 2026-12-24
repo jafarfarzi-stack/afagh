@@ -97,7 +97,7 @@ export default async function ExamReviewsPage({ searchParams }: {
                   {grants.map(g => (
                     <tr key={g.id} className="border-b border-slate-100 bg-white/70">
                       <td className="p-1.5 font-bold text-slate-900">{g.studentName}</td>
-                      <td className="p-1.5 text-center font-mono" dir="ltr">{g.studentCode}</td>
+                      <th scope="row" className="p-1.5 text-center font-mono font-normal" dir="ltr">{g.studentCode}</th>
                       <td className={`p-1.5 text-center font-bold ${new Date(g.validUntil).getTime() > Date.now() ? 'text-emerald-700' : 'text-slate-400 line-through'}`}>
                         {faDate(g.validUntil)}
                       </td>

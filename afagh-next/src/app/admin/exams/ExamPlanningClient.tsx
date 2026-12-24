@@ -643,7 +643,7 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  <tbody>
  {planning.radar.map((r, i) => (
  <tr key={i} className={r.status === 'OVERFLOW' ? 'bg-rose-50' : i % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
- <td className="p-2.5 border border-slate-200 text-center font-black">{faNum(r.examDate)}</td>
+ <th scope="row" className="p-2.5 border border-slate-200 text-center font-black">{faNum(r.examDate)}</th>
  <td className="p-2.5 border border-slate-200 text-center font-mono font-bold">{faNum(r.startTime)} تا {faNum(r.endTime)}</td>
  <td className="p-2.5 border border-slate-200 text-center font-extrabold">{faNum(r.booked)}</td>
  <td className="p-2.5 border border-slate-200 text-center font-bold">{faNum(Math.max(r.available - r.booked, 0))}</td>

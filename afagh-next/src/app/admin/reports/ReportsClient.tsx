@@ -1529,10 +1529,10 @@ export default function ReportsClient({ opts, initialUniversityId, allowedKinds,
                 {res.summary && <span className="font-normal text-slate-600">{res.summary}</span>}
               </span>
             </div>
-            <div className="overflow-x-auto rt-wrap">
-              <table className="w-full min-w-[720px] text-right text-xs rt rt--scroll">
+            <div className="rt-wrap">
+              <table className="w-full min-w-[720px] text-right text-xs rt rt--scroll dt-head">
                 <caption className="sr-only">نتیجهٔ گزارش انتخاب‌شده</caption>
-                <thead className="bg-slate-100 border-b border-slate-300 font-bold text-slate-700 sticky top-0 z-20">
+                <thead className="bg-slate-100 border-b border-slate-300 font-bold text-slate-700">
                   <tr>
                     {(() => {
                       const firstIdIdx = shownColumns.findIndex(sc => isIdentityColumn(sc.key));

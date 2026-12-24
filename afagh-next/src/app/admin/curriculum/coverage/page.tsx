@@ -406,7 +406,7 @@ export default async function CurriculumCoveragePage() {
  isCovered ? 'bg-emerald-50/70 hover:bg-emerald-50' : 'hover:bg-slate-50'
  }`}
  >
- <td className="p-2.5 border border-slate-200 text-right">
+ <th scope="row" className="p-2.5 border border-slate-200 text-right font-normal">
  <div className="flex items-center gap-1.5 justify-end">
  {isCovered && <span title="همهٔ دانشجویان این گروه چارت منتشرشده دارند"><span aria-hidden="true">✅</span></span>}
  <span className="font-extrabold text-slate-800">{r.majorName}</span>
@@ -414,7 +414,7 @@ export default async function CurriculumCoveragePage() {
  <span className="font-mono text-3xs text-slate-400">{faNum(r.majorCode)}</span>
  )}
  </div>
- </td>
+ </th>
  <td className="p-2.5 border border-slate-200 font-bold text-slate-700">{r.degreeTitle}</td>
  <td className="p-2.5 border border-slate-200 font-extrabold text-slate-800">{faNum(r.students)}</td>
  <td className="p-2.5 border border-slate-200 font-extrabold text-emerald-700">{faNum(r.covered)}</td>

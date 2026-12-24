@@ -150,6 +150,10 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
   const [statusFilter, setStatusFilter] = useState('');
 
   const [draft, setDraft] = useState<Draft | null>(null);
+  // ویزارد ویرایشگر سؤال: صورت سؤال ← گزینه‌ها/پاسخ ← بارم و دسته‌بندی.
+  // رفت‌وآمد با تب‌ها آزاد است؛ فقط «بعدی» از مرحلهٔ صورت سؤالِ خالی رد نمی‌شود.
+  const DRAFT_STEPS = ['صورت سؤال', 'گزینه‌ها و پاسخ درست', 'بارم و دسته‌بندی'] as const;
+  const [draftStep, setDraftStep] = useState(0);
 
   const [importOpen, setImportOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -304,7 +308,7 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
             className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
             واردسازی انبوه
           </button>
-          <button onClick={() => setDraft(emptyDraft())}
+          <button onClick={() => { setDraft(emptyDraft()); setDraftStep(0); }}
             className="rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white hover:bg-sky-800">
             + سؤال جدید
           </button>
@@ -392,7 +396,7 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
                 <td className="p-2.5 text-2xs text-slate-500">{it.usageCount}</td>
                 <td className="p-2.5">
                   <div className="flex flex-wrap justify-center gap-2 text-2xs">
-                    <button onClick={() => setDraft(draftFrom(it))} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-sky-700 hover:underline">ویرایش</button>
+                    <button onClick={() => { setDraft(draftFrom(it)); setDraftStep(0); }} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-sky-700 hover:underline">ویرایش</button>
                     {it.status !== 'APPROVED' && (
                       <button onClick={() => setStatus(it.id, 'APPROVED')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-emerald-700 hover:underline">تأیید</button>
                     )}
@@ -422,6 +426,22 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
               <button onClick={() => setDraft(null)} className="text-xl text-slate-400">×</button>
             </div>
 
+            <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="مراحل طراحی سؤال">
+              {DRAFT_STEPS.map((label, i) => (
+                <button key={label} type="button" role="tab" aria-selected={draftStep === i}
+                  onClick={() => setDraftStep(i)}
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold ${
+                    draftStep === i ? 'border-sky-700 bg-sky-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}>
+                  <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-full text-2xs ${draftStep === i ? 'bg-white text-sky-800' : 'bg-slate-200 text-slate-600'}`}>{i + 1}</span>
+                  {label}
+                </button>
+              ))}
+              <span className="text-2xs text-slate-400">مرحلهٔ {draftStep + 1} از {DRAFT_STEPS.length}</span>
+            </div>
+
+            {draftStep === 0 && (
+            <>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <label className="block text-2xs font-bold text-slate-600">
                 نوع سؤال
@@ -453,7 +473,12 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
               <textarea value={draft.stem} onChange={e => setDraft({ ...draft, stem: e.target.value })}
                 rows={3} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
             </label>
+            {draft.stem.trim() === '' && <p className="mt-1 text-2xs text-amber-700">برای رفتن به مرحلهٔ بعد، صورت سؤال را وارد کنید.</p>}
+            </>
+            )}
 
+            {draftStep === 1 && (
+            <>
             {showChoice && (
               <div className="mt-3">
                 <div className="mb-1 flex items-center justify-between">
@@ -574,7 +599,11 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
                   : 'این نوع فقط متن راهنما/توضیح است و نمره ندارد.'}
               </p>
             )}
+            </>
+            )}
 
+            {draftStep === 2 && (
+            <>
             <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
               <label className="block text-2xs font-bold text-slate-600">
                 بارم
@@ -607,16 +636,37 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
               <textarea value={draft.explanation} onChange={e => setDraft({ ...draft, explanation: e.target.value })}
                 rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
             </label>
+            </>
+            )}
 
-            <div className="mt-4 flex justify-end gap-2">
-              <button onClick={() => setDraft(null)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700">
-                انصراف
-              </button>
-              <button onClick={save} disabled={busy}
-                className="rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
-                {busy ? 'در حال ذخیره…' : 'ذخیرهٔ سؤال'}
-              </button>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+              <span className="flex items-center gap-2">
+                <button type="button" onClick={() => setDraftStep(s => Math.max(0, s - 1))} disabled={draftStep === 0}
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 disabled:opacity-40">
+                  مرحلهٔ قبل
+                </button>
+                <button type="button" onClick={() => setDraft(null)}
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700">
+                  انصراف
+                </button>
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="text-2xs text-slate-400">مرحلهٔ {draftStep + 1} از {DRAFT_STEPS.length}</span>
+                {draftStep < DRAFT_STEPS.length - 1 ? (
+                  <button type="button" onClick={() => setDraftStep(s => Math.min(DRAFT_STEPS.length - 1, s + 1))}
+                    disabled={draftStep === 0 && draft.stem.trim() === ''}
+                    className="inline-flex min-h-[44px] items-center rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-40">
+                    مرحلهٔ بعد
+                  </button>
+                ) : (
+                  <button onClick={save} disabled={busy}
+                    className="inline-flex min-h-[44px] items-center rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+                    {busy ? 'در حال ذخیره…' : 'ذخیرهٔ سؤال'}
+                  </button>
+                )}
+              </span>
             </div>
+
           </div>
         </div>
       )}

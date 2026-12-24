@@ -243,7 +243,7 @@ export default function WarningsClient() {
  <tr><td colSpan={9} className="p-6 text-center text-slate-400">هشداری یافت نشد.</td></tr>
  ) : rows.map((r) => (
  <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50">
- <td className="p-2 text-slate-500">{r.id}</td>
+ <th scope="row" className="p-2 text-slate-500 font-normal">{r.id}</th>
  <td className="p-2 font-medium">{r.studentName || '—'}</td>
  <td className="p-2 font-mono text-xs">{r.studentCode || '—'}</td>
  <td className="p-2 text-xs">{warningTypeLabel(r.warningType)}</td>

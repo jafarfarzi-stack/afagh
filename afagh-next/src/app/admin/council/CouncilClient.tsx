@@ -176,7 +176,7 @@ export default function CouncilClient() {
  <tr><td colSpan={6} className="p-6 text-center text-slate-400">جلسه‌ای ثبت نشده.</td></tr>
  ) : meetings.map((m) => (
  <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50">
- <td className="p-2 text-slate-500">{m.id}</td>
+ <th scope="row" className="p-2 text-slate-500 font-normal">{m.id}</th>
  <td className="p-2 font-medium">{m.title}</td>
  <td className="p-2 text-xs">{toJalali(m.meetingDate)}</td>
  <td className="p-2 text-xs text-slate-500">{splitLines(m.members).length} نفر</td>
@@ -249,7 +249,7 @@ export default function CouncilClient() {
  <tr><td colSpan={8} className="p-6 text-center text-slate-400">مصوبه‌ای یافت نشد.</td></tr>
  ) : decisions.map((d) => (
  <tr key={d.id} className="border-t border-slate-100 hover:bg-slate-50">
- <td className="p-2 text-slate-500">{d.id}</td>
+ <th scope="row" className="p-2 text-slate-500 font-normal">{d.id}</th>
  <td className="p-2 text-xs">{d.meetingTitle}</td>
  <td className="p-2 text-xs">
  {d.studentId

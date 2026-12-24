@@ -224,7 +224,7 @@ export default async function AdminAuditPage({
                 const actorName = [r.actorFirstName, r.actorLastName].filter(Boolean).join(' ').trim();
                 return (
                   <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50">
-                    <td className="p-2 font-mono text-slate-500 tabular-nums">{r.id}</td>
+                    <th scope="row" className="p-2 font-mono font-normal text-slate-500 tabular-nums">{r.id}</th>
                     <td className="p-2 whitespace-nowrap text-slate-600 tabular-nums">{formatFa(r.createdAt)}</td>
                     <td className="p-2 font-bold text-slate-800">
                       {ACTION_LABELS[r.action] || r.action}

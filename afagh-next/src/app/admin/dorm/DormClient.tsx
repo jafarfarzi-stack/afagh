@@ -181,7 +181,7 @@ export default function DormClient() {
  <tr><td colSpan={9} className="p-6 text-center text-slate-400">سکونتی یافت نشد.</td></tr>
  ) : rows.map((r) => (
  <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50">
- <td className="p-2 text-slate-500">{r.id}</td>
+ <th scope="row" className="p-2 font-normal text-slate-500">{r.id}</th>
  <td className="p-2 font-medium">{r.fullName || '—'}</td>
  <td className="p-2 font-mono text-xs">{r.studentCode}</td>
  <td className="p-2">{r.dormName || '—'}</td>

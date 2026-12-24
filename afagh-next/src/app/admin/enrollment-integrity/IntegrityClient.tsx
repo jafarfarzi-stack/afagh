@@ -318,12 +318,12 @@ export default function IntegrityClient({ universityName, scopeTermCode, kpi, dr
  const diff = row.computed - row.stored;
  return (
  <tr key={row.offeringId} className="border-t border-slate-100">
- <td className="min-h-[36px] px-2 py-1.5">
+ <th scope="row" className="min-h-[36px] px-2 py-1.5 text-right font-normal">
  <div className="font-bold text-slate-800">{row.courseTitle ?? '—'}</div>
  <div className="text-3xs text-slate-500">
  {row.courseCode ?? '—'} · شناسهٔ ارائه {fa(row.offeringId)}
  </div>
- </td>
+ </th>
  <td className="min-h-[36px] px-2 py-1.5">{row.termCode ?? '—'}</td>
  <td className="min-h-[36px] px-2 py-1.5 text-center">{row.groupNumber ?? '—'}</td>
  <td className="min-h-[36px] px-2 py-1.5 text-center">{fa(row.capacity)}</td>
@@ -412,10 +412,10 @@ export default function IntegrityClient({ universityName, scopeTermCode, kpi, dr
  ) : (
  duplicates.map(g => (
  <tr key={g.key} className="border-t border-slate-100 align-top">
- <td className="min-h-[36px] px-2 py-1.5">
+ <th scope="row" className="min-h-[36px] px-2 py-1.5 text-right font-normal">
  <div className="font-bold text-slate-800">{g.studentName}</div>
  <div className="text-3xs text-slate-500 font-mono">{g.studentCode ?? '—'}</div>
- </td>
+ </th>
  <td className="min-h-[36px] px-2 py-1.5">
  <div className="font-bold text-slate-800">{g.courseTitle}</div>
  <div className="text-3xs text-slate-500">
@@ -474,10 +474,10 @@ export default function IntegrityClient({ universityName, scopeTermCode, kpi, dr
  const dropRows = g.rows.filter(r => !r.keep);
  return (
  <tr key={`p-${g.key}`} className="border-t border-slate-100 align-top">
- <td className="min-h-[36px] px-2 py-1.5">
+ <th scope="row" className="min-h-[36px] px-2 py-1.5 text-right font-normal">
  <div className="font-bold text-slate-800">{g.studentName}</div>
  <div className="text-3xs text-slate-500 font-mono">{g.studentCode ?? '—'}</div>
- </td>
+ </th>
  <td className="min-h-[36px] px-2 py-1.5">
  <div className="font-bold text-slate-800">{g.courseTitle}</div>
  <div className="text-3xs text-slate-500">

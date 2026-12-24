@@ -124,7 +124,7 @@ export default async function AdminEvaluationStaffPage({
                 <tbody>
                   {report.breakdown.map((row) => (
                     <tr key={row.source} className="border-b last:border-0">
-                      <td className="p-2 font-bold text-slate-800">{row.sourceLabel}</td>
+                      <th scope="row" className="p-2 font-bold text-slate-800 text-right">{row.sourceLabel}</th>
                       <td className="p-2 text-slate-700">{row.respondentCount}</td>
                       <td className="p-2 text-slate-700">{row.responseCount}</td>
                       <td className="p-2 text-slate-700">{row.averageScore == null ? '—' : row.averageScore.toFixed(2)}</td>

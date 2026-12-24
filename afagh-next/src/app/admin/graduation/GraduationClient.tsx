@@ -470,7 +470,7 @@ function DossierDrawer({ d, steps, pending, onClose, run }: {
  <tbody>
  {d.degrees.map(g => (
  <tr key={g.id} className="border-t border-slate-100">
- <td className="p-1 font-bold">{DEGREE_LABEL[g.degreeType] ?? g.degreeType}</td>
+ <th scope="row" className="p-1 font-bold text-right">{DEGREE_LABEL[g.degreeType] ?? g.degreeType}</th>
  <td className="p-1 font-mono">{g.serialNo}</td>
  <td className="p-1 font-mono">
  <a className="text-emerald-700 underline" href={`/verify-degree/${g.verifyCode}`} target="_blank" rel="noreferrer">{g.verifyCode}</a>
@@ -521,7 +521,7 @@ function DossierDrawer({ d, steps, pending, onClose, run }: {
  <tbody>
  {d.deliveries.map(v => (
  <tr key={v.id} className="border-t border-slate-100">
- <td className="p-1 font-mono">{v.eventCode}</td>
+ <th scope="row" className="p-1 font-mono text-right font-normal">{v.eventCode}</th>
  <td className="p-1 font-bold">{v.channelLabel}</td>
  <td className="p-1 font-mono">{v.target ?? '—'}</td>
  <td className="p-1">
