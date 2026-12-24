@@ -6,6 +6,7 @@ import { getPublicBaseUrl } from '@/lib/settings';
 import { assertSameOrigin } from '@/lib/security';
 import { createLogger } from '@/lib/logger';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
+import { jsonObjectSchema, parseJsonBody } from '@/lib/api-validation';
 
 export const dynamic = 'force-dynamic';
 

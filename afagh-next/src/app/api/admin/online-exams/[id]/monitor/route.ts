@@ -4,6 +4,7 @@ import { assertCsrf } from '@/lib/security';
 import {
   canProctor, listMonitor, listWebcamShots, proctorAction, type ProctorAction,
 } from '@/lib/online-exam-proctor';
+import { jsonObjectSchema, parseJsonBody } from '@/lib/api-validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,7 +50,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       return NextResponse.json({ ok: false, error: "شناسهٔ درخواست نامعتبر است.", nextStep: "صفحه را تازه‌سازی کنید و دوباره تلاش کنید.", errorCode: "VALIDATION" }, { status: 400 });
     }
 
-    const body = await req.json();
+    const parsed = await parseJsonBody(req, jsonObjectSchema);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     const action = String(body?.action ?? '').toUpperCase();
     const attemptId = Number(body?.attemptId ?? 0);
 

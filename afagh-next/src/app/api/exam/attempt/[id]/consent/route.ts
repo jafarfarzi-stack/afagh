@@ -4,6 +4,7 @@ import { getSessionUser } from '@/lib/auth';
 import { assertCsrf } from '@/lib/security';
 import { clientIp, guardedRateLimit } from '@/lib/rateLimit';
 import { checkRunAccess, recordWebcamConsent } from '@/lib/online-exam-proctor';
+import { jsonObjectSchema, parseJsonBody } from '@/lib/api-validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,9 +37,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     const access = await checkRunAccess(user.id, attemptId, { headers: req.headers, url: req.url, body: raw });
     if (!access.ok) return NextResponse.json({ ok: false, error: access.error }, { status: access.status });
 
-    let body: { deviceHash?: unknown } = {};
-    try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
-    const rawHash = typeof body?.deviceHash === 'string' ? body.deviceHash.trim().toLowerCase() : '';
+    const parsed = await parseJsonBody(req, jsonObjectSchema, { rawText: raw, allowEmptyBody: true });
+    if (!parsed.ok) return parsed.response;
+    const rawHash = typeof parsed.data.deviceHash === 'string' ? parsed.data.deviceHash.trim().toLowerCase() : '';
     const deviceHash = /^[a-f0-9]{16,64}$/.test(rawHash) ? rawHash : null;
 
     const r = await recordWebcamConsent(user.id, attemptId, {

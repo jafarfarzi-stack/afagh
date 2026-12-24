@@ -5,6 +5,7 @@ import { assertCsrf } from '@/lib/security';
 import { clientIp, guardedRateLimit } from '@/lib/rateLimit';
 import { checkRunAccess } from '@/lib/online-exam-proctor';
 import { logEvents } from '@/lib/online-exam-attempt-engine';
+import { jsonObjectSchema, parseJsonBody } from '@/lib/api-validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,8 +34,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       return NextResponse.json({ ok: false, error: access.error, reason: access.reason }, { status: access.status });
     }
 
-    const body = raw ? JSON.parse(raw) : {};
-    const events = Array.isArray(body?.events) ? body.events : [];
+    const parsed = await parseJsonBody(req, jsonObjectSchema, { rawText: raw, allowEmptyBody: true });
+    if (!parsed.ok) return parsed.response;
+    const events = Array.isArray(parsed.data.events) ? parsed.data.events : [];
     const r = await logEvents(user.id, attemptId, events);
     return NextResponse.json(r, { status: r.ok ? 200 : 400 });
   } catch {

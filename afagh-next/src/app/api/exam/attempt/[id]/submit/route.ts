@@ -4,6 +4,7 @@ import { assertCsrf } from '@/lib/security';
 import { checkRunAccess } from '@/lib/online-exam-proctor';
 import { submitAttempt } from '@/lib/online-exam-attempt-engine';
 import { examError } from '../../../_lib';
+import { jsonObjectSchema, parseJsonBody } from '@/lib/api-validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,10 +29,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     }
 
     let reason: 'MANUAL' | 'TIMEOUT' | 'FORCED' | 'PROCTOR' | 'NETWORK' = 'MANUAL';
-    try {
-      const body = raw ? JSON.parse(raw) : {};
-      if (['TIMEOUT', 'FORCED', 'PROCTOR', 'NETWORK'].includes(body?.reason)) reason = body.reason;
-    } catch { /* empty body is ok */ }
+    const parsed = await parseJsonBody(req, jsonObjectSchema, { rawText: raw, allowEmptyBody: true });
+    if (!parsed.ok) return parsed.response;
+    if (['TIMEOUT', 'FORCED', 'PROCTOR', 'NETWORK'].includes(parsed.data.reason as string)) {
+      reason = parsed.data.reason as typeof reason;
+    }
     const r = await submitAttempt(user.id, attemptId, reason);
     if (!r.ok) {
       return NextResponse.json({ ...r, error: (r as any).error || 'ارسال آزمون انجام نشد.', nextStep: (r as any).nextStep || 'دوباره تلاش کنید. اگر مشکل ادامه داشت با مراقب تماس بگیرید.' }, { status: 400 });
