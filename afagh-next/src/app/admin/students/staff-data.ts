@@ -2,7 +2,7 @@ import { and, count, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
 import { departments, faculties, staff, user_roles, users } from '@/db/schema';
 import { currentExpertFilters } from '@/lib/expert-scope';
-import { faLikePattern, fullNameCond, normCol } from '@/lib/persian-search';
+import { faLikePattern, fullNameCond, normCol, toEnDigits } from '@/lib/persian-search';
 import type { StaffItem } from './types';
 
 /**
@@ -48,12 +48,16 @@ export async function loadStaffBundle(opts: {
   // قبلاً همهٔ ~۱۴۰۰ نفر × ۲۸ فیلد یکجا به کلاینت می‌رفت؛ حالا سرور فیلتر
   // می‌کند و حداکثر `limit` ردیف برمی‌گردد.
   const q = (opts.q ?? '').trim();
+  // کد پرسنلی/کد ملی در دیتابیس با ارقام انگلیسی ذخیره است؛ ارقام فارسیِ
+  // کیبورد کاربر (مثلاً «۱۲۵») باید انگلیسی شود وگرنه جست‌وجو صفر ردیف می‌دهد
+  // (همان اصلاحِ فیلتر ستونی دانشجویان). نام با همان عبارت خام می‌ماند.
+  const qCode = toEnDigits(q);
   const qConds: SQL[] = q
     ? [
         // «نام + نام خانوادگی» با هم، هر ترتیبی، با نرمال‌سازی فارسی (اساتید هم مثل دانشجویان)
         fullNameCond(users.firstName, users.lastName, q),
-        sql`${normCol(staff.staffCode)} ILIKE ${faLikePattern(q)} ESCAPE '\\'`,
-        sql`${normCol(users.nationalCode)} ILIKE ${faLikePattern(q)} ESCAPE '\\'`,
+        sql`${normCol(staff.staffCode)} ILIKE ${faLikePattern(qCode)} ESCAPE '\\'`,
+        sql`${normCol(users.nationalCode)} ILIKE ${faLikePattern(qCode)} ESCAPE '\\'`,
       ].filter((c): c is SQL => c !== null)
     : [];
 
