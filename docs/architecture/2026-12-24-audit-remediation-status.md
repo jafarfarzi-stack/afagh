@@ -54,9 +54,19 @@
 
 | فرمان | نتیجه |
 |---|---|
-| `node scripts/run-tests.mjs` | **۲۰۷/۲۰۷ PASS** (۲۰۷ فایل کشف‌شده، ۰ شکست، ~۱۳۱ ثانیه) |
+| `node scripts/run-tests.mjs` | **۲۰۷/۲۰۷ PASS** (۲۰۷ فایل کشف‌شده، ۰ شکست، ~۱۶۴ ثانیه) |
 | `./node_modules/.bin/tsc --noEmit` | **exit 0** |
 | `node scripts/ci-perf-gate.mjs --check-config` | **12 PASS / 0 FAIL** |
 | `git diff --check` | بدون خطای فاصلهٔ اضافی (فقط هشدارهای CRLF) |
 
-هیچ commitای در این دور انجام نشد؛ تغییرات به‌صورت درخت کاری برای بازبینی باقی مانده‌اند.
+### وضعیت کامیت، فشار و استقرار
+- تمام تغییرات در شاخهٔ `FINAL` در ۱۱ کامیت تفکیک‌شده (`efa9ee66` … `816f1c4f`) به‌همراه کار همکاران (`f4ef0982`، `5fc2e8c5`، `21c585c3`) ثبت و به `origin/FINAL` فشار داده شد.
+- کامیت `816f1c4f` (`perf(docker)`) حذف `chmod -R a+rX /app` را از استیج migrator تکمیل و گارد `tests/arch-ops-migrator-cluster.test.ts` (16✓) را برای جلوگیری از بازگشت آن اضافه کرد (~۷ دقیقه کاهش بیلد migrator).
+- استقرار روی سرور `b.afagh.ac.ir:2222` (`/root/afagh`) با `HEAD = 816f1c4f` مطابق `origin/FINAL` تأیید شد: `/login` → 200، کانتینرهای `app`/`postgres`/`redis`/`minio` healthy، `migrator` با خروج ۰ و RLS 126/126، پشتیبان ۶۳MB با sha256 و آرشیو سالم، هدرهای `X-Frame-Options: SAMEORIGIN` و `frame-ancestors 'self'` و HSTS.
+- ایمیج بهینه‌شدهٔ migrator (`afagh-migrator:latest`، بدون `chmod -R a+rX /app`) چندبارسازی شد و با کاربر `afaghmig` (10001) دسترسی خواندن `/app` و نوشتن `/backups` و `/secrets` تأیید گردید؛ اجرای کامل ۶ گام migration با خروج ۰ (~۷۰ ثانیه)، RLS 126/126 و پشتیبان ۶۳٫۰۱MB با sha256 و آرشیو سالم به‌دست آمد.
+
+### باقی‌مانده‌ها (اقدام اپراتور / فازهای آینده)
+- انتقال تدریجی مسیرهای `app-isolated` به استخر RLS و حذف ستون‌های خام PII (B-P0-3، B-P1-1)؛
+- تعمیم اعتبارسنجی zod به تک‌تک Route Handlerها (B-P1-3) و بازنشستگی ماژول‌های نوشتنی legacy جهت حذف `DATABASE_URL` از سرویس `app` (B-P1-4 / D5)؛
+-ساخت حساب سرویس MinIO و تنظیم `AFAGH_BACKUP_DB_PASSWORD` روی سرور (D5/S14)؛
+-مهاجرت بنرهای قدیمی به `SubHeader.tsx`، حذف تدریجی اموجی‌های تزئینی، و تأیید منابع بیرونیِ بازیابی‌نشده (F-P1-1، F-P2-2، F-P2-4).
