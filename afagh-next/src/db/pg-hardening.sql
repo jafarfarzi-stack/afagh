@@ -61,6 +61,7 @@ ALTER TABLE "enrollments" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "cart_items" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "notifications" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "student_requests" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "welfare_requests" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "transcript_snapshots" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "student_ledger" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "financial_clearances" ENABLE ROW LEVEL SECURITY;
@@ -311,6 +312,9 @@ GRANT INSERT, DELETE ON "cart_items" TO afagh_app;
 GRANT INSERT ON "notifications" TO afagh_app;
 -- نظرسنجی: رأی‌گیری دانشجو/استاد با withUserRls می‌نویسد (fail-closed در پروداکشن)
 GRANT INSERT ON "poll_votes" TO afagh_app;
+-- درخواست رفاهی دانشجو (خوابگاه/وام/…): ثبت از withUserRls انجام می‌شود؛ نبود این
+-- گرنت دقیقاً خطای aclcheck_error (permission denied) در پروداکشن داده بود.
+GRANT INSERT ON "welfare_requests" TO afagh_app;
 -- student_requests: هیچ مسیری از نقش اپ نمی‌نویسد (همه از نقش مالک) → revoke
 REVOKE INSERT, UPDATE ON "student_requests" FROM afagh_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO afagh_app;   -- serialها برای INSERT
@@ -525,6 +529,21 @@ CREATE POLICY request_self_read ON "student_requests" FOR SELECT TO afagh_app US
   "studentId" IN (SELECT "id" FROM "students"
                   WHERE "userId" = nullif(current_setting('app.user_id', true), '')::int)
 );
+
+-- درخواست رفاهی: دانشجو فقط درخواستِ خودش را می‌خواند و فقط برای خودش
+-- (با دانشگاهِ خودش) ثبت می‌کند؛ بررسی مالکیت در لایهٔ اپ هم هست (welfare-server).
+DROP POLICY IF EXISTS welfare_self_read ON "welfare_requests";
+CREATE POLICY welfare_self_read ON "welfare_requests" FOR SELECT TO afagh_app USING (
+  "studentId" IN (SELECT "id" FROM "students"
+                  WHERE "userId" = nullif(current_setting('app.user_id', true), '')::int)
+);
+DROP POLICY IF EXISTS welfare_self_ins ON "welfare_requests";
+CREATE POLICY welfare_self_ins ON "welfare_requests" FOR INSERT TO afagh_app
+  WITH CHECK (
+    "studentId" IN (SELECT "id" FROM "students"
+                    WHERE "userId" = nullif(current_setting('app.user_id', true), '')::int
+                      AND "universityId" = "welfare_requests"."universityId")
+  );
 
 -- الگوی استفاده در اپ: appDb.transaction → set_config('app.user_id', <uid>, true) → کوئری
 -- (set_config با is_local=true فقط در همان تراکنش می‌ماند — امن در استخر اتصال؛
