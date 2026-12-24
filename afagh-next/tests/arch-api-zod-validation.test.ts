@@ -282,6 +282,43 @@ async function main() {
       `هیچ مسیرِ req.json() بدون گارد باقی نمانده است (${unguarded.join(', ') || 'هیچ'})`);
   }
 
+  console.log('\n— ۱۰) گارد جامع‌تر B-P1-3: همهٔ ۱۱۷ مسیر (بدون استثنای student/professor) —');
+  {
+    const here = fileURLToPath(new URL('..', import.meta.url));
+    const fs = requireCjs('node:fs') as typeof import('node:fs');
+    const path = requireCjs('node:path') as typeof import('node:path');
+    const walkAll = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const full = path.join(dir, e.name);
+      return e.isDirectory() ? walkAll(full) : (e.name === 'route.ts' ? [full] : []);
+    });
+    const allRoutes = walkAll(path.join(here, 'src/app/api'));
+    ok(allRoutes.length === 117, `همهٔ ۱۱۷ مسیر route.ts بررسی شد (یافت‌شده: ${allRoutes.length})`);
+
+    const directJson: string[] = [];
+    const writeBodyNoValidation: string[] = [];
+    let apiValidationRoutes = 0;
+    for (const file of allRoutes) {
+      const src = readFileSync(file, 'utf8');
+      const rel = file.replace(here, '');
+      if (/\b(?:req|request)\.json\(\)/.test(src)) directJson.push(rel);
+      const hasApiValidation = src.includes("from '@/lib/api-validation'");
+      if (hasApiValidation) apiValidationRoutes += 1;
+      const hasWriteMethod = /export\s+(?:async\s+function|const)\s+(?:POST|PUT|PATCH|DELETE)\b/.test(src);
+      if (!hasWriteMethod || hasApiValidation) continue;
+      // مسیرهای بدون api-validation نباید بدنهٔ JSON بخوانند (multipart formData یا بدون بدنه مجازند)
+      if (src.includes('.formData()')) continue;
+      if (/await\s+(?:req|request)\.json\(\)|JSON\.parse\s*\(\s*(?:raw|body|rawBody)\b/.test(src)) {
+        writeBodyNoValidation.push(rel);
+      }
+    }
+    ok(directJson.length === 0,
+      `هیچ مسیرِ مدیریتی/دانشجویی دیگر مستقیم req.json() نمی‌خواند (${directJson.join(', ') || 'هیچ'})`);
+    ok(writeBodyNoValidation.length === 0,
+      `تمام مسیرهای نوشتنیِ خوانندهٔ JSON از api-validation می‌گذرند (${writeBodyNoValidation.join(', ') || 'هیچ'})`);
+    ok(apiValidationRoutes >= 40,
+      `مسیرهای متصل به api-validation: ${apiValidationRoutes} (پس از افزایش ۲۷ → ۴۱)`);
+  }
+
   console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
   process.exit(fail ? 1 : 0);
 }
