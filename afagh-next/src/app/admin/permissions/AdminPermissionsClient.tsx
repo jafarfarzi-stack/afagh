@@ -536,7 +536,7 @@ export default function AdminPermissionsClient({
  return (
  <th scope="col" key={r.id} className={`sticky top-0 z-30 p-3 text-center min-w-[120px] ${changed ? 'bg-amber-700' : 'bg-slate-900'}`}>
  <div className="font-black">{r.title}</div>
- <div className="text-3xs text-slate-200 mt-0.5">
+ <div className="text-xs text-slate-200 mt-0.5">
  
  <span aria-hidden="true">👤</span> {faNum(r.userCount)} کاربر
  {r.isSystem ? <span className="ms-1 text-amber-200">· سیستمی</span> : null}
