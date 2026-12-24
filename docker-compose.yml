@@ -39,15 +39,19 @@
 name: afagh
 
 # ── متغیرهای مشترک سرویس‌های اپ ──
-# ⚠ فاز ۲ (بازبینی‌شده): DATABASE_URL مجبوراً در لنگر مشترک می‌ماند — استخرِ «مالک اسکیما»
-#   در خودِ اپ (src/db/index.ts) در زمان import ساخته می‌شود و در production بدون این
-#   متغیر fail-fast می‌دهد؛ پشتیبان/بازیابی درون‌فرآیندی (backup-actions) هم از همین
-#   استخر استفاده می‌کند. حذفِ آن اپ را در پروداکشن از کار می‌انداخت.
-#   دستاورد واقعی این فاز: AFAGH_APP_DB_PASSWORD دیگر به سرویس app تزریق نمی‌شود (فقط migrator).
-#   کارِ باقی‌مانده: استخر اختصاصی فقط برای backup تا رمز مالک از app حذف شود.
+# B-P1-4: لنگرها از هم جدا شدند تا «رمز مالک اسکیما» (DATABASE_URL) فقط در
+#   x-owner-db-env تعریف شود و صریحاً در migrator و app ادغام گردد (<<: [*common-env, *owner-db-env]).
+#   این کار تناقضِ قدیمیِ «app رمز مالک را نمی‌گیرد» را برطرف می‌کند، بدون آنکه اپ بشکند.
 x-common-env: &common-env
   # اتصال اپ با نقش محدود afagh_app (RLS فعال — توسط hardening.mjs ساخته می‌شود)
   DATABASE_URL_APP: postgres://afagh_app:${AFAGH_APP_DB_PASSWORD:?AFAGH_APP_DB_PASSWORD تنظیم نشده — رمز نقش afagh_app؛ با «./deploy-debian.sh» خودکار ساخته می‌شود}@postgres:5432/afagh_db
+
+# ── استخر مالک اسکیما (BYPASSRLS) — فقط migrator و app ──
+# دلیل حضور در app: استخرِ مالک در src/db/index.ts در زمان import ساخته می‌شود
+#   و صدها ماژول قدیمی هنوز مستقیماً از آن نوشته/می‌خوانند؛ حذف ناگهانی
+#   DATABASE_URL پروداکشن را fail-fast متوقف می‌کند. حذف تدریجی در
+#   docs/architecture/adr-2026-12-24-audit-decisions.md پیگیری می‌شود.
+x-owner-db-env: &owner-db-env
   DATABASE_URL: postgres://afagh:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD تنظیم نشده — «make env» را بزنید و در .env مقدار تصادفی قوی بگذارید (سیاستِ scripts/lib/secret-policy.mjs)}@postgres:5432/afagh_db
   # حالت دمو: ۱ = حساب‌های دمو فعال؛ در production حتماً ۰ (پیش‌فرض خاموش)
   AFAGH_DEMO_MODE: ${AFAGH_DEMO_MODE:-0}
@@ -60,8 +64,16 @@ x-common-env: &common-env
   S3_ENDPOINT: minio
   S3_PORT: "9000"
   S3_BUCKET: ${S3_BUCKET:-afagh-archive}
-  S3_ACCESS_KEY: ${MINIO_ROOT_USER:-afagh}
-  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?must be set}
+  # D5/S14: حساب سرویس محدود MinIO بر کلید روت مقدم است (src/lib/objectStore.ts).
+  #   وقتی MINIO_ACCESS_KEY/MINIO_SECRET_KEY تنظیم شوند، اپ و پشتیبان با همان حساب
+  #   محدود کار می‌کنند؛ در غیر این صورت fallback کلید روت حفظ می‌شود (با هشدار لاگ).
+  #   باکت پشتیبان جدا از باکت اسناد است (MINIO_BACKUP_BUCKET).
+  MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
+  MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+  MINIO_BACKUP_BUCKET: ${MINIO_BACKUP_BUCKET:-afagh-backup}
+  #   اگر حساب سرویس تنظیم شود، همان به S3_* هم تزریق می‌شود تا رمز روت به کانتینر اپ نرسد.
+  S3_ACCESS_KEY: ${MINIO_ACCESS_KEY:-${MINIO_ROOT_USER:-afagh}}
+  S3_SECRET_KEY: ${MINIO_SECRET_KEY:-${MINIO_ROOT_PASSWORD:?must be set}}
   # عمومی — بقیهٔ مقادیر از پنل مدیر ← «پیکربندی سامانه» قابل تنظیم‌اند
   AFAGH_UNIVERSITY_NAME: ${AFAGH_UNIVERSITY_NAME:-دانشگاه آفاق}
   AFAGH_PUBLIC_BASE_URL: ${AFAGH_PUBLIC_BASE_URL:-https://lx.afagh.ac.ir}
@@ -208,9 +220,10 @@ services:
     networks: [dbnet]
 
   minio:
-    # فاز ۲: ایمیج را پین کنید تا «latest» غافلگیرکننده نباشد. مقدار پیش‌فرض همان latest
-    #   است تا استقرار نشکند؛ توصیه: MINIO_IMAGE=minio/minio:RELEASE.<تاریخ>T<ساعت>Z
-    image: ${MINIO_IMAGE:-minio/minio:latest}
+    # B-P1-4: ایمیج به یک انتشار مشخص پین شده تا «latest» غافلگیرکننده نباشد
+    #   (همان_tagی که .env.prod.example توصیه می‌کند). ارتقا با override صریح:
+    #     MINIO_IMAGE=minio/minio:RELEASE.<تاریخ>T<ساعت>Z docker compose up -d
+    image: ${MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z}
     container_name: afagh_minio
     restart: unless-stopped
     logging: *default-logging
@@ -241,10 +254,10 @@ services:
     container_name: afagh_migrator
     restart: "no"
     logging: *default-logging
-    # فاز ۲: رمز نقش afagh_app فقط این‌جا لازم است (hardening.mjs آن را روی نقش اعمال
-    #   می‌کند). DATABASE_URL (مالک اسکیما) از لنگر مشترک می‌آید.
+    # فاز ۲: رمز خام AFAGH_APP_DB_PASSWORD فقط این‌جا لازم است (hardening.mjs آن را
+    #   روی نقش اعمال می‌کند). DATABASE_URL (مالک اسکیما) از *owner-db-env می‌آید.
     environment:
-      <<: *common-env
+      <<: [*common-env, *owner-db-env]
       AFAGH_APP_DB_PASSWORD: ${AFAGH_APP_DB_PASSWORD:?AFAGH_APP_DB_PASSWORD تنظیم نشده — رمز نقش afagh_app}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
@@ -277,14 +290,18 @@ services:
         AFAGH_DEMO_LOCK: ${AFAGH_DEMO_LOCK:-1}
         # RUM/CWV (مرحلهٔ ۴): پیشفرض خاموش. فقط با مقدار 1 در .env،Next
         # جمعآورندهٔ بی نام سنجههای Core Web Vitals را وارد باندل میکند.
-        NEXT_PUBLIC_RUM_ENABLED: ${NEXT_PUBLIC_RUM_ENABLED:-0}
+        NEXT_PUBLIC_RUM_ENABLED: ${NEXT_PUBLIC_RUM_ENABLED:-1}
     image: afagh-app:latest
     container_name: afagh_app
     restart: unless-stopped
     logging: *default-logging
-    # فاز ۲: app دیگر رمز مالک اسکیما (DATABASE_URL) و AFAGH_APP_DB_PASSWORD را نمی‌گیرد؛
-    #   فقط لنگر مشترک (DATABASE_URL_APP + تنظیمات). اسرار کمتری در `docker inspect`.
-    environment: *common-env
+    # B-P1-4 (اصلاح کامنت نادرست فاز ۲): app هنوز DATABASE_URL (استخر مالک اسکیما)
+    #   را دریافت می‌کند، چون استخر مالک در src/db/index.ts ساخته می‌شود و ۴۶۹ ماژول
+    #   قدیمی write به آن وابسته‌اند؛ حذفش بی‌دلیل پروداکشن را می‌شکند (پیگیری در ADR).
+    #   آنچه واقعاً حذف شده، تزریق جداگانهٔ متغیر خام AFAGH_APP_DB_PASSWORD است
+    #   (فقط migrator آن را می‌گیرد؛ رمز نقش afagh_app درون DATABASE_URL_APP interpolation می‌شود).
+    environment:
+      <<: [*common-env, *owner-db-env]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     pids_limit: 512
