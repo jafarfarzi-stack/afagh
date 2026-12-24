@@ -315,6 +315,14 @@ GRANT INSERT ON "poll_votes" TO afagh_app;
 -- درخواست رفاهی دانشجو (خوابگاه/وام/…): ثبت از withUserRls انجام می‌شود؛ نبود این
 -- گرنت دقیقاً خطای aclcheck_error (permission denied) در پروداکشن داده بود.
 GRANT INSERT ON "welfare_requests" TO afagh_app;
+-- فعال‌سازی ترم توسط کارشناس (manual-enroll): upsert روی student_term_states از
+-- withUserRls انجام می‌شود؛ پالیسی‌های staff_ins/staff_upd هست ولی گرنت نبود.
+GRANT INSERT ON "student_term_states" TO afagh_app;
+GRANT UPDATE ("statusCode", "statusTitle", "activatedByUserId", "activatedAt") ON "student_term_states" TO afagh_app;
+-- شمارندهٔ ظرفیت ارائه در ثبت‌نام دستی (manual-enroll) با withUserRls به‌روز می‌شود.
+GRANT UPDATE ("enrolledCount") ON "course_offerings" TO afagh_app;
+-- ویرایش جلسات/امتحان در ویرایشگر ارائه (offering-editor) با withUserRls انجام می‌شود.
+GRANT INSERT, UPDATE ON "schedules" TO afagh_app;
 -- student_requests: هیچ مسیری از نقش اپ نمی‌نویسد (همه از نقش مالک) → revoke
 REVOKE INSERT, UPDATE ON "student_requests" FROM afagh_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO afagh_app;   -- serialها برای INSERT
