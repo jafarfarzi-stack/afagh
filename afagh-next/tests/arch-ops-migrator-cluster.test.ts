@@ -138,6 +138,14 @@ t('YAML: سرویس‌های app و migrator به DATABASE_URL و DATABASE_URL_A
   }
 });
 
+t('لنگر مالک، رمز نقش کم‌مجوز پشتیبان و DATABASE_URL_BACKUP را به app و migrator منتقل می‌کند', () => {
+  const ownerStart = compose.indexOf('x-owner-db-env: &owner-db-env');
+  const ownerEnd = compose.indexOf('x-logging: &default-logging', ownerStart);
+  const ownerBlock = compose.slice(ownerStart, ownerEnd);
+  assert.match(ownerBlock, /^\s*AFAGH_BACKUP_DB_PASSWORD:\s*\$\{AFAGH_BACKUP_DB_PASSWORD:-\}/m);
+  assert.match(ownerBlock, /^\s*DATABASE_URL_BACKUP:\s*\$\{AFAGH_BACKUP_DB_PASSWORD:\+postgres:\/\/afagh_backup:/m);
+});
+
 console.log('\n══ ۳) Makefile — پشتیبان خارج از سرور و ON_ERROR_STOP ══');
 const makefile = read(MAKEFILE);
 
