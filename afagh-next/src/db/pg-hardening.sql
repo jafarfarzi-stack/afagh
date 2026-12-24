@@ -309,6 +309,8 @@ GRANT INSERT ON "enrollments" TO afagh_app;
 GRANT UPDATE ("status", "waitlistPosition", "hasAcceptedSameDayExam") ON "enrollments" TO afagh_app;
 GRANT INSERT, DELETE ON "cart_items" TO afagh_app;
 GRANT INSERT ON "notifications" TO afagh_app;
+-- نظرسنجی: رأی‌گیری دانشجو/استاد با withUserRls می‌نویسد (fail-closed در پروداکشن)
+GRANT INSERT ON "poll_votes" TO afagh_app;
 -- student_requests: هیچ مسیری از نقش اپ نمی‌نویسد (همه از نقش مالک) → revoke
 REVOKE INSERT, UPDATE ON "student_requests" FROM afagh_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO afagh_app;   -- serialها برای INSERT

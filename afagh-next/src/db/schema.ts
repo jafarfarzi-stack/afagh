@@ -1,8 +1,18 @@
 // ══════════════════════════════════════════════════════════════════════
-//  آفاق ERP — کالبد Drizzle/PostgreSQL — نگاشت مستقیم ۱:۱ از schema.sql فاز صفر
-//  تولیدشده خودکار (۷۳ جدول)؛ نام ستون‌ها عیناً حفظ شده تا مهاجرت دادهٔ
-//  SQLite→PG مستقیم باشد. لایهٔ سخت‌سازی (ایندکس/پارتیشن/RLS — سند §۲۰۹۳–۲۲۴۰)
-//  → src/db/pg-hardening.sql
+//  آفاق ERP — کالبد Drizzle/PostgreSQL — نگاشت ۱:۱ از کالبد فاز صفر + تکمیلی‌ها
+//  شمارش واقعی (اندازه‌گیری‌شده در 2026-12-24):
+//    • همین فایل (schema.ts): 259 جدول pgTable
+//    • 8 قطعهٔ schema-*.ts (schema-council, discipline, dorm, enrollment-approvals,
+//      payroll-plus, timecontrol, warnings, welfare): 25 جدول pgTable
+//    • مجموع جداول Drizzle: 284 جدول (نام‌های جدول یکتا؛ schema.ts این قطعه‌ها را
+//      re-export نمی‌کند، ولی drizzle.config.ts هر دو را در schema دارد)
+//    • patches.sql: 9 دستور CREATE TABLE (هر 9 مورد هم‌پوشان با همین 284 جدول) و
+//      121 دستور ALTER TABLE برای افزودن ستون/قیدهای تکمیلی؛ بنابراین جدولِ
+//      «فقط-در-patches» وجود ندارد (اما document_verify_codes و
+//      student_course_tuition_overrides فعلاً CREATE TABLE در drizzle/*.sql یا
+//      patches.sql ندارند و باید در مهاجرت افزایشی آینده اضافه شوند).
+//  لایهٔ سخت‌سازی (ایندکس/پارتیشن/RLS — سند §۲۰۹۳–۲۲۴۰) → src/db/pg-hardening.sql
+//  مهاجرت پروداکشن: scripts/migrate-db.mjs (drizzle/*.sql) → apply-patches.mjs، نه push.
 // ══════════════════════════════════════════════════════════════════════
 import { pgTable, serial, bigserial, integer, bigint, smallint, varchar, text, timestamp, date, time, numeric, jsonb, boolean, unique, uniqueIndex, primaryKey, index, check, customType, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';

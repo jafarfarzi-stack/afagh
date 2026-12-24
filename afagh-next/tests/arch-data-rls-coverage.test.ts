@@ -1,0 +1,98 @@
+/**
+ * Data-layer architecture guard: RLS read-path coverage & non-vacuous
+ * pg-hardening.sql grant/policy parsing. Runs offline (no DB, no network).
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseHardeningSql, splitSqlStatements, runRlsCoverageAudit } from '../scripts/rls-coverage-audit.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const NEXT = path.join(HERE, '..');
+const hardeningSql = readFileSync(path.join(NEXT, 'src/db/pg-hardening.sql'), 'utf8');
+
+let pass = 0;
+const fail: string[] = [];
+const t = (name: string, fn: () => void): void => {
+  try {
+    fn();
+    pass++;
+    console.log('  ✓ ' + name);
+  } catch (e: any) {
+    fail.push(name + ': ' + (e?.message ?? e));
+    console.log('  ✗ ' + name + '\n      ' + (e?.message ?? e));
+  }
+};
+
+console.log('\n══ RLS coverage audit ══');
+const report = runRlsCoverageAudit();
+
+t('zero unmitigated unscoped owner-pool reads', () => {
+  assert.equal(report.summary.unmitigatedUnscopedCount, 0,
+    JSON.stringify(report.unmitigatedUnscoped, null, 2));
+});
+
+t('zero withUserRls safety issues', () => {
+  assert.equal(report.summary.rlsSafetyIssueCount, 0,
+    JSON.stringify(report.paths.flatMap((p: any) => p.rlsSafetyIssues), null, 2));
+});
+
+t('no needs-review portal read paths', () => {
+  assert.equal(report.summary.riskCounts['needs-review'] || 0, 0);
+});
+
+console.log('\n══ Non-vacuous pg-hardening.sql parsing ══');
+const h = parseHardeningSql(hardeningSql);
+const actualGrantLines = hardeningSql
+  .split('\n')
+  .map(l => l.trim())
+  .filter(l => /^GRANT\s+(?:SELECT|INSERT|UPDATE|DELETE|ALL)\b.*\bTO\s+afagh_app\b/i.test(l));
+
+t('parsed INSERT / UPDATE / DELETE grants are non-empty and match actual GRANT lines', () => {
+  const g = h.summaryGrants;
+  assert.ok(g.selectAllTables, 'expected GRANT SELECT ON ALL TABLES IN SCHEMA public TO afagh_app');
+  assert.ok(g.insert.length > 0, 'INSERT grants parsed empty (vacuous write-grant check)');
+  assert.ok(Object.keys(g.update).length > 0, 'UPDATE grants parsed empty (vacuous write-grant check)');
+  assert.ok(g.delete.length > 0, 'DELETE grants parsed empty (vacuous write-grant check)');
+  assert.ok(actualGrantLines.length >= 6, 'expected explicit DML GRANT lines for afagh_app');
+
+  const hasLine = (priv: string, table: string) => actualGrantLines.some(l =>
+    new RegExp(`^GRANT\\s+[^;]*\\b${priv}\\b[^;]*\\b"?${table}"?\\b[^;]*\\bTO\\s+afagh_app\\b`, 'i').test(l));
+  for (const table of g.insert) assert.ok(hasLine('INSERT', table), `INSERT grant missing for ${table}`);
+  for (const table of g.delete) assert.ok(hasLine('DELETE', table), `DELETE grant missing for ${table}`);
+  for (const table of Object.keys(g.update)) assert.ok(hasLine('UPDATE', table), `UPDATE grant missing for ${table}`);
+
+  // Column-scoped UPDATE grant on enrollments must be preserved.
+  assert.deepEqual(g.update.enrollments?.sort(),
+    ['hasAcceptedSameDayExam', 'status', 'waitlistPosition']);
+  assert.equal(h.canUpdate('enrollments', ['status']), true);
+  assert.equal(h.canUpdate('enrollments', ['studentId']), false);
+});
+
+t('RLS-enabled tables and policies parsed non-vacuously', () => {
+  assert.ok(h.rlsTables.size > 100, 'ENABLE ROW LEVEL SECURITY count too low');
+  assert.ok(h.selectPolicyTables.size > 100, 'SELECT policy table count too low');
+  const policyCount = [...h.policies.values()].reduce((n, arr) => n + arr.length, 0);
+  assert.ok(policyCount > 100, 'CREATE POLICY count too low');
+  assert.equal(report.hardening.rlsEnabledCount, h.rlsTables.size);
+  assert.equal(report.hardening.tablesWithAfaghAppSelectPolicy, h.selectPolicyTables.size);
+  assert.equal(report.hardening.policyCount, policyCount);
+});
+
+t('REVOKE SELECT deny list parsed from hardening SQL', () => {
+  // The REVOKE spans multiple lines in pg-hardening.sql, so check whole
+  // statements (splitSqlStatements) rather than single lines.
+  const revokeStmts = splitSqlStatements(hardeningSql)
+    .filter(s => /^REVOKE\s+SELECT\b[\s\S]*\bFROM\s+afagh_app\b/i.test(s.trim()));
+  assert.ok(revokeStmts.length > 0, 'expected at least one REVOKE SELECT ... FROM afagh_app statement');
+  assert.ok(h.summaryGrants.selectRevokedTables.length > 0);
+  for (const t of h.summaryGrants.selectRevokedTables) assert.equal(h.hasSelectGrant(t), false);
+});
+
+console.log(`\n${pass} passed, ${fail.length} failed`);
+if (fail.length) {
+  console.error(fail.join('\n'));
+  process.exit(1);
+}
+process.exit(0);

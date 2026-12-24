@@ -106,8 +106,34 @@ export default async function StudentRequestsPage({ searchParams }: { searchPara
       .orderBy(desc(student_requests.id))
   );
 
-  const allLogs = await db.select().from(request_step_logs);
-  const allCheckpoints = await db.select().from(request_parallel_checkpoints);
+  // ایزولاسیون: لاگ‌ها و چک‌پوینت‌ها فقط برای درخواست‌های همین دانشجو خوانده می‌شوند
+  const allLogs = await db
+    .select({
+      id: request_step_logs.id,
+      requestId: request_step_logs.requestId,
+      actorRole: request_step_logs.actorRole,
+      action: request_step_logs.action,
+      note: request_step_logs.note,
+      assignedAt: request_step_logs.assignedAt,
+      completedAt: request_step_logs.completedAt,
+      durationMinutes: request_step_logs.durationMinutes,
+      slaStatus: request_step_logs.slaStatus,
+    })
+    .from(request_step_logs)
+    .innerJoin(student_requests, eq(student_requests.id, request_step_logs.requestId))
+    .where(eq(student_requests.studentId, me.id));
+  const allCheckpoints = await db
+    .select({
+      id: request_parallel_checkpoints.id,
+      requestId: request_parallel_checkpoints.requestId,
+      departmentCode: request_parallel_checkpoints.departmentCode,
+      departmentTitle: request_parallel_checkpoints.departmentTitle,
+      isCleared: request_parallel_checkpoints.isCleared,
+      notes: request_parallel_checkpoints.notes,
+    })
+    .from(request_parallel_checkpoints)
+    .innerJoin(student_requests, eq(student_requests.id, request_parallel_checkpoints.requestId))
+    .where(eq(student_requests.studentId, me.id));
 
   const scope = await getTermScope(me.universityId);
   const selectedTerm = scope.selectedId
