@@ -54,10 +54,10 @@ const nextConfig = {
    * کاربر منتظر می‌ماند. در این سامانه ۱۴۹ صفحه `force-dynamic` هستند، پس این
    * رفتار گران‌ترین بخشِ «لگِ» ناوبری بود.
    *
-   * با ۱۰ ثانیه: رفت‌وبرگشت بین صفحاتِ بازدیدشده فوری می‌شود، ولی داده حداکثر
-   * ۱۰ ثانیه کهنه می‌ماند. هر Server Action که `revalidatePath` صدا بزند این کش
-   * را باطل می‌کند، پس ثبت/ویرایش‌ها همان لحظه دیده می‌شوند. عدد عمداً کوچک
-   * انتخاب شد (نه ۳۰ یا ۶۰) چون در سامانهٔ آموزشی، کهنگیِ نمره/مالی گران است.
+   * مقدار فعلی: `dynamic: 0` یعنی صفحات داینامیک هرگز از کش کلاینت با دادهٔ کهنه
+   * سرو نمی‌شوند (ناوبری همیشه RSC تازه می‌گیرد) و `static: 180` کش صفحات استاتیک
+   * را ۱۸۰ ثانیه نگه می‌دارد. هر Server Action که `revalidatePath` صدا بزند این کش
+   * را باطل می‌کند. کهنگیِ داده‌های داینامیک (نمره/مالی/نیمسال) صفر نگه داشته شده است.
    */
   experimental: {
     // dynamic: 0 → هر ناوبری، RSC تازه می‌گیرد. مقدار ۱۰ باعث می‌شد بعد از
@@ -74,9 +74,15 @@ const nextConfig = {
   /**
    * هدرهای امنیتی پایه روی همهٔ پاسخ‌ها.
    *
-   * توجه: `frame-ancestors`/`X-Frame-Options` عمداً اینجا نیست، چون سامانه در
-   * «دامنهٔ واسط» داخل iframe استفاده می‌شود و بستن قاب، آن یکپارچگی را می‌شکند؛
-   * دروازهٔ کلیک‌جکینگ باید در لبه (CDN/Caddy) و با علم به همان یکپارچگی تنظیم شود.
+   * سیاست قاب/ضدکلیک‌جکینگ (هماهنگ با caddy/Caddyfile):
+   * قاب‌بندی هم‌مبدأ (`X-Frame-Options: SAMEORIGIN` و `frame-ancestors 'self'`)
+   * پیش‌فرض اجباری است و جاسوسی/کلیک‌جکینگ را می‌بندد. جاسازی cross-origin از
+   * «دامنهٔ واسط» یا هر دامنهٔ خارجی عمداً بسته است و بدون تغییر هماهنگ هر دو لایه
+   * وعده داده نمی‌شود. برای بازکردن آن باید هم Next و هم Caddy با یک allow-list
+   * صریح (هرگز wildcard `*`) و بررسی اثرات نشست تغییر کنند؛ مرجع بررسی پس از استقرار:
+   * `docs/POST-DEPLOY-SMOKE.md` (در ریشهٔ مخزن).
+   * توجه: در تولید Caddy هدر `Content-Security-Policy` بالادستی را با CSP کامل‌تر
+   * خود جایگزین می‌کند که آن هم `frame-ancestors 'self'` دارد.
    */
   async headers() {
     // مسیرهای استعلام عمومی: نه ایندکس شوند و نه در کش مرورگر/پروکسی بمانند
@@ -95,12 +101,13 @@ const nextConfig = {
         source: '/:path*',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
           { key: 'Permissions-Policy', value: 'geolocation=(), microphone=(self), camera=(self), payment=()' },
-          // CSP حداقلی و بی‌خطر: جلوی <object>/<base> تزریقی را می‌گیرد بدون
-          // اینکه اسکریپت‌های درون‌خطی Next را بشکند.
-          { key: 'Content-Security-Policy', value: "object-src 'none'; base-uri 'self'" },
+          // CSP حداقلی و بی‌خطر: جلوی <object>/<base> تزریقی و قاب‌بندی خارجی را می‌گیرد
+          // بدون اینکه اسکریپت‌های درون‌خطی Next را بشکند.
+          { key: 'Content-Security-Policy', value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" },
           { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
         ],
       },

@@ -12,7 +12,9 @@ import { clearPermissionCache } from '@/lib/permissions-enforcer';
 import { getRateLimitCount, progressiveDelay, rateLimit, releaseRateLimit } from '@/lib/rateLimit';
 import { requestClientIp } from '@/lib/request-context';
 import { checkNewPassword, PASSWORD_MIN_LENGTH_STAFF, PASSWORD_MIN_LENGTH_STUDENT } from '@/lib/password-policy';
+import { SESSION_COOKIE, SESSION_COOKIE_HOST, sessionCookieNamesToWrite } from '@/lib/session-cookie-policy';
 import { filterActiveRoles } from '@/lib/role-validity-core';
+import Redis from 'ioredis';
 import {
   degree_level_configs,
   educational_regulations,
@@ -53,14 +55,14 @@ export async function verifyPassword(password: string, stored: string): Promise<
 
 export type SessionUser = { id: number; name: string; roles: string[]; mustChangePassword: boolean; rememberDevice: boolean; universityId: number | null };
 
-export const SESSION_COOKIE = 'token';
-
 /**
- * نام کوکی نشست در حالت مهاجرت (`AFAGH_SESSION_COOKIE_PREFIX=host`).
- * پیشوند `__Host-` مرورگر را ملزم می‌کند کوکی فقط با Secure + Path=/ و
- * بدون Domain ذخیره شود (همان چیزی که `sessionCookieOptions` می‌دهد).
+ * نام‌های کوکی نشست (از ماژول خالص `session-cookie-policy` بازصدور می‌شوند):
+ *  • `SESSION_COOKIE = 'token'` — نام قدیمی.
+ *  • `SESSION_COOKIE_HOST = '__Host-afagh_session'` — نام مهاجرت؛ پیشوند
+ *    `__Host-` مرورگر را ملزم می‌کند کوکی فقط با Secure + Path=/ و بدون Domain
+ *    ذخیره شود (همان چیزی که `sessionCookieOptions` می‌دهد).
  */
-export const SESSION_COOKIE_HOST = '__Host-afagh_session';
+export { SESSION_COOKIE, SESSION_COOKIE_HOST };
 
 /** نوع استور کوکی Next — نتیجهٔ `await cookies()`. */
 type CookieStore = Awaited<ReturnType<typeof cookies>>;
@@ -84,7 +86,8 @@ const SESSION_MAX_AGE = SESSION_MAX_HOURS * 3600;
  *    قطع شدن گاردها در بخش‌های دیگر). مسیر باریک‌تر فقط برای کوکی‌های
  *    ترجیحی/فیلتر (مثل afagh_students_nc_filter) مناسب است.
  *  • domain: عمداً ست نمی‌شود (host-only) تا کوکی به زیردامنه‌ها سرایت نکند.
- *  • maxAge: ۱۲ ساعت مطلق (بالا) — بدون sliding renewal.
+ *  • maxAge: ۴ ساعت مطلق پیش‌فرض (SESSION_MAX_AGE — قابل تنظیم با
+ *    AFAGH_SESSION_MAX_HOURS در بازهٔ ۱ تا ۲۴) — بدون sliding renewal.
  *  • secure / sameSite: فقط از sessionTransport در proxy-trust.ts؛ ماتریس
  *    کامل تصمیم و قاعدهٔ «SameSite=None بدون Secure ممنوع» همان‌جاست.
  *
@@ -94,20 +97,22 @@ const SESSION_MAX_AGE = SESSION_MAX_HOURS * 3600;
  *  مجاز نیست (مرورگر کوکی `__Host-` بدون Secure را رد می‌کند). بنابراین
  *  مهاجرت پشت گیت `AFAGH_SESSION_COOKIE_PREFIX=host` قرار دارد:
  *
- *    • DUAL-READ — توکن ابتدا از `__Host-afagh_session` و در نبودش از نام
- *      قدیمی `token` خوانده می‌شود (`readSessionToken`). پس نشست‌های زندهٔ
- *      فعلی (که فقط کوکی قدیمی دارند) بی‌اعتبار نمی‌شوند.
- *    • DUAL-WRITE — هنگام ورود، اگر گیت روشن و انتقال Secure باشد، توکن در
- *      هر دو نام نوشته می‌شود (`writeSessionCookie`): نام جدید برای شروع
- *      مهاجرت و نام قدیمی تا لبه/پروکسی (`proxy.ts` فقط `token` را می‌خواند)
- *      و کلاینت‌های نسل قبل نشکنند. روی HTTP غیر-Secure فقط نام قدیمی نوشته
- *      می‌شود.
+ *    • DUAL-READ — وقتی گیت روشن است، توکن ابتدا از `__Host-afagh_session`
+ *      و در نبودش از نام قدیمی `token` خوانده می‌شود (`readSessionToken`).
+ *      وقتی گیت خاموش است فقط `token` خوانده می‌شود (پیش‌فرض امن قبلی).
+ *    • DUAL-READ در لبه — `proxy.ts` هر دو نام کوکی را بررسی می‌کند (شکل ۶۴
+ *      کاراکتر hex؛ معتبر اگر هر یک معتبر باشد)، پس فعال‌کردن گیت نشست‌های
+ *      `__Host-` را به اشتباه به `/login` ریدایرکت نمی‌کند.
+ *    • نوشتن شرطی (پس از بازنشستگی dual-write در لبه) — هنگام ورود، اگر گیت
+ *      روشن و انتقال Secure باشد (`writeSessionCookie` / `sessionCookieNamesToWrite`)
+ *      فقط `__Host-afagh_session` نوشته می‌شود و کوکی قدیمی `token` (با Path=/)
+ *      حذف می‌شود تا کوکی کهنه کنار نشست جدید نماند. روی HTTP غیر-Secure یا
+ *      وقتی گیت خاموش است فقط نام قدیمی `token` نوشته می‌شود.
  *    • پاک‌سازی — خروج و پایان نشست هر دو نام را حذف می‌کنند
  *      (`clearSessionCookies`).
  *
- *  گام بعدیِ پیشنهادی (بعد از یک دورهٔ ۱۲ ساعته، یعنی انقضای کامل نشست‌های
- *  قدیمی): به‌روزرسانی `proxy.ts` برای خواندن هر دو نام، سپس حذف نوشتن نام
- *  قدیمی و در نهایت حذف نام قدیمی از کد.
+ *  گام نهاییِ پیشنهادی مهاجرت (بعد از یک دورهٔ انقضای کامل نشست‌ها): حذف
+ *  پشتیبانی از نام قدیمی `token` از `readSessionToken` و `proxy.ts`.
  *
  * فلگ‌های ENV: AFAGH_COOKIE_SECURE=auto|true|false ،
  *              AFAGH_COOKIE_SAMESITE=auto|lax|none|strict ،
@@ -156,27 +161,30 @@ export function readSessionToken(cookieStore: CookieStore): string | undefined {
 }
 
 /**
- * نوشتن کوکی نشست — DUAL-WRITE.
+ * نوشتن کوکی نشست — نوشتن تک‌نام شرطی پشت گیت.
  *
- * • نام جدید (`__Host-afagh_session`) فقط وقتی گیت روشن و انتقال Secure
- *   باشد نوشته می‌شود؛ مرورگر کوکی `__Host-` بدون Secure را رد می‌کند.
- * • نام قدیمی (`token`) همیشه نوشته می‌شود تا پروکسی لبه (`proxy.ts` که
- *   فقط `token` را می‌خواند)، مسیر‌های محافظت‌شده و هر خوانندهٔ نسل قبل
- *   نشکنند. حذف این خط، گام بعدی مهاجرت است (بعد از به‌روزرسانی لبه).
+ * • گیت روشن + Secure: فقط `__Host-afagh_session` نوشته و `token` قدیمی حذف
+ *   می‌شود. پروکسی لبه (`proxy.ts`) هر دو نام را می‌خواند پس حذف `token` لبه را
+ *   نمی‌شکند. `path: '/'` صریح در حذف لازم است تا کوکیِ Path=/ واقعاً پاک شود.
+ * • گیت خاموش یا HTTP غیر-Secure: فقط `token` نوشته می‌شود؛ مرورگر کوکی
+ *   `__Host-` بدون Secure را رد می‌کند.
  */
 async function writeSessionCookie(cookieStore: CookieStore, token: string, maxAgeSec?: number): Promise<void> {
   const opts = await sessionCookieOptions(maxAgeSec);
-  if (hostSessionCookieEnabled() && opts.secure) {
+  const plan = sessionCookieNamesToWrite(opts.secure, hostSessionCookieEnabled());
+  for (const name of plan.write) {
     // path='/' و نبودِ domain از sessionCookieOptions تأمین می‌شود — الزام __Host-
-    cookieStore.set(SESSION_COOKIE_HOST, token, opts);
+    cookieStore.set(name, token, opts);
   }
-  cookieStore.set(SESSION_COOKIE, token, opts);
+  for (const name of plan.delete) {
+    cookieStore.delete({ name, path: '/' });
+  }
 }
 
 /** حذف هر دو نام کوکی نشست (قدیمی + جدید) — خروج و پایان نشست. */
 function clearSessionCookies(cookieStore: CookieStore): void {
-  cookieStore.delete(SESSION_COOKIE_HOST);
-  cookieStore.delete(SESSION_COOKIE);
+  cookieStore.delete({ name: SESSION_COOKIE_HOST, path: '/' });
+  cookieStore.delete({ name: SESSION_COOKIE, path: '/' });
 }
 
 /**
@@ -199,9 +207,95 @@ function clearSessionCookies(cookieStore: CookieStore): void {
  * آبجکتِ تازه می‌ساخت و کش هرگز برخورد نمی‌کرد — یعنی هیچ سودی نداشت. برای همین
  * تابعِ کش‌شده فقط یک **بولی** می‌گیرد تا کلید همیشه یکتا باشد.
  */
-/** TTL کش نشست + نگهدارندهٔ آن (فاز ۶ — بار ۲۰۰۰ نفر؛ see getSessionUserCached) */
-const SESSION_CACHE_TTL_MS = 15_000;
+/**
+ * کش نشست per-worker + ابطال میان‌ورکری (B-P1-5 — هم‌سانی ۸ ورکر):
+ *   · TTL کوتاه و کران‌دار (پیش‌فرض ۳۰۰۰ms، AFAGH_SESSION_CACHE_TTL_MS در بازهٔ
+ *     ۱۰۰۰..۱۵۰۰۰ms) ⇒ حداکثر تأخیر ابطال حتی بدون Redis ≤۳ ثانیه (پیش‌تر ۱۵s).
+ *   · ابطال فوری با Redis Pub/Sub: هر ورکر کانال مشترک را subscribe می‌کند و
+ *     هر حذف/ابطال نشست، پیامی منتشر می‌کند تا تمام ورکرها همان لحظه کش خود را
+ *     پاک کنند. DB مرجع نهایی است؛ قطعی Redis فقط به TTL کوتاه تکیه می‌دهد و
+ *     هرگز کرش نمی‌دهد (best-effort، شنوندهٔ error + unref روی socket).
+ *   · در NEXT_PHASE / NODE_ENV=test / AFAGH_DISABLE_SESSION_PUBSUB=1 subscribe
+ *     ساخته نمی‌شود تا بیلد و تست‌ها socket باز نگذارند.
+ */
+const TTL_ENV = Number(process.env.AFAGH_SESSION_CACHE_TTL_MS);
+const SESSION_CACHE_TTL_MS = Math.max(1000, Math.min(15000, Number.isFinite(TTL_ENV) && TTL_ENV > 0 ? TTL_ENV : 3000));
 const sessionLookupCache = new Map<string, { at: number; user: SessionUser }>();
+const SESSION_INVALIDATION_CHANNEL = 'afagh:session:invalidate';
+
+type SessionInvalidation =
+  | { scope: 'all' }
+  | { scope: 'user'; userId: number }
+  | { scope: 'token'; tokenHash: string };
+
+type SessionPubSubGlobals = {
+  __afaghSessionPubSub?: Redis;
+  __afaghSessionSub?: Redis;
+};
+
+function pubSubDisabled(): boolean {
+  return process.env.NODE_ENV === 'test' || Boolean(process.env.NEXT_PHASE) ||
+    process.env.AFAGH_DISABLE_SESSION_PUBSUB === '1';
+}
+
+function evictSessionCache(ev: SessionInvalidation): void {
+  if (ev.scope === 'all') {
+    sessionLookupCache.clear();
+    return;
+  }
+  if (ev.scope === 'token') {
+    sessionLookupCache.delete(ev.tokenHash);
+    return;
+  }
+  for (const [hash, entry] of sessionLookupCache) {
+    if (entry.user.id === ev.userId) sessionLookupCache.delete(hash);
+  }
+}
+
+/** راه‌اندازی تنبل Pub/Sub (یک publisher + یک subscriber per-process) */
+function sessionInvalidationClients(): { pub: Redis; sub: Redis } | null {
+  if (pubSubDisabled()) return null;
+  const g = globalThis as unknown as SessionPubSubGlobals;
+  if (g.__afaghSessionPubSub && g.__afaghSessionSub) {
+    return { pub: g.__afaghSessionPubSub, sub: g.__afaghSessionSub };
+  }
+  try {
+    const url = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
+    const opts = {
+      maxRetriesPerRequest: 1,
+      enableOfflineQueue: false,
+      connectTimeout: 1000,
+      retryStrategy: (t: number) => Math.min(t * 200, 2000),
+    };
+    const pub = new Redis(url, opts);
+    const sub = pub.duplicate();
+    // قطعی موقت Redis نباید Node را کرش کند — کش منقضی می‌شود، مرجع نهایی DB است.
+    pub.on('error', () => {});
+    sub.on('error', () => {});
+    pub.on('connect', () => { pub.stream?.unref?.(); });
+    sub.on('connect', () => { sub.stream?.unref?.(); });
+    sub.on('message', (channel, message) => {
+      if (channel !== SESSION_INVALIDATION_CHANNEL) return;
+      try {
+        evictSessionCache(JSON.parse(message) as SessionInvalidation);
+      } catch { /* پیام نامعتبر را نادیده می‌گیریم */ }
+    });
+    sub.subscribe(SESSION_INVALIDATION_CHANNEL).catch(() => {});
+    g.__afaghSessionPubSub = pub;
+    g.__afaghSessionSub = sub;
+    return { pub, sub };
+  } catch {
+    return null;
+  }
+}
+
+/** ابطال محلی + انتشار به همهٔ ورکرها (best-effort، بدون پرتاب خطا) */
+function publishSessionInvalidation(ev: SessionInvalidation): void {
+  evictSessionCache(ev);
+  const clients = sessionInvalidationClients();
+  if (!clients) return;
+  clients.pub.publish(SESSION_INVALIDATION_CHANNEL, JSON.stringify(ev)).catch(() => {});
+}
 
 /**
  * مدتِ «این دستگاه را به خاطر بسپار» (روز) — ۰ یعنی گزینه در صفحهٔ ورود نمایش
@@ -236,8 +330,10 @@ const getSessionUserCached = cache(async (allowPendingPasswordChange: boolean): 
   // 🚀 کش درون-پروسه‌ای (فاز ۶ — بار ۲۰۰۰ نفر): کوئری چهارتاییِ نشست گرم‌ترین
   //    نقطهٔ هر درخواست runtime بود (join چهارتایی + sha256 در هر heartbeat/
   //    autosave). کش per-worker با TTL کوتاه، ~۹۹٪ ضربه‌ها را حذف میکند.
-  //    امنیت: خروج/ابطال نشست حداکثر TTL در ورکرهای دیگر با تأخیر اعمال
-  //    میشود (TTL=۱۵ ثانیه؛ مستند در runbook). ورودی نامعتبر کش نمیشود.
+  //    امنیت (B-P1-5): ابطال نشست از طریق Redis Pub/Sub فوراً به all workers
+  //    میرسد؛ در نبود Redis حداکثر تأخیر=self TTL (پیشفرض ۳s، سقف ۱۵s) است.
+  //    ورودی نامعتبر کش نمیشود.
+  sessionInvalidationClients(); // تضمین اشتراک هر ورکر حتی اگر خودش نشستی صادر نکند
   const tokenHash = sha256(token);
   const hit = sessionLookupCache.get(tokenHash);
   if (hit && Date.now() - hit.at < SESSION_CACHE_TTL_MS) {
@@ -265,6 +361,7 @@ const getSessionUserCached = cache(async (allowPendingPasswordChange: boolean): 
   //    اینجا همهٔ کانال‌های مبتنی بر کوکی (وب، کارتابل، اکشن‌ها و APIها) قطع می‌شوند.
   if (rows[0].isActive !== 1) {
     await db.delete(sessions).where(eq(sessions.token, sha256(token)));
+    publishSessionInvalidation({ scope: 'token', tokenHash });
     return null;
   }
   // 🔒 تغییر اجباری رمز: تا تغییر رمز، هیچ گارد عمومی نشست معتبر نمی‌بیند.
@@ -572,6 +669,8 @@ export async function issueSessionFor(userId: number, opts?: { remember?: boolea
   } else {
     await db.delete(sessions).where(eq(sessions.userId, userId));
   }
+  // ابطال نشست‌های پیشین همان کاربر در تمام ورکرها (ضد تثبیت نشست)
+  publishSessionInvalidation({ scope: 'user', userId });
 
   await db.insert(sessions).values({
     token: sha256(token),
@@ -580,7 +679,9 @@ export async function issueSessionFor(userId: number, opts?: { remember?: boolea
     expiresAt: new Date(Date.now() + ttlSec * 1000),
   });
   const cookieStore = await cookies();
-  // DUAL-WRITE: نام جدید (اگر گیت روشن و Secure) + نام قدیمی همیشه
+  // writeSessionCookie طبق AFAGH_SESSION_COOKIE_PREFIX و sessionCookieNamesToWrite
+  // تصمیم می‌گیرد (__Host-afagh_session فقط وقتی گیتِ host روشن و Secure است)؛
+  // خواندن dual-read است و نام قدیمی token تا پایان انتقال پشتیبانی می‌شود.
   await writeSessionCookie(cookieStore, token, ttlSec);
   // 🔓 ورودِ موفق یعنی احراز هویت تازه: هر قفل بیکاریِ باقی‌مانده از نشست/دستگاه
   // قبلی باید پاک شود، وگرنه کاربر بلافاصله بعد از لاگین همان «صفحه قفل» را
@@ -802,12 +903,14 @@ export async function changePassword(currentPassword: string, newPassword: strin
   const cookieStore = await cookies();
   const currentToken = readSessionToken(cookieStore) ?? '';
   await db.delete(sessions).where(and(eq(sessions.userId, u.id), ne(sessions.token, sha256(currentToken))));
+  publishSessionInvalidation({ scope: 'user', userId: u.id });
   return { ok: true };
 }
 
 /** ابطال همهٔ نشست‌های یک کاربر — برای رویداد‌های حساس (غیرفعال‌سازی، تغییر نقش، ریست رمز توسط ادمین) */
 export async function invalidateUserSessions(userId: number): Promise<void> {
   await db.delete(sessions).where(eq(sessions.userId, userId));
+  publishSessionInvalidation({ scope: 'user', userId });
 }
 
 export async function logout() {
@@ -816,6 +919,8 @@ export async function logout() {
   if (u) await db.delete(sessions).where(eq(sessions.userId, u.id)); // logout everywhere
   const token = readSessionToken(cookieStore);
   if (token) await db.delete(sessions).where(eq(sessions.token, sha256(token))); // fallback
+  if (u) publishSessionInvalidation({ scope: 'user', userId: u.id });
+  else if (token) publishSessionInvalidation({ scope: 'token', tokenHash: sha256(token) });
   // قفل بیکاری را هم پاک کن: کاربری که خارج شده نباید در ورودِ بعدی قفل ببیند
   if (u) {
     const { clearSessionLock } = await import('@/lib/session-lock');
@@ -845,6 +950,7 @@ export async function endCurrentSession(): Promise<void> {
   if (token) {
     try {
       await db.delete(sessions).where(eq(sessions.token, sha256(token)));
+      publishSessionInvalidation({ scope: 'token', tokenHash: sha256(token) });
     } catch { /* نشست شاید قبلاً حذف شده — بی‌اثر */ }
   }
   if (u) {
