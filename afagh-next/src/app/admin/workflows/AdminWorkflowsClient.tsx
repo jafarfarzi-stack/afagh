@@ -14,6 +14,7 @@ import {
 } from './actions';
 import Modal from '@/components/ui/Modal';
 import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
+import SubHeader from '@/components/SubHeader';
 import { WORKFLOW_TERMINAL_STATUSES, isTerminalStatus, splitActiveArchived } from '@/lib/request-status';
 import { presentError } from '@/lib/error-engine';
 import RequestTargetAssigner from '../RequestTargetAssigner';
@@ -579,57 +580,52 @@ export default function AdminWorkflowsClient({
 
  return (
  <div className="space-y-6" dir="rtl">
- {/* هدر صفحه */}
- <div className="cartable-header text-white rounded-3xl p-6 shadow-xl border border-indigo-700/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
- <div>
- <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950">
- موتور گردش کار و مدیریت فرآیند‌ها
- </span>
- <h1 className="text-xl font-black mt-2">
- گردش کار و فرآیند‌ها
- </h1>
- <p className="text-xs text-indigo-200 mt-1">
- طراحی فرآیند، پیگیری درخواست‌ها و ارزیابی خدمت
- </p>
- </div>
+    <SubHeader
+    titleLevel={1}
+    printHidden={false}
+    eyebrow={(
+     <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950">
+      ماژول گردش کار و مدیریت فرآیندها
+     </span>
+    )}
+    title="گردش کار و فرآیندها"
+    subtitle="طراحی فرآیندِ پیگیری درخواست‌ها و ارزیابی خدمات"
+    controls={(
+     <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-3">
+      <button
+       onClick={() => setActiveTab('INBOX')}
+       className={`inline-flex min-h-[44px] items-center justify-center px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow-sm ${
+        activeTab === 'INBOX'
+         ? 'bg-indigo-700 text-white border border-indigo-700'
+         : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+       }`}
+      >
+       <span aria-hidden="true">📥</span> کارتابل پرونده‌ها ({inboxList.length})
+      </button>
+      <button
+       onClick={() => setActiveTab('DESIGNER')}
+       className={`inline-flex min-h-[44px] items-center justify-center px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow-sm ${
+        activeTab === 'DESIGNER'
+         ? 'bg-amber-400 text-slate-950 border border-amber-400'
+         : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+       }`}
+      >
+       <span aria-hidden="true">⚙️</span> طراحی فرآیندها و شرح خدمت
+      </button>
+      <button
+       onClick={() => setActiveTab('ANALYTICS')}
+       className={`inline-flex min-h-[44px] items-center justify-center px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow-sm ${
+        activeTab === 'ANALYTICS'
+         ? 'bg-emerald-600 text-white border border-emerald-600'
+         : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+       }`}
+      >
+       <span aria-hidden="true">📊</span> تحلیل فلوی‌ها و شاخص پرسنل
+      </button>
+     </div>
+    )}
+   />
 
- {/* دکمه‌های ناوبری تب‌ها */}
- <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-3">
- <button
- onClick={() => setActiveTab('INBOX')}
- className={`inline-flex min-h-11 items-center justify-center px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow ${
- activeTab === 'INBOX'
- ? 'bg-white text-indigo-950'
- : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
- }`}
- >
- 
- <span aria-hidden="true">📥</span> کارتابل پرونده‌ها ({inboxList.length})
- </button>
- <button
- onClick={() => setActiveTab('DESIGNER')}
- className={`inline-flex min-h-11 items-center justify-center px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow ${
- activeTab === 'DESIGNER'
- ? 'bg-amber-400 text-slate-950'
- : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
- }`}
- >
- 
- <span aria-hidden="true">⚙️</span> طراح فرآیند‌ها و سطح خدمت
- </button>
- <button
- onClick={() => setActiveTab('ANALYTICS')}
- className={`inline-flex min-h-11 items-center justify-center px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow ${
- activeTab === 'ANALYTICS'
- ? 'bg-emerald-400 text-slate-950'
- : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
- }`}
- >
- 
- <span aria-hidden="true">📊</span> تحلیل گلوگاه‌ها و شاخص پرسنل
- </button>
- </div>
- </div>
 
  {feedbackMsg && (
  <div
@@ -1357,56 +1353,56 @@ export default function AdminWorkflowsClient({
  {activeTab === 'ANALYTICS' && (
  <div className="space-y-6">
  {/* ۰. داشبورد زنده عملیاتی و پرونده‌های فوری (Real-time Operations Dashboard) */}
- {analytics.urgentCases && analytics.urgentCases.length > 0 && (
- <div className="card p-5 bg-gradient-to-r from-red-950 via-slate-900 to-indigo-950 text-white rounded-2xl shadow-lg border border-red-700/50 space-y-4 cartable-header">
- <div className="flex items-center justify-between border-b border-red-800/60 pb-3">
- <div className="flex items-center gap-2">
- <span className="w-3 h-3 rounded-full bg-red-500 animate-ping" />
- <h2 className="text-sm font-black text-white">
- 
- <span aria-hidden="true">🚨</span> پایش زنده پرونده‌های بحرانی و در آستانهٔ انقضا
- </h2>
- </div>
- <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-red-600/80 text-white">
- {analytics.urgentCases.length} پرونده فوری
- </span>
- </div>
+   {analytics.urgentCases && analytics.urgentCases.length > 0 && (
+    <div className="space-y-4">
+     <SubHeader
+      printHidden={false}
+      title={<><span aria-hidden="true">🚨</span> پایش زنده پرونده‌های بحرانی و در مسیر انقضا</>}
+      controls={(
+       <span className="inline-flex items-center gap-2">
+        <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" aria-hidden="true" />
+        <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200">
+         {analytics.urgentCases.length} پرونده فوری
+        </span>
+       </span>
+      )}
+     />
 
- <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
- {analytics.urgentCases.map(uc => (
- <div
- key={uc.requestId}
- className="p-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 flex items-center justify-between text-xs"
- >
- <div className="space-y-1">
- <div className="flex items-center gap-2">
- <span className="font-mono font-black text-amber-300" dir="ltr">{uc.trackingCode}</span>
- <span className="font-bold text-white">{uc.studentName}</span>
- </div>
- <p className="text-2xs text-slate-300">
- {uc.processTitle} · {uc.currentStepTitle} ({roleLabel(uc.roleCode, 'کارشناس')})
- </p>
- </div>
+     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {analytics.urgentCases.map(uc => (
+       <div
+        key={uc.requestId}
+        className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 flex items-center justify-between text-xs"
+       >
+        <div className="space-y-1">
+         <div className="flex items-center gap-2">
+          <span className="font-mono font-black text-amber-700 dark:text-amber-400" dir="ltr">{uc.trackingCode}</span>
+          <span className="font-bold text-slate-900 dark:text-slate-100">{uc.studentName}</span>
+         </div>
+         <p className="text-2xs text-slate-500 dark:text-slate-400">
+          {uc.processTitle} · {uc.currentStepTitle} ({roleLabel(uc.roleCode, 'کارشناس')})
+         </p>
+        </div>
 
- <div className="text-left space-y-1">
- <span
- className={`px-2 py-0.5 rounded text-3xs font-bold block ${
- uc.isBreached
- ? 'bg-red-500 text-white'
- : 'bg-amber-400 text-slate-950'
- }`}
- >
- {uc.isBreached ? <><span aria-hidden="true">{"⚠️"}</span>{" نقض مهلت"}</> : `⏳ ${uc.hoursRemaining} ساعت باقی‌مانده`}
- </span>
- <span className="text-3xs text-slate-300 font-mono">
- سپری‌شده: {uc.hoursElapsed}h / {uc.slaHours}h
- </span>
- </div>
- </div>
- ))}
- </div>
- </div>
- )}
+        <div className="text-left space-y-1">
+         <span
+          className={`px-2 py-0.5 rounded text-3xs font-bold block ${
+           uc.isBreached
+            ? 'bg-red-500 text-white'
+            : 'bg-amber-400 text-slate-950'
+          }`}
+         >
+          {uc.isBreached ? <><span aria-hidden="true">{"⚠️"}</span>{" نقض مهلت"}</> : `⏳ ${uc.hoursRemaining} ساعت باقی‌مانده`}
+         </span>
+         <span className="text-3xs text-slate-500 dark:text-slate-400 font-mono">
+          سپری‌شده: {uc.hoursElapsed}h / {uc.slaHours}h
+         </span>
+        </div>
+       </div>
+      ))}
+     </div>
+    </div>
+   )}
 
  {/* ۰.۱. گزارش مقایسه‌ای دانشکده‌ها (Comparative Faculty Benchmarking) */}
  {analytics.facultyReports && analytics.facultyReports.length > 0 && (

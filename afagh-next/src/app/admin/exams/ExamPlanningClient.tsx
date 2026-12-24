@@ -10,6 +10,7 @@
 // ════════════════════════════════════════════════════════════════════════
 
 import React, { useState, useEffect, useCallback } from 'react';
+import SubHeader from '@/components/SubHeader';
 import {
  getExamWorkspaceAction, issueExamAttendanceAction,
  getExamPlanningAction, upsertExamZoningAction, scheduleExamSlotAction,
@@ -309,31 +310,25 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  )}
 
  {/* Header */}
- <div className="cartable-header text-white rounded-2xl p-5 shadow-lg border border-indigo-700/50 space-y-4">
- <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
- <div>
- <div className="flex items-center gap-2 mb-1">
- <span className="px-2.5 py-0.5 rounded-full text-2xs font-bold bg-amber-400 text-slate-950">ماژول امتحانات — اداره آموزش</span>
- <span className="text-xs text-indigo-200">{currentTerm?.title}{isLoading ? ' — در حال بارگذاری…' : ''}</span>
- </div>
- <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight"><span aria-hidden="true">📝</span> کارتابل یکپارچهٔ مدیریت و تخصیص امتحانات</h1>
- </div>
- <label className="text-xs font-bold text-indigo-200 block">
- نیمسال تحصیلی:
- <select
- value={selectedTermId}
- onChange={e => setSelectedTermId(Number(e.target.value))}
- className="mt-1 w-full sm:w-64 bg-slate-900/90 text-white border border-indigo-400/50 rounded-lg px-2.5 py-2 font-bold"
- >
- {terms.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
- </select>
- </label>
- </div>
- <p className="text-2xs text-indigo-200 leading-relaxed bg-white/5 rounded-xl p-3 border border-white/10">
- منبع داده: سشن‌های واقعی ترم و درس‌های امتحانی؛
- عملیات صدور حضور، صورت‌جلسه و تحویل با موتور آزمون و زنجیرهٔ حسابرسی انجام می‌شود.
- </p>
- </div>
+ <SubHeader
+   eyebrow={<span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-2xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">ماژول امتحانات — اداره آموزش</span>}
+   titleLevel={1}
+   title="کارتابل یکپارچهٔ مدیریت و تخصیص امتحانات"
+   subtitle="منبع داده: سشن‌های واقعی ترم و درس‌های امتحانی؛ عملیات صدور حضور، صورت‌جلسه و تحویل با موتور آزمون و زنجیرهٔ حسابرسی انجام می‌شود."
+   meta={<>{currentTerm?.title}{isLoading ? ' — در حال بارگذاری…' : ''}</>}
+   controls={(
+     <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+       نیمسال تحصیلی:
+       <select
+         value={selectedTermId}
+         onChange={e => setSelectedTermId(Number(e.target.value))}
+         className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:w-64"
+       >
+         {terms.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+       </select>
+     </label>
+   )}
+ />
 
  {/* Tabs */}
  <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-2 flex flex-wrap gap-2">

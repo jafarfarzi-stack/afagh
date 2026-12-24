@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
+import SubHeader from '@/components/SubHeader';
 import { confirmProfessorAttendanceAction, markClassHeldAction } from './actions';
 
 export interface ManualRow {
@@ -103,14 +104,12 @@ export default function ManualAttendanceClient({
 
  return (
  <div className="space-y-4" dir="rtl">
- <div className="overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-l from-indigo-800 via-indigo-700 to-slate-900 p-4 text-white shadow-lg cartable-header">
- <h1 className="text-lg font-black"><span aria-hidden="true">🧑‍🏫</span> حضور و تشکیل کلاس — تأیید دستی کارشناس</h1>
- <p className="mt-1 text-xs text-indigo-50/90">
- دو کار در یک صفحه: (۱) <b>تیک «تشکیل کلاس»</b> به‌صورت زنده — همان چیزی که استاد در کارتابل خودش
- می‌زند و مبنای شمارش جلسات برگزارشده در حق‌الزحمه است؛ (۲) <b>تأیید دستی حضور استاد</b> وقتی سامانهٔ
- اثر انگشت ثبت نکرده (روش ثبت: «تأیید دستی کارشناس» + یادداشت و هویت تأییدکننده در ممیزی).
- </p>
- </div>
+ <SubHeader
+   eyebrow="کارتابل مدیریت"
+   titleLevel={1}
+   title="حضور و تشکیل کلاس — تأیید دستی کارشناس"
+   subtitle={<>دو کار در یک صفحه: (۱) <b>تیک «تشکیل کلاس»</b> به‌صورت زنده — همان چیزی که استاد در کارتابل خودش می‌زند و مبنای شمارش جلسات برگزارشده در حق‌الزحمه است؛ (۲) <b>تأیید دستی حضور استاد</b> وقتی سامانهٔ اثر انگشت ثبت نکرده (روش ثبت: «تأیید دستی کارشناس» + یادداشت و هویت تأییدکننده در ممیزی).</>}
+ />
 
  <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-300 bg-white p-3">
  <label className="text-2xs font-bold text-slate-700">

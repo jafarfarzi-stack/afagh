@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { notify, askConfirm } from '@/lib/ui-feedback';
 import Modal from '@/components/ui/Modal';
+import SubHeader from '@/components/SubHeader';
 
 function toJalali(gy: number, gm: number, gd: number): string {
   const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
@@ -133,22 +134,19 @@ export default function StudentFormulaClient() {
   return (
     <div className="space-y-4" dir="rtl">
       {/* ── سربرگ premium ── */}
-      <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg print:hidden sm:p-5 cartable-header">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">🎯</span> فرمول ویژهٔ شهریهٔ دانشجو</h1>
-            <p className="mt-1 text-xs text-emerald-50/90">
-              مبلغ ثابت و نرخ واحد اختصاصی که جایگزین قاعدهٔ عمومی شهریه می‌شود (اولویت: ترم خاص، بعد همهٔ ترم‌ها)
-            </p>
-          </div>
+      <SubHeader
+        titleLevel={1}
+        title="فرمول ویژهٔ شهریهٔ دانشجو"
+        subtitle="مبلغ ثابت و نرخ واحد اختصاصی که جایگزین قاعدهٔ عمومی شهریه می‌شود (اولویت: ترم خاص، بعد همهٔ ترم‌ها)"
+        controls={(
           <button
             onClick={() => setModal({})}
-            className="rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-black backdrop-blur transition hover:bg-white/25"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-black text-white shadow-sm transition hover:bg-emerald-700"
           >
             ＋ فرمول جدید
           </button>
-        </div>
-      </div>
+        )}
+      />
 
       <div className="card flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">

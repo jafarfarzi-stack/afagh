@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
+import SubHeader from '@/components/SubHeader';
 import {
   DOC_KIND_BY_CODE, DOC_PLACEHOLDER_GROUPS, groupedPlaceholders,
   placeholderToken, renderDocTemplate, sampleDocVars,
@@ -246,28 +247,22 @@ export default function DocTemplatesClient({
 
   return (
     <div className="space-y-4" dir="rtl">
-      <header className="card p-4 sm:p-5 bg-gradient-to-l from-indigo-900 to-violet-950 text-white cartable-header">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h1 className="text-lg sm:text-xl font-black">قالب اسناد — تعریف سراسری</h1>
-            <p className="text-2xs sm:text-xs text-indigo-100 mt-1 leading-6 max-w-3xl">
-              برای هر نوع سند (گواهی اشتغال به تحصیل، گواهی موقت، دانشنامه، ریزنمرات) قالب مستقل تعریف کنید:
-              متن و چیدمان در HTML یا فایل ورد (mail merge). محل QR را با {'{{qr}}'} (HTML) یا {'{{%qr}}'} (Word) هرجا بگذارید،
-              منبع نشانی QR هم از همین‌جا انتخاب می‌شود.
-              {universityId ? ` تعریف فعلی مخصوص «${universityName}» است.` : ' در حالت سراسری، تعریف برای همهٔ دانشگاه‌ها اعمال می‌شود.'}
-            </p>
-          </div>
+      <SubHeader
+        eyebrow="کارتابل مدیریت"
+        titleLevel={1}
+        title="قالب اسناد — تعریف سراسری"
+        subtitle={<>برای هر نوع سند (گواهی اشتغال به تحصیل، گواهی موقت، دانشنامه، ریزنمرات) قالب مستقل تعریف کنید: متن و چیدمان در HTML یا فایل ورد (mail merge). محل QR را با {'{{qr}}'} (HTML) یا {'{{%qr}}'} (Word) هرجا بگذارید، منبع نشانی QR هم از همین‌جا انتخاب می‌شود.{universityId ? ` تعریف فعلی مخصوص «${universityName}» است.` : ' در حالت سراسری، تعریف برای همهٔ دانشگاه‌ها اعمال می‌شود.'}</>}
+        controls={(
           <div className="flex flex-wrap gap-2">
-            <Link prefetch={false} href="/admin/documents/print/ENROLLMENT_CERT" className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black">
-              
+            <Link prefetch={false} href="/admin/documents/print/ENROLLMENT_CERT" className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
               <span aria-hidden="true">🖨️</span> چاپ گواهی اشتغال به تحصیل
             </Link>
-            <Link prefetch={false} href="/admin/graduation" className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black">
+            <Link prefetch={false} href="/admin/graduation" className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
               ← میز فارغ‌التحصیلی
             </Link>
           </div>
-        </div>
-      </header>
+        )}
+      />
 
       {msg && (
         <div className={`card p-3 text-xs font-bold ${msg.kind === 'ok' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>

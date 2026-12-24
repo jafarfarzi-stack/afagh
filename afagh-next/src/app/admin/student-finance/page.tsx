@@ -5,6 +5,7 @@ import { requireRole } from '@/lib/auth';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { DEBT_LEDGER_TYPES, CREDIT_LEDGER_TYPES, ledgerTypesCsv } from '@/lib/ledger-balance';
 import { formatJalaliDate } from '@/lib/calendar';
+import SubHeader from '@/components/SubHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -211,22 +212,15 @@ export default async function StudentFinancePage({
 
  return (
  <div className="space-y-4" dir="rtl">
- {/* ── سربرگ premium ── */}
- <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg print:hidden sm:p-5 cartable-header">
- <div className="flex flex-wrap items-center justify-between gap-3">
- <div>
- <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">💳</span> امور مالی دانشجویان</h1>
- <p className="mt-1 text-xs text-emerald-50/90">شهریه، دفتر مالی دانشجویان و پرونده‌های در انتظار اقدام مالی</p>
- </div>
- <Link prefetch={false}
- href="/admin/finance/reports"
- className="rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold backdrop-blur transition hover:bg-white/20"
- >
- 
- <span aria-hidden="true">📊</span> مرکز گزارش‌ها
- </Link>
- </div>
- </div>
+  <SubHeader
+    titleLevel={1}
+    printHidden={true}
+    title={<><span aria-hidden="true">💳</span> امور مالی دانشجویان</>}
+    subtitle="شهریه، دفتر مالی دانشجویان و پرونده‌های در انتظار اقدام مالی"
+    actions={[
+      { icon: '📊', shortLabel: 'مرکز گزارش‌ها', fullLabel: 'مرکز گزارش‌ها', href: '/admin/finance/reports', tone: 'secondary' },
+    ]}
+  />
 
  {/* آمار کل */}
  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

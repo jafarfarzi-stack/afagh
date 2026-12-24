@@ -37,10 +37,8 @@ ok('قاعدهٔ سربرگ فرعی به توکن‌های تم وابسته ا
   && css.includes('.dark .cartable-header') && css.includes('.dark {'));
 
 // دامنهٔ قاعده: کارتابل‌های نقش‌ها (نه صفحات عمومی استعلام/تأیید مدرک).
-// از این پس کارتابل‌های غیرادمین نباید بنر گرادینتیِ سربرگ داشته باشند —
-// سربرگ باید مؤلفهٔ <SubHeader> (یا PanelHero) باشد، نه وصلهٔ CSS روی گرادینت.
-// (کارتابل ادمین هنوز در موج مهاجرت است؛ گارد آن بعد از اتمام موج فعال می‌شود.)
-const CARTABLES = ['student', 'professor', 'proctor', 'group-manager', 'alumni'];
+// سربرگ باید مؤلفهٔ <SubHeader> (یا PanelHero) باشد، نه بنر گرادینتی.
+const CARTABLES = ['admin', 'student', 'professor', 'proctor', 'group-manager', 'alumni'];
 const tsx = CARTABLES.flatMap(role => walk(path.join(ROOT, 'src', 'app', role)));
 const grad = /bg-gradient-to-[lr] from-[a-z]+-[0-9]+/;
 const pad = /\b(?:p-4|p-5|p-6|sm:p-5|p-3\.5|!p-5)\b/;
@@ -53,7 +51,7 @@ for (const f of tsx) {
     orphans.push(`${path.relative(ROOT, f)}:${i + 1}`);
   });
 }
-ok('در کارتابل‌های غیرادمین هیچ بنر سربرگ فرعیِ گرادینتی باقی نمانده است',
+ok('در کارتابل‌ها هیچ بنر سربرگ فرعیِ گرادینتی باقی نمانده است',
   orphans.length === 0, );
 if (orphans.length) console.error('  gradient banners (باید <SubHeader> شوند):', orphans.join(', '));
 
@@ -61,6 +59,14 @@ for (const p of ['src/app/admin/page.tsx', 'src/app/student/page.tsx', 'src/app/
   'src/app/group-manager/courses/page.tsx']) {
   ok(`سربرگ اصلی ${p} از PanelHeroِ روشن استفاده می‌کند`, read(p).includes('<PanelHero'));
 }
+
+// رگرسیون: ستون عنوان PanelHero نباید زیر ردیف آمار له/برش‌خورده شود
+// (پایهٔ حداقل ۲۰rem برای عنوان + شکست خط آمار به ردیف بعد؛ h1 بدون truncate)
+const panelHero = read('src/components/PanelHero.tsx');
+ok('ستون عنوان PanelHero حداقل ۲۰rem رزرو می‌کند تا زیر آمار له نشود',
+  panelHero.includes('flex-[1_1_20rem]'));
+ok('عنوان PanelHero برش (truncate) نمی‌خورد و می‌تواند دوخطی شود',
+  !/<h1 className="truncate/.test(panelHero));
 
 console.log(`\n${n - failed} assertions passed ✓ (${failed} failed)`);
 if (failed) process.exit(1);

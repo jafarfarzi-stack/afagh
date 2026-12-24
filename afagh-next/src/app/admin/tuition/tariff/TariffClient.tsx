@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { faId } from '@/lib/calendar';
 import { copyTariffYearAction, saveTariffGroupAction, type TariffRateInput } from './actions';
+import SubHeader from '@/components/SubHeader';
 
 export interface TariffGroup {
  uPriceCode: string;
@@ -87,13 +88,11 @@ export default function TariffClient({
 
  return (
  <div className="space-y-4" dir="rtl">
- <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg cartable-header">
- <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">📐</span> تعریف تعرفهٔ سالانهٔ شهریهٔ متغیر</h1>
- <p className="mt-1 text-xs text-emerald-50/90">
- {universityTitle} — نرخ هر واحد به‌ازای «نوع درس مالی»؛ هر گروه تعرفه، مجموعه‌ای از رشته‌ها را پوشش می‌دهد.
- مبلغ هر درس = واحد‌های نظری × نرخ نظری + واحد‌های عملی × نرخ عملی.
- </p>
- </div>
+  <SubHeader
+    titleLevel={1}
+    title={<><span aria-hidden="true">📐</span> تعریف تعرفهٔ سالانهٔ شهریهٔ متغیر</>}
+    subtitle={<>{universityTitle} — نرخ هر واحد به‌ازای «نوع درس مالی»؛ هر گروه تعرفه، مجموعه‌ای از رشته‌ها را پوشش می‌دهد. مبلغ هر درس = واحد‌های نظری × نرخ نظری + واحد‌های عملی × نرخ عملی.</>}
+  />
 
  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-300 bg-white p-3">
  <span className="text-xs font-bold text-slate-700">سال تعرفه:</span>

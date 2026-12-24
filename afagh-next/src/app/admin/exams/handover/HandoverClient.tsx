@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import VerifyQrBlock from '@/components/VerifyQrBlock';
+import SubHeader from '@/components/SubHeader';
 import { examFinalizeHandoverAction } from '@/lib/exam-actions';
 
 export interface ChainSession {
@@ -73,13 +74,12 @@ export default function HandoverClient({
 
  return (
  <div className="space-y-4" dir="rtl">
- <div className="overflow-hidden rounded-2xl border border-slate-800/20 cartable-header p-4 text-white shadow-lg">
- <h1 className="text-lg font-black"><span aria-hidden="true">🧾</span> زنجیرهٔ تحویل اوراق امتحان</h1>
- <p className="mt-1 text-xs text-slate-200/90">
- مراقب → مخزن (QR) · نهایی‌سازی مخزن · مخزن → استاد (QR) · استاد → بایگانی (QR، شرط پرداخت حق‌الزحمهٔ تصحیح).
- هر QR کوتاه‌مدت است و تحویل‌گیرنده با هویت خودش آن را تأیید می‌کند.
- </p>
- </div>
+ <SubHeader
+ titleLevel={1}
+ printHidden={false}
+ title={<><span aria-hidden="true">🧾</span> زنجیرهٔ تحویل اوراق امتحان</>}
+ subtitle="مراقب → مخزن (QR) · نهایی‌سازی مخزن · مخزن → استاد (QR) · استاد → بایگانی (QR، شرط پرداخت حق‌الزحمهٔ تصحیح). هر QR کوتاه‌مدت است و تحویل‌گیرنده با هویت خودش آن را تأیید می‌کند."
+ />
 
  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-300 bg-white p-3">
  <label className="text-2xs font-bold text-slate-700">

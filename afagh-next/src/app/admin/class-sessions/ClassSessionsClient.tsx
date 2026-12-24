@@ -5,6 +5,7 @@ import { toJalaliDisplay } from '@/lib/shamsi';
 import { toggleSessionFlagAction } from './actions';
 
 import MobileCardList, { type CardColumn } from '@/components/MobileCardList';
+import SubHeader from '@/components/SubHeader';
 
 export interface OfferingRow {
  id: number;
@@ -103,13 +104,12 @@ export default function ClassSessionsClient({
 
  return (
  <div className="space-y-4" dir="rtl">
- <div className="overflow-hidden rounded-2xl border border-slate-800/20 cartable-header p-4 text-white shadow-lg">
- <h1 className="text-lg font-black"><span aria-hidden="true">📅</span> مدیریت جلسات درس</h1>
- <p className="mt-1 text-xs text-slate-200/90">
- انتخاب نیمسال و درس → جدول کامل جلسات با پرچم‌های «تعطیل / فوق‌برنامه / فعال»، مهر‌های زمانی ممیزی،
- و میان‌بر «لیست دانشجویان» برای حضور و غیاب همان درس.
- </p>
- </div>
+ <SubHeader
+ titleLevel={1}
+ printHidden={false}
+ title={<><span aria-hidden="true">📅</span> مدیریت جلسات درس</>}
+ subtitle="انتخاب نیمسال و درس → جدول کامل جلسات با پرچم‌های «تعطیل / فوق‌برنامه / فعال»، مهر‌های زمانی ممیزی، و میان‌بر «لیست دانشجویان» برای حضور و غیاب همان درس."
+ />
 
  <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-300 bg-white p-3">
  <label className="text-2xs font-bold text-slate-700">

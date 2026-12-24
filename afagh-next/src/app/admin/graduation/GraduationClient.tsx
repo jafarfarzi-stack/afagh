@@ -9,6 +9,7 @@ import {
  setClearanceAction, startClearanceAction, waiveSajjadAction,
 } from './actions';
 import { normalizeFa, faIncludes } from '@/lib/persian-search';
+import SubHeader from '@/components/SubHeader';
 import Modal from '@/components/ui/Modal';
 import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
 
@@ -130,40 +131,39 @@ export default function GraduationClient({
 
  return (
  <div className="space-y-4" dir="rtl">
- <header className="card p-4 sm:p-5 bg-gradient-to-l from-emerald-800 to-teal-900 text-white cartable-header">
- <h1 className="text-lg sm:text-xl font-black">فارغ‌التحصیلی، تسویه‌حساب و صدور مدارک</h1>
- <p className="text-2xs sm:text-xs text-emerald-100 mt-1 leading-6">
- سامانه رویدادمحور است: با قطعی‌شدن آخرین نمره، پروندهٔ دانشجو خودکار باز می‌شود، به کارتابل مدیر گروه می‌رود،
- استعلام ایرانداک گرفته می‌شود و تسویه‌حساب همهٔ دپارتمان‌ها هم‌زمان شروع می‌شود. دانشجو فقط نوار پیشرفت را می‌بیند.
- </p>
- <div className="flex flex-wrap gap-2 mt-3">
- <button
- onClick={() => run(() => scanAction(true), 'پویش انجام شد.')}
- disabled={pending}
- className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black disabled:opacity-50"
- >
- 
- <span aria-hidden="true">🔄</span> اجرای پویش خودکار فارغ‌التحصیلی
- </button>
- <span className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 text-2xs font-bold">
- مدارک صادرشده: {faNum(stats.issuedDocs)} — تحویل‌نشده: {faNum(stats.undelivered)}
- </span>
- <a
- href="/admin/documents/templates"
- className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black"
- >
- 
- <span aria-hidden="true">🧾</span> تعریف مدرک و قالب چاپی
- </a>
- <a
- href="/admin/documents/print/ENROLLMENT_CERT"
- className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-black"
- >
- 
- <span aria-hidden="true">🖨️</span> چاپ گواهی اشتغال به تحصیل
- </a>
- </div>
- </header>
+ <SubHeader
+   eyebrow="کارتابل مدیریت"
+   titleLevel={1}
+   title="فارغ‌التحصیلی، تسویه‌حساب و صدور مدارک"
+   subtitle="سامانه رویدادمحور است: با قطعی‌شدن آخرین نمره، پروندهٔ دانشجو خودکار باز می‌شود، به کارتابل مدیر گروه می‌رود، استعلام ایرانداک گرفته می‌شود و تسویه‌حساب همهٔ دپارتمان‌ها هم‌زمان شروع می‌شود. دانشجو فقط نوار پیشرفت را می‌بیند."
+   controls={(
+     <div className="flex flex-wrap items-center gap-2">
+       <button
+         type="button"
+         onClick={() => run(() => scanAction(true), 'پویش انجام شد.')}
+         disabled={pending}
+         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+       >
+         <span aria-hidden="true">🔄</span> اجرای پویش خودکار فارغ‌التحصیلی
+       </button>
+       <span className="inline-flex min-h-[44px] items-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-2xs font-bold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+         مدارک صادرشده: {faNum(stats.issuedDocs)} — تحویل‌نشده: {faNum(stats.undelivered)}
+       </span>
+       <a
+         href="/admin/documents/templates"
+         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+       >
+         <span aria-hidden="true">🧾</span> تعریف مدرک و قالب چاپی
+       </a>
+       <a
+         href="/admin/documents/print/ENROLLMENT_CERT"
+         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+       >
+         <span aria-hidden="true">🖨️</span> چاپ گواهی اشتغال به تحصیل
+       </a>
+     </div>
+   )}
+ />
 
  {msg && (
  <div className={`card p-3 text-xs font-bold ${msg.kind === 'ok' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>

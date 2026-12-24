@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { requireRole } from '@/lib/auth';
 import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope';
+import SubHeader from '@/components/SubHeader';
 import { faNum } from '@/lib/report-format';
 
 export const dynamic = 'force-dynamic';
@@ -276,30 +277,22 @@ export default async function CurriculumCoveragePage() {
  return (
  <div dir="rtl" className="space-y-4 sm:space-y-5">
  {/* ═══ سربرگ ═══ */}
- <div className="cartable-header text-white rounded-2xl p-5 shadow-lg border border-indigo-700/50">
- <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
- <div>
- <div className="flex items-center gap-2 mb-1">
- <span className="px-2.5 py-0.5 rounded-full text-2xs font-bold bg-amber-400 text-slate-950">
- پوشش چارت رشته‌ها
- </span>
- <span className="text-xs text-indigo-200">{university.title}</span>
- </div>
- <h1 className="text-2xl font-extrabold tracking-tight"><span aria-hidden="true">🧭</span> از کدام رشته باید انتشار چارت را شروع کنیم؟</h1>
- <p className="mt-1 text-xs text-indigo-200 font-bold leading-relaxed">
- {faNum(rows.length)} رشته/مقطع · {faNum(totalStudents)} دانشجوی فعال ·{' '}
- {faNum(totalPublished)} نسخهٔ منتشرشده
- </p>
- </div>
- <Link
- href="/admin/curriculum"
- prefetch={false}
- className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-extrabold text-xs shadow-md transition"
- >
- ← بازگشت به برنامهٔ درسی
- </Link>
- </div>
- </div>
+ <SubHeader
+   eyebrow={<span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-2xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">پوشش چارت رشته‌ها</span>}
+   titleLevel={1}
+   title="از کدام رشته باید انتشار چارت را شروع کنیم؟"
+   subtitle={`${faNum(rows.length)} رشته/مقطع · ${faNum(totalStudents)} دانشجوی فعال · ${faNum(totalPublished)} نسخهٔ منتشرشده`}
+   meta={university.title}
+   controls={(
+     <Link
+       href="/admin/curriculum"
+       prefetch={false}
+       className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-extrabold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+     >
+       ← بازگشت به برنامهٔ درسی
+     </Link>
+   )}
+ />
 
  {/* ═══ ۴ کارت شاخص ═══ */}
  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { notify, askConfirm } from '@/lib/ui-feedback';
 import { faId } from '@/lib/calendar';
 import { ENTITIES, type EntitySpec, type FieldSpec } from '@/lib/finance-base/entities';
+import SubHeader from '@/components/SubHeader';
 
 const faNum = (v: unknown) => Number(v ?? 0).toLocaleString('fa-IR');
 const fmtMoney = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : faNum(v));
@@ -150,22 +151,20 @@ export default function BaseDataClient({ initialEntity }: { initialEntity?: stri
   return (
     <div className="space-y-4" dir="rtl">
       {/* ── سربرگ ── */}
-      <div className="overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-l from-indigo-700 via-slate-800 to-slate-900 p-4 text-white shadow-lg print:hidden sm:p-5 cartable-header">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">🗂️</span> دادهٔ پایهٔ مالی</h1>
-            <p className="mt-1 text-xs text-indigo-50/90">
-              ورود داده برای گزارش‌های سود و زیان، ترازنامه، پیمانکاری، VAT، انبار، هزینه و حقوقی
-            </p>
-          </div>
+      <SubHeader
+        titleLevel={1}
+        title="دادهٔ پایهٔ مالی"
+        subtitle="ورود داده برای گزارش‌های سود و زیان، ترازنامه، پیمانکاری، VAT، انبار، هزینه و حقوقی"
+        controls={(
           <button
+            type="button"
             onClick={openCreate}
-            className="rounded-lg border border-white/25 bg-white/15 min-h-[36px] px-3 py-1.5 text-xs font-black backdrop-blur transition hover:bg-white/25"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-black text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
           >
             ＋ ردیف جدید
           </button>
-        </div>
-      </div>
+        )}
+      />
 
       {/* ── تبِ موجودیت‌ها ── */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">

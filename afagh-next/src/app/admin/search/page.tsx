@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
+import SubHeader from '@/components/SubHeader';
 import { and, desc, eq, exists, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
 import {
@@ -581,43 +582,35 @@ export default async function AdminAdvancedSearchPage({
 
   return (
     <div dir="rtl" className="space-y-4">
-      <div className="overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-l from-indigo-800 via-indigo-700 to-slate-900 p-4 text-white shadow-lg sm:p-5 cartable-header">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-lg font-black sm:text-xl">
-              <span aria-hidden>🔎</span>
-              <span>جستجوی پیشرفتهٔ یکپارچه</span>
-            </h1>
-            <p className="mt-1 text-xs leading-5 text-indigo-50/90">
-              جستجوی ترکیبی در دانشجویان، دروس و استادان — محدود به دانشگاه فعال «{uni.title}».
-            </p>
-          </div>
-          <span className="rounded-full bg-white/15 px-2.5 py-1 text-2xs font-bold ring-1 ring-inset ring-white/25">
-            {uni.title}
-          </span>
-        </div>
-
-        <nav aria-label="نوع موجودیت" className="mt-4 flex flex-wrap gap-1.5">
-          {ADVANCED_SEARCH_ENTITIES.map((entity: AdvancedSearchEntity) => {
-            const active = plan.entity === entity;
-            return (
-              <Link
-                key={entity}
-                href={hrefWith({ entity })}
-                prefetch={false}
-                aria-current={active ? 'page' : undefined}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                  active
-                    ? 'bg-white text-indigo-800 shadow-sm'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                {ENTITY_LABELS[entity]}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
+      <SubHeader
+        titleLevel={1}
+        printHidden={false}
+        title={<><span aria-hidden>🔎</span> جستجوی پیشرفتهٔ یکپارچه</>}
+        subtitle={<>جستجوی ترکیبی در دانشجویان، دروس و استادان — محدود به دانشگاه فعال «{uni.title}».</>}
+        meta={<span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-2xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">{uni.title}</span>}
+        controls={(
+          <nav aria-label="نوع موجودیت" className="flex flex-wrap gap-1.5">
+            {ADVANCED_SEARCH_ENTITIES.map((entity: AdvancedSearchEntity) => {
+              const active = plan.entity === entity;
+              return (
+                <Link
+                  key={entity}
+                  href={hrefWith({ entity })}
+                  prefetch={false}
+                  aria-current={active ? 'page' : undefined}
+                  className={`inline-flex min-h-[44px] items-center rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                    active
+                      ? 'bg-indigo-700 text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {ENTITY_LABELS[entity]}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+      />
 
       <div className="card space-y-3 p-4">
         <form action="/admin/search" method="get" className="space-y-3">

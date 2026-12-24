@@ -7,6 +7,7 @@ import { ENTRY_METHODS } from '@/lib/entry-methods';
 import { bestSuggestion } from '@/lib/sanjesh/major-suggest';
 import { simulateStudentId, validateFormula, degreeCodeFor, FORMULA_TOKENS } from '@/lib/student-id-formula';
 import { ClientTh, useClientTable, type ColumnDef } from '@/components/DataTable';
+import SubHeader from '@/components/SubHeader';
 import { maskMobile, maskNationalCode } from '@/lib/pii-mask';
 import {
  assignStudentNumbersAction,
@@ -712,75 +713,71 @@ export default function AdmissionsClient({
  return (
  <div className="space-y-6" dir="rtl">
  {/* سربرگ صفحه */}
- <div className="cartable-header text-white rounded-3xl p-6 shadow-xl border border-indigo-700/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
- <div>
- <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950">
- ماژول هسته هویتی و پذیرش (Core Admissions & Staging)
- </span>
- <h1 className="text-xl font-black mt-2">
- پذیرش و نگاشت سنجش
- </h1>
- <p className="text-xs text-indigo-200 mt-1">
- ورود فایل سنجش، ثبت‌نام دستی و نگاشت کد‌ها
- </p>
- </div>
-
- {/* دکمه‌های ناوبری تب‌ها */}
- <div className="flex flex-wrap items-center gap-2">
- <button
- onClick={() => setActiveTab('SANJESH_STAGING')}
- className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all shadow ${
- activeTab === 'SANJESH_STAGING'
- ? 'bg-white text-indigo-950 scale-105'
- : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
- }`}
- >
- 
- <span aria-hidden="true">📑</span> پذیرش سنجش و Staging
- </button>
- <button
- onClick={() => setActiveTab('ID_FORMULA')}
- className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all shadow ${
- activeTab === 'ID_FORMULA'
- ? 'bg-amber-400 text-slate-950 scale-105'
- : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
- }`}
- >
- 
- <span aria-hidden="true">🔢</span> فرمول‌ساز شماره دانشجویی
- </button>
- <button
- onClick={() => setActiveTab('MANUAL_ADMISSION')}
- className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all shadow ${
- activeTab === 'MANUAL_ADMISSION'
- ? 'bg-emerald-400 text-slate-950 scale-105'
- : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
- }`}
- >
- 
- <span aria-hidden="true">➕</span> ثبت‌نام دستی و متفرقه
- </button>
- <button
- onClick={() => setActiveTab('IRANDOC_TEST')}
- className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all shadow ${
- activeTab === 'IRANDOC_TEST'
- ? 'bg-sky-400 text-slate-950 scale-105'
- : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
- }`}
- >
- 
- <span aria-hidden="true">🔍</span> استعلام همانندجویی ایرانداک
- </button>
- <Link
- prefetch={false}
- href="/admin/admissions/applicants"
- className="px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all shadow bg-white/10 hover:bg-white/20 text-white border border-white/20"
- >
-  
-  <span aria-hidden="true">📝</span> بازبینی پرونده‌های داوطلبان
- </Link>
- </div>
- </div>
+ <SubHeader
+   eyebrow={<span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">ماژول هسته هویتی و پذیرش (Core Admissions &amp; Staging)</span>}
+   titleLevel={1}
+   title="پذیرش و نگاشت سنجش"
+   subtitle="ورود فایل سنجش، ثبت‌نام دستی و نگاشت کد‌ها"
+   controls={(
+     <div className="flex flex-wrap items-center gap-2">
+       <button
+         type="button"
+         onClick={() => setActiveTab('SANJESH_STAGING')}
+         aria-pressed={activeTab === 'SANJESH_STAGING'}
+         className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-sm transition ${
+           activeTab === 'SANJESH_STAGING'
+             ? 'bg-indigo-700 text-white'
+             : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
+         }`}
+       >
+         <span aria-hidden="true">📑</span> پذیرش سنجش و Staging
+       </button>
+       <button
+         type="button"
+         onClick={() => setActiveTab('ID_FORMULA')}
+         aria-pressed={activeTab === 'ID_FORMULA'}
+         className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-sm transition ${
+           activeTab === 'ID_FORMULA'
+             ? 'bg-amber-400 text-slate-950'
+             : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
+         }`}
+       >
+         <span aria-hidden="true">🔢</span> فرمول‌ساز شماره دانشجویی
+       </button>
+       <button
+         type="button"
+         onClick={() => setActiveTab('MANUAL_ADMISSION')}
+         aria-pressed={activeTab === 'MANUAL_ADMISSION'}
+         className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-sm transition ${
+           activeTab === 'MANUAL_ADMISSION'
+             ? 'bg-emerald-500 text-white'
+             : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
+         }`}
+       >
+         <span aria-hidden="true">➕</span> ثبت‌نام دستی و متفرقه
+       </button>
+       <button
+         type="button"
+         onClick={() => setActiveTab('IRANDOC_TEST')}
+         aria-pressed={activeTab === 'IRANDOC_TEST'}
+         className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-sm transition ${
+           activeTab === 'IRANDOC_TEST'
+             ? 'bg-sky-500 text-white'
+             : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
+         }`}
+       >
+         <span aria-hidden="true">🔍</span> استعلام همانندجویی ایرانداک
+       </button>
+       <Link
+         prefetch={false}
+         href="/admin/admissions/applicants"
+         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+       >
+         <span aria-hidden="true">📝</span> بازبینی پرونده‌های داوطلبان
+       </Link>
+     </div>
+   )}
+ />
 
  {feedback && (
  <div

@@ -12,6 +12,7 @@
 
 import { Fragment, useMemo, useState, useTransition, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
+import SubHeader from '@/components/SubHeader';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
@@ -1648,35 +1649,27 @@ export default function AccountingClient(props: AccountingProps) {
  return (
  <div className="space-y-4 pb-6" dir="rtl">
  {/* سربرگ */}
- <div className="overflow-hidden rounded-2xl border border-indigo-900/20 bg-gradient-to-l from-indigo-800 via-slate-800 to-slate-900 p-5 text-white shadow-lg cartable-header">
- <div className="flex flex-wrap items-start justify-between gap-3">
- <div>
- <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">📒</span> حسابداری و دفتر کل</h1>
- <p className="mt-1 max-w-2xl text-2xs leading-5 text-indigo-100/90">
- کدینگ حساب، قواعدِ نگاشتِ رویداد‌های مالی، دوره‌های ماهانه، اسنادِ دستی و افتتاحیه، و بازسازیِ دفتر کل از
- دفتر مالی دانشجو — همه در یک صفحه.
- </p>
- <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-2xs font-bold">
- 
- <span aria-hidden="true">🏛️</span> {props.universityTitle}
- </p>
- </div>
- <div className="grid grid-cols-2 gap-2 text-2xs sm:grid-cols-3">
- <div className="rounded-xl bg-white/10 px-3 py-2 text-center">
- <div className="text-3xs opacity-80">حساب‌ها</div>
- <div className="font-mono text-sm font-black">{faNum(accounts.length)}</div>
- </div>
- <div className="rounded-xl bg-white/10 px-3 py-2 text-center">
- <div className="text-3xs opacity-80">دورهٔ باز</div>
- <div className="font-mono text-sm font-black">{faNum(openPeriods)}</div>
- </div>
- <div className="rounded-xl bg-white/10 px-3 py-2 text-center">
- <div className="text-3xs opacity-80">سندِ ناتراز (۱۰۰ سند آخر)</div>
- <div className="font-mono text-sm font-black">{faNum(unbalanced)}</div>
- </div>
- </div>
- </div>
- </div>
+ <SubHeader
+   eyebrow="کارتابل مدیریت"
+   titleLevel={1}
+   title="حسابداری و دفتر کل"
+   subtitle="کدینگ حساب، قواعدِ نگاشتِ رویدادهای مالی، دوره‌های ماهانه، اسنادِ دستی و افتتاحیه، و بازسازیِ دفتر کل از دفتر مالی دانشجو — همه در یک صفحه."
+   meta={<span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-2xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"><span aria-hidden="true">🏛️</span> {props.universityTitle}</span>}
+   controls={(
+     <div className="flex flex-wrap gap-2 text-2xs">
+       {[
+         { label: 'حساب‌ها', value: faNum(accounts.length) },
+         { label: 'دورهٔ باز', value: faNum(openPeriods) },
+         { label: 'سندِ ناتراز (۱۰۰ سند آخر)', value: faNum(unbalanced) },
+       ].map(s => (
+         <span key={s.label} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700 dark:bg-slate-800">
+           <span className="text-slate-500 dark:text-slate-400">{s.label}:</span>
+           <b className="font-mono text-slate-900 dark:text-slate-100">{s.value}</b>
+         </span>
+       ))}
+     </div>
+   )}
+ />
 
  {/* خلاصهٔ تراز دورهٔ جاری */}
  <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">

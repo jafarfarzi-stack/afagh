@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Modal from '@/components/ui/Modal';
+import SubHeader from '@/components/SubHeader';
 import { GRADE_STATUS_CODES, gradeStatusOptionLabel, gradeStatusTitleOf } from '@/lib/grade-status-codes';
 import { normalizeFa, faIncludes } from '@/lib/persian-search';
 
@@ -331,16 +332,12 @@ export default function GradeCodesClient({
 
  return (
  <div className="min-h-screen bg-sky-50/70 p-3 sm:p-6 space-y-5" dir="rtl">
- {/* هدر */}
- <div className="bg-gradient-to-l from-amber-900 to-orange-900 rounded-2xl p-5 text-white shadow-lg cartable-header">
- <div className="flex items-center gap-3">
- <span className="text-3xl"><span aria-hidden="true">🏷️</span></span>
- <div>
- <h1 className="text-lg font-extrabold">مدیریت دروس و کد‌های وضعیت نمره</h1>
- <p className="text-xs text-amber-200 mt-0.5">تعریف، ویرایش و کدگذاری وضعیت نمره دروس بانک و چارت</p>
- </div>
- </div>
- </div>
+   <SubHeader
+   titleLevel={1}
+   printHidden={false}
+   title={<><span aria-hidden="true">🏷️</span> مدیریت دروس و کد‌های وضعیت نمره</>}
+   subtitle="تعریف، ویرایش و کدگذاری وضعیت نمره دروس بانک و چارت"
+  />
 
  {/* تب‌ها */}
  <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
