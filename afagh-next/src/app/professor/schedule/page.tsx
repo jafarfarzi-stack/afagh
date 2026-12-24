@@ -67,7 +67,7 @@ export default async function ProfessorSchedulePage() {
           icon="🗓️"
           eyebrow={undefined}
           title="برنامهٔ هفتگی تدریس"
-          subtitle="مشاهدهٔ برنامهٔ کلاس‌های هفتگی و جزئیات جلسات شما"
+          subtitle="کلاس‌های این نیم‌سال و جزئیات جلسات"
           stats={statsFromOfferings(DEMO_SCHEDULE_OFFERINGS, DEMO_TERM_TITLE)}
         />
         {selectedTerm && (
@@ -178,7 +178,7 @@ export default async function ProfessorSchedulePage() {
         icon="🗓️"
         eyebrow={undefined}
         title="برنامهٔ هفتگی تدریس"
-        subtitle="مشاهدهٔ برنامهٔ کلاس‌های هفتگی و جزئیات جلسات شما"
+        subtitle="کلاس‌های این نیم‌سال و جزئیات جلسات"
         stats={statsFromOfferings(offerings, term?.title ?? '')}
       />
       <ProfessorScheduleClient

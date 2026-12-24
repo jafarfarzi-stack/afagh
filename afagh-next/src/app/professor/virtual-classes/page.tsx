@@ -21,7 +21,7 @@ export default async function ProfVirtualClassesPage() {
         icon="📡"
         eyebrow={undefined}
         title="کلاس‌های مجازی"
-        subtitle="برای هر ارائهٔ این نیم‌سال یک کلاس مجازی تعریف کنید؛ دانشجو از داشبورد خودش وارد می‌شود و «شروع جلسه» اتاق مدیریت را برای شما باز می‌کند."
+        subtitle="تعریف و شروع کلاس مجازی ارائه‌های این نیم‌سال"
         stats={[
           { label: 'کل کلاس‌های این نیمسال', value: fa(rows.length), tone: 'text-slate-900 dark:text-slate-100' },
           { label: 'تعریف‌شده', value: fa(definedCount), tone: 'text-emerald-700 dark:text-emerald-300' },

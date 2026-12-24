@@ -106,8 +106,8 @@ export default function PanelHero({
       <div aria-hidden className="pointer-events-none absolute inset-0 hidden dark:block" style={{ background: t.glowDark }} />
 
       <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        {/* هویت و عنوان */}
-        <div className="min-w-0 flex-1">
+        {/* هویت و عنوان — پایهٔ ۲۰rem: اگر جا کم باشد آمار به خط بعد می‌رود، نه اینکه عنوان له شود */}
+        <div className="min-w-0 flex-[1_1_20rem]">
           <div className="flex items-start gap-2.5">
             {icon ? (
               <span
@@ -121,7 +121,7 @@ export default function PanelHero({
               {eyebrow ? (
                 <p className="text-3xs font-black uppercase tracking-widest text-slate-500">{eyebrow}</p>
               ) : null}
-              <h1 className="truncate text-base font-black tracking-tight text-slate-900 sm:text-xl">{title}</h1>
+              <h1 className="text-base font-black leading-7 tracking-tight text-slate-900 [overflow-wrap:anywhere] sm:text-xl">{title}</h1>
             </div>
           </div>
 
