@@ -66,10 +66,19 @@ const TX_TYPE: Record<string, string> = {
   'پرداخت': 'CREDIT', 'واریز': 'CREDIT', 'credit': 'CREDIT', 'برگشت': 'CREDIT',
 };
 
-/** هش رمز عبور با همان قالب salt:scrypt(password) — سازگار با src/lib/auth.ts */
+/**
+ * هش رمز عبور با قالب تازهٔ auth.ts (`v2:N:r:p:salt:hash`، کف OWASP N=131072) —
+ * اگر env سفارشی بدهد، همان N (با کف OWASP) استفاده می‌شود؛ هش‌های تولیدشده
+ * با این تابع با verifyPasswordِ auth.ts سازگارند.
+ */
+function scryptNFromEnv(): number {
+  const raw = Number(process.env.AFAGH_SCRYPT_N || 131072);
+  return Number.isInteger(raw) && raw >= 131072 && raw <= 1048576 ? raw : 131072;
+}
 function hashDefault(password: string): string {
+  const N = scryptNFromEnv();
   const salt = randomBytes(16).toString('hex');
-  return `${salt}:${scryptSync(password, salt, 32, { N: 16384, r: 8, p: 1, maxmem: 256 * 1024 * 1024 }).toString('hex')}`;
+  return `v2:${N}:8:1:${salt}:${scryptSync(password, salt, 32, { N, r: 8, p: 1, maxmem: 1024 * 1024 * 1024 }).toString('hex')}`;
 }
 
 /**

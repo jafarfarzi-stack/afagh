@@ -30,27 +30,112 @@ import {
 } from '@/db/schema';
 
 const scrypt = promisify(_scrypt) as (p: string, s: string, k: number, o: object) => Promise<Buffer>;
-/** کف امنیتی N=16384 — کمتر از آن در production خطای fail-closed می‌دهد (هش ضعیف = کرک سریع). */
-const SCRYPT_N_RAW = Number(process.env.AFAGH_SCRYPT_N || 16384);
-if (!Number.isInteger(SCRYPT_N_RAW) || SCRYPT_N_RAW < 16384) {
+
+/**
+ * ─── پارامترهای scrypt — هم‌راستا با OWASP (Cheat Sheet: scrypt) ─────────────
+ * OWASP حداقلِ `N=2^17, r=8, p=1` را توصیه می‌کند (حافظهٔ ~128MB). این مقادیر
+ * فقط «هدف» هش‌های تازه‌اند؛ هش‌های قدیمی با پارامترهای نسخهٔ خودشان verify
+ * می‌شوند و هنگام ورود موفق، بی‌صدا به پارامتر تازه rehash می‌شوند (rehash-on-login).
+ * قالب جدید: `v2:N:r:p:salt:hash` (hex) — پارامترها داخل رشته ذخیره می‌شوند تا
+ * تغییر پارامتر (مثلاً از طریق env) در آینده، هش‌های موجود را باطل نکند.
+ * قالب قدیمی `salt:hash` با N فعلیِ env (و کف 16384) خوانده می‌شود.
+ * `AFAGH_SCRYPT_N` هنوز قابل override است ولی کف OWASP یعنی 131072 و حد بالای
+ * ایمنی حافظه (2^20) اعمال می‌شود؛ پایین‌تر از کف در production = fail-closed.
+ */
+const SCRYPT_DEFAULT_N = 2 ** 17; // 131072 — کف OWASP
+const SCRYPT_MIN_N = 2 ** 17; // زیر آن = ضعیف‌تر از OWASP
+const SCRYPT_MAX_N = 2 ** 20; // سقف ایمنی حافظه
+const SCRYPT_R = 8;
+const SCRYPT_P = 1;
+const SCRYPT_KEYLEN = 32;
+const SCRYPT_MAXMEM = 1024 * 1024 * 1024; // 1GB — پوشش N تا 2^20 با r=8
+const SCRYPT_N_RAW = Number(process.env.AFAGH_SCRYPT_N || SCRYPT_DEFAULT_N);
+if (!Number.isInteger(SCRYPT_N_RAW) || SCRYPT_N_RAW < SCRYPT_MIN_N || SCRYPT_N_RAW > SCRYPT_MAX_N) {
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('[auth] AFAGH_SCRYPT_N زیر کف مجاز 16384 در production است — سامانه بالا نمی‌آید (fail-closed).');
+    throw new Error(`[auth] AFAGH_SCRYPT_N خارج از بازهٔ مجاز OWASP [${SCRYPT_MIN_N}..${SCRYPT_MAX_N}] در production است — سامانه بالا نمی‌آید (fail-closed).`);
   }
-  console.error(`⚠ [auth] AFAGH_SCRYPT_N نامعتبر (${process.env.AFAGH_SCRYPT_N}) — از کف 16384 استفاده می‌شود.`);
+  console.error(`⚠ [auth] AFAGH_SCRYPT_N نامعتبر (${process.env.AFAGH_SCRYPT_N}) — از کف OWASP (${SCRYPT_MIN_N}) استفاده می‌شود.`);
 }
-const SCRYPT_OPTS = { N: Number.isInteger(SCRYPT_N_RAW) && SCRYPT_N_RAW >= 16384 ? SCRYPT_N_RAW : 16384, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
+const CURRENT_SCRYPT_N = Number.isInteger(SCRYPT_N_RAW) && SCRYPT_N_RAW >= SCRYPT_MIN_N && SCRYPT_N_RAW <= SCRYPT_MAX_N ? Math.floor(SCRYPT_N_RAW) : SCRYPT_MIN_N;
+// هش‌های قدیمی (بدون نسخه) با این پارامتر خوانده می‌شوند — همان کف قبلی (16384) بود؛
+// با پارامتر تازه هم خوانده نمی‌شوند، پس برای verify قدیمی‌ها مقدار صریح می‌ماند:
+const LEGACY_SCRYPT_N = 16384;
 export const sha256 = (t: string) => createHash('sha256').update(t).digest('hex');
 
-/** هش ساختگی با فرمت معتبر — فقط برای پدینگ زمان‌ثابت در مسیر «کاربر یافت نشد». */
-const DUMMY_PASSWORD_HASH = `${'0'.repeat(32)}:${'0'.repeat(64)}`;
+/** هش ساختگی با فرمت معتبر v2 — فقط برای پدینگ زمان‌ثابت در مسیر «کاربر یافت نشد». */
+const DUMMY_PASSWORD_HASH = `v2:${SCRYPT_DEFAULT_N}:${SCRYPT_R}:${SCRYPT_P}:${'0'.repeat(32)}:${'0'.repeat(64)}`;
 
-/** فرمت هش فاز صفر: salt:hash (scrypt) — همان الگو، مهاجرت‌پذیر */
-export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+type ParsedHash =
+  | { version: 2; N: number; r: number; p: number; salt: string; hash: string }
+  | { version: 1; salt: string; hash: string };
+
+function parsePasswordHash(stored: string): ParsedHash | null {
+  if (typeof stored !== 'string' || !stored) return null;
+  if (stored.startsWith('v2:')) {
+    const parts = stored.split(':');
+    if (parts.length !== 6) return null;
+    const [, nStr, rStr, pStr, salt, hash] = parts;
+    const N = Number(nStr), r = Number(rStr), p = Number(pStr);
+    if (!Number.isInteger(N) || N <= 1 || (N & (N - 1)) !== 0) return null; // N باید توان ۲ باشد
+    if (!Number.isInteger(r) || r < 1 || !Number.isInteger(p) || p < 1) return null;
+    if (!/^[0-9a-fA-F]{32}$/.test(salt) || !/^[0-9a-fA-F]{64}$/.test(hash)) return null;
+    return { version: 2, N, r, p, salt, hash };
+  }
   const [salt, hash] = stored.split(':');
-  if (!salt || !hash) return false;
-  const calc = await scrypt(password, salt, 32, SCRYPT_OPTS);
-  const known = Buffer.from(hash, 'hex');
-  return calc.length === known.length && timingSafeEqual(calc, known);
+  if (!salt || !hash) return null;
+  return { version: 1, salt, hash };
+}
+
+/** آیا این هش با پارامترهای جاری تولید شده؟ (اگر نه، هنگام ورود موفق rehash می‌شود) */
+export function passwordHashNeedsRehash(stored: string): boolean {
+  const p = parsePasswordHash(stored);
+  if (!p) return false; // هش نامعتبر — verify خودش رد می‌کند؛ rehash هم مجاز نیست
+  if (p.version === 1) return true;
+  return p.N < CURRENT_SCRYPT_N || p.r !== SCRYPT_R || p.p !== SCRYPT_P;
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16).toString('hex');
+  const buf = await scrypt(password, salt, SCRYPT_KEYLEN, { N: CURRENT_SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, maxmem: SCRYPT_MAXMEM });
+  return `v2:${CURRENT_SCRYPT_N}:${SCRYPT_R}:${SCRYPT_P}:${salt}:${buf.toString('hex')}`;
+}
+
+/**
+ * verify با پشتیبانی از دو قالب:
+ *  • قدیمی `salt:hash` — پارامتر LEGACY (16384) + اگر env قدیمیِ بزرگ‌تر بود،
+ *    تلاش دوم با N فعلیِ env هم انجام می‌شود تا هش‌های تولیدشده با AFAGH_SCRYPT_N بالا نشکنند.
+ *  • تازه `v2:N:r:p:salt:hash` — پارامتر از خود رشته.
+ */
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const parsed = parsePasswordHash(stored);
+  if (!parsed) return false;
+  const known = Buffer.from(parsed.hash, 'hex');
+  if (parsed.version === 2) {
+    const calc = await scrypt(password, parsed.salt, SCRYPT_KEYLEN, { N: parsed.N, r: parsed.r, p: parsed.p, maxmem: SCRYPT_MAXMEM });
+    return calc.length === known.length && timingSafeEqual(calc, known);
+  }
+  const legacy = await scrypt(password, parsed.salt, SCRYPT_KEYLEN, { N: LEGACY_SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, maxmem: SCRYPT_MAXMEM });
+  if (legacy.length === known.length && timingSafeEqual(legacy, known)) return true;
+  // هش قدیمی ممکن است با AFAGH_SCRYPT_N سفارشی (≥16384) ساخته شده باشد:
+  if (CURRENT_SCRYPT_N !== LEGACY_SCRYPT_N) {
+    const alt = await scrypt(password, parsed.salt, SCRYPT_KEYLEN, { N: CURRENT_SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, maxmem: SCRYPT_MAXMEM });
+    return alt.length === known.length && timingSafeEqual(alt, known);
+  }
+  return false;
+}
+
+/**
+ * rehash-on-login — اگر verify موفق بود و هش هنوز پارامتر جاری ندارد، هش تازه بساز.
+ * هرگز فقط بر اساس «حدس» rehash نکند: فراخوان باید رمز خامِ verify‌شده را داده باشد.
+ * خروجی null = نیازی نیست یا ساخت هش ممکن نبود (ورود نباید به‌خاطر rehash بشکند).
+ */
+export async function rehashPasswordIfNeeded(password: string, stored: string): Promise<string | null> {
+  if (!passwordHashNeedsRehash(stored)) return null;
+  try {
+    return await hashPassword(password);
+  } catch {
+    return null;
+  }
 }
 
 export type SessionUser = { id: number; name: string; roles: string[]; mustChangePassword: boolean; rememberDevice: boolean; universityId: number | null };
@@ -408,12 +493,6 @@ const getSessionUserCached = cache(async (allowPendingPasswordChange: boolean): 
 /** امضای عمومی — بدون تغییر برای ۱۱۹ نقطهٔ فراخوانیِ موجود. */
 export async function getSessionUser(opts?: { allowPendingPasswordChange?: boolean }): Promise<SessionUser | null> {
   return getSessionUserCached(opts?.allowPendingPasswordChange === true);
-}
-
-export async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16).toString('hex');
-  const buf = await scrypt(password, salt, 32, SCRYPT_OPTS);
-  return `${salt}:${buf.toString('hex')}`;
 }
 
 /**
@@ -794,6 +873,16 @@ export async function login(
       .then((rows) => rows.map((r) => r.user));
     for (const c of stuRows) if (!seen.has(c.id)) { seen.add(c.id); cands.push(c); }
   }
+  // rehash-on-login: فقط روی رمز خامِ verify‌شده و فقط برای تک‌حسابِ انتخاب‌شده
+  // (مسیر انتخاب حساب rehash نمی‌کند، چون رمز خام نزد آن نیست) — اشتباه اینجا می‌تواند
+  // هش کاربر دیگری را با رمز این کاربر overwrite کند، پس نه در حلقه، نه حدسی.
+  const maybeRehash = async (userId: number, usedPw: string, storedHash: string) => {
+    try {
+      const fresh = await rehashPasswordIfNeeded(usedPw, storedHash);
+      if (fresh) await db.update(users).set({ passwordHash: fresh }).where(eq(users.id, userId));
+    } catch { /* rehash-on-login هرگز نباید ورود را بشکند */ }
+  };
+
   // ── گسترش هم‌شخصی: اگر شناسه کدملی/کدپرسنلیِ یک نفرِ دوکده باشد،
   // حساب‌های linked او هم کاندیدا می‌شوند؛ ورود به هر حساب فقط با رمزِ همان حساب.
   // (مثلاً با کدملی 2754765824 و رمزِ 901101 وارد کارتابلِ 901101 می‌شوی.)
@@ -813,7 +902,7 @@ export async function login(
       }
     }
   }
-  const matched = [];
+  const matchedById = new Map<number, { cand: (typeof cands)[number]; pw: string }>();
   // گذرواژه عیناً چک می‌شود؛ اگر با ارقام فارسی تایپ شده بود، فرم نرمال‌شده هم
   // پذیرفته می‌شود (فقط پذیرش بیشتر، بدون تغییر هش‌های موجود).
   const passwordVariants = [password];
@@ -825,9 +914,10 @@ export async function login(
   for (const cand of cands) {
     if (!cand.isActive) continue;
     for (const pw of passwordVariants) {
-      if (await verifyPassword(pw, cand.passwordHash)) { matched.push(cand); break; }
+      if (await verifyPassword(pw, cand.passwordHash)) { matchedById.set(cand.id, { cand, pw }); break; }
     }
   }
+  const matched = [...matchedById.values()].map(x => x.cand);
   if (!matched.length) {
     // شمارش از پیش رزرو شده است (کاربر ناموجود هم همین کلید را می‌سوزاند تا
     // شمارش حساب‌ها از روی پیام/قفل ممکن نباشد). پیام یکتا برای همه.
@@ -835,6 +925,9 @@ export async function login(
   }
   await releaseReservation();
   if (matched.length === 1) {
+    const only = matchedById.get(matched[0].id)!;
+    // rehash-on-login: فقط برای همین حساب و فقط با رمز خامی که verify شد.
+    await maybeRehash(only.cand.id, only.pw, only.cand.passwordHash);
     const { mustChange } = await issueSessionFor(matched[0].id, { remember });
     return { ok: true, mustChange };
   }
