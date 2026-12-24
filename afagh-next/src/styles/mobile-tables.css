@@ -103,6 +103,15 @@
   .rt-wrap:has(> .dt-head) {
     overflow: visible;
   }
+  /* F-P0-4: هر ظرفِ `overflow-x-auto` (حتی بدون ارتفاعِ مقید) ظرفِ اسکرولِ تازه‌ای
+     می‌سازد و سرستونِ چسبان به جای پنجره به آن می‌چسبد؛ نتیجه اینکه با اسکرولِ
+     صفحه سرستون همراهِ محتوا بالا می‌رود (شاهد afterTop=-478px در /admin/audit).
+     برای جدول‌های `dt-head`ِ تمام‌عرض (بدون `min-w-*` و بیرون از ظرفِ ارتفاع‌دار)
+     این ظرفِ واسط در دسکتاپ باز می‌شود؛ جدول‌های پهنِ دارای `min-w-*` اسکرولِ
+     افقیِ خود را حفظ می‌کنند. */
+  div.overflow-x-auto:has(> table.dt-head):not(:has(> table[class*="min-w-"])) {
+    overflow: visible;
+  }
 }
 @media screen and (max-width: 768px) {
   table.rt--scroll {

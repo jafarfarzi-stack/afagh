@@ -160,7 +160,7 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
       {/* سربرگ */}
       <div className="overflow-hidden rounded-2xl border border-emerald-900/20 bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 p-4 text-white shadow-lg sm:p-5 cartable-header">
         <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">🎯</span> میز کار مالی کارشناس</h1>
-        <p className="mt-1 text-xs text-emerald-50/90">
+        <p className="mt-1 text-xs text-slate-700">
           با شمارهٔ دانشجویی، کد ملی یا نام جستجو کنید تا کل پروندهٔ مالی دانشجو یکجا باز شود.
         </p>
         <form action="/admin/finance/desk" method="get" className="mt-3 flex max-w-xl gap-2">
@@ -269,7 +269,7 @@ async function PayOnlyDesk({ studentId, uniId }: { studentId: number; uniId?: nu
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-base font-black sm:text-lg"><span aria-hidden="true">💵</span> ثبت پرداخت سریع — {student.fullName}</h1>
-            <p className="mt-0.5 text-xs text-emerald-50/90">
+            <p className="mt-0.5 text-xs text-slate-700">
               {student.studentCode ? `کد دانشجویی ${student.studentCode}` : 'بدون شمارهٔ دانشجویی'}
               {student.majorTitle ? ` — ${student.majorTitle}` : ''}
               {student.status ? ` — وضعیت: ${student.status}` : ''}
@@ -364,7 +364,7 @@ async function StudentDesk({ studentId, uniId }: { studentId: number; uniId?: nu
             )}
             <div>
               <h1 className="text-lg font-black sm:text-xl">{student.fullName}</h1>
-              <p className="mt-0.5 text-xs text-emerald-50/90">
+              <p className="mt-0.5 text-xs text-slate-700">
                 {student.studentCode ? `کد دانشجویی ${student.studentCode}` : 'بدون شمارهٔ دانشجویی'}
                 {student.nationalCode ? ` — کد ملی ${student.nationalCode}` : ''}
               </p>
@@ -447,7 +447,7 @@ async function StudentDesk({ studentId, uniId }: { studentId: number; uniId?: nu
           <tbody>
             {[...transcript].reverse().map((t) => (
               <tr key={t.termId} className="border-b border-slate-100 hover:bg-slate-50">
-                <td className="px-2 py-1.5 font-bold text-slate-800">{t.termTitle}</td>
+                <th scope="row" className="px-2 py-1.5 font-bold text-slate-800 text-right">{t.termTitle}</th>
                 <td className="px-2 py-1.5 text-slate-500">{t.statusTitle || '—'}</td>
                 <td className="px-2 py-1.5 tabular-nums">{fa(t.charges)}</td>
                 <td className="px-2 py-1.5 tabular-nums text-violet-700">{fa(t.discounts)}</td>

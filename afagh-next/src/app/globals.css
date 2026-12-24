@@ -151,11 +151,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 .bg-white { background-color: var(--bg-secondary) !important; }
 .bg-slate-50 { background-color: var(--bg-tertiary) !important; }
 .bg-slate-100 { background-color: var(--bg-primary) !important; }
-.bg-slate-200 { background-color: var(--bg-muted) !important; }
-.bg-slate-300 { background-color: var(--bg-muted) !important; }
+.bg-slate-200, .bg-slate-300 { background-color: var(--bg-muted) !important; }
 .bg-slate-900 { background-color: var(--header-bg) !important; }
 /* متن‌های خاکستری */
-.text-slate-900 { color: var(--t-900) !important; }
+.text-slate-900, .text-black { color: var(--t-900) !important; }
 .text-slate-800 { color: var(--t-800) !important; }
 .text-slate-700 { color: var(--t-700) !important; }
 .text-slate-600 { color: var(--t-600) !important; }
@@ -165,64 +164,111 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 .text-slate-200 { color: var(--t-200) !important; }
 .text-slate-100 { color: var(--t-100) !important; }
 .text-white { color: var(--header-text) !important; }
-.text-black { color: var(--t-900) !important; }
 /* مرزها */
 .border-slate-100 { border-color: var(--b-100) !important; }
 .border-slate-200 { border-color: var(--b-200) !important; }
 .border-slate-300 { border-color: var(--b-300) !important; }
-.border-slate-400 { border-color: var(--b-400) !important; }
-.border-slate-500 { border-color: var(--b-400) !important; }
+.border-slate-400, .border-slate-500 { border-color: var(--b-400) !important; }
 .border-slate-800 { border-color: #475569 !important; }
 /* ورودی/انتخابِ غیرفعال: تیلویند پس‌زمینهٔ روشنِ slate-100 می‌دهد که در
    دارک‌مود با متنِ روشن ناخوانا می‌شود (مثل سازندهٔ آزمونِ منتشرشده). */
 .dark .disabled\:bg-slate-100:disabled { background-color: #334155 !important; color: var(--t-700); }
 .dark .disabled\:bg-slate-50:disabled { background-color: #1e293b !important; color: var(--t-600); }
-.dark .disabled\:bg-slate-200:disabled { background-color: #475569 !important; }
+.dark .disabled\:bg-slate-200:disabled,
+.dark .hover\:bg-slate-200:hover,
+.dark .hover\:bg-slate-700:hover,
+.dark .hover\:bg-gray-200:hover { background-color: #475569 !important; }
 /* متن‌های رنگی تیره ⇒ در دارک‌مود روشن‌تر */
-.dark .text-emerald-700, .dark .text-emerald-800 { color: #6ee7b7 !important; }
+.dark .text-emerald-700, .dark .text-emerald-800,
+.dark .text-emerald-900, .dark .text-emerald-950,
+.dark .hover\:text-emerald-700:hover { color: #6ee7b7 !important; }
 .dark .text-emerald-600 { color: #34d399 !important; }
-.dark .text-indigo-700, .dark .text-indigo-800 { color: #a5b4fc !important; }
+.dark .text-indigo-700, .dark .text-indigo-800,
+.dark .hover\:text-indigo-900:hover,
+.dark .text-indigo-950 { color: #a5b4fc !important; }
 .dark .text-indigo-900 { color: #e0e7ff !important; }
 .dark .text-indigo-600 { color: #818cf8 !important; }
-.dark .text-amber-700, .dark .text-amber-800 { color: #fcd34d !important; }
+.dark .text-amber-700, .dark .text-amber-800,
+.dark .text-amber-900, .dark .text-amber-950 { color: #fcd34d !important; }
 .dark .text-amber-600 { color: #fbbf24 !important; }
-.dark .text-rose-700, .dark .text-rose-800 { color: #fda4af !important; }
+.dark .text-rose-700, .dark .text-rose-800,
+.dark .text-rose-900, .dark .text-rose-950 { color: #fda4af !important; }
 .dark .text-rose-600 { color: #fb7185 !important; }
-.dark .text-red-700, .dark .text-red-800 { color: #fca5a5 !important; }
+.dark .text-red-700, .dark .text-red-800,
+.dark .text-red-900, .dark .text-red-950 { color: #fca5a5 !important; }
 .dark .text-red-600 { color: #f87171 !important; }
-.dark .text-sky-700, .dark .text-sky-800 { color: #7dd3fc !important; }
-.dark .text-blue-700 { color: #93c5fd !important; }
-.dark .text-purple-700, .dark .text-purple-800 { color: #c4b5fd !important; }
-.dark .text-teal-700, .dark .text-teal-800 { color: #5eead4 !important; }
-.dark .text-orange-700 { color: #fdba74 !important; }
-.dark .text-green-800 { color: #86efac !important; }
-.dark .text-cyan-800 { color: #67e8f9 !important; }
+.dark .text-sky-700, .dark .text-sky-800,
+.dark .text-sky-900, .dark .text-sky-950 { color: #7dd3fc !important; }
+.dark .text-blue-700,
+.dark .text-blue-900 { color: #93c5fd !important; }
+.dark .text-purple-700, .dark .text-purple-800,
+.dark .text-purple-900, .dark .text-purple-950,
+.dark .text-violet-700, .dark .text-violet-800, .dark .text-violet-900 { color: #c4b5fd !important; }
+.dark .text-teal-700, .dark .text-teal-800,
+.dark .text-teal-900, .dark .text-teal-950 { color: #5eead4 !important; }
+.dark .text-orange-700,
+.dark .text-orange-900, .dark .text-orange-950 { color: #fdba74 !important; }
+.dark .text-green-800,
+.dark .text-green-900, .dark .text-green-950 { color: #86efac !important; }
+.dark .text-cyan-800,
+.dark .text-cyan-900 { color: #67e8f9 !important; }
 /* ایندیگو در دارک‌مود روشن‌تر برای کنتراست */
 .dark .bg-indigo-700 { background-color: #3b82f6 !important; }
 .dark .hover\:bg-indigo-600:hover { background-color: #2563eb !important; }
 /* هاورهای روشن ⇒ تیره در دارک‌مود */
-.dark .hover\:bg-slate-50:hover { background-color: #1e293b !important; }
-.dark .hover\:bg-slate-100:hover { background-color: #334155 !important; }
-.dark .hover\:bg-slate-200:hover { background-color: #475569 !important; }
-.dark .hover\:bg-indigo-50:hover { background-color: #312e81 !important; }
-.dark .hover\:bg-indigo-100:hover { background-color: #3730a3 !important; }
-.dark .hover\:bg-emerald-50:hover { background-color: #064e3b !important; }
-.dark .hover\:bg-emerald-200:hover { background-color: #065f46 !important; }
-.dark .hover\:bg-amber-100:hover { background-color: #78350f !important; }
-.dark .hover\:bg-amber-200:hover { background-color: #92400e !important; }
-.dark .hover\:bg-rose-100:hover { background-color: #881337 !important; }
-.dark .hover\:bg-red-100:hover { background-color: #7f1d1d !important; }
-.dark .hover\:bg-slate-700:hover { background-color: #475569 !important; }
-.dark .hover\:bg-slate-800:hover { background-color: #334155 !important; }
-.dark .hover\:bg-slate-900:hover { background-color: #1e293b !important; }
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-900:hover,
+.dark .bg-white\/70, .dark .bg-white\/80, .dark .bg-white\/50, .dark .bg-white\/60, .dark .bg-white\/90,
+.dark .bg-slate-50\/50,
+.dark .bg-slate-50\/60,
+.dark .bg-slate-50\/70,
+.dark .bg-gray-50,
+.dark .bg-gray-100,
+.dark .bg-gray-50\/70, .dark .bg-gray-50\/80, .dark .bg-gray-100\/70, .dark .bg-gray-100\/80,
+.dark .bg-slate-50\/95,
+.dark .focus\:bg-white:focus { background-color: #1e293b !important; }
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-slate-800:hover,
+.dark .bg-slate-100\/60, .dark .bg-slate-100\/70, .dark .bg-slate-100\/80,
+.dark .bg-gray-200,
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-gray-100:hover,
+.dark .bg-slate-100\/95 { background-color: #334155 !important; }
+.dark .hover\:bg-indigo-50:hover,
+.dark .bg-indigo-100,
+.dark .bg-indigo-50\/80 { background-color: #312e81 !important; }
+.dark .hover\:bg-indigo-100:hover,
+.dark .hover\:bg-indigo-950:hover,
+.dark .bg-indigo-200 { background-color: #3730a3 !important; }
+.dark .hover\:bg-emerald-50:hover,
+.dark .bg-emerald-100,
+.dark .bg-emerald-50\/80,
+.dark .bg-emerald-100\/70 { background-color: #064e3b !important; }
+.dark .hover\:bg-emerald-200:hover,
+.dark .bg-emerald-200,
+.dark .hover\:bg-emerald-100:hover { background-color: #065f46 !important; }
+.dark .hover\:bg-amber-100:hover,
+.dark .bg-amber-100,
+.dark .bg-amber-50\/80,
+.dark .hover\:bg-amber-50:hover { background-color: #78350f !important; }
+.dark .hover\:bg-amber-200:hover,
+.dark .bg-amber-200 { background-color: #92400e !important; }
+.dark .hover\:bg-rose-100:hover,
+.dark .bg-rose-100,
+.dark .bg-rose-50\/80,
+.dark .hover\:bg-rose-50:hover { background-color: #881337 !important; }
+.dark .hover\:bg-red-100:hover,
+.dark .bg-red-100,
+.dark .bg-red-50\/80,
+.dark .hover\:bg-red-50:hover { background-color: #7f1d1d !important; }
 .dark .hover\:bg-indigo-800:hover { background-color: #4f46e5 !important; }
-.dark .hover\:bg-indigo-950:hover { background-color: #3730a3 !important; }
 .dark .hover\:bg-emerald-700:hover { background-color: #10b981 !important; }
 .dark .hover\:bg-emerald-800:hover { background-color: #059669 !important; }
 .dark .hover\:bg-amber-700:hover { background-color: #f59e0b !important; }
 .dark .hover\:bg-rose-700:hover { background-color: #f43f5e !important; }
-.dark .hover\:text-slate-900:hover { color: #f1f5f9 !important; }
-.dark .hover\:text-indigo-900:hover { color: #a5b4fc !important; }
+.dark .hover\:text-slate-900:hover,
+.dark .text-gray-900,
+.dark .text-gray-800 { color: #f1f5f9 !important; }
 /* دکمه ثانویه در دارک‌مود */
 .dark .btn-ghost { background-color: #334155 !important; color: #e2e8f0 !important; }
 
@@ -234,25 +280,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
    حالا هر tint روشن به پلهٔ تیرهٔ متناظر می‌رود و متن ۹۰۰ نیز روشن.
    ───────────────────────────────────────────────────────────── */
 /* ── خاکستری/سفید نیمه‌شفاف و tintهای پرکاربرد با opacity ── */
-.dark .bg-white\/70, .dark .bg-white\/80, .dark .bg-white\/50, .dark .bg-white\/60, .dark .bg-white\/90 { background-color: #1e293b !important; }
-.dark .bg-slate-50\/50 { background-color: #1e293b !important; }
-.dark .bg-slate-50\/60 { background-color: #1e293b !important; }
-.dark .bg-slate-50\/70 { background-color: #1e293b !important; }
-.dark .bg-slate-100\/60, .dark .bg-slate-100\/70, .dark .bg-slate-100\/80 { background-color: #334155 !important; }
 
 /* ── متن‌های تیره ۹۰۰/۹۵۰ ⇒ روشن در دارک ── */
-.dark .text-emerald-900, .dark .text-emerald-950 { color: #6ee7b7 !important; }
-.dark .text-indigo-900, .dark .text-indigo-950 { color: #a5b4fc !important; }
-.dark .text-amber-900, .dark .text-amber-950 { color: #fcd34d !important; }
-.dark .text-rose-900, .dark .text-rose-950 { color: #fda4af !important; }
-.dark .text-red-900, .dark .text-red-950 { color: #fca5a5 !important; }
-.dark .text-sky-900, .dark .text-sky-950 { color: #7dd3fc !important; }
-.dark .text-blue-900 { color: #93c5fd !important; }
-.dark .text-purple-900, .dark .text-purple-950 { color: #c4b5fd !important; }
-.dark .text-teal-900, .dark .text-teal-950 { color: #5eead4 !important; }
-.dark .text-orange-900, .dark .text-orange-950 { color: #fdba74 !important; }
-.dark .text-green-900, .dark .text-green-950 { color: #86efac !important; }
-.dark .text-cyan-900 { color: #67e8f9 !important; }
 .dark .text-yellow-900 { color: #fde047 !important; }
 .dark .text-lime-900 { color: #bef264 !important; }
 .dark .text-fuchsia-900, .dark .text-fuchsia-950 { color: #f0abfc !important; }
@@ -260,65 +289,55 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 
 /* ── tintهای روشن (۵۰/۱۰۰/۲۰۰) ⇒ پله‌های تیرهٔ متناظر ── */
 .dark .bg-emerald-50 { background-color: #022c22 !important; }
-.dark .bg-emerald-100 { background-color: #064e3b !important; }
-.dark .bg-emerald-200 { background-color: #065f46 !important; }
 .dark .bg-emerald-50\/50 { background-color: rgba(6, 78, 59, 0.6) !important; }
-.dark .bg-emerald-50\/60 { background-color: rgba(6, 78, 59, 0.7) !important; }
+.dark .bg-emerald-50\/60,
+.dark .hover\:bg-emerald-50\/60:hover { background-color: rgba(6, 78, 59, 0.7) !important; }
 .dark .bg-emerald-50\/70 { background-color: rgba(6, 78, 59, 0.8) !important; }
-.dark .bg-emerald-50\/80 { background-color: #064e3b !important; }
-.dark .bg-emerald-100\/70 { background-color: #064e3b !important; }
 
 .dark .bg-indigo-50 { background-color: #1e1b4b !important; }
-.dark .bg-indigo-100 { background-color: #312e81 !important; }
-.dark .bg-indigo-200 { background-color: #3730a3 !important; }
 .dark .bg-indigo-50\/50 { background-color: rgba(49, 46, 129, 0.6) !important; }
 .dark .bg-indigo-50\/60 { background-color: rgba(49, 46, 129, 0.7) !important; }
 .dark .bg-indigo-50\/70 { background-color: rgba(49, 46, 129, 0.8) !important; }
-.dark .bg-indigo-50\/80 { background-color: #312e81 !important; }
 
 .dark .bg-amber-50 { background-color: #451a03 !important; }
-.dark .bg-amber-100 { background-color: #78350f !important; }
-.dark .bg-amber-200 { background-color: #92400e !important; }
 .dark .bg-amber-50\/50 { background-color: rgba(120, 53, 15, 0.6) !important; }
 .dark .bg-amber-50\/60 { background-color: rgba(120, 53, 15, 0.7) !important; }
 .dark .bg-amber-50\/70 { background-color: rgba(120, 53, 15, 0.8) !important; }
-.dark .bg-amber-50\/80 { background-color: #78350f !important; }
 
 .dark .bg-rose-50 { background-color: #4c0519 !important; }
-.dark .bg-rose-100 { background-color: #881337 !important; }
-.dark .bg-rose-200 { background-color: #9f1239 !important; }
+.dark .bg-rose-200,
+.dark .hover\:bg-rose-200:hover { background-color: #9f1239 !important; }
 .dark .bg-rose-50\/50 { background-color: rgba(136, 19, 55, 0.6) !important; }
 .dark .bg-rose-50\/60 { background-color: rgba(136, 19, 55, 0.7) !important; }
 .dark .bg-rose-50\/70 { background-color: rgba(136, 19, 55, 0.8) !important; }
-.dark .bg-rose-50\/80 { background-color: #881337 !important; }
 
 .dark .bg-red-50 { background-color: #450a0a !important; }
-.dark .bg-red-100 { background-color: #7f1d1d !important; }
 .dark .bg-red-200 { background-color: #991b1b !important; }
 .dark .bg-red-50\/50 { background-color: rgba(127, 29, 29, 0.6) !important; }
 .dark .bg-red-50\/60 { background-color: rgba(127, 29, 29, 0.7) !important; }
 .dark .bg-red-50\/70 { background-color: rgba(127, 29, 29, 0.8) !important; }
-.dark .bg-red-50\/80 { background-color: #7f1d1d !important; }
 
 .dark .bg-sky-50 { background-color: #082f49 !important; }
-.dark .bg-sky-100 { background-color: #0c4a6e !important; }
-.dark .bg-sky-200 { background-color: #075985 !important; }
+.dark .bg-sky-100,
 .dark .bg-sky-50\/70 { background-color: #0c4a6e !important; }
+.dark .bg-sky-200 { background-color: #075985 !important; }
 
 .dark .bg-blue-50 { background-color: #172554 !important; }
-.dark .bg-blue-100 { background-color: #1e3a8a !important; }
-.dark .bg-blue-200 { background-color: #1e40af !important; }
+.dark .bg-blue-100,
 .dark .bg-blue-50\/70 { background-color: #1e3a8a !important; }
+.dark .bg-blue-200 { background-color: #1e40af !important; }
 
-.dark .bg-purple-50 { background-color: #2e1065 !important; }
-.dark .bg-purple-100 { background-color: #4c1d95 !important; }
+.dark .bg-purple-50,
+.dark .bg-violet-50 { background-color: #2e1065 !important; }
+.dark .bg-purple-100,
+.dark .bg-purple-50\/70,
+.dark .bg-violet-100 { background-color: #4c1d95 !important; }
 .dark .bg-purple-200 { background-color: #6d28d9 !important; }
-.dark .bg-purple-50\/70 { background-color: #4c1d95 !important; }
 
 .dark .bg-teal-50 { background-color: #042f2e !important; }
-.dark .bg-teal-100 { background-color: #134e4a !important; }
-.dark .bg-teal-200 { background-color: #0f766e !important; }
+.dark .bg-teal-100,
 .dark .bg-teal-50\/70 { background-color: #134e4a !important; }
+.dark .bg-teal-200 { background-color: #0f766e !important; }
 
 .dark .bg-orange-50 { background-color: #431407 !important; }
 .dark .bg-orange-100 { background-color: #7c2d12 !important; }
@@ -376,34 +395,21 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 .dark .border-red-300 { border-color: #b91c1c !important; }
 .dark .border-sky-200 { border-color: #075985 !important; }
 .dark .border-blue-200 { border-color: #1e40af !important; }
-.dark .border-purple-200 { border-color: #6d28d9 !important; }
+.dark .border-purple-200,
+.dark .border-violet-200 { border-color: #6d28d9 !important; }
 .dark .border-teal-200 { border-color: #0f766e !important; }
 .dark .border-orange-200 { border-color: #9a3412 !important; }
 
 /* ── رد شدنی برای دارک: هاور/فعال tintها ── */
-.dark .hover\:bg-indigo-50:hover { background-color: #312e81 !important; }
-.dark .hover\:bg-emerald-50:hover { background-color: #064e3b !important; }
-.dark .hover\:bg-amber-50:hover { background-color: #78350f !important; }
-.dark .hover\:bg-rose-50:hover { background-color: #881337 !important; }
-.dark .hover\:bg-red-50:hover { background-color: #7f1d1d !important; }
 
 /* ── gray (به‌جای slate در برخی کامپوننت‌ها) در دارک ── */
-.dark .bg-gray-50 { background-color: #1e293b !important; }
-.dark .bg-gray-100 { background-color: #1e293b !important; }
-.dark .bg-gray-200 { background-color: #334155 !important; }
-.dark .bg-gray-50\/70, .dark .bg-gray-50\/80, .dark .bg-gray-100\/70, .dark .bg-gray-100\/80 { background-color: #1e293b !important; }
-.dark .text-gray-900 { color: #f1f5f9 !important; }
-.dark .text-gray-800 { color: #f1f5f9 !important; }
 .dark .text-gray-700 { color: #e2e8f0 !important; }
 .dark .text-gray-600 { color: #cbd5e1 !important; }
 .dark .text-gray-500 { color: #94a3b8 !important; }
 .dark .text-gray-400 { color: #64748b !important; }
-.dark .border-gray-200 { border-color: #334155 !important; }
-.dark .border-gray-300 { border-color: #475569 !important; }
+.dark .border-gray-200,
 .dark .border-gray-100 { border-color: #334155 !important; }
-.dark .hover\:bg-gray-50:hover { background-color: #334155 !important; }
-.dark .hover\:bg-gray-100:hover { background-color: #334155 !important; }
-.dark .hover\:bg-gray-200:hover { background-color: #475569 !important; }
+.dark .border-gray-300 { border-color: #475569 !important; }
 
 /* ─────────────────────────────────────────────────────────────
     دارک‌مود — ایست‌های گرادیان کارت‌های KPI/داک مالی
@@ -411,7 +417,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
     انتهای گرادیان روشن می‌ماند ولی متنِ remapشده روشن می‌شود
     («متن نامرئی»). انتهای روشن ⇒ پلهٔ تیرهٔ همان خانواده.
     ───────────────────────────────────────────────────────────── */
-.dark .to-white { --tw-gradient-to: #1e293b var(--tw-gradient-to-position) !important; }
+.dark .to-white,
+.dark .to-slate-50\/60 { --tw-gradient-to: #1e293b var(--tw-gradient-to-position) !important; }
 .dark .from-slate-50 { --tw-gradient-from: #1e293b var(--tw-gradient-from-position) !important; }
 .dark .from-rose-50 { --tw-gradient-from: #4c0519 var(--tw-gradient-from-position) !important; }
 .dark .from-violet-50 { --tw-gradient-from: #2e1065 var(--tw-gradient-from-position) !important; }
@@ -424,7 +431,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 .dark .to-emerald-50\/60 { --tw-gradient-to: #022c22 var(--tw-gradient-to-position) !important; }
 .dark .to-indigo-50\/60 { --tw-gradient-to: #1e1b4b var(--tw-gradient-to-position) !important; }
 .dark .to-violet-50\/60 { --tw-gradient-to: #2e1065 var(--tw-gradient-to-position) !important; }
-.dark .to-slate-50\/60 { --tw-gradient-to: #1e293b var(--tw-gradient-to-position) !important; }
 .dark .to-amber-50\/60 { --tw-gradient-to: #451a03 var(--tw-gradient-to-position) !important; }
 .dark .to-sky-50\/60 { --tw-gradient-to: #082f49 var(--tw-gradient-to-position) !important; }
 .dark .to-teal-50\/60 { --tw-gradient-to: #042f2e var(--tw-gradient-to-position) !important; }
@@ -432,24 +438,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 
 /* ── دارک‌مود: variantهای پس‌زمینه/هاور که نگاشت پایه نمی‌پوشاند
       (کلاس variant اسم جدا دارد: `.bg-slate-50\/95` از `.bg-slate-50` متمایز است) ── */
-.dark .bg-slate-50\/95 { background-color: #1e293b !important; }
-.dark .bg-slate-100\/95 { background-color: #334155 !important; }
 .dark .hover\:bg-emerald-50\/40:hover { background-color: rgba(6, 78, 59, 0.5) !important; }
-.dark .hover\:bg-emerald-50\/60:hover { background-color: rgba(6, 78, 59, 0.7) !important; }
-.dark .hover\:bg-emerald-100:hover { background-color: #065f46 !important; }
-.dark .focus\:bg-white:focus { background-color: #1e293b !important; }
-.dark .hover\:text-emerald-700:hover { color: #6ee7b7 !important; }
 
 /* ── دارک‌مود: خانوادهٔ violet (جای purple گذاشته شده بود) + مرزهای جاافتادهٔ کاشی‌ها ── */
-.dark .text-violet-700, .dark .text-violet-800, .dark .text-violet-900 { color: #c4b5fd !important; }
-.dark .bg-violet-50 { background-color: #2e1065 !important; }
-.dark .bg-violet-100 { background-color: #4c1d95 !important; }
 .dark .bg-violet-200 { background-color: #5b21b6 !important; }
-.dark .border-violet-200 { border-color: #6d28d9 !important; }
 .dark .border-violet-300 { border-color: #7c3aed !important; }
 .dark .border-sky-300 { border-color: #0284c7 !important; }
 .dark .border-teal-300 { border-color: #0d9488 !important; }
-.dark .hover\:bg-rose-200:hover { background-color: #9f1239 !important; }
 
 /* کارتِ پایه — پرکاربردترین سطحِ سامانه (۴۰۰+ کاربرد).
    ⚠ باگِ رفع‌شده: `@apply bg-white` رنگِ **ثابتِ سفید** تولید می‌کرد و چون این
@@ -512,11 +507,20 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 }
 /* حلقهٔ فوکوسِ .input عمداً داخل @layer components تعریف شد (بالاتر). */
 
-/* ── کف تایپوگرافی (P1-2 دسکتاپ + P1-1 موبایل) ──
-   پله‌های `text-2xs` (۱۲px) و `text-3xs` (۱۱px) برای خوانایی کوچک‌اند.
-   در دسکتاپ (`lg+`) هر دو یک پله بالا می‌آیند: 2xs⇒۱۳px و 3xs⇒۱۲px.
-   در موبایل کف حداقلی اعمال می‌شود تا هیچ متن UI زیر ۱۲px نرود:
-   3xs⇒۱۲px (2xs همان ۱۲px می‌ماند). چاپ دست‌نخورده است. */
+/* SC 2.4.11 Focus Not Obscured: هنگام اسکرول به عنصر متمرکز، ارتفاع سربرگ
+   چسبان + حاشیهٔ امن رزرو می‌شود تا هدر روی فوکوس را نپوشاند (فقط صفحه). */
+@media screen {
+  html { scroll-padding-top: calc(var(--app-header-h, 6.5rem) + 0.5rem); }
+}
+
+/* ── کف تایپوگرافی (P1-2 دسکتاپ + P1-1 موبایل + F-P1-2) ──
+   پله‌های `text-2xs` و `text-3xs` هر دو ۱۲px (۰٫۷۵rem) هستند تا هیچ متن UI
+   در صفحه زیر ۱۲px نرود؛ حتی صفحاتی که کلاس `.app-page` ندارند.
+   در دسکتاپ (`lg+`) `.app-page .text-2xs` یک پله بالا می‌آید (۱۳px).
+   چاپ دست‌نخورده است. بدون نشانِ اهمیت (نگهبان P0-4). */
+@media screen {
+  body .text-3xs { font-size: 0.75rem; }
+}
 @media screen and (min-width: 1024px) {
   .app-page .text-2xs { font-size: 0.8125rem; }
   .app-page .text-3xs { font-size: 0.75rem; }
@@ -539,8 +543,20 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
     position: sticky;
     top: var(--app-header-h);
     z-index: 30;
-    background-color: inherit;
+    background-color: var(--bg-tertiary, #f8fafc);
     box-shadow: inset 0 -2px 0 var(--b-300, #cbd5e1);
+  }
+  /* تثبیت آبشاری (F-P0-4): قواعد سرستونِ جداول `rt` در mobile-tables.css با
+     specificity بالاتر (۰٫۲٫۴) و ترتیب بارگذاریِ بعدی تعریف می‌شوند؛ این انتخابگر
+     بدون نشانِ اهمیت و با وزن ۰٫۲٫۵ هر رقیبِ غیرمستثنی را شکست می‌دهد تا `top: 0`
+     یا `z-index: 5` هرگز بر قرارداد `.dt-head` غالب نشود. پس‌زمینهٔ صریح هم لازم
+     است چون ارث‌بریِ مستقیمِ پس‌زمینه از `<tr>` بی‌رنگ (مثل `/admin/audit`)
+     پس‌زمینهٔ شفاف به سلول‌های چسبان می‌داد و ردیف‌ها زیر سرستون دیده می‌شدند. */
+  body table.dt-head[class] > thead > tr > th {
+    position: sticky;
+    top: var(--app-header-h);
+    z-index: 30;
+    background-color: var(--bg-tertiary, #f8fafc);
   }
 }
 
@@ -1165,7 +1181,7 @@ table td {
    لمسِ روان می‌گیرند تا هیچ داشبوردی از عرض بیرون نزند.
    ───────────────────────────────────────────────────────────── */
 @media screen and (max-width: 640px) {
-  table { font-size: 0.72rem; }
+  table { font-size: 0.75rem; }
   th, td { padding-left: 0.4rem; padding-right: 0.4rem; }
   .overflow-x-auto, .overflow-auto { -webkit-overflow-scrolling: touch; }
 }
@@ -1191,7 +1207,7 @@ table td {
     border-inline-start: 0;
     border-top: 2px solid #334155;
   }
-  .transcript-print-area .tr-term-table { font-size: 11px; }
+  .transcript-print-area .tr-term-table { font-size: 12px; }
 }
 
 /* ─── سازگاری مرورگرها (فایرفاکس / سافاری / آیفون) ───
@@ -1333,7 +1349,7 @@ html {
 
    ⚠ قواعد این بلوک:
      ۱) فقط متغیرِ جدید اضافه می‌کند؛ هیچ متغیرِ قبلی را بازنویسی نمی‌کند.
-     ۲) `!important` فقط جایی که باید بر یوتیلیتی‌های `!important`دارِ بالا غلبه کند.
+     ۲) نشانِ اهمیت فقط جایی که باید بر یوتیلیتی‌های پرچم‌دارِ بالا غلبه کند.
      ۳) همه‌چیز داخل `@media screen` است تا **چاپ** دست‌نخورده بماند.
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -1375,7 +1391,7 @@ html {
   --ui-page: #0a101c;
   --ui-page-2: #0d1524;
   /* عمداً برابر با `--bg-secondary` تیره (#1e293b): خیلی از کارت‌ها کلاس
-     `card bg-white` دارند و `bg-white` با `!important` رنگِ `--bg-secondary`
+     `card bg-white` دارند و `bg-white` با نشانِ اهمیت رنگِ `--bg-secondary`
      را می‌گذارد؛ اگر اینجا رنگِ دیگری بود، دو کارتِ کنارِ هم دو تیرهٔ متفاوت
      می‌گرفتند. */
   --ui-card: #1e293b;
@@ -1407,8 +1423,8 @@ html {
      تیلویند روی همان عنصر است) دست‌نخورده بماند. */
   .app-page {
     /* رنگِ بومِ یکسان برای هر چهار کارتابل — رنگِ برندِ هر کارتابل در سربرگ
-       و کارت‌ها می‌ماند، نه در پس‌زمینهٔ صفحه. `!important` لازم است چون
-       یوتیلیتی‌های `bg-*` بالاتر در همین فایل `!important` دارند. */
+       و کارت‌ها می‌ماند، نه در پس‌زمینهٔ صفحه. نشانِ اهمیت لازم است چون
+       یوتیلیتی‌های `bg-*` بالاتر در همین فایل پرچم‌داراند. */
     background-color: var(--ui-page) !important;
     background-image: var(--ui-glow);
     background-repeat: no-repeat;
@@ -1479,7 +1495,7 @@ html {
   }
   .ui-section-sub {
     font-weight: 700;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     line-height: 1.6;
     color: var(--ui-text-soft);
   }
@@ -1526,7 +1542,7 @@ html {
   .ui-btn-danger { background-color: #e11d48; color: #fff; }
   .ui-btn-danger:hover:not(:disabled) { background-color: #be123c; }
 
-  .ui-btn-sm { height: 1.75rem; padding: 0 0.625rem; font-size: 0.6875rem; border-radius: 0.4375rem; }
+  .ui-btn-sm { height: 1.75rem; padding: 0 0.625rem; font-size: 0.75rem; border-radius: 0.4375rem; }
 
   /* ── ۶) چیپِ وضعیت ──────────────────────────────────────────────────────*/
   .ui-chip {
@@ -1538,7 +1554,7 @@ html {
     border: 1px solid var(--ui-stroke);
     background-color: var(--ui-sunken);
     color: var(--ui-text-soft);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.5;
     white-space: nowrap;
@@ -2220,7 +2236,7 @@ html {
 /* --------------------------------------------------------------------------
    Desktop UX audit (appended) — focus ring, dark-mode gaps.
    Scoped/safe: no existing rules removed.
-   (دو قاعدهٔ الحاقیِ پیشین حذف شدند: کف تایپوگرافی با `!important` — نقشهٔ
+   (دو قاعدهٔ الحاقیِ پیشین حذف شدند: کف تایپوگرافی با نشانِ اهمیت — نقشهٔ
     دسکتاپ P0-4، قاعدهٔ مرجع همان بلوک `.app-page` در خط ۵۱۷ است — و قاعدهٔ
     مردهٔ `data-density` — P0-2.)
    -------------------------------------------------------------------------- */
@@ -2282,16 +2298,32 @@ html {
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
     backdrop-filter: none !important;
   }
-  .cartable-header :is(h1, h2, h3, h4, strong, b) { color: var(--t-900) !important; }
+  .cartable-header :is(h1, h2, h3, h4, strong, b):not(:where([class*="bg-"], button[class*="bg-"] *, a[class*="bg-"] *, [role="button"][class*="bg-"] *)) { color: var(--t-900) !important; }
   /* `div` هم شامل باشد: متنِ سفیدِ روی div (مثل text-white بدون پس‌زمینه) روی کارتِ
-     روشن نامرئی می‌شد (نسبت ۱:۱)؛ divهای رنگی با bg- مستثنا می‌مانند. */
-  .cartable-header :is(div, p, span, label, li, small):not([class*="bg-"]):not([class*="text-emerald"]):not([class*="text-rose"]):not([class*="text-amber"]) {
+     روشن نامرئی می‌شد (نسبت ۱:۱)؛ divهای رنگی با bg- مستثنا می‌مانند.
+     دو اصلاحِ ریشه‌ای (F-P0-1 / F-P0-2):
+     ۱) معاف‌سازیِ `text-emerald`/`text-rose`/`text-amber` حذف شد: کلاس‌هایی مثل
+        `text-emerald-50/90` (پاراگرافِ میز کار مالی) روی کارت سفیدِ نرم‌شده با نسبت
+        ۱٫۰۵:۱ نامرئی بودند. متنِ بنر در هر دو تم با `--t-700` خواناست.
+     ۲) فرزندانِ دکمه/پیوندِ رنگی (`button[class*="bg-"]` و ...) از اجبارِ متن تیره
+        مستثنی شدند تا `<span>` داخل دکمهٔ `bg-indigo-600` متنِ سفیدِ خود را حفظ کند
+        (پیش‌تر `--t-700` روی indigo-600 نسبت ۱٫۶۵:۱ می‌داد). `:where` درون `:not`
+        وزنِ انتخابگر را صفر نگه می‌دارد تا رقابتِ specificity ایجاد نشود. */
+  .cartable-header :is(div, p, span, label, li, small):not(:where([class*="bg-"], button[class*="bg-"] *, a[class*="bg-"] *, [role="button"][class*="bg-"] *)) {
     color: var(--t-700) !important;
   }
   /* دکمه/پیوند شفافِ قدیمی روی تیره → دکمهٔ روشنِ استاندارد ۴۴px؛ اما دکمهٔ رنگی
      (primary/فعال مثل bg-teal-800 و bg-sky-600) دست‌نخورده می‌ماند تا حالت
-     فعال/اقدام اصلی تخت و خاکستری نشود. */
-  .cartable-header :is(button, a):not([class*="bg-indigo"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-teal"]):not([class*="bg-sky"]):not([class*="bg-blue"]):not([class*="bg-violet"]):not([class*="bg-purple"]):not([class*="bg-cyan"]):not([class*="bg-red"]):not([class*="bg-green"]):not([class*="bg-orange"]):not([class*="bg-yellow"]):not([class*="bg-pink"]):not([class*="bg-fuchsia"]):not([class*="bg-lime"]):not([class*="bg-slate-700"]):not([class*="bg-slate-800"]):not([class*="bg-slate-900"]):not([class*="bg-gray-"]):not([class*="bg-zinc-"]):not([class*="bg-neutral-"]):not([class*="bg-stone-"]) {
+     فعال/اقدام اصلی تخت و خاکستری نشود. استثناءها در یک `:where()` واحد گروه شده‌اند
+     تا وزنِ انتخابگر صفر بماند (به‌جای زنجیرهٔ ۲۵ `:not()` با وزنِ انباشته). */
+  .cartable-header :is(button, a):not(:where(
+    [class*="bg-indigo"], [class*="bg-amber"], [class*="bg-emerald"], [class*="bg-rose"],
+    [class*="bg-teal"], [class*="bg-sky"], [class*="bg-blue"], [class*="bg-violet"],
+    [class*="bg-purple"], [class*="bg-cyan"], [class*="bg-red"], [class*="bg-green"],
+    [class*="bg-orange"], [class*="bg-yellow"], [class*="bg-pink"], [class*="bg-fuchsia"],
+    [class*="bg-lime"], [class*="bg-slate-700"], [class*="bg-slate-800"], [class*="bg-slate-900"],
+    [class*="bg-gray-"], [class*="bg-zinc-"], [class*="bg-neutral-"], [class*="bg-stone-"]
+  )) {
     background-color: var(--bg-tertiary) !important;
     color: var(--t-800) !important;
     border-color: var(--b-200) !important;
@@ -2321,11 +2353,14 @@ html {
   .cartable-header [class*="text-teal-200"],
   .cartable-header [class*="text-amber-100"],
   .cartable-header [class*="text-amber-200"],
-  .cartable-header [class*="text-red-200"] { color: var(--t-600) !important; }
-  .cartable-header [class*="text-emerald-300"] { color: #047857 !important; }
-  .cartable-header [class*="text-rose-300"] { color: #be123c !important; }
-  .cartable-header [class*="text-amber-300"] { color: #b45309 !important; }
+  .cartable-header [class*="text-red-200"],
+  .cartable-header [class*="text-emerald-300"],
+  .cartable-header [class*="text-rose-300"],
+  .cartable-header [class*="text-amber-300"] { color: var(--t-600) !important; }
+  /* رنگ‌های وضعیت ۳۰۰ در دارک با توکنِ متن خوانا پوشش داده می‌شوند؛
+     تمام قواعد `.dark .cartable-header` داخل `@media screen` می‌مانند تا
+     چاپ تحت تأثیر نگاشتِ دارک قرار نگیرد. */
+  .dark .cartable-header [class*="text-emerald-300"],
+  .dark .cartable-header [class*="text-rose-300"],
+  .dark .cartable-header [class*="text-amber-300"] { color: var(--t-700) !important; }
 }
-.dark .cartable-header [class*="text-emerald-300"] { color: #6ee7b7 !important; }
-.dark .cartable-header [class*="text-rose-300"] { color: #fda4af !important; }
-.dark .cartable-header [class*="text-amber-300"] { color: #fcd34d !important; }

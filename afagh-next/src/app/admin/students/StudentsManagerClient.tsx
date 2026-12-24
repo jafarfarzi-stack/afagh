@@ -1241,7 +1241,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  <tbody>
  {transcript.map((r, i) => (
  <tr key={i} className="border-b border-slate-200 hover:bg-slate-50">
- <td className="p-1.5 font-mono" dir="ltr">{r.termCode}</td>
+ <th scope="row" className="p-1.5 font-mono text-right font-normal" dir="ltr">{r.termCode}</th>
  <td className="p-1.5 font-mono" dir="ltr">{r.courseCode}</td>
  <td className="p-1.5" dir="auto">{r.courseTitle}</td>
  <td className="p-1.5 text-center font-mono">{r.units ?? '—'}</td>
@@ -2015,7 +2015,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  )}
  >
  <form id="roles-form" onSubmit={handleSaveRoles} className="space-y-3 text-xs">
- <p className="text-[10.5px] text-slate-500 leading-relaxed">
+ <p className="text-xs text-slate-500 leading-relaxed">
  نقش‌های تعریف‌شده را تیک بزنید/بردارید (کارشناس مالی، کارشناس آموزش، مدیر گروه، …). برای تعریف نقش جدید به صفحهٔ{' '}
  <a href="/admin/permissions" className="font-bold text-indigo-700 underline">مدیریت سطوح دسترسی و نقش‌ها</a> بروید.
  </p>
@@ -2065,7 +2065,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  )}
  >
  <form id="create-staff-form" onSubmit={handleCreateStaff} className="space-y-3 text-xs">
- <p className="text-[10.5px] text-slate-500 leading-relaxed">
+ <p className="text-xs text-slate-500 leading-relaxed">
  حساب کاربری ساخته می‌شود (ورود اولیه با <b>کد ملی</b> + تغییر اجباری رمز). پس از ثبت، از <b>ستون «نقش‌ها»</b> در همین صفحه یا صفحهٔ استاد و کارکنان، تخصص هر کارشناس را تعیین کنید.
  </p>
  <div className="grid grid-cols-2 gap-3">

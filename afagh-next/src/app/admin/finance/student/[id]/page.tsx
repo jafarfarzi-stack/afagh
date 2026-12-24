@@ -132,7 +132,7 @@ const fin = await getStudentFinance(studentId, {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-lg font-black sm:text-xl"><span aria-hidden="true">📄</span> کارنامهٔ مالی دانشجو</h1>
-              <p className="mt-1 text-xs text-emerald-50/90">
+              <p className="mt-1 text-xs text-slate-700">
                 {student.fullName} — {student.studentCode || 'بدون شمارهٔ دانشجویی'}
               </p>
             </div>
@@ -142,16 +142,16 @@ const fin = await getStudentFinance(studentId, {
           <PrintTranscriptButton orientation="portrait" />
           <StatementLinkButton studentId={studentId} />
           {/* نوع سند: الف = کارتی · ب = تخت و فشرده */}
-          <div className="flex overflow-hidden rounded-lg border border-white/30 bg-white/10 text-xs font-bold text-white backdrop-blur">
+          <div className="flex overflow-hidden rounded-lg border border-slate-300 bg-slate-100 text-xs font-bold text-slate-700">
             <Link prefetch={false}
               href={`/admin/finance/student/${studentId}`}
-              className={!flatView ? 'bg-white px-3 py-1.5 text-slate-900' : 'px-3 py-1.5 text-white/85 hover:bg-white/10'}
+              className={!flatView ? 'bg-white px-3 py-1.5 text-slate-900 shadow-sm' : 'px-3 py-1.5 text-slate-700'}
             >
               نوع الف
             </Link>
             <Link prefetch={false}
               href={`/admin/finance/student/${studentId}?format=flat`}
-              className={flatView ? 'border-r border-white/30 bg-white px-3 py-1.5 text-slate-900' : 'border-r border-white/30 px-3 py-1.5 text-white/85 hover:bg-white/10'}
+              className={flatView ? 'border-r border-slate-300 bg-white px-3 py-1.5 text-slate-900 shadow-sm' : 'border-r border-slate-300 px-3 py-1.5 text-slate-700'}
             >
               نوع ب
             </Link>

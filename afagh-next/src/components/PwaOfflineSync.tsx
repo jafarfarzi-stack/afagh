@@ -40,7 +40,11 @@ function formatSyncLabel(iso: string | null): string | null {
 
 function readStoredSnapshot(): OfflineSnapshot | null {
   try {
-    return parseOfflineSnapshot(window.localStorage.getItem(OFFLINE_SNAPSHOT_KEY));
+    const raw = window.localStorage.getItem(OFFLINE_SNAPSHOT_KEY);
+    const parsed = parseOfflineSnapshot(raw);
+    // F-P2-3: اسنپ‌شات منقضی را فعالانه از دستگاه پاک کن تا در هیچ مسیری نمایش یابد.
+    if (!parsed && raw) window.localStorage.removeItem(OFFLINE_SNAPSHOT_KEY);
+    return parsed;
   } catch {
     return null;
   }

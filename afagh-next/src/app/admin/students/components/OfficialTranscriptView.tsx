@@ -198,7 +198,7 @@ export default function OfficialTranscriptView({
  <td className={`tr-course-title p-1 leading-[1.12] ${(r.courseTitle || '').length > 18 ? 'text-[12px] break-words' : ''}`}>
  {r.courseTitle}
  {r._excludedByRegulation && (
- <span className="block text-[7px] text-amber-600 font-bold">({r._excludedByRegulation} اعمال شد)</span>
+ <span className="block text-xs text-amber-600 font-bold">({r._excludedByRegulation} اعمال شد)</span>
  )}
  </td>
  <td className="p-1 text-center font-mono">{r.units == null ? '—' : faStr(r.units, 1)}</td>

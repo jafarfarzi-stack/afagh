@@ -329,9 +329,9 @@ export default function AdminPermissionsClient({
 
  <button
  onClick={() => setIsCreatingRole(!isCreatingRole)}
- className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs shadow-lg transition flex items-center gap-1.5"
+ className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-lg transition flex items-center gap-1.5"
  >
- <span>+ تعریف نقش سازمانی جدید</span>
+ <span className="text-white">+ تعریف نقش سازمانی جدید</span>
  </button>
  </div>
 

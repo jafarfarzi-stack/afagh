@@ -329,8 +329,8 @@ export default function MonitorClient({ examId, initial }: { examId: number; ini
             <option value="NOT_STARTED">شروع نکرده ({data.summary.notStarted})</option>
             <option value="DONE">تمام‌شده ({data.summary.submitted + data.summary.voided})</option>
           </select>
-          <label className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-            <input type="checkbox" checked={onlyIssues} onChange={e => setOnlyIssues(e.target.checked)} />
+          <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+            <input type="checkbox" checked={onlyIssues} onChange={e => setOnlyIssues(e.target.checked)} className="w-6 h-6 shrink-0 cursor-pointer" />
             فقط نیازمند بررسی
           </label>
           <button onClick={() => void refresh()} disabled={busy} className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">تازه‌سازی</button>
@@ -491,11 +491,11 @@ export default function MonitorClient({ examId, initial }: { examId: number; ini
               const { band, remaining, hasAttempt } = rowFacts(r);
               return (
                 <tr key={r.attemptId ?? `s${r.studentId}`} className={`border-t border-slate-100 ${r.status === 'VOIDED' ? 'bg-rose-50/40' : r.status === 'NOT_STARTED' ? 'bg-amber-50/30' : ''}`}>
-                  <td className="p-2">
+                  <th scope="row" className="p-2 text-right font-normal">
                     <div className="font-bold text-slate-900">{r.studentName || '—'}</div>
                     <div className="text-slate-500">{r.studentCode}{hasAttempt ? ` · تلاش ${r.attemptNo}` : ''}</div>
                     {r.voidReason && <div className="mt-0.5 text-rose-700">ابطال: {r.voidReason}</div>}
-                  </td>
+                  </th>
                   <td className="p-2">
                     <div className="flex items-center gap-1">
                       <span className={`inline-block h-2 w-2 rounded-full ${r.online ? 'bg-emerald-500' : 'bg-slate-300'}`} />

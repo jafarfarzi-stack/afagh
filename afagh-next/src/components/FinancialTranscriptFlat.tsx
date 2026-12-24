@@ -268,11 +268,11 @@ function TermTitle({ t }: { t: TranscriptTermView }) {
  */
 function termShort(t: TranscriptTermView): ReactNode {
   const norm = normalizeTermCode(t.termCode);
-  if (!norm) return <span className="text-[7.5pt]">{t.termTitle || '—'}</span>;
-  if (norm.termType === 'EQUIVALENCE') return <span className="text-[7.5pt]">معادل‌سازی</span>;
-  if (norm.termType === 'SUMMER') return <span className="text-[7.5pt]">تابستان <span dir="ltr">{faDigits(norm.displayYear)}</span></span>;
+  if (!norm) return <span className="text-xs print:text-[7.5pt]">{t.termTitle || '—'}</span>;
+  if (norm.termType === 'EQUIVALENCE') return <span className="text-xs print:text-[7.5pt]">معادل‌سازی</span>;
+  if (norm.termType === 'SUMMER') return <span className="text-xs print:text-[7.5pt]">تابستان <span dir="ltr">{faDigits(norm.displayYear)}</span></span>;
   return (
-    <span className="text-[7.5pt] whitespace-nowrap">
+    <span className="text-xs print:text-[7.5pt] whitespace-nowrap">
       <span dir="ltr">{faDigits(norm.displayYear)}</span>
       <span className="mx-0.5 text-slate-400">/</span>
       <span dir="ltr">{faDigits(norm.semester)}</span>

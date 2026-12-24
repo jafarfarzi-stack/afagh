@@ -142,7 +142,10 @@ const conditionBadges = (r: StudentExamRow) => (
 
   return (
     <div className="space-y-4" dir="rtl">
-      <div className="flex items-center justify-end">
+      {/* زنگ درون‌صفحه‌ای فقط زیر lg: سربرگ دسکتاپ (`hidden lg:flex` در layout) زنگ خودش را دارد
+          و نمایش هم‌زمان این دو بود که دو دکمهٔ «اعلان‌ها» را روی هم می‌آورد (F-P0-6).
+          زنگ شیت موبایل (StudentNav) هم فقط هنگام باز بودن منوی مودال سوار می‌شود. */}
+      <div className="flex items-center justify-end lg:hidden">
         <NotificationBell variant="panel" />
       </div>
 
