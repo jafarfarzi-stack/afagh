@@ -132,9 +132,6 @@ export default function ExamBuilderClient({
   const [picked, setPicked] = useState<number[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  // ویزارد مودال «سؤال جدید»: صورت سؤال ← پاسخ درست. ذخیره فقط در مرحلهٔ آخر است.
-  const CREATE_STEPS = ['صورت سؤال', 'گزینه‌ها و پاسخ درست'] as const;
-  const [createStep, setCreateStep] = useState(0);
   const [newQ, setNewQ] = useState({
     type: 'MCQ_SINGLE', stem: '', score: '1',
     options: [{ body: '', correct: true }, { body: '', correct: false }],
@@ -682,7 +679,7 @@ export default function ExamBuilderClient({
           <h2 className="font-black text-slate-900">سؤال‌ها ({questions.length})</h2>
           {editable && (
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => { setCreateOpen(true); setCreateStep(0); }} className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
+              <button onClick={() => setCreateOpen(true)} className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
                 + سؤال جدید
               </button>
               <button onClick={() => setImportOpen(true)} className="rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-800">
@@ -891,21 +888,6 @@ export default function ExamBuilderClient({
             <p className="mb-3 text-2xs text-slate-500">
               سؤال در بانک با مالکیتِ شما ذخیره و همان لحظه به همین آزمون اضافه میشود — نیازی به رفتن به صفحهٔ بانک سؤال نیست.
             </p>
-            <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="مراحل ساخت سؤال">
-              {CREATE_STEPS.map((label, i) => (
-                <button key={label} type="button" role="tab" aria-selected={createStep === i}
-                  onClick={() => setCreateStep(i)}
-                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold ${
-                    createStep === i ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}>
-                  <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-full text-2xs ${createStep === i ? 'bg-white text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>{i + 1}</span>
-                  {label}
-                </button>
-              ))}
-              <span className="text-2xs text-slate-400">مرحلهٔ {createStep + 1} از {CREATE_STEPS.length}</span>
-            </div>
-            {createStep === 0 && (
-            <>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <label className="text-2xs font-bold text-slate-600 md:col-span-2">
                 نوع سؤال
@@ -930,12 +912,7 @@ export default function ExamBuilderClient({
                   placeholder="متن سؤال…" className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
               </label>
             </div>
-            {newQ.stem.trim() === '' && <p className="mt-1 text-2xs text-amber-700">برای رفتن به مرحلهٔ بعد، صورت سؤال را وارد کنید.</p>}
-            </>
-            )}
 
-            {createStep === 1 && (
-            <>
             {(newQ.type === 'MCQ_SINGLE' || newQ.type === 'MCQ_MULTI') && (
               <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <div className="mb-2 text-2xs font-black text-slate-700">گزینهها (پاسخ درست را علامت بزنید)</div>
@@ -993,30 +970,11 @@ export default function ExamBuilderClient({
                 سؤال تشریحی پاسخ خودکار ندارد و به صف تصحیح دستی می‌رود.
               </p>
             )}
-            </>
-            )}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-              <span className="flex items-center gap-2">
-                <button type="button" onClick={() => setCreateStep(s => Math.max(0, s - 1))} disabled={createStep === 0}
-                  className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 disabled:opacity-40">
-                  مرحلهٔ قبل
-                </button>
-                <span className="text-2xs text-slate-400">مرحلهٔ {createStep + 1} از {CREATE_STEPS.length}</span>
-              </span>
-              <span className="flex items-center gap-2">
-                <button onClick={() => setCreateOpen(false)} className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold">انصراف</button>
-                {createStep < CREATE_STEPS.length - 1 ? (
-                  <button type="button" onClick={() => setCreateStep(s => Math.min(CREATE_STEPS.length - 1, s + 1))}
-                    disabled={createStep === 0 && newQ.stem.trim() === ''}
-                    className="inline-flex min-h-[44px] items-center rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-40">
-                    مرحلهٔ بعد
-                  </button>
-                ) : (
-                  <button onClick={createQuestion} disabled={busy} className="inline-flex min-h-[44px] items-center rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
-                    ساخت و افزودن
-                  </button>
-                )}
-              </span>
+            <div className="mt-4 flex justify-end gap-2">
+              <button onClick={() => setCreateOpen(false)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold">انصراف</button>
+              <button onClick={createQuestion} disabled={busy} className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+                ساخت و افزودن
+              </button>
             </div>
         </Modal>
       )}
