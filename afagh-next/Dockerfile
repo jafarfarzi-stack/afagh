@@ -85,13 +85,18 @@ COPY . .
 # • خودِ دایرکتوری /app به afaghmig تعلق می‌گیرد تا create-admin.mjs (فراخوانی
 #   deploy-debian.sh) بتواند فایل موقت credential را در cwd بنویسد؛ محتوای /app
 #   (اسکریپت‌ها و node_modules) فقط خواندنی می‌ماند.
+# • چرا بدون `chmod -R a+rX /app`؟ خروجی `npm ci` و `COPY` با umask ۰۲۲ ساخته
+#   می‌شود (فایل‌ها ۰۶۴۴ و دایرکتوری‌ها ۰۷۵۵ ⇒ همه‌جا خواندنی/قابل‌عبور برای
+#   afaghmig). `chmod -R` روی صدها هزار فایل node_modules در overlayfs سرور کند
+#   (~۷ دقیقه) طول می‌کشید بدون آنکه مجوزی را واقعاً عوض کند؛ حذف آن بیلد
+#   migrator را چند دقیقه سریع‌تر می‌کند. اگر روزی فایلی با مجوز محدود وارد
+#   ایمیج شد، migrator در همان گام اول با خطای خواندن متوقف می‌شود (fail-fast).
 # • no-new-privileges + cap_drop: ALL در compose هم فعال است؛ حذف root از این استیج
 #   سطح حملهٔ مهاجرت/پشتیبان را به حداقل می‌رساند.
 RUN groupadd --gid 10001 afaghmig \
  && useradd --uid 10001 --gid afaghmig --no-create-home --shell /usr/sbin/nologin afaghmig \
  && mkdir -p /backups /secrets \
  && chown -R afaghmig:afaghmig /backups /secrets \
- && chmod -R a+rX /app \
  && chown afaghmig:afaghmig /app
 USER afaghmig
 # ترتیب (P0-2 و P0-3 — بازبینی پروداکشن):

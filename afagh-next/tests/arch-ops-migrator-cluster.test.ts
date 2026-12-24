@@ -58,6 +58,19 @@ t('migrator پس از chown ولوم‌ها USER afaghmig (غیر-root) دارد
   assert.doesNotMatch(migratorStage, /^USER root\s*$/m);
 });
 
+t('بیلد migrator چرخش بازگشتی مجوز روی /app ندارد (بهینه‌سازی ~۷ دقیقه‌ای)', () => {
+  // chmod -R روی node_modules در overlayfs سرور کند است و مجوزی را عوض نمی‌کند؛
+  // COPY/npm ci با umask ۰۲۲ خودش ۰۶۴۴/۰۷۵۵ می‌سازد. فقط خطوط دستور بررسی
+  // می‌شوند تا متن توضیحیِ کامنت‌ها باعث مثبت کاذب نشود.
+  const instructionLines = migratorStage
+    .split('\n')
+    .filter((l) => !/^\s*#/.test(l))
+    .join('\n');
+  assert.doesNotMatch(instructionLines, /chmod\s+-R\s+a\+rX\s+\/app/);
+  // اما مالکیت دایرکتوری /app برای نوشتن فایل credential باید حفظ شود.
+  assert.match(instructionLines, /chown afaghmig:afaghmig \/app/);
+});
+
 t('گام verify-backup fail-stop است (بدون «|| echo» پوشاننده)', () => {
   assert.match(migratorStage, /AFAGH_REQUIRE_BACKUP=1/);
   assert.match(migratorStage, /set -e/);
