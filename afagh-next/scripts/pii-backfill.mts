@@ -78,7 +78,9 @@ const TABLES: TableSpec[] = [
     table: 'admissions_staging',
     fields: [
       { raw: 'nationalCode', enc: 'nationalCodeEnc', blind: 'nationalCodeBlindIndex', context: 'admissions_staging.nationalCode' },
-      { raw: 'mobile', enc: 'mobileEnc', blind: null, context: 'admissions_staging.mobile' },
+      // mobileEnc در schema.ts هست ولی در دیتابیس پروداکشن این ستون ساخته نشده
+      // (dry-run ۲۰۲۶-۱۲-۲۴: column "mobileEnc" does not exist) — پس از افزوده‌شدن
+      // ستون با migration، این فیلد را برگردانید.
     ],
   },
 ];
