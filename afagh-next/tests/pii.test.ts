@@ -13,6 +13,8 @@ import {
   maskPii,
   normalizePiiValue,
   piiKey,
+  piiUserFields,
+  USERS_NC_CONTEXT,
 } from '../src/lib/pii';
 
 let pass = 0;
@@ -155,6 +157,17 @@ ok(maskPii('0012345678') === '001*****78', 'ماسک: سه رقم اول + پن�
 ok(maskPii('00123456789') === '001*****89', 'طول خروجی برای کد ۱۱ رقمی هم ثابت است');
 ok(maskPii('12345') === '*****', 'کد کوتاه کاملاً ماسک می‌شود');
 ok(maskPii(null) === '—' && maskPii('') === '—', 'مقدار خالی → خط تیره');
+
+console.log('\n— piiUserFields (فیلدهای PII کاربر) —');
+{
+  const f = piiUserFields('0012345678');
+  ok(USERS_NC_CONTEXT === 'users.nationalCode', 'context کاربر ثابت و قفل‌شده است');
+  ok(!!f.nationalCodeEnc && isPiiCiphertext(f.nationalCodeEnc), 'رمزِ پاکت‌دار تولید می‌شود');
+  ok(decryptPii(f.nationalCodeEnc!) === '0012345678', 'رمزگشایی فیلد کاربر درست است');
+  ok(f.nationalCodeBlindIndex === blindIndex('0012345678', USERS_NC_CONTEXT), 'شاخص کور با context کاربر ساخته می‌شود');
+  ok(Object.keys(piiUserFields('')).length === 0 && Object.keys(piiUserFields(null)).length === 0, 'مقدار خالی → بدون فیلد (spread امن)');
+  ok(Object.keys(piiUserFields(f.nationalCodeEnc!)).length === 0, 'پاکتِ ازپیش‌رمزشده رمز دوباره نمی‌شود');
+}
 
 console.log('\n— fail-closed در پروداکشن —');
 withEnv({ NODE_ENV: 'production', [PII_KEY_ENV]: undefined }, () => {

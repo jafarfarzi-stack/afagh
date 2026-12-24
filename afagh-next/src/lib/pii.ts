@@ -294,6 +294,26 @@ function decryptWithKey(ivHex: string, tagHex: string, dataHex: string, key: Buf
  * مقدار نرمال‌شدهٔ خالی یا context خالی خطا می‌دهد تا ردیف‌های بی‌مقدار
  * شاخص مشترک نگیرند.
  */
+/** context دائمی شاخص کور کد ملی کاربران — با backfill پروداکشن قفل شده است */
+export const USERS_NC_CONTEXT = 'users.nationalCode';
+
+/**
+ * فیلدهای PII متناظر با کد ملی کاربر برای درج/به‌روزرسانی روی users:
+ * `{ nationalCodeEnc, nationalCodeBlindIndex }` — مقدار خالی یا پاکتِ
+ * ازپیش‌رمزشده چیزی برنمی‌گرداند (spread امن در values/set).
+ */
+export function piiUserFields(nc: string | null | undefined): {
+  nationalCodeEnc?: string;
+  nationalCodeBlindIndex?: string;
+} {
+  const v = String(nc ?? '').trim();
+  if (!v || isPiiCiphertext(v)) return {};
+  return {
+    nationalCodeEnc: encryptPii(v),
+    nationalCodeBlindIndex: blindIndex(v, USERS_NC_CONTEXT),
+  };
+}
+
 export function blindIndex(value: string | null | undefined, context: string): string {
   const normalized = normalizePiiValue(value);
   const ctx = String(context ?? '').trim();

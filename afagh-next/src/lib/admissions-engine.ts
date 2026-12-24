@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
+import { piiUserFields } from '@/lib/pii';
 import { hashPassword } from '@/lib/auth';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { createLogger, maskSecrets } from '@/lib/logger';
@@ -799,6 +800,7 @@ export async function assignStudentNumbers(
             .insert(users)
             .values({
               nationalCode,
+              ...piiUserFields(nationalCode),
               firstName: parsed.firstName || row.fullName?.split(' ')[0] || 'دانشجو',
               lastName: parsed.lastName || row.fullName?.split(' ').slice(1).join(' ') || 'پذیرفته‌شده',
               mobile: row.mobile || parsed.mobile || null,
@@ -1161,6 +1163,7 @@ export async function registerManualStudent(params: {
         .insert(users)
         .values({
           nationalCode: params.nationalCode,
+          ...piiUserFields(params.nationalCode),
           firstName: params.firstName,
           lastName: params.lastName,
           mobile: params.mobile,

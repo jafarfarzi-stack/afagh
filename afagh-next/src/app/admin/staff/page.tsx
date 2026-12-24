@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
+import { piiUserFields } from '@/lib/pii';
 import { departments, roles, staff, user_roles, users } from '@/db/schema';
 import { getSessionUser, hashPassword, requireRole } from '@/lib/auth';
 import { clearPermissionCache } from '@/lib/permissions-enforcer';
@@ -165,7 +166,7 @@ async function createStaffExpertAction(input: {
  const tempPassword = randomBytes(12).toString('base64url').slice(0, 16);
  const passwordHash = await hashPassword(tempPassword);
  const [u] = await db.insert(users).values({
- nationalCode: nc, firstName: fn, lastName: ln,
+ nationalCode: nc, ...piiUserFields(nc), firstName: fn, lastName: ln,
  fatherName: String(input.fatherName || '').trim() || null,
  birthCertNo: String(input.birthCertNo || '').trim() || null,
  gender: String(input.gender || '').trim() || null,

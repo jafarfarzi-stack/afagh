@@ -9,6 +9,7 @@
  */
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
+import { piiUserFields } from '@/lib/pii';
 import {
   academic_terms,
   course_offerings,
@@ -114,6 +115,7 @@ export async function ensureGradePersistence(meta: GradePersistenceMeta): Promis
         .insert(users)
         .values({
           nationalCode: syntheticNc,
+          ...piiUserFields(syntheticNc),
           firstName: st.fullName.split(' ')[0] || 'دانشجو',
           lastName: st.fullName.split(' ').slice(1).join(' ') || st.studentCode,
           passwordHash: '!demo-nologin', // این حساب هرگز مستقیم وارد نمی‌شود

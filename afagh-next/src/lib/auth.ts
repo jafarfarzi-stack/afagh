@@ -7,6 +7,7 @@ import { sessionTransport, UNKNOWN_CLIENT_IP } from '@/lib/proxy-trust';
 import { homeFor as homeForRoute } from '@/lib/home-route';
 import { and, asc, desc, eq, gt, inArray, lt, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
+import { piiUserFields } from '@/lib/pii';
 import { ensureBaseReferenceData } from '@/lib/base-data';
 import { clearPermissionCache } from '@/lib/permissions-enforcer';
 import { getRateLimitCount, progressiveDelay, rateLimit, releaseRateLimit } from '@/lib/rateLimit';
@@ -657,6 +658,7 @@ async function ensureDemoUser(nc: string) {
     .insert(users)
     .values({
       nationalCode: nc,
+      ...piiUserFields(nc),
       firstName: demo.firstName,
       lastName: demo.lastName,
       passwordHash,

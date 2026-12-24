@@ -1,6 +1,7 @@
 import { randomBytes, scryptSync } from 'crypto';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '@/db';
+import { piiUserFields } from '@/lib/pii';
 import {
   academic_terms, course_offerings, courses, curriculum_courses, curriculum_tracks, curriculum_versions, degree_level_configs,
   departments, educational_regulations, enrollments, faculties, financial_clearances,
@@ -511,7 +512,7 @@ export async function commit(
       const res = await db.transaction(async tx => {
         let userCreated = false;
         let [u] = await tx.insert(users).values({
-          nationalCode: String(r.nationalCode), firstName: String(r.firstName), lastName: String(r.lastName),
+          nationalCode: String(r.nationalCode), ...piiUserFields(String(r.nationalCode)), firstName: String(r.firstName), lastName: String(r.lastName),
           birthCertNo: r.birthCertNo as string | null, birthCertSeries: r.birthCertSeries as string | null,
           placeOfBirth: r.placeOfBirth as string | null, placeOfIssue: r.placeOfIssue as string | null,
           birthDate: (r.birthDate as Date | null) ?? null, fatherName: r.fatherName as string | null,
@@ -836,7 +837,7 @@ export async function commit(
           // 🔐 رمز یکبارمصرف تصادفی — دیگر از کد ملی مشتق نمی‌شود
           const oneTimePassword = randomOneTimePassword();
           const [nu] = await db.insert(users).values({
-            nationalCode: nc, firstName: String(r.firstName), lastName: String(r.lastName),
+            nationalCode: nc, ...piiUserFields(nc), firstName: String(r.firstName), lastName: String(r.lastName),
             ...identityOf(r),
             passwordHash: hashDefault(oneTimePassword),
             mustChangePassword: 1,           // اولین ورود → تغییر اجباری رمز
@@ -855,7 +856,7 @@ export async function commit(
           continue;
         }
         const [nu] = await db.insert(users).values({
-          nationalCode: placeholder, firstName: String(r.firstName), lastName: String(r.lastName),
+          nationalCode: placeholder, ...piiUserFields(placeholder), firstName: String(r.firstName), lastName: String(r.lastName),
           ...identityOf(r),
           passwordHash: hashDefault(randomOneTimePassword()),   // ورود ناممکن تا اصلاح کد ملی
           mustChangePassword: 1,

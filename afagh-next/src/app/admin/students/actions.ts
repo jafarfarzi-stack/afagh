@@ -4,6 +4,7 @@ import { actionFail } from '@/lib/error-engine';
 import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
+import { piiUserFields } from '@/lib/pii';
 import { academic_terms, course_offerings, courses, educational_regulations, enrollments, legacy_code_maps, legacy_grades, roles, staff, student_term_states, students, term_status_types, universities, user_roles, users, sessions, signature_otps, doc_sign_otps, grade_submission_otps } from '@/db/schema';
 import { and, desc, eq, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import { hashPassword, requireRole } from '@/lib/auth';
@@ -730,7 +731,7 @@ export async function createStaffExpertAction(input: {
       const passwordHash = await hashPassword(tempPassword);
       const [u] = await db.insert(users).values({
         universityId: uni.id,
-        nationalCode: nc, firstName: fn, lastName: ln,
+        nationalCode: nc, ...piiUserFields(nc), firstName: fn, lastName: ln,
         fatherName: String(input.fatherName || '').trim() || null,
         birthCertNo: String(input.birthCertNo || '').trim() || null,
         gender: String(input.gender || '').trim() || null,
@@ -1233,7 +1234,7 @@ export async function updateStudentProfileAction(
       if (hit) userSet.issuePlaceCode = hit.cityCode;
     }
     if (Object.keys(userSet).length) {
-      await db.update(users).set(userSet as never).where(eq(users.id, row.userId));
+      await db.update(users).set({ ...(typeof userSet.nationalCode === 'string' && userSet.nationalCode ? piiUserFields(userSet.nationalCode) : {}), ...userSet } as never).where(eq(users.id, row.userId));
     }
     const stuSet: Record<string, unknown> = {};
     const ss = [
@@ -1368,7 +1369,7 @@ export async function updateStaffProfileAction(
       }
     }
     if (Object.keys(userSet).length) {
-      await db.update(users).set(userSet as never).where(eq(users.id, row.userId));
+      await db.update(users).set({ ...(typeof userSet.nationalCode === 'string' && userSet.nationalCode ? piiUserFields(userSet.nationalCode) : {}), ...userSet } as never).where(eq(users.id, row.userId));
     }
     // ── staff ──
     const staffSet: Record<string, unknown> = {};
