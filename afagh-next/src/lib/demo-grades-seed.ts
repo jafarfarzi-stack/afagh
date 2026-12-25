@@ -7,9 +7,9 @@
  * ثبت‌نام) را می‌سازد — فقط در isDemoMode()؛ در production داده‌ها از قبل
  * seed شده‌اند و این مسیر هرگز اجرا نمی‌شود.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import { db } from '@/db';
-import { piiUserFields } from '@/lib/pii';
+import { piiUserFields, userNcBlindIndex } from '@/lib/pii';
 import {
   academic_terms,
   course_offerings,
@@ -109,7 +109,11 @@ export async function ensureGradePersistence(meta: GradePersistenceMeta): Promis
     // کد ملی مصنوعی ۱۰ رقمی یکتا برای حساب دموی این دانشجو
     const syntheticNc = ('9' + st.studentCode).slice(0, 10).padEnd(10, '0');
 
-    let [u] = await db.select().from(users).where(eq(users.nationalCode, syntheticNc)).limit(1);
+    const syntheticBlind = userNcBlindIndex(syntheticNc);
+    const ncCond = syntheticBlind
+      ? or(eq(users.nationalCodeBlindIndex, syntheticBlind), eq(users.nationalCode, syntheticNc))
+      : eq(users.nationalCode, syntheticNc);
+    let [u] = await db.select().from(users).where(ncCond).limit(1);
     if (!u) {
       [u] = await db
         .insert(users)
@@ -123,7 +127,7 @@ export async function ensureGradePersistence(meta: GradePersistenceMeta): Promis
         })
         .onConflictDoNothing()
         .returning();
-      if (!u) [u] = await db.select().from(users).where(eq(users.nationalCode, syntheticNc)).limit(1);
+      if (!u) [u] = await db.select().from(users).where(ncCond).limit(1);
     }
     if (u) {
       // نقش دانشجو را تضمین کن (roles از قبل seed شده‌اند — فقط در دمو)

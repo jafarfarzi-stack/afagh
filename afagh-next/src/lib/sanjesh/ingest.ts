@@ -23,7 +23,7 @@ import {
   students,
 } from '@/db/schema';
 import { universityScope } from './access';
-import { blindIndex, encryptPii } from '@/lib/pii';
+import { blindIndex, decryptPii, encryptPii, userNcBlindIndex } from '@/lib/pii';
 import { buildRowPayload, parseSanjeshFile, rowFingerprint, type SanjeshParseResult } from './parse';
 import { detectTemplateFuzzy, type SanjeshTemplate } from './templates';
 import { detectTemplateKeyByColumnCount, loadTemplateByKey, templateIdOf } from './template-store';
@@ -353,19 +353,22 @@ export async function matchFileRows(fileId: number): Promise<{
     : sql``;
 
   // تطبیق روی users.nationalCode است، نه persons (که در runtime ساخته نمی‌شود).
+  const blinds = codes.map((c) => userNcBlindIndex(c)).filter((b): b is string => !!b);
   const found = await db.execute(sql`
-    SELECT u."nationalCode" AS nc, s."id" AS sid
+    SELECT u."nationalCode" AS nc, u."nationalCodeEnc" AS enc, s."id" AS sid
       FROM "users" u
       JOIN "students" s ON s."userId" = u."id"
-     WHERE u."nationalCode" IN (${sql.join(codes.map((c) => sql`${c}`), sql`, `)})
+     WHERE (u."nationalCode" IN (${sql.join(codes.map((c) => sql`${c}`), sql`, `)})
+       ${blinds.length ? sql`OR u."nationalCodeBlindIndex" IN (${sql.join(blinds.map((b) => sql`${b}`), sql`, `)})` : sql``})
        ${uniFilter}
   `);
 
   const byCode = new Map<string, number[]>();
-  for (const r of (found.rows ?? []) as { nc: string; sid: number }[]) {
-    const list = byCode.get(r.nc) ?? [];
+  for (const r of (found.rows ?? []) as { nc: string; enc: string | null; sid: number }[]) {
+    const code = decryptPii(r.enc) || r.nc;
+    const list = byCode.get(code) ?? [];
     list.push(Number(r.sid));
-    byCode.set(r.nc, list);
+    byCode.set(code, list);
   }
 
   let matched = 0;

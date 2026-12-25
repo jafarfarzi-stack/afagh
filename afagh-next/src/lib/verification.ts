@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { eq, sql, and, desc } from 'drizzle-orm';
+import { eq, sql, and, desc, or } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   academic_terms, course_offerings, courses, degree_level_configs, exam_course_packets, exam_halls,
@@ -14,7 +14,7 @@ import { getStudentFinance } from '@/lib/finance-engine/student-detail';
 import { currentTermFor } from '@/lib/terms';
 import { ledgerBalance } from '@/lib/ledger-balance';
 import { createLogger } from '@/lib/logger';
-import { decryptPii } from '@/lib/pii';
+import { decryptPii, userNcBlindIndex } from '@/lib/pii';
 
 const ncOf = (row: { nationalCode?: string | null; nationalCodeEnc?: string | null }) => decryptPii(row.nationalCodeEnc) || row.nationalCode || '';
 
@@ -111,7 +111,7 @@ async function resolveTargetStudentId(
   if (!uid) return null;
 
   // پرونده باید مالِ همین شخص باشد: همان کاربر، یا همان کد ملی
-  const samePerson = sql`(${students.userId} = ${uid} OR ${users.nationalCode} = (select "nationalCode" from users where id = ${uid}))`;
+  const samePerson = sql`(${students.userId} = ${uid} OR ${users.nationalCode} = (select "nationalCode" from users where id = ${uid}) OR ${users.nationalCodeBlindIndex} = (select "nationalCodeBlindIndex" from users where id = ${uid}))`;
 
   if (sid) {
     const pinned = await db
@@ -711,7 +711,7 @@ export async function verifyEnrollConfirm(rawToken: string): Promise<EnrollConfi
           join course_offerings o on o.id = en."offeringId"
           join students s on s.id = en."studentId"
           join users u on u.id = s."userId"
-         where u."nationalCode" = ${nc}
+         where (u."nationalCode" = ${nc} or u."nationalCodeBlindIndex" = ${userNcBlindIndex(nc)})
            and o."termId" = ${term.id}
            and en.status <> 'DROPPED'
          group by en."studentId"
@@ -1082,7 +1082,7 @@ export async function verifyTranscript(rawToken: string): Promise<TranscriptVeri
         .innerJoin(users, eq(users.id, students.userId))
         .leftJoin(degree_level_configs, eq(degree_level_configs.id, students.degreeLevelId))
         .where(and(
-          eq(users.nationalCode, nc),
+          (() => { const b = userNcBlindIndex(nc); return b ? or(eq(users.nationalCodeBlindIndex, b), eq(users.nationalCode, nc)) : eq(users.nationalCode, nc); })(),
           sql`"students"."id" <> ${stu.studentId}`,
         ))
         .orderBy(desc(students.entryYear), desc(students.id))

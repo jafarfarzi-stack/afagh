@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
-import { piiUserFields } from '@/lib/pii';
+import { piiUserFields, userNcBlindIndex } from '@/lib/pii';
 import { departments, roles, staff, user_roles, users } from '@/db/schema';
 import { getSessionUser, hashPassword, requireRole } from '@/lib/auth';
 import { clearPermissionCache } from '@/lib/permissions-enforcer';
@@ -154,9 +154,13 @@ async function createStaffExpertAction(input: {
  try {
  const { getCurrentUniversity } = await import('@/lib/university-scope');
  const uni = await getCurrentUniversity().catch(() => null);
+ const ncBlind = userNcBlindIndex(nc);
+ const ncCond = ncBlind
+ ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nc))
+ : eq(users.nationalCode, nc);
  const dupNc = uni
- ? await db.select({ id: users.id }).from(users).where(and(eq(users.nationalCode, nc), eq(users.universityId, uni.id))).limit(1)
- : await db.select({ id: users.id }).from(users).where(eq(users.nationalCode, nc)).limit(1);
+ ? await db.select({ id: users.id }).from(users).where(and(ncCond, eq(users.universityId, uni.id))).limit(1)
+ : await db.select({ id: users.id }).from(users).where(ncCond).limit(1);
  if (dupNc.length) return { ok: false, error: 'کاربری با این کد ملی از قبل وجود دارد.' };
  const dupSc = uni
  ? await db.select({ id: staff.id }).from(staff).where(and(eq(staff.staffCode, sc), eq(staff.universityId, uni.id))).limit(1)

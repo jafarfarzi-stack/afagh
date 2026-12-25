@@ -1,6 +1,7 @@
 import 'server-only';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, or } from 'drizzle-orm';
 import { db } from '@/db';
+import { userNcBlindIndex } from '@/lib/pii';
 import { users } from '@/db/schema';
 import { sha256 } from '@/lib/auth';
 import { appendAudit } from '@/lib/audit';
@@ -129,10 +130,13 @@ export async function finishGovSso(codeRaw: unknown, stateRaw: unknown): Promise
   }
 
   // ── تطبیق با حساب‌های فعال (کد ملی یکتا نیست: یک شخص ممکن است چند حساب داشته باشد) ──
+  const ncBlind = userNcBlindIndex(nc);
   const rows = await db
     .select({ id: users.id, isActive: users.isActive })
     .from(users)
-    .where(eq(users.nationalCode, nc))
+    .where(ncBlind
+      ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nc))
+      : eq(users.nationalCode, nc))
     .orderBy(asc(users.id));
   const active = rows.filter((r) => r.isActive);
 

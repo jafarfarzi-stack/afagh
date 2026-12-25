@@ -314,6 +314,20 @@ export function piiUserFields(nc: string | null | undefined): {
   };
 }
 
+/**
+ * شاخص کور کد ملی برای جستجوی برابری — مقدار خالی/پاکتِ ازپیش‌رمزشده
+ * `null` برمی‌گرداند تا فراخوان فقط شاخهٔ خامِ انتقالی را جستجو کند.
+ */
+export function userNcBlindIndex(nc: string | null | undefined): string | null {
+  const v = String(nc ?? '').trim();
+  if (!v || isPiiCiphertext(v)) return null;
+  try {
+    return blindIndex(v, USERS_NC_CONTEXT);
+  } catch {
+    return null;
+  }
+}
+
 export function blindIndex(value: string | null | undefined, context: string): string {
   const normalized = normalizePiiValue(value);
   const ctx = String(context ?? '').trim();

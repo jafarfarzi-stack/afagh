@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { piiUserFields } from '@/lib/pii';
+import { decryptPii, piiUserFields, userNcBlindIndex } from '@/lib/pii';
 import { hashPassword } from '@/lib/auth';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { createLogger, maskSecrets } from '@/lib/logger';
@@ -782,10 +782,16 @@ export async function assignStudentNumbers(
     try {
       const result = await db.transaction(async tx => {
         // ۱. بررسی یا ایجاد کاربر پلی‌مورفیک (Unified User) — در سطح دانشگاه
+        const ncBlind = userNcBlindIndex(nationalCode);
         let [user] = await tx
           .select()
           .from(users)
-          .where(and(eq(users.nationalCode, nationalCode), eq(users.universityId, universityId)))
+          .where(and(
+            ncBlind
+              ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nationalCode))
+              : eq(users.nationalCode, nationalCode),
+            eq(users.universityId, universityId),
+          ))
           .limit(1);
 
         let generatedPassword: string | null = null;
@@ -1150,10 +1156,16 @@ export async function registerManualStudent(params: {
     }).catch(() => null);
 
     // ۱. ایجاد یا یافتن کاربر یکپارچه — در سطح دانشگاه
+    const paramsBlind = userNcBlindIndex(params.nationalCode);
     let [user] = await tx
       .select()
       .from(users)
-      .where(and(eq(users.nationalCode, params.nationalCode), eq(users.universityId, universityId)))
+      .where(and(
+        paramsBlind
+          ? or(eq(users.nationalCodeBlindIndex, paramsBlind), eq(users.nationalCode, params.nationalCode))
+          : eq(users.nationalCode, params.nationalCode),
+        eq(users.universityId, universityId),
+      ))
       .limit(1);
 
     if (!user) {
@@ -1240,9 +1252,11 @@ export async function findExistingRecordsForStaging(universityId: number | null)
   const ncs = [...new Set(rows.map(r => r.nationalCode))];
   if (ncs.length === 0) return [];
 
+  const ncBlinds = ncs.map((c) => userNcBlindIndex(c)).filter((b): b is string => !!b);
   const found = await db
     .select({
       nationalCode: users.nationalCode,
+      nationalCodeEnc: users.nationalCodeEnc,
       studentCode: students.studentCode,
       majorId: students.majorId,
       majorName: majors.name,
@@ -1256,15 +1270,18 @@ export async function findExistingRecordsForStaging(universityId: number | null)
     .innerJoin(users, eq(users.id, students.userId))
     .leftJoin(majors, eq(majors.id, students.majorId))
     .where(and(
-      inArray(users.nationalCode, ncs),
+      ncBlinds.length
+        ? or(inArray(users.nationalCodeBlindIndex, ncBlinds), inArray(users.nationalCode, ncs))
+        : inArray(users.nationalCode, ncs),
       universityId != null ? eq(users.universityId, universityId) : sql`true`,
     ));
 
   const byNc = new Map<string, typeof found>();
   for (const f of found) {
-    const list = byNc.get(f.nationalCode) ?? [];
+    const fNc = decryptPii(f.nationalCodeEnc) || f.nationalCode;
+    const list = byNc.get(fNc) ?? [];
     list.push(f);
-    byNc.set(f.nationalCode, list);
+    byNc.set(fNc, list);
   }
 
   // نام رشتهٔ «نگاشت‌شدهٔ» ردیف صف — برای تطبیق نام‌محور لازم است، چون جدول

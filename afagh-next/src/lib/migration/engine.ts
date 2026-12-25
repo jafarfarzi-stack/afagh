@@ -1,7 +1,7 @@
 import { randomBytes, scryptSync } from 'crypto';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import { db } from '@/db';
-import { piiUserFields } from '@/lib/pii';
+import { decryptPii, piiUserFields, userNcBlindIndex } from '@/lib/pii';
 import {
   academic_terms, course_offerings, courses, curriculum_courses, curriculum_tracks, curriculum_versions, degree_level_configs,
   departments, educational_regulations, enrollments, faculties, financial_clearances,
@@ -329,9 +329,13 @@ export async function dryRun(entity: Entity, tables: Table[], fileName: string, 
   const codes = rows.map(r => String(r.studentCode ?? ''));
 
   if (entity === 'student') {
-    const exUsers = await db.select({ c: users.nationalCode }).from(users).where(inArray(users.nationalCode, rows.map(r => String(r.nationalCode))));
+    const ncList = rows.map(r => String(r.nationalCode));
+    const ncBlinds = ncList.map((c) => userNcBlindIndex(c)).filter((b): b is string => !!b);
+    const exUsers = await db.select({ c: users.nationalCode, cEnc: users.nationalCodeEnc }).from(users).where(ncBlinds.length
+      ? or(inArray(users.nationalCodeBlindIndex, ncBlinds), inArray(users.nationalCode, ncList))
+      : inArray(users.nationalCode, ncList));
     const exStudents = await db.select({ c: students.studentCode }).from(students).where(inArray(students.studentCode, codes));
-    const u = new Set(exUsers.map(x => x.c)); const s = new Set(exStudents.map(x => x.c));
+    const u = new Set(exUsers.map(x => decryptPii(x.cEnc) || x.c)); const s = new Set(exStudents.map(x => x.c));
     for (const r of rows) {
       const dup = u.has(String(r.nationalCode)) || s.has(String(r.studentCode));
       if (dup) { report.existing++; report.warnings.push({ row: 0, msg: `${r.studentCode} از قبل موجود است — نادیده گرفته می‌شود.` }); }
@@ -522,7 +526,10 @@ export async function commit(
           mustChangePassword: 1,                        // اولین ورود → تغییر اجباری رمز
         }).onConflictDoNothing().returning({ id: users.id });
         if (!u) {
-          [u] = await tx.select({ id: users.id }).from(users).where(eq(users.nationalCode, String(r.nationalCode))).limit(1);
+          const rowBlind = userNcBlindIndex(String(r.nationalCode));
+          [u] = await tx.select({ id: users.id }).from(users).where(rowBlind
+            ? or(eq(users.nationalCodeBlindIndex, rowBlind), eq(users.nationalCode, String(r.nationalCode)))
+            : eq(users.nationalCode, String(r.nationalCode))).limit(1);
           if (r.photoFile) {
             await tx.update(users).set({ photoFileName: String(r.photoFile) })
               .where(and(eq(users.id, u.id), isNull(users.photoFileName)));
@@ -824,7 +831,10 @@ export async function commit(
       const nc = r.nationalCode as string | null;
       let userId: number | null = null;
       if (nc) {
-        const [exU] = await db.select({ id: users.id }).from(users).where(eq(users.nationalCode, nc)).limit(1);
+        const ncBlind = userNcBlindIndex(nc);
+        const [exU] = await db.select({ id: users.id }).from(users).where(ncBlind
+          ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nc))
+          : eq(users.nationalCode, nc)).limit(1);
         if (exU) {
           const [alreadyStaff] = await db.select({ id: staff.id }).from(staff).where(eq(staff.userId, exU.id)).limit(1);
           if (alreadyStaff) {
@@ -850,7 +860,10 @@ export async function commit(
         // بدون کد ملی: شناسهٔ جایگزینِ رزروشده تا ستون NOT NULL پر شود و
         // در عین حال هرگز با هویت واقعی کسی ادغام نشود.
         const placeholder = ('9' + staffCode.replace(/\D/g, '').padStart(9, '0')).slice(0, 10);
-        const [clash] = await db.select({ id: users.id }).from(users).where(eq(users.nationalCode, placeholder)).limit(1);
+        const placeholderBlind = userNcBlindIndex(placeholder);
+        const [clash] = await db.select({ id: users.id }).from(users).where(placeholderBlind
+          ? or(eq(users.nationalCodeBlindIndex, placeholderBlind), eq(users.nationalCode, placeholder))
+          : eq(users.nationalCode, placeholder)).limit(1);
         if (clash) {
           report.errors.push({ row: 0, msg: `استاد ${staffCode} بدون کد ملی است و شناسهٔ جایگزین «${placeholder}» قبلاً استفاده شده — کد ملی را در فایل کامل کنید.` });
           continue;

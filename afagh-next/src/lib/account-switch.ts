@@ -1,7 +1,8 @@
 'use server';
 
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
+import { userNcBlindIndex } from '@/lib/pii';
 import { staff, students, universities, users } from '@/db/schema';
 import { getSessionUser, issueSessionFor, verifyPassword } from '@/lib/auth';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
@@ -87,10 +88,16 @@ export async function getSiblingAccounts(): Promise<SiblingAccount[]> {
   if (!ncs.size) return [];
   const ncList = [...ncs];
 
+  const ncBlinds = ncList.map((c) => userNcBlindIndex(c)).filter((b): b is string => !!b);
   const byNc = await db
     .select({ id: users.id })
     .from(users)
-    .where(and(inArray(users.nationalCode, ncList), eq(users.isActive, 1)));
+    .where(and(
+      ncBlinds.length
+        ? or(inArray(users.nationalCodeBlindIndex, ncBlinds), inArray(users.nationalCode, ncList))
+        : inArray(users.nationalCode, ncList),
+      eq(users.isActive, 1),
+    ));
 
   const codes = new Set<string>();
   for (const nc of ncList) for (const c of NC_TO_CODES.get(nc) ?? []) codes.add(c);

@@ -4,7 +4,7 @@ import { actionFail } from '@/lib/error-engine';
 import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
-import { piiUserFields } from '@/lib/pii';
+import { decryptPii, piiUserFields, userNcBlindIndex } from '@/lib/pii';
 import { academic_terms, course_offerings, courses, educational_regulations, enrollments, legacy_code_maps, legacy_grades, roles, staff, student_term_states, students, term_status_types, universities, user_roles, users, sessions, signature_otps, doc_sign_otps, grade_submission_otps } from '@/db/schema';
 import { and, desc, eq, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import { hashPassword, requireRole } from '@/lib/auth';
@@ -698,8 +698,14 @@ export async function createStaffExpertAction(input: {
   const uni = await getCurrentUniversity().catch(() => null);
   if (!uni) return { ok: false, error: 'دانشگاه فعال نامشخص است.' };
   try {
+    const ncBlind = userNcBlindIndex(nc);
     const existingUser = await db.select({ id: users.id }).from(users)
-      .where(and(eq(users.nationalCode, nc), or(eq(users.universityId, uni.id), isNull(users.universityId))))
+      .where(and(
+        ncBlind
+          ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nc))
+          : eq(users.nationalCode, nc),
+        or(eq(users.universityId, uni.id), isNull(users.universityId)),
+      ))
       .limit(1);
 
     let userId: number;
@@ -1202,8 +1208,14 @@ export async function updateStudentProfileAction(
         return { ok: false, error: 'کد ملی باید ۱۰ رقم باشد.' };
       }
       if (nc) {
+        const ncBlind = userNcBlindIndex(nc);
         const dup = await db.select({ id: users.id }).from(users)
-          .where(and(eq(users.nationalCode, nc), ne(users.id, row.userId))).limit(1);
+          .where(and(
+            ncBlind
+              ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nc))
+              : eq(users.nationalCode, nc),
+            ne(users.id, row.userId),
+          )).limit(1);
         if (dup.length) return { ok: false, error: 'این کد ملی برای کاربر دیگری ثبت شده است.' };
       }
     }
@@ -1324,9 +1336,10 @@ export async function updateStaffProfileAction(
   if (!staffId || !patch || typeof patch !== 'object') return { ok: false, error: 'شناسهٔ پرونده یا مقادیر نامعتبر است.' };
   const uni = await getCurrentUniversity().catch(() => null);
   if (!uni) return { ok: false, error: 'دانشگاه فعال نامشخص است.' };
-  const [row] = await db.select({ userId: staff.userId, universityId: staff.universityId, nationalCode: users.nationalCode })
+  const [rowRaw] = await db.select({ userId: staff.userId, universityId: staff.universityId, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc })
     .from(staff).leftJoin(users, eq(users.id, staff.userId)).where(eq(staff.id, staffId)).limit(1);
-  if (!row) return { ok: false, error: 'پرونده یافت نشد.' };
+  if (!rowRaw) return { ok: false, error: 'پرونده یافت نشد.' };
+  const row = { ...rowRaw, nationalCode: decryptPii(rowRaw.nationalCodeEnc) || rowRaw.nationalCode };
   if (row.universityId !== null && row.universityId !== uni.id) {
     return { ok: false, error: 'پرونده متعلق به دانشگاه دیگری است.' };
   }

@@ -14,6 +14,7 @@ import {
   normalizePiiValue,
   piiKey,
   piiUserFields,
+  userNcBlindIndex,
   USERS_NC_CONTEXT,
 } from '../src/lib/pii';
 
@@ -167,6 +168,8 @@ console.log('\n— piiUserFields (فیلدهای PII کاربر) —');
   ok(f.nationalCodeBlindIndex === blindIndex('0012345678', USERS_NC_CONTEXT), 'شاخص کور با context کاربر ساخته می‌شود');
   ok(Object.keys(piiUserFields('')).length === 0 && Object.keys(piiUserFields(null)).length === 0, 'مقدار خالی → بدون فیلد (spread امن)');
   ok(Object.keys(piiUserFields(f.nationalCodeEnc!)).length === 0, 'پاکتِ ازپیش‌رمزشده رمز دوباره نمی‌شود');
+  ok(userNcBlindIndex('0012345678') === f.nationalCodeBlindIndex, 'شاخص کور جستجو با شاخص ذخیره‌شده یکی است');
+  ok(userNcBlindIndex('') === null && userNcBlindIndex(null) === null && userNcBlindIndex(f.nationalCodeEnc!) === null, 'مقدار خالی/پاکت → null (fallback خام)');
 }
 
 console.log('\n— fail-closed در پروداکشن —');
