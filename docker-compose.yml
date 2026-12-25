@@ -365,6 +365,8 @@ services:
     user: "10001:10001"
     volumes:
       - ./deploy/scheduler.sh:/scheduler.sh:ro
+      # تایم‌زون: ایمیج alpine ‏tzdata ندارد؛ zoneinfo هاست (Debian) را mount می‌کنیم تا TZ=Asia/Tehran در لاگ‌های scheduler هم به وقت تهران باشد.
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       # M-2: کلیدهای تولیدشده توسط migrator (seed-base) — ENV روی آن مقدم است
       - afagh_cron_secrets:/secrets:ro
     entrypoint: ["sh", "/scheduler.sh"]
