@@ -338,11 +338,11 @@ export async function matchFileRows(fileId: number): Promise<{
   if (!file) throw new Error('فایل یافت نشد.');
 
   const rows = await db
-    .select({ id: sanjesh_file_rows.id, nationalCode: sanjesh_file_rows.nationalCode })
+    .select({ id: sanjesh_file_rows.id, nationalCode: sanjesh_file_rows.nationalCode, nationalCodeEnc: sanjesh_file_rows.nationalCodeEnc })
     .from(sanjesh_file_rows)
     .where(and(eq(sanjesh_file_rows.fileId, fileId), eq(sanjesh_file_rows.matchStatus, 'PENDING')));
 
-  const codes = [...new Set(rows.map((r) => r.nationalCode).filter((c): c is string => Boolean(c)))];
+  const codes = [...new Set(rows.map((r) => decryptPii(r.nationalCodeEnc) || r.nationalCode).filter((c): c is string => Boolean(c)))];
   if (codes.length === 0) return { matched: 0, unmatched: rows.length, ambiguous: 0 };
 
   // کد ملی دانشجو در `persons` است؛ `students` از طریق personId وصل می‌شود.

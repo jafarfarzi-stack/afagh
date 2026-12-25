@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { decryptPii, piiUserFields, userNcBlindIndex } from '@/lib/pii';
+import { ADMISSIONS_STAGING_NC_CONTEXT, PERSONS_NC_CONTEXT, blindIndex, decryptPii, encryptPii, piiUserFields, userNcBlindIndex } from '@/lib/pii';
 import { hashPassword } from '@/lib/auth';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { createLogger, maskSecrets } from '@/lib/logger';
@@ -594,7 +594,8 @@ export async function parseAndStageSanjeshData(rawText: string, entryYear = 1405
 
   // کد ملی‌هایی که قبلاً stage شده‌اند — جلوگیری از ورود تکراری (idempotent)
   const existingCodes = new Set(
-    (await db.select({ nationalCode: admissions_staging.nationalCode }).from(admissions_staging)).map(r => r.nationalCode),
+    (await db.select({ nationalCode: admissions_staging.nationalCode, nationalCodeEnc: admissions_staging.nationalCodeEnc }).from(admissions_staging))
+      .map(r => decryptPii(r.nationalCodeEnc) || r.nationalCode),
   );
 
   const stagedResults: any[] = [];
@@ -641,6 +642,8 @@ export async function parseAndStageSanjeshData(rawText: string, entryYear = 1405
       .insert(admissions_staging)
       .values({
         nationalCode,
+        nationalCodeEnc: encryptPii(nationalCode),
+        nationalCodeBlindIndex: blindIndex(nationalCode, ADMISSIONS_STAGING_NC_CONTEXT),
         fullName: `${firstName} ${lastName}`,
         rawSanjeshData: JSON.stringify({
           firstName,
@@ -843,6 +846,8 @@ export async function assignStudentNumbers(
               .insert(persons)
               .values({
                 canonicalNationalCode: nationalCode,
+                canonicalNationalCodeEnc: encryptPii(nationalCode),
+                canonicalNationalCodeBlindIndex: blindIndex(nationalCode, PERSONS_NC_CONTEXT),
                 canonicalFirstName: user.firstName,
                 canonicalLastName: user.lastName,
                 canonicalFatherName: pf.fatherName || null,
@@ -1240,6 +1245,7 @@ export async function findExistingRecordsForStaging(universityId: number | null)
     .select({
       id: admissions_staging.id,
       nationalCode: admissions_staging.nationalCode,
+      nationalCodeEnc: admissions_staging.nationalCodeEnc,
       fullName: admissions_staging.fullName,
       mappedMajorId: admissions_staging.mappedMajorId,
       entryYear: admissions_staging.entryYear,
@@ -1249,7 +1255,7 @@ export async function findExistingRecordsForStaging(universityId: number | null)
     .from(admissions_staging)
     .where(inArray(admissions_staging.status, ['RESOLVED', 'REJECTED']));
 
-  const ncs = [...new Set(rows.map(r => r.nationalCode))];
+  const ncs = [...new Set(rows.map(r => decryptPii(r.nationalCodeEnc) || r.nationalCode))];
   if (ncs.length === 0) return [];
 
   const ncBlinds = ncs.map((c) => userNcBlindIndex(c)).filter((b): b is string => !!b);
@@ -1300,7 +1306,7 @@ export async function findExistingRecordsForStaging(universityId: number | null)
 
   return rows
     .map(r => {
-      const allExisting = byNc.get(r.nationalCode) ?? [];
+      const allExisting = byNc.get(decryptPii(r.nationalCodeEnc) || r.nationalCode) ?? [];
       const entryYear = r.entryYear || 1405;
 
       // فقط پرونده‌های «همان ورودی» ربطی به این پذیرش دارند. پروندهٔ ۱۴۰۱ یا ۱۳۹۹
@@ -1337,7 +1343,7 @@ export async function findExistingRecordsForStaging(universityId: number | null)
 
       return {
         stagingId: r.id,
-        nationalCode: r.nationalCode,
+        nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode,
         fullName: r.fullName,
         newMajorId: r.mappedMajorId,
         newMajorName: r.mappedMajorId != null ? (mappedMajorNames.get(r.mappedMajorId) ?? null) : null,

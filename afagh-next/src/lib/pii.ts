@@ -297,6 +297,12 @@ function decryptWithKey(ivHex: string, tagHex: string, dataHex: string, key: Buf
 /** context دائمی شاخص کور کد ملی کاربران — با backfill پروداکشن قفل شده است */
 export const USERS_NC_CONTEXT = 'users.nationalCode';
 
+/** context شاخص کور پروندهٔ هویت — قرارداد backfill (`scripts/pii-backfill.mts`) */
+export const PERSONS_NC_CONTEXT = 'persons.canonicalNationalCode';
+
+/** context شاخص کور صف پذیرش — قرارداد backfill؛ پورتال داوطلب هر دو context را جستجو می‌کند (ردیف‌های کپی‌شده از سنجش با context سنجش ساخته شده‌اند) */
+export const ADMISSIONS_STAGING_NC_CONTEXT = 'admissions_staging.nationalCode';
+
 /**
  * فیلدهای PII متناظر با کد ملی کاربر برای درج/به‌روزرسانی روی users:
  * `{ nationalCodeEnc, nationalCodeBlindIndex }` — مقدار خالی یا پاکتِ

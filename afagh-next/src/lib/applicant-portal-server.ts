@@ -14,7 +14,7 @@ import { appendAudit } from '@/lib/audit';
 import { createLogger } from '@/lib/logger';
 import { sendSms } from '@/lib/messaging';
 import { newOtpCode, otpDigest, otpEqual } from '@/lib/otp';
-import { blindIndex, decryptPii, encryptPii } from '@/lib/pii';
+import { ADMISSIONS_STAGING_NC_CONTEXT, blindIndex, decryptPii, encryptPii } from '@/lib/pii';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
 import {
   APPLICANT_COOKIE_NAME,
@@ -169,6 +169,8 @@ export async function requestApplicantAccess(nationalCodeRaw: unknown): Promise<
       inArray(admissions_staging.universityId, uniIds),
       or(
         eq(admissions_staging.nationalCodeBlindIndex, blind),
+        // ردیف‌های درج‌شدهٔ دستی با context صف ساخته می‌شوند، ردیف‌های کپی‌شده از سنجش با context سنجش
+        eq(admissions_staging.nationalCodeBlindIndex, blindIndex(nationalCode, ADMISSIONS_STAGING_NC_CONTEXT)),
         eq(admissions_staging.nationalCode, nationalCode),
       ),
     ))
