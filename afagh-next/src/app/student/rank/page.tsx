@@ -73,7 +73,7 @@ export default async function StudentRankPage() {
     <div className="space-y-4" dir="rtl">
       <MySummary snap={snapshot} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <CompareBar
           title="مقایسه با گروه هم‌رشته"
           label={snapshot.major.label}
@@ -84,6 +84,17 @@ export default async function StudentRankPage() {
           band={snapshot.major.band}
           averageGpa={snapshot.major.averageGpa}
           deltaFromAverage={snapshot.major.deltaFromAverage}
+        />
+        <CompareBar
+          title="مقایسه با هم‌ورودی‌ها"
+          label={snapshot.cohort.label}
+          gpa={snapshot.cohort.gpa}
+          rank={snapshot.cohort.rank}
+          total={snapshot.cohort.total}
+          percentile={snapshot.cohort.percentile}
+          band={snapshot.cohort.band}
+          averageGpa={snapshot.cohort.averageGpa}
+          deltaFromAverage={snapshot.cohort.deltaFromAverage}
         />
         <CompareBar
           title="مقایسه با کل دانشگاه"
@@ -107,8 +118,9 @@ export default async function StudentRankPage() {
       </div>
 
       <p className="text-3xs font-bold text-slate-400">
-        دامنهٔ مقایسه: «هم‌رشته» یعنی همان دانشگاه، همان رشته و همان مقطع؛ «کل دانشگاه» یعنی همهٔ
-        دانشجویان همان دانشگاه که معدل معتبر دارند.
+        دامنهٔ مقایسه: «هم‌رشته» یعنی همان دانشگاه، همان رشته و همان مقطع؛ «هم‌ورودی» یعنی همان
+        دانشگاه و همان سال/نیمسال ورود (همهٔ رشته‌ها)؛ «کل دانشگاه» یعنی همهٔ دانشجویان همان
+        دانشگاه که معدل معتبر دارند.
       </p>
     </div>
   );
