@@ -50,6 +50,16 @@ const BOTTOM_TABS: { href: string; label: string }[] = [
   { href: '/professor/grades', label: 'نمرات' },
 ];
 
+/** مقصدهای پرتکرار/زمان‌حساس: بالای شیتِ «بیشتر» می‌نشینند تا با یک لمس برسند
+ *  (کلاس آنلاین و پیام روزانه‌اند؛ اعتراض و امضای قرارداد مهلت‌دارند). */
+const PINNED_QUICK: { href: string; label: string; icon: string }[] = [
+  { href: '/professor/virtual-classes', label: 'کلاس آنلاین', icon: '📡' },
+  { href: '/professor/messages', label: 'پیام‌ها', icon: '✉️' },
+  { href: '/admin/exam-reviews', label: 'اعتراض و بازبینی', icon: '⚖️' },
+  { href: '/professor/finance-documents', label: 'قرارداد و اسناد', icon: '📑' },
+  { href: '/professor/availability', label: 'ساعات حضور', icon: '⏰' },
+];
+
 export default function ProfessorNav({
   terms,
   selectedId,
@@ -84,8 +94,9 @@ export default function ProfessorNav({
      صفحهٔ مقصد سر جایش است). مقصدهای ثابتِ نوار پایین از شیت حذف می‌شوند
      تا شیت فقط «سایر مقاصد» باشد و هر مقصد حداکثر دو کلیک فاصله داشته باشد. */
   const bottomHrefSet = new Set(BOTTOM_TABS.map(t => t.href));
+  const pinnedHrefSet = new Set(PINNED_QUICK.map(t => t.href));
   const sheetGroups = PROFESSOR_GROUPS
-    .map(g => ({ ...g, items: g.items.filter(it => !bottomHrefSet.has(it.href)) }))
+    .map(g => ({ ...g, items: g.items.filter(it => !bottomHrefSet.has(it.href) && !pinnedHrefSet.has(it.href)) }))
     .filter(g => g.items.length > 0);
 
   const renderSheetItem = (n: NavItem) => {
@@ -236,6 +247,31 @@ export default function ProfessorNav({
                 groupTitle={groupTitle}
                 siblings={siblings}
               />
+            </div>
+            {/* ردیف پرتکرارها: مقصدهای روزانه/مهلت‌دار بالای گروه‌ها */}
+            <div className="px-2 pt-2">
+              <p className="px-3 pb-1.5 text-2xs font-black text-slate-400 dark:text-slate-500">پرتکرارها</p>
+              <div className="grid grid-cols-5 gap-1.5">
+                {PINNED_QUICK.map(n => {
+                  const active = isActive(n);
+                  return (
+                    <Link prefetch={false}
+                      key={n.href}
+                      href={n.href}
+                      onClick={() => setOpen(false)}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center transition active:scale-95 ${
+                        active
+                          ? 'bg-indigo-700 text-white shadow-md'
+                          : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200'
+                      }`}
+                    >
+                      <span aria-hidden className="text-base leading-none">{n.icon}</span>
+                      <span className="text-3xs leading-tight font-bold">{n.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
             <div className="p-2 space-y-1">
               {sheetGroups.map(g => (
