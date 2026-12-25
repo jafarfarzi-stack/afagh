@@ -1,0 +1,192 @@
+/**
+ * منطق خالص موتور طرح سؤال (بدون React): پارس متن انبوه، اعتبارسنجی و تبدیل
+ * به ردیف قالب ۹شیتی. وابسته به مرورگر/Node نیست و به‌صورت مستقل تست می‌شود.
+ */
+import { buildBrowserXlsx } from '@/lib/browser-xlsx';
+import {
+  BASE_HEAD, BASE_WIDTHS, COMMON_HEAD, COMMON_WIDTHS,
+  QUESTION_BANK_TEMPLATE_SHEETS, type TemplateSheetSpec,
+} from '@/lib/online-exam-template-spec';
+import type { QuestionType } from '@/lib/online-exam-types';
+
+export const AUTHORING_TYPES: { value: QuestionType; label: string; sheet: string; hint: string }[] = [
+  { value: 'MCQ_SINGLE', label: 'چندگزینه‌ای تک‌پاسخ', sheet: 'چندگزینه تک', hint: 'صورت سؤال ⇥ گزینه1 ⇥ گزینه2 ⇥ گزینه3 ⇥ گزینه4 ⇥ A' },
+  { value: 'MCQ_MULTI', label: 'چندگزینه‌ای چندپاسخ', sheet: 'چندگزینه چند', hint: 'صورت سؤال ⇥ گزینه1 ⇥ گزینه2 ⇥ گزینه3 ⇥ گزینه4 ⇥ A,B' },
+  { value: 'TRUE_FALSE', label: 'درست / غلط', sheet: 'درست غلط', hint: 'صورت سؤال ⇥ درست (یا غلط)' },
+  { value: 'SHORT_ANSWER', label: 'پاسخ کوتاه', sheet: 'پاسخ کوتاه', hint: 'صورت سؤال ⇥ پاسخ1|پاسخ2' },
+  { value: 'NUMERICAL', label: 'عددی', sheet: 'عددی', hint: 'صورت سؤال ⇥ 36 ⇥ تلورانس (اختیاری)' },
+  { value: 'MATCHING', label: 'جورکردن', sheet: 'جورکردن', hint: 'صورت سؤال ⇥ ایران=تهران;فرانسه=پاریس' },
+  { value: 'ORDERING', label: 'مرتبسازی', sheet: 'مرتبسازی', hint: 'صورت سؤال ⇥ مورد1|مورد2|مورد3' },
+  { value: 'ESSAY', label: 'تشریحی (تصحیح دستی)', sheet: 'تشریحی', hint: 'فقط صورت سؤال در هر خط' },
+  { value: 'DESCRIPTION', label: 'توضیح / راهنما', sheet: 'توضیح', hint: 'فقط متن راهنما در هر خط' },
+];
+
+export const SPEC_BY_TYPE = new Map<string, TemplateSheetSpec>(
+  QUESTION_BANK_TEMPLATE_SHEETS.map(s => [AUTHORING_TYPES.find(t => t.sheet === s.name)?.value ?? '', s]),
+);
+export const TYPE_BY_VALUE = new Map(AUTHORING_TYPES.map(t => [t.value, t]));
+
+export interface Draft {
+  id: string;
+  type: QuestionType;
+  stem: string;
+  options: string[];
+  correct: string;
+  answer: string;
+  tolerance: string;
+  pairs: string;
+  order: string;
+  score: number;
+  negativeScore: number;
+  difficulty: number | null;
+  tags: string;
+  explanation: string;
+  course: string;
+  status: 'DRAFT' | 'APPROVED';
+}
+
+export const emptyDraft = (type: QuestionType = 'MCQ_SINGLE'): Draft => ({
+  id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  type, stem: '', options: ['', '', '', ''], correct: '',
+  answer: '', tolerance: '', pairs: '', order: '',
+  score: 1, negativeScore: 0, difficulty: null,
+  tags: '', explanation: '', course: '', status: 'DRAFT',
+});
+
+/**
+ * جداکنندهٔ Tab گاهی هنگام کپی از صفحه به ⇥ (U+21E5) یا چند فاصله تبدیل می‌شود.
+ * پیش از تقسیم، آن‌ها را به Tab حقیقی برمی‌گردانیم تا خط طبق انتظار پارس شود.
+ */
+export function normalizeDelimiterLine(line: string, delimiter: string): string {
+  if (delimiter !== '\t') return line;
+  let out = line.replace(/\u21E5/g, '\t');
+  if (!out.includes('\t')) out = out.replace(/ {2,}|\u00A0{2,}/g, '\t');
+  return out;
+}
+
+export function splitDelimited(line: string, delimiter: string): string[] {
+  const out: string[] = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (ch === '"') {
+      if (quoted && line[i + 1] === '"') { field += '"'; i++; }
+      else quoted = !quoted;
+    } else if (!quoted && line.startsWith(delimiter, i)) {
+      out.push(field.trim()); field = ''; i += delimiter.length - 1;
+    } else field += ch;
+  }
+  out.push(field.trim());
+  return out;
+}
+
+export function parseBulkLine(line: string, type: QuestionType, delimiter: string, base: Draft): Draft {
+  const parts = splitDelimited(normalizeDelimiterLine(line, delimiter), delimiter);
+  const d: Draft = { ...base, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, type };
+  const [stem, ...rest] = parts;
+  d.stem = stem ?? '';
+  switch (type) {
+    case 'MCQ_SINGLE':
+    case 'MCQ_MULTI': {
+      const normalized = rest.map(r => r.toUpperCase().replace(/الف/g, 'A').replace(/ب/g, 'B').replace(/ج/g, 'C').replace(/د/g, 'D'));
+      const keyIdx = normalized.findIndex((v, idx) => idx > 0 && /^[A-F](?:[,|][A-F])*$/.test(v));
+      if (keyIdx > 0) {
+        d.options = rest.slice(0, keyIdx).slice(0, 4);
+        d.correct = normalized[keyIdx]!;
+      } else {
+        d.options = rest.slice(0, 4);
+        d.correct = normalized[4] ?? '';
+      }
+      break;
+    }
+    case 'TRUE_FALSE':
+      d.correct = rest[0] ?? '';
+      break;
+    case 'SHORT_ANSWER':
+      d.answer = rest[0] ?? '';
+      break;
+    case 'NUMERICAL':
+      d.answer = rest[0] ?? '';
+      d.tolerance = rest[1] ?? '';
+      break;
+    case 'MATCHING':
+      d.pairs = rest.join(';');
+      break;
+    case 'ORDERING':
+      d.order = rest.join('|');
+      break;
+    default:
+      break;
+  }
+  return d;
+}
+
+export function validateDraft(d: Draft): string[] {
+  const e: string[] = [];
+  if (!d.stem.trim()) e.push('صورت سؤال خالی است.');
+  if (d.score < 0) e.push('بارم نمی‌تواند منفی باشد.');
+  if (d.type === 'MCQ_SINGLE' || d.type === 'MCQ_MULTI') {
+    const opts = d.options.filter(x => x.trim());
+    if (opts.length < 2) e.push('حداقل دو گزینه لازم است.');
+    const keys = d.correct.split(/[,|،]/).map(x => x.trim().toUpperCase()).filter(Boolean);
+    if (!keys.length) e.push('پاسخ صحیح را بنویسید (مثلاً A یا A,B).');
+    if (d.type === 'MCQ_SINGLE' && keys.length > 1) e.push('تک‌پاسخ فقط یک کلید دارد.');
+    if (keys.some(k => !/^[A-F]$/.test(k) || 'ABCDEF'.indexOf(k) >= opts.length)) e.push('کلید به گزینهٔ موجود اشاره نمی‌کند.');
+  } else if (d.type === 'TRUE_FALSE') {
+    if (!['درست', 'صحیح', 'true', '1', 'غلط', 'نادرست', 'false', '0'].includes(d.correct.trim().toLowerCase())) {
+      e.push('پاسخ را «درست» یا «غلط» بگذارید.');
+    }
+  } else if (d.type === 'SHORT_ANSWER') {
+    if (!d.answer.trim()) e.push('ستون پاسخ را پر کنید (چند پاسخ با |).');
+  } else if (d.type === 'NUMERICAL') {
+    const vals = d.answer.split(/[|,،]/).map(x => Number(x.trim())).filter(Number.isFinite);
+    if (!vals.length) e.push('پاسخ عددی معتبر بدهید.');
+    if (d.tolerance && !Number.isFinite(Number(d.tolerance))) e.push('تلورانس باید عدد باشد.');
+  } else if (d.type === 'MATCHING') {
+    const pairs = d.pairs.split(';').filter(p => /=/.test(p));
+    if (pairs.length < 2) e.push('حداقل دو جفت به شکل «چپ=راست;چپ۲=راست۲» لازم است.');
+  } else if (d.type === 'ORDERING') {
+    const items = d.order.split('|').map(x => x.trim()).filter(Boolean);
+    if (items.length < 2) e.push('حداقل دو مورد با | جدا کنید.');
+  }
+  return e;
+}
+
+export function draftToRow(d: Draft): (string | number)[] {
+  const spec = SPEC_BY_TYPE.get(d.type)!;
+  const specific: (string | number)[] = spec.specific.map(col => {
+    if (/^گزینه\s*\d+$/.test(col)) {
+      return d.options[Number(col.replace(/\D/g, '')) - 1] ?? '';
+    }
+    if (col === 'پاسخ صحیح') return d.correct;
+    if (col === 'پاسخ') return d.answer;
+    if (col === 'تلورانس') return d.tolerance;
+    if (col === 'جفت ها') return d.pairs;
+    if (col === 'ترتیب صحیح') return d.order;
+    return '';
+  });
+  return [
+    spec.type, d.stem, ...specific,
+    d.score, d.negativeScore, d.difficulty ?? '', d.tags,
+    d.explanation, d.course, d.status,
+  ];
+}
+
+export function buildDraftsXlsx(drafts: Draft[]): Uint8Array {
+  const bySheet = new Map<string, Draft[]>();
+  for (const d of drafts) {
+    const s = TYPE_BY_VALUE.get(d.type)?.sheet ?? 'سوالات';
+    bySheet.set(s, [...(bySheet.get(s) ?? []), d]);
+  }
+  return buildBrowserXlsx(QUESTION_BANK_TEMPLATE_SHEETS
+    .filter(s => bySheet.has(s.name))
+    .map(s => ({
+      name: s.name,
+      rows: [
+        [...BASE_HEAD, ...s.specific, ...COMMON_HEAD],
+        ...bySheet.get(s.name)!.map(draftToRow),
+      ],
+      widths: [...BASE_WIDTHS, ...s.widths, ...COMMON_WIDTHS],
+    })));
+}
