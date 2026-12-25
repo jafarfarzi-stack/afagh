@@ -23,7 +23,7 @@ import {
   students,
 } from '@/db/schema';
 import { universityScope } from './access';
-import { blindIndex, decryptPii, encryptPii, userNcBlindIndex } from '@/lib/pii';
+import { ADMISSIONS_STAGING_NC_CONTEXT, blindIndex, decryptPii, encryptPii, userNcBlindIndex } from '@/lib/pii';
 import { buildRowPayload, parseSanjeshFile, rowFingerprint, type SanjeshParseResult } from './parse';
 import { detectTemplateFuzzy, type SanjeshTemplate } from './templates';
 import { detectTemplateKeyByColumnCount, loadTemplateByKey, templateIdOf } from './template-store';
@@ -478,10 +478,14 @@ export async function stageMatchedRows(fileId: number): Promise<{ staged: number
       majorGroup: f.fieldTitle ?? '',
       universityCode: f.universityCode ?? '',
     });
+    // شاخص کور صف پذیرش با context خودش ساخته می‌شود (نه کپیِ شاخص سنجش) تا
+    // یک قرارداد یکتا برای admissions_staging داشته باشیم؛ ردیف‌های قدیمی با
+    // --reindex-blind در scripts/pii-backfill.mts یکسان‌سازی می‌شوند.
+    const stagingNc = decryptPii(r.nationalCodeEnc) || r.nationalCode || '';
     const payload = {
       nationalCode: r.nationalCode ?? '',
       nationalCodeEnc: r.nationalCodeEnc,
-      nationalCodeBlindIndex: r.nationalCodeBlindIndex,
+      nationalCodeBlindIndex: stagingNc ? blindIndex(stagingNc, ADMISSIONS_STAGING_NC_CONTEXT) : null,
       rawSanjeshData,
       profileJson: JSON.stringify({ fields: f, columns: (r.dataJson as { columns?: unknown })?.columns ?? {} }),
       fullName: r.fullName,

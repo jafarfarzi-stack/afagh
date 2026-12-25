@@ -16,6 +16,8 @@ import {
   piiUserFields,
   userNcBlindIndex,
   USERS_NC_CONTEXT,
+  PERSONS_NC_CONTEXT,
+  ADMISSIONS_STAGING_NC_CONTEXT,
 } from '../src/lib/pii';
 
 let pass = 0;
@@ -170,6 +172,8 @@ console.log('\n— piiUserFields (فیلدهای PII کاربر) —');
   ok(Object.keys(piiUserFields(f.nationalCodeEnc!)).length === 0, 'پاکتِ ازپیش‌رمزشده رمز دوباره نمی‌شود');
   ok(userNcBlindIndex('0012345678') === f.nationalCodeBlindIndex, 'شاخص کور جستجو با شاخص ذخیره‌شده یکی است');
   ok(userNcBlindIndex('') === null && userNcBlindIndex(null) === null && userNcBlindIndex(f.nationalCodeEnc!) === null, 'مقدار خالی/پاکت → null (fallback خام)');
+  ok(PERSONS_NC_CONTEXT === 'persons.canonicalNationalCode' && ADMISSIONS_STAGING_NC_CONTEXT === 'admissions_staging.nationalCode', 'context جدول‌های دیگر قفل‌شده‌اند');
+  ok(blindIndex('0012345678', ADMISSIONS_STAGING_NC_CONTEXT) !== blindIndex('0012345678', 'sanjesh_file_rows.nationalCode'), 'جدایی دامنه بین context صف پذیرش و سنجش');
 }
 
 console.log('\n— fail-closed در پروداکشن —');

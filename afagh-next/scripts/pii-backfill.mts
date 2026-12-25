@@ -20,6 +20,8 @@
  *    npx tsx scripts/pii-backfill.mts --db postgres://… --execute
  *    npx tsx scripts/pii-backfill.mts --db postgres://… --execute --table users
  *    npx tsx scripts/pii-backfill.mts --db postgres://… --execute --limit 100
+ *    npx tsx scripts/pii-backfill.mts --db postgres://… --reindex-blind --table admissions_staging
+ *    npx tsx scripts/pii-backfill.mts --db postgres://… --reindex-blind --table admissions_staging --execute
  *  DATABASE_URL هم پذیرفته می‌شود؛ بدون آن و بدون --db اجرا نمی‌شود.
  * ══════════════════════════════════════════════════════════════════════
  */
@@ -87,12 +89,13 @@ const TABLES: TableSpec[] = [
 
 const BATCH = 500;
 
-function parseArgs(argv: string[]): { execute: boolean; table: string | null; limit: number | null; db: string | null; help: boolean } {
-  const out = { execute: false, table: null as string | null, limit: null as number | null, db: null as string | null, help: false };
+function parseArgs(argv: string[]): { execute: boolean; reindexBlind: boolean; table: string | null; limit: number | null; db: string | null; help: boolean } {
+  const out = { execute: false, reindexBlind: false, table: null as string | null, limit: null as number | null, db: null as string | null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') out.help = true;
     else if (a === '--execute') out.execute = true;
+    else if (a === '--reindex-blind') out.reindexBlind = true;
     else if (a === '--table') out.table = argv[++i] ?? null;
     else if (a === '--limit') out.limit = Number(argv[++i]);
     else if (a === '--db') out.db = argv[++i] ?? null;
@@ -101,11 +104,70 @@ function parseArgs(argv: string[]): { execute: boolean; table: string | null; li
 }
 
 const USAGE = `استفاده:
-  npx tsx scripts/pii-backfill.mts (--db <url> | DATABASE_URL) [--execute] [--table <name>] [--limit <n>]
-پیش‌فرض dry-run است (فقط شمارش). نوشتن فقط با --execute.`;
+  npx tsx scripts/pii-backfill.mts (--db <url> | DATABASE_URL) [--execute] [--table <name>] [--limit <n>] [--reindex-blind]
+پیش‌فرض dry-run است (فقط شمارش). نوشتن فقط با --execute.
+حالت --reindex-blind: شاخص کور هر ردیف را با context قراردادیِ جدول بازمحاسبه و
+فقط ردیف‌های ناهمخوان را اصلاح می‌کند (برای یکسان‌سازی context — مثل صف پذیرش).`;
 
 /** شناسهٔ امن SQL (نام جدول/ستون فقط از فهرست ثابت بالا می‌آید) */
 const qi = (ident: string) => `"${ident.replace(/"/g, '""')}"`;
+
+/**
+ * یکسان‌سازی شاخص کور با context قراردادی جدول: مقدار از Enc (رمزگشایی) یا
+ * خام خوانده می‌شود، blind موردانتظار ساخته و فقط ردیف ناهمخوان اصلاح می‌شود.
+ * پاکتِ نامعتبر ⇒ خطا و ردِ ردیف (fail-closed، مثل decryptPii).
+ * برمی‌گرداند: تعداد خطاها.
+ */
+async function reindexBlindField(
+  pool: InstanceType<typeof Pool>,
+  spec: TableSpec,
+  field: FieldSpec,
+  execute: boolean,
+  limit: number | null,
+): Promise<number> {
+  if (!field.blind) return 0;
+  const blindCol = field.blind;
+  let failures = 0;
+  let mismatch = 0;
+  let updated = 0;
+  let lastId = 0;
+
+  for (;;) {
+    const rows = (await pool.query(
+      `SELECT "id", ${qi(field.raw)} AS raw, ${qi(field.enc)} AS enc, ${qi(blindCol)} AS blind
+       FROM ${qi(spec.table)} WHERE "id" > $1 ORDER BY "id" LIMIT ${BATCH}`,
+      [lastId],
+    )).rows as { id: number; raw: string | null; enc: string | null; blind: string | null }[];
+    if (!rows.length) break;
+
+    for (const r of rows) {
+      lastId = r.id;
+      let value = '';
+      try {
+        value = decryptPii(r.enc) || r.raw || '';
+      } catch {
+        failures++;
+        console.error(`  ✗ ردیف id=${r.id} در ${spec.table}: رمزگشایی Enc ناموفق — رد شد`);
+        continue;
+      }
+      if (!value || isPiiCiphertext(value)) continue;
+      const expected = blindIndex(value, field.context);
+      if (r.blind === expected) continue;
+      mismatch++;
+      if (!execute) continue;
+      if (limit != null && updated >= limit) continue;
+      const upd = await pool.query(
+        `UPDATE ${qi(spec.table)} SET ${qi(blindCol)} = $2 WHERE "id" = $1 AND ${qi(blindCol)} IS DISTINCT FROM $2`,
+        [r.id, expected],
+      );
+      if (upd.rowCount === 1) updated++;
+    }
+    if (execute && limit != null && updated >= limit) break;
+  }
+
+  console.log(`— ${spec.table}.${blindCol}: ${mismatch} ردیفِ ناهمخوان با context «${field.context}»${execute ? ` — ${updated} ردیف اصلاح شد` : ''}`);
+  return failures;
+}
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
@@ -124,12 +186,16 @@ async function main(): Promise<void> {
   const pool = new Pool({ connectionString: dbUrl, max: 5 });
   const specs = args.table ? TABLES.filter((t) => t.table === args.table) : TABLES;
   const mode = args.execute ? 'EXECUTE' : 'DRY-RUN';
-  console.log(`[pii-backfill] حالت: ${mode}${args.limit ? ` — سقف هر جدول: ${args.limit}` : ''}`);
+  console.log(`[pii-backfill] حالت: ${mode}${args.reindexBlind ? ' — REINDEX-BLIND' : ''}${args.limit ? ` — سقف هر جدول: ${args.limit}` : ''}`);
 
   let failures = 0;
   try {
     for (const spec of specs) {
       for (const field of spec.fields) {
+        if (args.reindexBlind) {
+          failures += await reindexBlindField(pool, spec, field, args.execute, args.limit);
+          continue;
+        }
         const missingCond = `(${qi(field.enc)} IS NULL OR ${qi(field.enc)} = '')`;
         const hasRawCond = `(${qi(field.raw)} IS NOT NULL AND ${qi(field.raw)} <> '')`;
 
