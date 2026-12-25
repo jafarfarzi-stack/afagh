@@ -95,6 +95,14 @@ const nextConfig = {
       '/id',
       '/verify',
       '/exam-handover',
+      // دامنهٔ آزمون و بانک سؤالات: پاسخ حاوی متن سؤال/نمره است، نباید در کش
+      // مرورگر، پروکسی یا فهرست جست‌وجو بماند (S08 در چک‌لیست امنیتی).
+      '/api/exam/attempt',
+      '/api/exam/file',
+      '/api/exam/start',
+      '/student/online-exams',
+      '/admin/question-bank',
+      '/admin/online-exams',
     ];
     return [
       {
