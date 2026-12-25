@@ -83,20 +83,26 @@ export default function JalaliDateTimeInput({
       onChange('');
       return;
     }
+    // در رویداد blur/Enter است؛ اگر ورودی ناقص یا نامعتبر ماند، نمایش به آخرین مقدار معتبر (prop) برمی‌گردد
+    // تا متن غلط در فیلد باقی نماند درحالی‌که ذخیره مقدار قبلی/خودکار را می‌برد.
+    const revert = () => setText(null);
     const m = withTime
       ? /^(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})(?:[\sT]+(\d{1,2}):(\d{2}))?$/.exec(v)
       : /^(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})$/.exec(v);
-    if (!m) return; // ورودی نامعتبر: صبر می‌کنیم تا کامل شود
+    if (!m) { revert(); return; }
     const jy = Number(m[1]);
     const jm = Number(m[2]);
     const jd = Number(m[3]);
-    if (jm < 1 || jm > 12 || jd < 1) return;
+    if (jy < 1200 || jy > 1800 || jm < 1 || jm > 12 || jd < 1) { revert(); return; }
     const maxDay = jalaliMonthLength(jy, jm);
-    if (maxDay < 1 || jd > maxDay) return;
+    if (maxDay < 1 || jd > maxDay) { revert(); return; }
+    const hhNum = m[4] !== undefined ? Number(m[4]) : 0;
+    const mmNum = m[5] !== undefined ? Number(m[5]) : 0;
+    if (hhNum > 23 || mmNum > 59) { revert(); return; }
     const g = toGregorian(jy, jm, jd);
-    if (!g) return;
-    const hh = m[4] !== undefined ? String(Math.min(23, Number(m[4]))).padStart(2, '0') : '00';
-    const mmv = m[5] !== undefined ? m[5] : '00';
+    if (!g) { revert(); return; }
+    const hh = String(hhNum).padStart(2, '0');
+    const mmv = pad2(mmNum);
     const iso = `${g.gy}-${pad2(g.gm)}-${pad2(g.gd)}T${hh}:${mmv}`;
     setText(null);
     onChange(iso);
@@ -121,6 +127,7 @@ export default function JalaliDateTimeInput({
       let jy = c.jy;
       if (jm > 12) { jm = 1; jy += 1; }
       if (jm < 1) { jm = 12; jy -= 1; }
+      if (jy < 1200 || jy > 1800) return c;
       return { ...c, jy, jm, jd: Math.min(c.jd, jalaliMonthLength(jy, jm)) };
     });
   };

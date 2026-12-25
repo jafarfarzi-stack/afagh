@@ -171,6 +171,29 @@ async function findExamTimeConflict(
   return row ? { id: Number(row.id), title: String(row.title ?? '') } : null;
 }
 
+/** قواعد مشترک مدت/پنجرهٔ آزمون رسمی و تداخل زمانی — هم در ذخیرهٔ تنظیمات و هم در انتشار/تأیید اجرا می‌شود. */
+async function validateExamWindowPolicy(input: {
+  examId: number; termId: number; examType: string; deliveryMode: string; durationMinutes: number;
+  startAt: Date | null; endAt: Date | null; formalTypes: string[]; maxDuration: number;
+}): Promise<string | null> {
+  if ((input.deliveryMode === 'SCHEDULED' || input.formalTypes.includes(input.examType)) && (!input.startAt || !input.endAt)) {
+    return 'برای آزمون هم‌زمان، شروع و پایان الزامی است.';
+  }
+  if (input.formalTypes.includes(input.examType)) {
+    if (Number(input.durationMinutes) > input.maxDuration) {
+      return `مدت آزمون رسمی نباید بیش از ${input.maxDuration} دقیقه باشد.`;
+    }
+    if (input.startAt && input.endAt && (input.endAt.getTime() - input.startAt.getTime()) / 60_000 > input.maxDuration) {
+      return `فاصلهٔ شروع تا پایان آزمون رسمی نباید بیش از ${input.maxDuration} دقیقه باشد.`;
+    }
+  }
+  if (input.startAt && input.endAt) {
+    const conflict = await findExamTimeConflict(input.examId, input.termId, input.startAt, input.endAt);
+    if (conflict) return `زمان انتخابی با آزمون «${conflict.title}» تداخل دارد.`;
+  }
+  return null;
+}
+
 export async function saveExamSettingsAction(examId: number, input: ExamSettingsInput): Promise<Result> {
   try {
     const user = await requireRole(ALLOWED);
@@ -178,6 +201,10 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
     assertEditable(exam.status);
 
     const formalTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_FORMAL_TYPES'));
+    // استاد نمی‌تواند با تغییر نوع آزمون رسمی، قفل‌های رسمی را دور بزند (فقط مدیر تغییر می‌دهد).
+    if (!isPrivileged(user) && formalTypes.includes(exam.examType as ExamType) && input.examType !== exam.examType) {
+      return { ok: false, error: 'نوع این آزمون رسمی است و توسط استاد قابل تغییر نیست؛ فقط مدیر می‌تواند آن را تغییر دهد.' };
+    }
     const planningTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_PLANNING_TYPES'));
     let effectiveInput: ExamSettingsInput = input;
     if (planningTypes.includes(input.examType) && !input.startAtText.trim()) {
@@ -185,6 +212,7 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
       const [slot] = await db.select({ examDate: schedules.examDate, startTime: schedules.startTime })
         .from(schedules)
         .where(and(eq(schedules.offeringId, exam.offeringId), eq(schedules.scheduleType, 'EXAM')))
+        .orderBy(asc(schedules.id))
         .limit(1);
       const planned = plannedStartText(slot?.examDate, slot?.startTime);
       if (planned) effectiveInput = { ...effectiveInput, startAtText: planned };
@@ -193,23 +221,13 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
     const v = validateExamSettings(normalized);
     if (!v.ok) return { ok: false, error: v.errors.join(' ') };
 
-    // سقف مدت آزمون رسمی (پیش‌فرض ۱۲۰ دقیقه — از تنظیمات مدیر)
     const maxDuration = Number(await getSetting('ONLINE_EXAM_MAX_DURATION_MINUTES')) || 120;
-    if (formalTypes.includes(normalized.examType)) {
-      if (Number(normalized.durationMinutes) > maxDuration) {
-        return { ok: false, error: `مدت آزمون رسمی نباید بیش از ${maxDuration} دقیقه باشد.` };
-      }
-      if (v.startAt && v.endAt && (v.endAt.getTime() - v.startAt.getTime()) / 60_000 > maxDuration) {
-        return { ok: false, error: `فاصلهٔ شروع تا پایان آزمون رسمی نباید بیش از ${maxDuration} دقیقه باشد.` };
-      }
-    }
-    // تداخل زمانی با سایر آزمون‌های همان استاد/همان گروه در این ترم
-    if (v.startAt && v.endAt) {
-      const conflict = await findExamTimeConflict(exam.id, exam.termId, v.startAt, v.endAt);
-      if (conflict) {
-        return { ok: false, error: `زمان انتخابی با آزمون «${conflict.title}» تداخل دارد.` };
-      }
-    }
+    const windowError = await validateExamWindowPolicy({
+      examId: exam.id, termId: exam.termId, examType: normalized.examType, deliveryMode: normalized.deliveryMode,
+      durationMinutes: normalized.durationMinutes, startAt: v.startAt, endAt: v.endAt,
+      formalTypes, maxDuration,
+    });
+    if (windowError) return { ok: false, error: windowError };
 
     // نظارت (و وب‌کمِ وابسته) در آزمون رسمی فقط توسط مدیر قابل تغییر است
     const keepLockdown = formalTypes.includes(normalized.examType) && !isPrivileged(user);
@@ -618,6 +636,7 @@ async function materializeAndValidateExam(
       .map(r => r.questionId)
       .filter((x): x is number => x != null),
   );
+  const deferredPools: { rule: { drawCount: number; scoreEach: number; tagFilter?: string | null }; eligibleCount: number }[] = [];
 
   for (const p of pools) {
     const rule = {
@@ -629,7 +648,14 @@ async function materializeAndValidateExam(
     if (eligible.length < p.drawCount) {
       throw new Error(`قاعدهٔ «${p.tagFilter || 'بدون برچسب'}» فقط ${eligible.length} سؤال واجد شرایط دارد؛ ${p.drawCount} لازم است.`);
     }
-    if (p.drawMode !== 'FIXED') continue;
+    if (p.drawMode !== 'FIXED') {
+      // قواعد «هر دانشجو جداگانه» هنگام شروع تلاش کشیده می‌شوند؛ بارم آن‌ها در کنترل آمادگی حساب شود.
+      deferredPools.push({
+        rule: { tagFilter: p.tagFilter, drawCount: p.drawCount, scoreEach: Number(p.scoreEach ?? 0) },
+        eligibleCount: eligible.length,
+      });
+      continue;
+    }
 
     const picked = pickPoolCandidates(candidates, rule, `exam:${examId}:pool:${p.id}`, usedIds);
     const [maxRow] = await tx.select({ max: sql<number>`coalesce(max(${online_exam_questions.order}), -1)` })
@@ -683,7 +709,7 @@ async function materializeAndValidateExam(
   const errors = publishReadiness({
     questionsCount: rows.length,
     totalScore,
-    pools: [],
+    pools: deferredPools,
     startAt: exam.startAt,
     endAt: exam.endAt,
     durationMinutes: exam.durationMinutes,
@@ -694,7 +720,7 @@ async function materializeAndValidateExam(
   return { questions: rows.length, totalScore };
 }
 
-export async function publishExamAction(examId: number): Promise<Result<{ questions: number; totalScore: number }>> {
+export async function publishExamAction(examId: number): Promise<Result<{ questions: number; totalScore: number; status: string }>> {
   try {
     const user = await requireRole(ALLOWED);
     const exam = await loadExamForUser(user, examId);
@@ -704,21 +730,31 @@ export async function publishExamAction(examId: number): Promise<Result<{ questi
     assertEditable(exam.status);
     const examUniversityId = await resolveExamUniversityId(exam);
     const targetTotalScore = Number(await getSetting('ONLINE_EXAM_TARGET_TOTAL_SCORE')) || 0;
+    const formalTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_FORMAL_TYPES'));
+    const maxDuration = Number(await getSetting('ONLINE_EXAM_MAX_DURATION_MINUTES')) || 120;
+    // کنترل سقف مدت و تداخل روی مقادیر نهایی DB پیش از انتشار (حتی اگر ذخیرهٔ قدیمی این قواعد را نداشته باشد)
+    const windowError = await validateExamWindowPolicy({
+      examId: exam.id, termId: exam.termId, examType: exam.examType, deliveryMode: exam.deliveryMode,
+      durationMinutes: exam.durationMinutes, startAt: exam.startAt, endAt: exam.endAt,
+      formalTypes, maxDuration,
+    });
+    if (windowError) return { ok: false, error: windowError };
 
     const result = await db.transaction(async (tx) => {
       const out = await materializeAndValidateExam(tx, exam, { targetTotalScore, examUniversityId });
       const needsApproval = exam.requireEduApproval === 1 && !isPrivileged(user);
+      const nextStatus = needsApproval ? 'PENDING_APPROVAL' : 'PUBLISHED';
       await tx.update(online_exam_defs).set({
-        status: needsApproval ? 'PENDING_APPROVAL' : 'PUBLISHED',
+        status: nextStatus,
         publishedAt: needsApproval ? null : new Date(),
         publishedByUserId: needsApproval ? null : user.id,
         updatedAt: new Date(),
       }).where(eq(online_exam_defs.id, examId));
 
       await auditChain(tx, user.id, 'ONLINE_EXAM_PUBLISH', 'online_exam_defs', examId, {
-        questions: out.questions, totalScore: out.totalScore, status: needsApproval ? 'PENDING_APPROVAL' : 'PUBLISHED',
+        questions: out.questions, totalScore: out.totalScore, status: nextStatus,
       });
-      return out;
+      return { ...out, status: nextStatus };
     });
 
     revalidatePath('/admin/online-exams');
@@ -769,6 +805,14 @@ export async function approveExamAction(examId: number): Promise<Result> {
     }
     const examUniversityId = await resolveExamUniversityId(exam);
     const targetTotalScore = Number(await getSetting('ONLINE_EXAM_TARGET_TOTAL_SCORE')) || 0;
+    const formalTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_FORMAL_TYPES'));
+    const maxDuration = Number(await getSetting('ONLINE_EXAM_MAX_DURATION_MINUTES')) || 120;
+    const windowError = await validateExamWindowPolicy({
+      examId: exam.id, termId: exam.termId, examType: exam.examType, deliveryMode: exam.deliveryMode,
+      durationMinutes: exam.durationMinutes, startAt: exam.startAt, endAt: exam.endAt,
+      formalTypes, maxDuration,
+    });
+    if (windowError) return { ok: false, error: windowError };
     await db.transaction(async (tx) => {
       // همان مسیر کامل انتشار: بازسازی snapshot استخرها/سؤال‌ها + publishReadiness قبل از تغییر وضعیت
       const out = await materializeAndValidateExam(tx, exam, { targetTotalScore, examUniversityId });

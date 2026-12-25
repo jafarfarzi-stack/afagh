@@ -12,7 +12,7 @@ import { shuffleWithSeed } from '@/lib/online-exam-core';
 import { parseLevelCuts } from '@/lib/online-exam-levels';
 import { toGregorian, toJalali } from '@/lib/calendar';
 import { normalizeExamDate, toLatinDigits } from '@/lib/shamsi';
-import { EXAM_TYPES } from '@/lib/online-exam-types';
+import { EXAM_TYPES, GRADING_METHODS, LOCKDOWN_LEVELS } from '@/lib/online-exam-types';
 import type {
   AnswerKey, DeliveryMode, ExamType, GradingMethod, GradingMode, LevelCut, LockdownLevel,
   QuestionBehaviour, QuestionOption, QuestionSnapshot, QuestionType, ResultPolicy,
@@ -184,6 +184,9 @@ export function validateExamSettings(input: ExamSettingsInput): ExamSettingsResu
   const title = (input.title ?? '').trim();
   if (title.length < 3) errors.push('عنوان آزمون باید حداقل ۳ نویسه باشد.');
   if (title.length > 200) errors.push('عنوان آزمون بیش از ۲۰۰ نویسه است.');
+  if (!(EXAM_TYPES as readonly string[]).includes(String(input.examType))) errors.push('نوع آزمون نامعتبر است.');
+  if (!(LOCKDOWN_LEVELS as readonly string[]).includes(String(input.lockdownLevel))) errors.push('سطح نظارت نامعتبر است.');
+  if (!(GRADING_METHODS as readonly string[]).includes(String(input.gradingMethod))) errors.push('روش نمره‌دهی نامعتبر است.');
 
   const duration = Number(input.durationMinutes);
   if (!Number.isFinite(duration) || duration < 1 || duration > 600) errors.push('مدت آزمون باید بین ۱ تا ۶۰۰ دقیقه باشد.');
@@ -193,7 +196,7 @@ export function validateExamSettings(input: ExamSettingsInput): ExamSettingsResu
   if (!Number.isFinite(attempts) || attempts < 1 || attempts > 20) errors.push('تعداد تلاش باید بین ۱ تا ۲۰ باشد.');
   const perPage = Number(input.questionsPerPage);
   if (!Number.isFinite(perPage) || perPage < 1 || perPage > 50) errors.push('تعداد سؤال در هر صفحه باید بین ۱ تا ۵۰ باشد.');
-  if (input.passScore != null && (Number(input.passScore) < 0 || Number(input.passScore) > 20)) {
+  if (input.passScore != null && (!Number.isFinite(Number(input.passScore)) || Number(input.passScore) < 0 || Number(input.passScore) > 20)) {
     errors.push('نمرهٔ قبولی باید بین ۰ تا ۲۰ باشد.');
   }
 
@@ -242,6 +245,7 @@ export interface BankItemLike {
   answerKeyJson: unknown;
   explanation: string | null;
   partialCreditMode: string | null;
+  negativeScore?: string | number | null;
 }
 
 export interface BankOptionLike {
@@ -270,6 +274,7 @@ export function buildQuestionSnapshot(item: BankItemLike, options: readonly Bank
     answerKey: (item.answerKeyJson as AnswerKey | null) ?? null,
     explanation: item.explanation,
     partialCreditMode: (item.partialCreditMode as QuestionSnapshot['partialCreditMode']) ?? 'PROPORTIONAL',
+    negativeScore: Math.max(0, Number(item.negativeScore ?? 0) || 0),
   };
 }
 
@@ -340,10 +345,13 @@ export interface PublishCheckInput {
 
 export function publishReadiness(input: PublishCheckInput): string[] {
   const errors: string[] = [];
+  const poolScore = input.pools.reduce((s, p) => s + p.rule.drawCount * Number(p.rule.scoreEach ?? 0), 0);
   if (input.questionsCount === 0 && input.pools.length === 0) errors.push('هیچ سؤالی انتخاب نشده است.');
-  if (input.totalScore <= 0 && input.questionsCount > 0) errors.push('مجموع بارم سؤال‌ها باید بیشتر از صفر باشد.');
+  if (input.totalScore <= 0 && poolScore <= 0 && (input.questionsCount > 0 || input.pools.length > 0)) {
+    errors.push('مجموع بارم سؤال‌ها باید بیشتر از صفر باشد.');
+  }
   if (input.targetTotalScore && input.targetTotalScore > 0 && (input.questionsCount > 0 || input.pools.length > 0)) {
-    const expected = input.totalScore + input.pools.reduce((s, p) => s + p.rule.drawCount * Number(p.rule.scoreEach ?? 0), 0);
+    const expected = input.totalScore + poolScore;
     if (Math.abs(expected - input.targetTotalScore) > 0.001) {
       errors.push(`مجموع بارم آزمون (${expected}) با نمرهٔ کل (${input.targetTotalScore}) برابر نیست؛ بارم سؤال‌ها را در بخش سؤال‌ها اصلاح کنید.`);
     }

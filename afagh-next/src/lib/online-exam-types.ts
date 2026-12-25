@@ -94,6 +94,8 @@ export interface QuestionSnapshot {
   answerKey?: AnswerKey | null;
   explanation?: string | null;
   partialCreditMode?: PartialCreditMode;
+  /** نمرهٔ منفی هر پاسخ غلط (از بانک سؤال در لحظهٔ انتشار قفل می‌شود) */
+  negativeScore?: number;
   /** تنظیمات نوع‌محور (تلورانس واحد، چند جای خالی، ناحیه‌ها، …) */
   settings?: Record<string, unknown>;
 }

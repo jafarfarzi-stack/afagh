@@ -79,7 +79,7 @@ const conditionBadges = (r: StudentExamRow) => (
         </span>
       );
     }
-    if (r.status === 'PUBLISHED' && r.attemptsUsed < r.attemptsAllowed) {
+    if ((r.status === 'PUBLISHED' || r.status === 'RUNNING') && r.attemptsUsed < r.attemptsAllowed) {
       if (r.lockdownLevel !== 'NONE') {
         return (
           <Link prefetch={false} href={preflight}

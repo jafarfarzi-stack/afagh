@@ -21,7 +21,8 @@ import { gradeQuestion } from '@/lib/online-exam-grading';
 import { analyzeItems, examSummaryOf, scoreDistribution, type AnalysisRow } from '@/lib/online-exam-analysis';
 import { asLevelResult, levelDistribution, resolveLevel } from '@/lib/online-exam-levels';
 import { resolveMatchAnswer } from '@/lib/online-exam-attempt';
-import type { QuestionSnapshot, StudentAnswer } from '@/lib/online-exam-types';
+import { pickAttemptScore } from '@/lib/online-exam-core';
+import type { GradingMethod, QuestionSnapshot, StudentAnswer } from '@/lib/online-exam-types';
 
 const fail = (e: unknown): { ok: false; error: string } => ({
   ok: false,
@@ -315,14 +316,16 @@ export async function saveManualGrade(
 
       const all = await tx.select().from(online_exam_attempt_questions)
         .where(eq(online_exam_attempt_questions.attemptId, attemptId));
-      const pending = all.filter(q => q.finalScore == null).length;
-      const score = all.reduce((s, q) => s + Number(q.finalScore ?? 0), 0);
-      const max = all.reduce((s, q) => s + Number(q.score ?? 0), 0);
+      // «توضیح» نمره‌دار نیست و در مخرج یا انتظار تصحیح دستی حساب نمی‌شود
+      const gradedRows = all.filter(q => (q.snapshotJson as QuestionSnapshot | null)?.type !== 'DESCRIPTION');
+      const pending = gradedRows.filter(q => q.finalScore == null).length;
+      const score = gradedRows.reduce((s, q) => s + Number(q.finalScore ?? 0), 0);
+      const max = gradedRows.reduce((s, q) => s + Number(q.score ?? 0), 0);
       const percentage = max > 0 ? Math.round(((score / max) * 100 + Number.EPSILON) * 100) / 100 : 0;
 
       const [exam] = await tx.select({ passScore: online_exam_defs.passScore, levelCuts: online_exam_defs.levelCuts, title: online_exam_defs.title })
         .from(online_exam_defs).where(eq(online_exam_defs.id, examId)).limit(1);
-      const passed = exam?.passScore == null
+      const passed = pending > 0 || exam?.passScore == null
         ? null
         : ((percentage / 100) * 20 >= Number(exam.passScore) ? 1 : 0);
       const level = pending > 0 ? null : resolveLevel(exam?.levelCuts, percentage);
@@ -399,17 +402,53 @@ export async function publishResults(
       .where(eq(course_offerings.id, exam.offeringId)).limit(1);
     const courseTitle = courseRow?.title ?? '—';
     const out = await db.transaction(async (tx) => {
+      // تلاش‌های منتشرنشدهٔ GRADED را برای مشاهدهٔ دانشجو منتشر می‌کنیم؛ برای نمرهٔ رسمیِ هم‌گام‌سازی
+      // (grade_syncs) به ازای هر دانشجو فقط یک نمره طبق «روش نمره‌دهی» (gradingMethod) انتخاب می‌شود.
+      const candidates = await tx.select({
+        id: online_exam_attempts.id,
+        enrollmentId: online_exam_attempts.enrollmentId,
+        attemptNo: online_exam_attempts.attemptNo,
+        percentage: online_exam_attempts.percentage,
+      }).from(online_exam_attempts).where(and(
+        eq(online_exam_attempts.examId, examId),
+        inArray(online_exam_attempts.status, ['GRADED', 'PUBLISHED']),
+      ));
+      candidates.sort((a, b) => (Number(a.attemptNo) - Number(b.attemptNo)) || (Number(a.id) - Number(b.id)));
+      const method = (exam.gradingMethod || 'HIGHEST') as GradingMethod;
+      const byEnrollment = new Map<number, typeof candidates>();
+      for (const c of candidates) {
+        const list = byEnrollment.get(c.enrollmentId) ?? [];
+        list.push(c);
+        byEnrollment.set(c.enrollmentId, list);
+      }
+      type ChosenRow = { enrollmentId: number; attemptId: number; score20: number | null; pct: number | null };
+      const chosenByEnrollment = new Map<number, ChosenRow>();
+      for (const [enrollmentId, list] of byEnrollment) {
+        const score20 = pickAttemptScore(method, list.map(c => c.percentage == null ? null : Number(c.percentage) / 5));
+        let rep = list[list.length - 1]!;
+        if (method === 'FIRST') rep = list[0]!;
+        else if (method === 'HIGHEST') {
+          for (const c of list) {
+            const best = rep.percentage == null ? -Infinity : Number(rep.percentage);
+            const cur = c.percentage == null ? -Infinity : Number(c.percentage);
+            if (cur >= best) rep = c;
+          }
+        }
+        const pct = method === 'AVERAGE'
+          ? (score20 == null ? null : Math.round(score20 * 5 * 100) / 100)
+          : (rep.percentage == null ? null : Number(rep.percentage));
+        chosenByEnrollment.set(enrollmentId, { enrollmentId, attemptId: rep.id, score20, pct });
+      }
+      const chosenRows = [...chosenByEnrollment.values()];
+      const pctByAttemptId = new Map(chosenRows.map(c => [c.attemptId, c.pct]));
+
       const rows = await tx.update(online_exam_attempts)
         .set({ status: 'PUBLISHED' })
         .where(and(
           eq(online_exam_attempts.examId, examId),
           eq(online_exam_attempts.status, 'GRADED'),
         ))
-        .returning({
-          id: online_exam_attempts.id,
-          enrollmentId: online_exam_attempts.enrollmentId,
-          percentage: online_exam_attempts.percentage,
-        });
+        .returning({ id: online_exam_attempts.id });
 
       const [publication] = await tx.insert(online_exam_result_publications).values({
         examId,
@@ -422,15 +461,13 @@ export async function publishResults(
       // v1 فقط REPORT_ONLY است: نمرهٔ پیشنهادی (مقیاس ۲۰) ثبت می‌شود، ولی هیچ
       // نوشتنی روی enrollments/کارنامه انجام نمی‌شود. کلید یکتا تضمین می‌کند
       // انتشار دوباره ردیف تکراری نسازد و مقدار قبلی را به‌روز کند.
-      if (rows.length) {
-        await tx.insert(online_exam_grade_syncs).values(rows.map(r => ({
+      if (chosenRows.length) {
+        await tx.insert(online_exam_grade_syncs).values(chosenRows.map(r => ({
           examId,
           enrollmentId: r.enrollmentId,
-          attemptId: r.id,
+          attemptId: r.attemptId,
           component: exam.gradeComponent || 'NONE',
-          score: r.percentage == null
-            ? null
-            : String(Math.round(((Number(r.percentage) / 5) + Number.EPSILON) * 100) / 100),
+          score: r.score20 == null ? null : String(r.score20),
           previousValue: null,
           status: 'REPORT_ONLY',
           appliedByUserId: null,
@@ -451,22 +488,21 @@ export async function publishResults(
         });
       }
 
-      // P1-E3: اعلان «نمرات منتشر شد» برای همهٔ تلاش‌های منتشرشده — با فیلتر
-      // ترجیح examEvents هر کاربر؛ ارسال چندکاناله (پیام درون‌سامانه + پیامک/
-      // پیام‌رسان‌های فعال) پس از commit انجام می‌شود تا تراکنش پشت شبکه نماند.
+      // اعلان «نمرات منتشر شد» به ازای هر دانشجو فقط یک‌بار و با نمرهٔ انتخاب‌شده طبق gradingMethod
       const recipients: { userId: number; studentName: string; percentage: number | null }[] = [];
-      if (rows.length) {
+      const chosenAttemptIds = chosenRows.map(c => c.attemptId);
+      if (chosenAttemptIds.length) {
         const notified = await tx
           .select({
             userId: students.userId,
             studentCode: students.studentCode,
             studentName: sql<string>`trim(concat(${users.firstName}, ' ', ${users.lastName}))`,
-            percentage: online_exam_attempts.percentage,
+            attemptId: online_exam_attempts.id,
           })
           .from(online_exam_attempts)
           .innerJoin(students, eq(students.id, online_exam_attempts.studentId))
           .innerJoin(users, eq(users.id, students.userId))
-          .where(inArray(online_exam_attempts.id, rows.map(r => r.id)));
+          .where(inArray(online_exam_attempts.id, chosenAttemptIds));
         const prefs = await tx
           .select({ userId: user_notification_prefs.userId, examEvents: user_notification_prefs.examEvents })
           .from(user_notification_prefs)
@@ -479,7 +515,7 @@ export async function publishResults(
           recipients.push({
             userId: n.userId,
             studentName: examStudentLabel(n.studentName, n.studentCode),
-            percentage: n.percentage == null ? null : Number(n.percentage),
+            percentage: pctByAttemptId.get(n.attemptId) ?? null,
           });
         }
       }
@@ -490,7 +526,7 @@ export async function publishResults(
         gradeSyncMode: exam.gradeSyncMode,
       });
       return {
-        published: rows.length, publicationId: publication?.id ?? 0, synced: rows.length, recipients,
+        published: rows.length, publicationId: publication?.id ?? 0, synced: chosenRows.length, recipients,
       };
     });
     // اعلان چندکاناله پس از commit (fire-and-forget؛ شکست اعلان انتشار را باطل نمی‌کند).

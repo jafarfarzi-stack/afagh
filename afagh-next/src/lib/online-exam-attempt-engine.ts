@@ -680,7 +680,8 @@ async function submitCore(
         }).where(eq(online_exam_attempt_questions.id, g.questionId));
       }
 
-      const passed = exam.passScore == null
+      // با سؤال تشریحیِ در انتظار تصحیح، «قبول/مردود» نهایی معنا ندارد (null می‌ماند تا تکمیل تصحیح)
+      const passed = graded.needsManual || exam.passScore == null
         ? null
         : (graded.percentage / 100) * 20 >= Number(exam.passScore);
       // سطح فقط با تصحیح کامل معنا دارد؛ با سؤال تشریحیِ در انتظار، null می‌ماند

@@ -64,7 +64,7 @@ export function gradeQuestion(input: GradeQuestionInput): GradeResult {
         correctLabels: key.correctLabels,
         selected,
         score: maxScore,
-        negativeScore: 0,
+        negativeScore: Math.max(0, Number(snapshot.negativeScore ?? 0) || 0),
         partialCreditMode: snapshot.partialCreditMode ?? 'PROPORTIONAL',
       });
       return { score: r.score, needsManual: false, correct: r.correct };
@@ -165,8 +165,10 @@ export function gradeAttempt(
   answers: ReadonlyMap<number, StudentAnswer | null | undefined>,
 ): GradeAttemptResult {
   const items = questions.map(q => {
+    const isDescription = q.snapshot.type === 'DESCRIPTION';
     const g = gradeQuestion({ snapshot: q.snapshot, answer: answers.get(q.questionId), maxScore: q.maxScore });
-    return { questionId: q.questionId, max: q.maxScore, score: g.score, needsManual: g.needsManual, correct: g.correct };
+    // سؤال «توضیح» نمره ندارد و نباید به مخرج نمره (max) اضافه شود.
+    return { questionId: q.questionId, max: isDescription ? 0 : q.maxScore, score: isDescription ? 0 : g.score, needsManual: isDescription ? false : g.needsManual, correct: g.correct };
   });
 
   let score = 0;

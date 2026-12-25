@@ -172,8 +172,9 @@ export default function ExamBuilderClient({
   const [startTime, setStartTime] = useState(splitJalaliDateTime(exam.startAtText).time);
   const [endDate, setEndDate] = useState(splitJalaliDateTime(exam.endAtText).date);
   const [endTime, setEndTime] = useState(splitJalaliDateTime(exam.endAtText).time);
-  const [startTouched, setStartTouched] = useState(false);
-  const [endTouched, setEndTouched] = useState(false);
+  // اگر زمان شروع/پایان قبلاً در DB ذخیره شده، در بار اول حفظ شود (نه بازنویسی با برنامه‌ریزی یا «شروع + مدت»)
+  const [startTouched, setStartTouched] = useState(() => Boolean(splitJalaliDateTime(exam.startAtText).date));
+  const [endTouched, setEndTouched] = useState(() => Boolean(splitJalaliDateTime(exam.endAtText).date));
 
   // ── قواعد آزمون رسمی و زمان برنامه‌ریزی‌شده (تنظیمات مدیر) ──
   const isFormalExam = formalTypes.includes(f.examType);
@@ -227,9 +228,10 @@ export default function ExamBuilderClient({
     drawCount: '5', scoreEach: '1', drawMode: 'PER_STUDENT',
   });
 
-  const totalScore = useMemo(() => questions.reduce((s, q) => s + q.score, 0), [questions]);
+  // ردیف‌های استخری ماده‌سازی‌شده (poolGroupId دار) دوباره در قواعد (poolScore) حساب می‌شوند؛ فقط سؤال‌های غیراستخری جدا جمع می‌شوند.
+  const fixedScore = useMemo(() => questions.filter(q => q.poolGroupId == null).reduce((s, q) => s + q.score, 0), [questions]);
   const poolScore = useMemo(() => pools.reduce((s, p) => s + p.drawCount * p.scoreEach, 0), [pools]);
-  const expectedTotal = totalScore + poolScore;
+  const expectedTotal = fixedScore + poolScore;
   const totalMismatch = targetTotalScore > 0
     && (questions.length > 0 || pools.length > 0)
     && Math.abs(expectedTotal - targetTotalScore) > 0.001;
@@ -262,51 +264,124 @@ export default function ExamBuilderClient({
     });
   };
 
-  const saveSettings = () => {
-    // اعتبارسنجی سریع سمت کلاینت؛ بررسی تداخل با بقیهٔ آزمون‌ها سمت سرور انجام می‌شود.
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
+
+  const buildSettingsInput = (): { input: ExamSettingsInput } | { error: string } => {
+    const toNum = (s: string) => Number(normalizeDigits(s));
+    const durationNum = toNum(f.durationMinutes);
+    const graceNum = toNum(f.graceSeconds);
+    const attemptsNum = isFormalExam ? 1 : toNum(f.attemptsAllowed);
+    const perPageNum = toNum(f.questionsPerPage);
+    const passScoreNum = f.passScore.trim() === '' ? null : toNum(f.passScore);
+    if (
+      !Number.isFinite(durationNum) || !Number.isFinite(graceNum) || !Number.isFinite(attemptsNum)
+      || !Number.isFinite(perPageNum) || (passScoreNum != null && !Number.isFinite(passScoreNum))
+    ) {
+      return { error: 'مقادیر عددی تنظیمات (مدت، مهلت، تلاش، نمرهٔ قبولی، تعداد در صفحه) معتبر نیستند؛ با ارقام فارسی یا انگلیسی وارد کنید.' };
+    }
+    return {
+      input: {
+        title: f.title,
+        description: f.description,
+        examType: f.examType as ExamType,
+        deliveryMode: (isFormalExam ? 'SCHEDULED' : f.deliveryMode) as ExamSettingsInput['deliveryMode'],
+        structureMode: f.structureMode as ExamSettingsInput['structureMode'],
+        gradingMode: f.gradingMode as ExamSettingsInput['gradingMode'],
+        questionBehaviour: f.questionBehaviour as ExamSettingsInput['questionBehaviour'],
+        gradingMethod: f.gradingMethod as ExamSettingsInput['gradingMethod'],
+        startAtText: `${effStartDate.trim()} ${effStartTime.trim()}`.trim(),
+        endAtText: `${effEndDate.trim()} ${effEndTime.trim()}`.trim(),
+        durationMinutes: durationNum,
+        graceSeconds: graceNum,
+        attemptsAllowed: attemptsNum,
+        passScore: passScoreNum,
+        shuffleQuestions: f.shuffleQuestions,
+        shuffleOptions: f.shuffleOptions,
+        questionsPerPage: perPageNum,
+        allowBackwardNav: f.allowBackwardNav,
+        allowReviewBeforeSubmit: f.allowReviewBeforeSubmit,
+        lockdownLevel: f.lockdownLevel as LockdownLevel,
+        webcamRequired: f.webcamRequired,
+        resultPolicy: f.resultPolicy as ExamSettingsInput['resultPolicy'],
+        reviewPolicy: f.reviewPolicy,
+        gradeComponent: f.gradeComponent,
+        requireEduApproval: f.requireEduApproval,
+        reviewMatrix: matrix,
+        levelCuts: levels,
+      },
+    };
+  };
+
+  // وضعیت تغییرات ذخیره‌نشدهٔ فرم تنظیمات — برای هشدار پیش از انتشار
+  const currentInputResult = buildSettingsInput();
+  const currentInputKey = 'input' in currentInputResult ? JSON.stringify(currentInputResult.input) : null;
+  const [savedBaseline, setSavedBaseline] = useState<string | null>(currentInputKey);
+  const settingsDirty = currentInputKey !== null && currentInputKey !== savedBaseline;
+
+  const validateClientSettings = (input: ExamSettingsInput): string | null => {
     const sMs = Date.parse(jalaliFieldToIso(effStartDate, effStartTime));
     const eMs = Date.parse(jalaliFieldToIso(effEndDate, effEndTime));
     if (Number.isFinite(sMs) && Number.isFinite(eMs)) {
-      if (eMs <= sMs) { setToast('زمان پایان باید بعد از شروع باشد.'); return; }
+      if (eMs <= sMs) return 'زمان پایان باید بعد از شروع باشد.';
       if (isFormalExam && eMs - sMs > maxDurationMinutes * 60_000) {
-        setToast(`فاصلهٔ شروع تا پایان آزمون رسمی نباید بیش از ${maxDurationMinutes} دقیقه باشد.`);
-        return;
+        return `فاصلهٔ شروع تا پایان آزمون رسمی نباید بیش از ${maxDurationMinutes} دقیقه باشد.`;
       }
     }
-    if (isFormalExam && Number(normalizeDigits(f.durationMinutes)) > maxDurationMinutes) {
-      setToast(`مدت آزمون رسمی نباید بیش از ${maxDurationMinutes} دقیقه باشد.`);
-      return;
+    if (isFormalExam && input.durationMinutes > maxDurationMinutes) {
+      return `مدت آزمون رسمی نباید بیش از ${maxDurationMinutes} دقیقه باشد.`;
     }
-    const input: ExamSettingsInput = {
-      title: f.title,
-      description: f.description,
-      examType: f.examType as ExamType,
-      deliveryMode: (isFormalExam ? 'SCHEDULED' : f.deliveryMode) as ExamSettingsInput['deliveryMode'],
-      structureMode: f.structureMode as ExamSettingsInput['structureMode'],
-      gradingMode: f.gradingMode as ExamSettingsInput['gradingMode'],
-      questionBehaviour: f.questionBehaviour as ExamSettingsInput['questionBehaviour'],
-      gradingMethod: f.gradingMethod as ExamSettingsInput['gradingMethod'],
-      startAtText: `${effStartDate.trim()} ${effStartTime.trim()}`.trim(),
-      endAtText: `${effEndDate.trim()} ${effEndTime.trim()}`.trim(),
-      durationMinutes: Number(f.durationMinutes),
-      graceSeconds: Number(f.graceSeconds),
-      attemptsAllowed: isFormalExam ? 1 : Number(f.attemptsAllowed),
-      passScore: f.passScore.trim() === '' ? null : Number(f.passScore),
-      shuffleQuestions: f.shuffleQuestions,
-      shuffleOptions: f.shuffleOptions,
-      questionsPerPage: Number(f.questionsPerPage),
-      allowBackwardNav: f.allowBackwardNav,
-      allowReviewBeforeSubmit: f.allowReviewBeforeSubmit,
-      lockdownLevel: f.lockdownLevel as LockdownLevel,
-      webcamRequired: f.webcamRequired,
-      resultPolicy: f.resultPolicy as ExamSettingsInput['resultPolicy'],
-      reviewPolicy: f.reviewPolicy,
-      gradeComponent: f.gradeComponent,
-      requireEduApproval: f.requireEduApproval,
-      reviewMatrix: matrix,
-      levelCuts: levels,
-    };
-    run(() => saveExamSettingsAction(exam.id, input), 'تنظیمات ذخیره شد.');
+    return null;
+  };
+
+  const saveSettingsAsync = async (): Promise<boolean> => {
+    if (settingsSaving) return false;
+    const built = buildSettingsInput();
+    if ('error' in built) { setToast(built.error); return false; }
+    const input = built.input;
+    const clientError = validateClientSettings(input);
+    if (clientError) { setToast(clientError); return false; }
+    setSettingsSaving(true);
+    try {
+      const r = await saveExamSettingsAction(exam.id, input);
+      if (!r.ok) { setToast(r.error); return false; }
+      setSavedBaseline(JSON.stringify(input));
+      setToast('تنظیمات ذخیره شد.');
+      router.refresh();
+      return true;
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : 'ذخیرهٔ تنظیمات ناموفق بود.');
+      return false;
+    } finally {
+      setSettingsSaving(false);
+    }
+  };
+  const saveSettings = () => { void saveSettingsAsync(); };
+
+  const publishAsync = async (saveFirst: boolean) => {
+    if (publishing) return;
+    if (saveFirst) {
+      const saved = await saveSettingsAsync();
+      if (!saved) return;
+    }
+    setPublishing(true);
+    setPublishConfirmOpen(false);
+    try {
+      const r = await publishExamAction(exam.id);
+      if (!r.ok) { setToast(r.error); return; }
+      setToast(r.status === 'PENDING_APPROVAL' ? 'آزمون برای تأیید مدیر ارسال شد و پس از تأیید قابل مشاهده خواهد بود.' : 'آزمون منتشر شد.');
+      router.refresh();
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : 'انتشار آزمون ناموفق بود.');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handlePublishClick = () => {
+    if (settingsDirty) setPublishConfirmOpen(true);
+    else void publishAsync(false);
   };
 
   const addPicked = () => {
@@ -516,15 +591,15 @@ export default function ExamBuilderClient({
         </div>
         <div className="flex flex-wrap gap-2">
           {editable && (
-            <button onClick={saveSettings} disabled={busy}
+            <button onClick={saveSettings} disabled={busy || settingsSaving || publishing}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">
-              ذخیرهٔ تنظیمات
+              {settingsSaving ? 'در حال ذخیره…' : settingsDirty ? 'ذخیرهٔ تنظیمات (تغییر یافته)' : 'ذخیرهٔ تنظیمات'}
             </button>
           )}
           {exam.status === 'DRAFT' && (
-            <button onClick={() => run(() => publishExamAction(exam.id), 'آزمون منتشر شد.')} disabled={busy}
+            <button onClick={handlePublishClick} disabled={busy || settingsSaving || publishing}
               className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
-              انتشار آزمون
+              {publishing ? 'در حال انتشار…' : 'انتشار آزمون'}
             </button>
           )}
           {exam.status === 'PENDING_APPROVAL' && canApprove && (
@@ -664,11 +739,12 @@ export default function ExamBuilderClient({
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             نوع آزمون
-            <select value={f.examType} onChange={e => changeExamType(e.target.value)} disabled={!editable}
+            <select value={f.examType} onChange={e => changeExamType(e.target.value)} disabled={!editable || (formalTypes.includes(exam.examType) && !canApprove)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100">
               {Object.entries(EXAM_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             {isFormalExam && <span className="mt-1 block text-2xs font-normal text-amber-700">آزمون رسمی: یک‌بار، هم‌زمان و پایان خودکار از مدت.</span>}
+            {formalTypes.includes(exam.examType) && !canApprove && <span className="mt-1 block text-2xs font-normal text-slate-500">نوع آزمون رسمی فقط توسط مدیر قابل تغییر است.</span>}
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             شیوهٔ تحویل
@@ -728,7 +804,14 @@ export default function ExamBuilderClient({
               placeholder="1405/10/20 11:00"
               className="mt-1"
             />
-            <span className="mt-1 block text-2xs font-normal text-slate-500">خودکار: شروع + مدت زمان امتحان</span>
+            <span className="mt-1 flex items-center gap-2 text-2xs font-normal text-slate-500">
+              <span>خودکار: شروع + مدت زمان امتحان</span>
+              {endTouched && editable && (
+                <button type="button" onClick={() => setEndTouched(false)} className="font-bold text-sky-700 hover:underline">
+                  اعمال خودکار
+                </button>
+              )}
+            </span>
           </div>
           <label className="block text-2xs font-bold text-slate-600">
             مدت زمان امتحان (دقیقه)
@@ -962,7 +1045,7 @@ export default function ExamBuilderClient({
           <span>
             نمرهٔ کل (از بارم): <b className="text-base">{expectedTotal}</b>
             {targetTotalScore > 0 && <> از <b>{targetTotalScore}</b></>}
-            {poolScore > 0 && <span className="mr-2 text-2xs text-slate-500">(سؤال‌های ثابت: {totalScore} + انتخاب تصادفی: {poolScore})</span>}
+            {poolScore > 0 && <span className="mr-2 text-2xs text-slate-500">(سؤال‌های ثابت: {fixedScore} + انتخاب تصادفی: {poolScore})</span>}
           </span>
           {targetTotalScore > 0 && (
             totalMismatch
@@ -1002,8 +1085,13 @@ export default function ExamBuilderClient({
                   <td className="p-2">
                     <input defaultValue={q.score} disabled={!editable} inputMode="decimal"
                       onBlur={e => {
-                        const v = Number(e.target.value);
-                        if (Number.isFinite(v) && v !== q.score) run(() => updateExamQuestionAction(q.id, { score: v }), 'بارم ذخیره شد.');
+                        const v = Number(normalizeDigits(e.target.value));
+                        if (!Number.isFinite(v)) {
+                          setToast('بارم باید عدد معتبر باشد.');
+                          e.target.value = String(q.score);
+                          return;
+                        }
+                        if (v !== q.score) run(() => updateExamQuestionAction(q.id, { score: v }), 'بارم ذخیره شد.');
                       }}
                       className="w-16 rounded border border-slate-300 px-1.5 py-1 text-2xs disabled:bg-slate-100" />
                   </td>
@@ -1314,6 +1402,29 @@ export default function ExamBuilderClient({
                   : importPreview.error}
               </div>
             )}
+        </Modal>
+      )}
+
+      {/* هشدار تغییرات ذخیره‌نشده پیش از انتشار */}
+      {publishConfirmOpen && (
+        <Modal open onClose={() => setPublishConfirmOpen(false)} title="تغییرات ذخیره‌نشدهٔ تنظیمات" size="sm" dismissable={!publishing}>
+          <p className="text-xs leading-6 text-slate-700">
+            تغییراتی در فرم «تنظیمات آزمون» داده‌اید که هنوز در دیتابیس ثبت نشده است. انتشار آزمون بر اساس مقادیر <b>ذخیره‌شده در دیتابیس</b> انجام می‌شود.
+          </p>
+          <div className="mt-4 flex flex-col gap-2">
+            <button type="button" disabled={publishing || settingsSaving} onClick={() => void publishAsync(true)}
+              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+              {publishing || settingsSaving ? 'در حال انجام…' : 'ابتدا ذخیرهٔ تنظیمات و سپس انتشار'}
+            </button>
+            <button type="button" disabled={publishing || settingsSaving} onClick={() => void publishAsync(false)}
+              className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900 disabled:opacity-50">
+              انتشارِ نسخهٔ قبلاً ذخیره‌شده (بدون اعمال تغییرات فرم)
+            </button>
+            <button type="button" disabled={publishing} onClick={() => setPublishConfirmOpen(false)}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700">
+              انصراف و بازگشت به فرم
+            </button>
+          </div>
         </Modal>
       )}
 

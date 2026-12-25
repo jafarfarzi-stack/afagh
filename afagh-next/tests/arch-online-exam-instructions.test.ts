@@ -89,9 +89,12 @@ ok('اکشن تنظیمات، قواعد رسمی و زمان برنامه‌ر�
   && /schedules\.scheduleType, 'EXAM'/.test(actions)
   && /plannedStartText\(slot\?\.examDate, slot\?\.startTime\)/.test(actions));
 ok('اکشن تنظیمات سقف ۱۲۰ دقیقه و تداخل با سایر آزمون‌ها را بررسی می‌کند',
-  /findExamTimeConflict\(exam\.id, exam\.termId, v\.startAt, v\.endAt\)/.test(actions)
+  /validateExamWindowPolicy\(\{/.test(actions)
   && /فاصلهٔ شروع تا پایان آزمون رسمی نباید بیش از/.test(actions)
   && /تداخل دارد/.test(actions));
+ok('انتشار و تأیید آزمون همان قواعد مدت/تداخل/الزام زمان هم‌زمان را اجرا می‌کنند',
+  (actions.match(/validateExamWindowPolicy\(\{/g) ?? []).length === 3
+  && /برای آزمون هم‌زمان، شروع و پایان الزامی است/.test(actions));
 ok('اکشن تنظیمات مهلت شبکه/جزء کارنامه را فقط برای مدیر تغییر می‌دهد',
   /isPrivileged\(user\) \? Math\.round\(normalized\.graceSeconds\) : exam\.graceSeconds/.test(actions)
   && /isPrivileged\(user\) \? normalized\.gradeComponent : exam\.gradeComponent/.test(actions));
@@ -100,7 +103,7 @@ ok('صفحهٔ سازنده سیاست‌ها، زمان برنامه‌ریزی
   && /plannedStart=\{plannedStart\}/.test(examPage) && /maxDurationMinutes=\{maxDurationMinutes\}/.test(examPage));
 ok('کلاینت: نوع رسمی تلاش و شیوهٔ تحویل را قفل می‌کند',
   /const isFormalExam = formalTypes\.includes\(f\.examType\)/.test(examBuilder)
-  && /attemptsAllowed: isFormalExam \? 1 : Number\(f\.attemptsAllowed\)/.test(examBuilder)
+  && /attemptsAllowed: attemptsNum/.test(examBuilder)
   && /disabled=\{!editable \|\| isFormalExam\}/.test(examBuilder));
 ok('کلاینت: زمان شروع و پایان دست استاد است (قفل نیست)',
   /const usesPlanningPrefill = planningTypes\.includes\(f\.examType\) && planned != null/.test(examBuilder)
@@ -137,6 +140,43 @@ ok('تنظیم نمرهٔ کل مطلوب در تنظیمات مدیر و برر
   && /targetTotalScore=\{targetTotalScore\}/.test(examPage)
   && /targetTotalScore,/.test(actions)
   && /targetTotalScore/.test(builderLib));
+
+console.log('\n۷) هماهنگی انتشار/نمره‌دهی با فرانت‌اند (P1)');
+const gradingLib = read('src/lib/online-exam-grading.ts');
+const gradingEngine = read('src/lib/online-exam-grading-engine.ts');
+const studentExams = read('src/app/student/online-exams/StudentExamsClient.tsx');
+ok('بارم استخرهای «هر دانشجو جداگانه» در کنترل آمادگی انتشار حساب می‌شود',
+  /deferredPools/.test(actions) && /pools: deferredPools/.test(actions));
+ok('استاد نمی‌تواند نوع آزمون رسمی را عوض کند (دور زدن قفل‌ها)',
+  /formalTypes\.includes\(exam\.examType as ExamType\) && input\.examType !== exam\.examType/.test(actions)
+  && /formalTypes\.includes\(exam\.examType\) && !canApprove/.test(examBuilder));
+ok('انتشار با تغییرات ذخیره‌نشدهٔ فرم هشدار و انتخاب می‌دهد',
+  /settingsDirty/.test(examBuilder) && /publishConfirmOpen/.test(examBuilder)
+  && /ابتدا ذخیرهٔ تنظیمات و سپس انتشار/.test(examBuilder));
+ok('پیام انتشار بر اساس وضعیت واقعی (در انتظار تأیید یا منتشرشده) است',
+  /r\.status === 'PENDING_APPROVAL' \? 'آزمون برای تأیید مدیر ارسال شد/.test(examBuilder));
+ok('سؤال «توضیح» نمره ندارد و از مخرج نمره حذف می‌شود',
+  /isDescription \? 0 : q\.maxScore/.test(gradingLib)
+  && /type === 'DESCRIPTION' \? 0 : \(scoreRaw == null \? 1 : scoreRaw\)/.test(importLib));
+ok('نمرهٔ منفی بانک به snapshot می‌رود و در تصحیح چندگزینه‌ای اعمال می‌شود',
+  /negativeScore: Math\.max\(0, Number\(item\.negativeScore \?\? 0\) \|\| 0\)/.test(builderLib)
+  && /negativeScore: Math\.max\(0, Number\(snapshot\.negativeScore \?\? 0\) \|\| 0\)/.test(gradingLib));
+ok('روش نمره‌دهی چندتلاش (gradingMethod) در انتشار نتایج اعمال می‌شود',
+  /const method = \(exam\.gradingMethod \|\| 'HIGHEST'\) as GradingMethod/.test(gradingEngine)
+  && /pickAttemptScore\(method,/.test(gradingEngine));
+ok('«قبول/مردود» تا تکمیل تصحیح دستی null می‌ماند',
+  /graded\.needsManual \|\| exam\.passScore == null/.test(engine)
+  && /pending > 0 \|\| exam\?\.passScore == null/.test(gradingEngine));
+ok('قفل «بازگشت به سؤال قبل» پالت شماره‌ها را هم می‌بندد',
+  /target < maxReachedIdxRef\.current/.test(runner)
+  && /disabled=\{!data\.exam\.allowBackwardNav && i < maxReachedIdxRef\.current\}/.test(runner));
+ok('آزمون با وضعیت RUNNING برای دانشجو دکمهٔ شروع دارد',
+  /r\.status === 'PUBLISHED' \|\| r\.status === 'RUNNING'/.test(studentExams));
+ok('اعداد فارسی در ذخیرهٔ تنظیمات و بارم پذیرفته می‌شود',
+  /const toNum = \(s: string\) => Number\(normalizeDigits\(s\)\)/.test(examBuilder)
+  && /Number\(normalizeDigits\(e\.target\.value\)\)/.test(examBuilder));
+ok('زمان پایان ذخیره‌شده در بار اول بازنویسی نمی‌شود',
+  /useState\(\(\) => Boolean\(splitJalaliDateTime\(exam\.endAtText\)\.date\)\)/.test(examBuilder));
 
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
 if (fail) process.exit(1);

@@ -72,6 +72,8 @@ export default function AttemptRunner({ attemptId }: { attemptId: number }) {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<number, StudentAnswer>>({});
   const [idx, setIdx] = useState(0);
+  // بیشترین شمارهٔ سؤالی که دانشجو به آن رسیده — برای قفل بازگشت در allowBackwardNav=false
+  const maxReachedIdxRef = useRef(0);
   const [remaining, setRemaining] = useState(0);
 const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -306,7 +308,11 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
   const go = (i: number) => {
     if (!data) return;
     void flush();
-    setIdx(Math.max(0, Math.min(data.questions.length - 1, i)));
+    const target = Math.max(0, Math.min(data.questions.length - 1, i));
+    // سیاست «بازگشت به سؤال قبل ندارم»: هم دکمهٔ قبلی و هم پالت شماره‌ها باید قفل باشند
+    if (!data.exam.allowBackwardNav && target < maxReachedIdxRef.current) return;
+    if (target > maxReachedIdxRef.current) maxReachedIdxRef.current = target;
+    setIdx(target);
   };
 
   /** ثبت رضایت وب‌کم — سرور زمان رضایت را نگه می‌دارد؛ بدون آن هیچ عکسی پذیرفته نمی‌شود. */
@@ -564,11 +570,13 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
         <div className="mt-2 flex flex-wrap gap-1">
           {data.questions.map((qq, i) => (
             <button key={qq.id} onClick={() => go(i)}
+              disabled={!data.exam.allowBackwardNav && i < maxReachedIdxRef.current}
+              title={!data.exam.allowBackwardNav && i < maxReachedIdxRef.current ? 'بازگشت به سؤال‌های قبلی در این آزمون فعال نیست' : undefined}
               className={`h-11 w-11 rounded-lg text-sm font-bold ${
                 i === idx ? 'bg-sky-700 text-white'
                   : answered(qq.id) ? 'bg-emerald-100 text-emerald-800'
                     : 'bg-slate-100 text-slate-600'
-              }`}>
+              } disabled:cursor-not-allowed disabled:opacity-45`}>
               {i + 1}
             </button>
           ))}

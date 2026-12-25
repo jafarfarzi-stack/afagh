@@ -205,7 +205,7 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
     if (!stem) errors.push('صورت سؤال خالی است.');
 
     const scoreRaw = num(at(idx.score));
-    const score = scoreRaw == null ? 1 : scoreRaw;
+    const score = type === 'DESCRIPTION' ? 0 : (scoreRaw == null ? 1 : scoreRaw);
     if (score < 0) errors.push('بارم نمی‌تواند منفی باشد.');
     const negative = Math.max(0, num(at(idx.negative)) ?? 0);
 
