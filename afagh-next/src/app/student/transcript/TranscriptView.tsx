@@ -50,28 +50,30 @@ export default async function TranscriptView({
   // ── دانش‌آموختهٔ چندمقطعی: یک کاربر می‌تواند چند پرونده داشته باشد
   //    (کاردانی + کارشناسی + ارشد). کارنامهٔ هر مقطع باید جدا و درست بیاید،
   //    و QR هر کارنامه هم همان پرونده را در خود نهفته دارد.
-  const myRecords = await db
-    .select({
+  const myRecords = await withUserRls(user.id, (tx) =>
+    tx.select({
       id: students.id,
       studentCode: students.studentCode,
       status: students.status,
       degreeTitle: degree_level_configs.title,
       entryYear: students.entryYear,
     })
-    .from(students)
-    .leftJoin(degree_level_configs, eq(degree_level_configs.id, students.degreeLevelId))
-    .where(eq(students.userId, user.id))
-    .orderBy(desc(students.entryYear), desc(students.id));
+      .from(students)
+      .leftJoin(degree_level_configs, eq(degree_level_configs.id, students.degreeLevelId))
+      .where(eq(students.userId, user.id))
+      .orderBy(desc(students.entryYear), desc(students.id)),
+  );
 
   const sp = await searchParams;
   const wantedRecordId = Number(sp?.record ?? 0) || 0;
   let active = picked;
   if (wantedRecordId && wantedRecordId !== picked.id && myRecords.some(r => r.id === wantedRecordId)) {
-    const [alt] = await db
-      .select()
-      .from(students)
-      .where(and(eq(students.id, wantedRecordId), eq(students.userId, user.id)))
-      .limit(1);
+    const [alt] = await withUserRls(user.id, (tx) =>
+      tx.select()
+        .from(students)
+        .where(and(eq(students.id, wantedRecordId), eq(students.userId, user.id)))
+        .limit(1),
+    );
     if (alt) active = alt;
   }
   const me = active;
@@ -82,7 +84,9 @@ export default async function TranscriptView({
   const universityLogo = uniRow?.logoUrl || (await getSetting('UNIVERSITY_LOGO').catch(() => '')) || null;
   // نام دانشگاه از رکورد دانشگاه و سپس تنظیمات سراسری — هیچ نامی هاردکد نیست
   const universityTitle = uniRow?.title || (await getSetting('UNIVERSITY_NAME').catch(() => '')) || null;
-  const [identity] = await db.select({ nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, user.id)).limit(1);
+  const [identity] = await withUserRls(user.id, (tx) =>
+    tx.select({ nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, user.id)).limit(1),
+  );
 
   /* ── تیمِ راهنمایی (دانشجوی تحصیلات تکمیلی) ───────────────────────────
      منبعِ حقیقت: عضوهایِ فعالِ پروندهٔ راهنمایی (`thesis_supervision_members`)
@@ -289,16 +293,17 @@ export default async function TranscriptView({
   const todayFa = formatJalaliDate(new Date());
 
   // ── درخواست‌های «کارنامه معتبر» دانشجو + بلوک رسمیت (فقط پس از تأیید) ──
-  const transcriptReqRows = await db
-    .select({
+  const transcriptReqRows = await withUserRls(user.id, (tx) =>
+    tx.select({
       id: student_requests.id,
       status: student_requests.status,
       trackingCode: student_requests.trackingCode,
     })
-    .from(student_requests)
-    .innerJoin(process_definitions, eq(process_definitions.id, student_requests.processId))
-    .where(and(eq(process_definitions.code, 'VALID_TRANSCRIPT'), eq(student_requests.studentId, me.id)))
-    .orderBy(desc(student_requests.id));
+      .from(student_requests)
+      .innerJoin(process_definitions, eq(process_definitions.id, student_requests.processId))
+      .where(and(eq(process_definitions.code, 'VALID_TRANSCRIPT'), eq(student_requests.studentId, me.id)))
+      .orderBy(desc(student_requests.id)),
+  );
 
   const approvedTranscriptReq = transcriptReqRows.find(r => r.status === 'APPROVED') ?? null;
   const pendingTranscriptReq = transcriptReqRows.find(r => r.status !== 'APPROVED' && r.status !== 'REJECTED') ?? null;
@@ -322,8 +327,8 @@ export default async function TranscriptView({
   // ② درخواست بازبینی برگه (پس از نهایی‌شدن نمرات) → مدیرگروه → مصحح دوم → شورای آموزشی
   const objectionCourseIds = allRows.map(r => r.id);
   const reviewRequestRows = objectionCourseIds.length
-    ? await db
-        .select({
+    ? await withUserRls(user.id, (tx) =>
+        tx.select({
           id: online_exam_review_requests.id,
           enrollmentId: online_exam_review_requests.enrollmentId,
           kind: online_exam_review_requests.kind,
@@ -336,12 +341,13 @@ export default async function TranscriptView({
           councilNote: online_exam_review_requests.councilNote,
           createdAt: online_exam_review_requests.createdAt,
         })
-        .from(online_exam_review_requests)
-        .where(and(
-          eq(online_exam_review_requests.studentId, me.id),
-          inArray(online_exam_review_requests.enrollmentId, objectionCourseIds),
-        ))
-        .orderBy(desc(online_exam_review_requests.id))
+          .from(online_exam_review_requests)
+          .where(and(
+            eq(online_exam_review_requests.studentId, me.id),
+            inArray(online_exam_review_requests.enrollmentId, objectionCourseIds),
+          ))
+          .orderBy(desc(online_exam_review_requests.id)),
+      )
     : [];
   const objectionExisting: Record<number, { objection?: ObjectionRequestState | null; review?: ObjectionRequestState | null }> = {};
   for (const q of reviewRequestRows) {

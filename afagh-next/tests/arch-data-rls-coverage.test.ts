@@ -90,6 +90,28 @@ t('REVOKE SELECT deny list parsed from hardening SQL', () => {
   for (const t of h.summaryGrants.selectRevokedTables) assert.equal(h.hasSelectGrant(t), false);
 });
 
+console.log('\n--- Student finance / transcript RLS wiring ---');
+const studentDetail = readFileSync(path.join(NEXT, 'src/lib/finance-engine/student-detail.ts'), 'utf8');
+t('getStudentFinance accepts userId and uses withUserRls for scoped reads', () => {
+  assert.match(studentDetail, /userId\?: number/);
+  assert.match(studentDetail, /withUserRls\(opts\.userId/);
+  assert.doesNotMatch(studentDetail, /\bawait db\.select\(/);
+  assert.doesNotMatch(studentDetail, /\bdb\.select\(/);
+});
+for (const rel of ['src/app/student/finance/page.tsx', 'src/app/student/finance/transcript/page.tsx']) {
+  t(`${rel} passes userId to getStudentFinance`, () => {
+    const src = readFileSync(path.join(NEXT, rel), 'utf8');
+    assert.match(src, /getStudentFinance\(me\.id,\s*\{\s*userId:\s*user\.id\s*\}\)/);
+  });
+}
+const transcriptView = readFileSync(path.join(NEXT, 'src/app/student/transcript/TranscriptView.tsx'), 'utf8');
+t('TranscriptView wraps student-owned reads in withUserRls', () => {
+  assert.match(transcriptView, /const myRecords = await withUserRls\(user\.id/);
+  assert.match(transcriptView, /const \[identity\] = await withUserRls\(user\.id/);
+  assert.match(transcriptView, /const transcriptReqRows = await withUserRls\(user\.id/);
+  assert.match(transcriptView, /const reviewRequestRows = objectionCourseIds\.length\s+\?\s+await withUserRls\(user\.id/);
+});
+
 console.log(`\n${pass} passed, ${fail.length} failed`);
 if (fail.length) {
   console.error(fail.join('\n'));

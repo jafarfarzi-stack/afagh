@@ -1,6 +1,6 @@
 import 'server-only';
 import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
-import { db } from '@/db';
+import { db, withUserRls } from '@/db';
 import { decryptPii } from '@/lib/pii';
 import {
   academic_terms, degree_level_configs, faculties, financial_clearances, loan_products, majors, payment_cheques,
@@ -69,9 +69,10 @@ export interface StudentFinanceDetail {
  *  legacy با universityId = NULL هم دیده می‌شوند (قرارداد بقیهٔ صفحات ادمین). */
 export async function getStudentFinance(
   studentId: number,
-  opts: { universityId?: number } = {},
+  opts: { universityId?: number; userId?: number } = {},
 ): Promise<StudentFinanceDetail | null> {
-  const [studentRow] = await db.select({
+  const run = async (dbx: typeof db): Promise<StudentFinanceDetail | null> => {
+  const [studentRow] = await dbx.select({
     studentId: students.id,
     userId: students.userId,
     studentCode: students.studentCode,
@@ -113,72 +114,69 @@ export async function getStudentFinance(
   if (!studentRow) return null;
 
   // تاریخ تسویه: آخرین نیمسالِ تسویه‌شده (financial_clearances)
-  const [settlement] = await db.select({ clearedAt: financial_clearances.clearedAt })
+  const [settlement] = await dbx.select({ clearedAt: financial_clearances.clearedAt })
     .from(financial_clearances)
     .where(and(eq(financial_clearances.studentId, studentId), eq(financial_clearances.isCleared, 1)))
     .orderBy(desc(financial_clearances.clearedAt))
     .limit(1);
 
-  const [terms, ledger, discounts, sponsorships, cheques, loans, discountTypes, sponsors, loanProductRows] =
-    await Promise.all([
-      db.select({
-        id: academic_terms.id,
-        termCode: academic_terms.termCode,
-        termTitle: academic_terms.title,
-        isCurrent: academic_terms.isCurrent,
-      }).from(academic_terms).orderBy(desc(academic_terms.id)),
+  // NOTE: sequential (not Promise.all) so this works both on pool `db` and on a
+  // single-connection RLS transaction (`tx`) without concurrent-query errors.
+  const terms = await dbx.select({
+    id: academic_terms.id,
+    termCode: academic_terms.termCode,
+    termTitle: academic_terms.title,
+    isCurrent: academic_terms.isCurrent,
+  }).from(academic_terms).orderBy(desc(academic_terms.id));
 
-      db.select().from(student_ledger)
-        .where(eq(student_ledger.studentId, studentId))
-        // ترتیب زمانی واقعی: تاریخ واریز، و اگر نبود تاریخ ثبت.
-        // رکورد‌های مهاجرتی همه createdAt یکسان (روز ایمپورت) دارند.
-        .orderBy(sql`COALESCE(${student_ledger.depositDate}, ${student_ledger.createdAt})`, asc(student_ledger.id)),
+  const ledger = await dbx.select().from(student_ledger)
+    .where(eq(student_ledger.studentId, studentId))
+    .orderBy(sql`COALESCE(${student_ledger.depositDate}, ${student_ledger.createdAt})`, asc(student_ledger.id));
 
-      db.select({
-        row: student_discounts,
-        typeTitle: tuition_discount_types.title,
-        typeCode: tuition_discount_types.code,
-      }).from(student_discounts)
-        .leftJoin(tuition_discount_types, eq(tuition_discount_types.id, student_discounts.discountTypeId))
-        .where(eq(student_discounts.studentId, studentId))
-        .orderBy(desc(student_discounts.id)),
+  const discounts = await dbx.select({
+    row: student_discounts,
+    typeTitle: tuition_discount_types.title,
+    typeCode: tuition_discount_types.code,
+  }).from(student_discounts)
+    .leftJoin(tuition_discount_types, eq(tuition_discount_types.id, student_discounts.discountTypeId))
+    .where(eq(student_discounts.studentId, studentId))
+    .orderBy(desc(student_discounts.id));
 
-      db.select({
-        row: student_sponsorships,
-        sponsorTitle: tuition_sponsors.title,
-      }).from(student_sponsorships)
-        .leftJoin(tuition_sponsors, eq(tuition_sponsors.id, student_sponsorships.sponsorId))
-        .where(eq(student_sponsorships.studentId, studentId))
-        .orderBy(desc(student_sponsorships.id)),
+  const sponsorships = await dbx.select({
+    row: student_sponsorships,
+    sponsorTitle: tuition_sponsors.title,
+  }).from(student_sponsorships)
+    .leftJoin(tuition_sponsors, eq(tuition_sponsors.id, student_sponsorships.sponsorId))
+    .where(eq(student_sponsorships.studentId, studentId))
+    .orderBy(desc(student_sponsorships.id));
 
-      db.select().from(payment_cheques)
-        .where(eq(payment_cheques.studentId, studentId))
-        .orderBy(desc(payment_cheques.dueDate)),
+  const cheques = await dbx.select().from(payment_cheques)
+    .where(eq(payment_cheques.studentId, studentId))
+    .orderBy(desc(payment_cheques.dueDate));
 
-      db.select({
-        row: student_loans,
-        productTitle: loan_products.title,
-      }).from(student_loans)
-        .leftJoin(loan_products, eq(loan_products.id, student_loans.loanProductId))
-        .where(eq(student_loans.studentId, studentId))
-        .orderBy(desc(student_loans.id)),
+  const loans = await dbx.select({
+    row: student_loans,
+    productTitle: loan_products.title,
+  }).from(student_loans)
+    .leftJoin(loan_products, eq(loan_products.id, student_loans.loanProductId))
+    .where(eq(student_loans.studentId, studentId))
+    .orderBy(desc(student_loans.id));
 
-      db.select().from(tuition_discount_types)
-        .where(eq(tuition_discount_types.isActive, 1))
-        .orderBy(asc(tuition_discount_types.title)),
+  const discountTypes = await dbx.select().from(tuition_discount_types)
+    .where(eq(tuition_discount_types.isActive, 1))
+    .orderBy(asc(tuition_discount_types.title));
 
-      db.select().from(tuition_sponsors)
-        .where(eq(tuition_sponsors.isActive, 1))
-        .orderBy(asc(tuition_sponsors.title)),
+  const sponsors = await dbx.select().from(tuition_sponsors)
+    .where(eq(tuition_sponsors.isActive, 1))
+    .orderBy(asc(tuition_sponsors.title));
 
-      db.select().from(loan_products)
-        .where(eq(loan_products.isActive, 1))
-        .orderBy(asc(loan_products.title)),
-    ]);
+  const loanProductRows = await dbx.select().from(loan_products)
+    .where(eq(loan_products.isActive, 1))
+    .orderBy(asc(loan_products.title));
 
   // وضعیتِ هر نیمسال دانشجو (از student_term_states) — برای نمایش در کارنامهٔ
   // مالی. اولویت: statusTitle → normalizedStatusTitle → sourceStatusTitle.
-  const termStates = await db.select({
+  const termStates = await dbx.select({
     termId: student_term_states.termId,
     statusTitle: student_term_states.statusTitle,
     normalizedStatusTitle: student_term_states.normalizedStatusTitle,
@@ -314,4 +312,10 @@ export async function getStudentFinance(
     transcript,
     totals: transcriptTotals(transcript),
   };
+  };
+
+  if (opts.userId) {
+    return withUserRls(opts.userId, (tx) => run(tx as any));
+  }
+  return run(db);
 }
