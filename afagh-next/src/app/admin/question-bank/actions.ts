@@ -5,7 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { courses, question_bank_items, question_bank_options } from '@/db/schema';
-import { requireRole } from '@/lib/auth';
+import { requireRole, getStaffByUser } from '@/lib/auth';
+import { ALLOWED, isPrivileged } from '@/lib/online-exam-access';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { auditChain } from '@/lib/audit-chain';
 
@@ -35,9 +36,20 @@ async function assertCourse(courseId: number | null, universityId: number | null
   if (!row) throw new Error('درس انتخاب‌شده در این دانشگاه تعریف نشده است.');
 }
 
+/** گارد مشترک سیاست امنیتی بانک سؤال: فقط استاد، فقط سؤال‌های خودش. */
+async function requireProfessorStaff() {
+  const user = await requireRole(ALLOWED);
+  if (isPrivileged(user)) {
+    throw new Error('مدیریت بانک سؤالات فقط برای استاد در دسترس است (سیاست امنیتی سؤال‌ها).');
+  }
+  const staff = await getStaffByUser(user.id);
+  if (!staff) throw new Error('پروندهٔ استاد پیدا نشد.');
+  return { user, staff };
+}
+
 export async function saveQuestionAction(input: BankQuestionInput): Promise<Result> {
   try {
-    const user = await requireRole(['ADMIN', 'EDU_EXPERT', 'VICE_EDU']);
+    const { user, staff } = await requireProfessorStaff();
     const uni = await getCurrentUniversity().catch(() => null);
     const universityId = uni?.id ?? null;
 
@@ -53,6 +65,7 @@ export async function saveQuestionAction(input: BankQuestionInput): Promise<Resu
     const values = {
       universityId,
       courseId,
+      ownerStaffId: staff.id,
       type: normalized.type,
       stem: (input.stem ?? '').trim(),
       stemFormat: 'MARKDOWN',
@@ -73,10 +86,12 @@ export async function saveQuestionAction(input: BankQuestionInput): Promise<Resu
         .from(question_bank_items)
         .where(and(
           eq(question_bank_items.id, input.id),
+          // 🔒 استاد فقط سؤال خودش را ویرایش می‌کند — حتی با حدس شناسه
+          eq(question_bank_items.ownerStaffId, staff.id),
           universityId ? or(eq(question_bank_items.universityId, universityId), isNull(question_bank_items.universityId)) : undefined,
         ))
         .limit(1);
-      if (!existing) return { ok: false, error: 'سؤال پیدا نشد یا به این دانشگاه تعلق ندارد.' };
+      if (!existing) return { ok: false, error: 'سؤال پیدا نشد یا متعلق به شما نیست.' };
 
       await db.transaction(async (tx) => {
         await tx.update(question_bank_items)
@@ -133,7 +148,7 @@ export async function saveQuestionAction(input: BankQuestionInput): Promise<Resu
 
 export async function setQuestionStatusAction(id: number, status: 'DRAFT' | 'APPROVED' | 'RETIRED'): Promise<Result> {
   try {
-    const user = await requireRole(['ADMIN', 'EDU_EXPERT', 'VICE_EDU']);
+    const { user, staff } = await requireProfessorStaff();
     const uni = await getCurrentUniversity().catch(() => null);
     const universityId = uni?.id ?? null;
     if (!['DRAFT', 'APPROVED', 'RETIRED'].includes(status)) return { ok: false, error: 'وضعیت نامعتبر است.' };
@@ -143,10 +158,11 @@ export async function setQuestionStatusAction(id: number, status: 'DRAFT' | 'APP
       .from(question_bank_items)
       .where(and(
         eq(question_bank_items.id, id),
+        eq(question_bank_items.ownerStaffId, staff.id),
         universityId ? or(eq(question_bank_items.universityId, universityId), isNull(question_bank_items.universityId)) : undefined,
       ))
       .limit(1);
-    if (!existing) return { ok: false, error: 'سؤال پیدا نشد.' };
+    if (!existing) return { ok: false, error: 'سؤال پیدا نشد یا متعلق به شما نیست.' };
 
     await db.transaction(async (tx) => {
       await tx.update(question_bank_items)
@@ -164,7 +180,7 @@ export async function setQuestionStatusAction(id: number, status: 'DRAFT' | 'APP
 /** حذف فقط وقتی سؤال هرگز در آزمونی استفاده نشده است؛ وگرنه بازنشسته می‌شود. */
 export async function deleteQuestionAction(id: number): Promise<Result> {
   try {
-    const user = await requireRole(['ADMIN', 'EDU_EXPERT', 'VICE_EDU']);
+    const { user, staff } = await requireProfessorStaff();
     const uni = await getCurrentUniversity().catch(() => null);
     const universityId = uni?.id ?? null;
 
@@ -173,10 +189,11 @@ export async function deleteQuestionAction(id: number): Promise<Result> {
       .from(question_bank_items)
       .where(and(
         eq(question_bank_items.id, id),
+        eq(question_bank_items.ownerStaffId, staff.id),
         universityId ? or(eq(question_bank_items.universityId, universityId), isNull(question_bank_items.universityId)) : undefined,
       ))
       .limit(1);
-    if (!existing) return { ok: false, error: 'سؤال پیدا نشد.' };
+    if (!existing) return { ok: false, error: 'سؤال پیدا نشد یا متعلق به شما نیست.' };
     if ((existing.usageCount ?? 0) > 0) {
       return { ok: false, error: 'این سؤال در آزمون‌ها استفاده شده؛ فقط می‌توان بازنشسته‌اش کرد.' };
     }

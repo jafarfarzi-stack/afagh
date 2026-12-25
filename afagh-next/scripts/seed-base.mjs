@@ -220,6 +220,7 @@ try {
       { key: 'MSG_LINK_CRON_SECRET', env: process.env.MSG_LINK_CRON_SECRET },                   // پاکسازی لینک پیام‌رسان
       { key: 'SCHED_WARN_CRON_SECRET', env: process.env.SCHED_WARN_CRON_SECRET },               // هشدارهای زمان‌بندی‌شده
       { key: 'EXAM_WEBCAM_CRON_SECRET', env: process.env.EXAM_WEBCAM_CRON_SECRET },             // پاک‌سازی تصاویر وب‌کم آزمون
+      { key: 'ONLINE_EXAM_FINALIZE_CRON_SECRET', env: process.env.ONLINE_EXAM_FINALIZE_CRON_SECRET }, // خاتمهٔ خودکار تلاش‌های سررسیدشده
     ];
     // مهاجرت: نصب‌های پیشین فقط GRAD_CRON_SECRET دارند. اگر کلید اختصاصیِ
     // همان پویش هنوز ساخته نشده، همان مقدارِ قدیمی را به ارث می‌برد تا بعد از

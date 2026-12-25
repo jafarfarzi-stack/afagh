@@ -47,8 +47,8 @@ ok('بستن تلاش کد و پیام جدا از STALE_ANSWER برمی‌گر�
   /code: 'ATTEMPT_CLOSED'/.test(engine));
 
 console.log('\n۴) بستن نشت محتوای سؤال هنگام contentLocked');
-ok('صفحهٔ سازنده فهرست bank را در قفل محتوا به کلاینت نمی‌دهد',
-  /const bank = contentLocked \? \[\] : await db/.test(read('src/app/admin/online-exams/[id]/page.tsx')));
+ok('صفحهٔ سازنده فهرست bank را در قفل محتوا یا برای مدیر به کلاینت نمی‌دهد',
+  /const bank = contentLocked \|\| !staff \? \[\] : await db/.test(read('src/app/admin/online-exams/[id]/page.tsx')));
 ok('انتخابگر بانک در قفل محتوا متن سؤال‌ها را رندر نمی‌کند',
   /contentLocked \? \(\s*<div className="rounded-lg border border-amber-300/.test(read('src/app/admin/online-exams/[id]/ExamBuilderClient.tsx')));
 ok('getExamAnalysis متن snapshot را در حالت قفل پنهان می‌کند',
@@ -162,6 +162,50 @@ console.log('\n۷) P2 — پارس سخت کلید و تبدیل تاریخ فر
   ok('عبور از نیمه‌شب در پایان خودکار', midnight?.date === '1405/10/21' && midnight.time === '00:15');
   ok('مدت نامعتبر → null', addMinutesToJalaliField('1405/10/20', '09:00', Number('۶۰x'.replace(/[^۰-۹x]/g, '') + 'x')) === null);
 }
+
+console.log('\n۸) P3 — خاتمهٔ خودکار تلاش‌های سررسیدشده');
+const engineSrc = read('src/lib/online-exam-attempt-engine.ts');
+ok('خاتمهٔ دستی پس از سررسید + مهلت شبکه، با دلیل TIMEOUT ثبت می‌شود',
+  /reason === 'MANUAL'[\s\S]*?Date\.now\(\) > attempt\.expiresAt\.getTime\(\) \+ \(exam\.graceSeconds \?\? 0\) \* 1000[\s\S]*?reason = 'TIMEOUT'/.test(engineSrc));
+ok('finalizeExpiredAttempts تلاش‌های IN_PROGRESS سررسیدشده را با مهلت شبکه پیدا می‌کند',
+  /expiresAt" \+ \(coalesce\(e\."graceSeconds", 0\) \|\| ' seconds'\)::interval < now\(\)/.test(engineSrc)
+  && /export async function finalizeExpiredAttempts/.test(engineSrc));
+ok('خاتمهٔ تنبل در فهرست دانشجو، شروع آزمون و وضعیت تلاش وصل شده است',
+  (engineSrc.match(/finalizeExpiredAttempts\(\{ studentId: student\.id, limit: 20 \}\)/g) ?? []).length === 2
+  && /submitCore\(attemptId, 'TIMEOUT', \{ userId, studentId: student\.id \}\)/.test(engineSrc));
+const finalizeRoute = read('src/app/api/cron/online-exam-finalize/route.ts');
+ok('مسیر کرون خاتمهٔ خودکار با کلید اختصاصی و فقط-POST محافظت شده است',
+  /ONLINE_EXAM_FINALIZE_CRON_SECRET/.test(finalizeRoute) && /export async function POST/.test(finalizeRoute)
+  && /finalizeExpiredAttempts\(\{ limit: 200 \}\)/.test(finalizeRoute));
+ok('کلید کرون در registry تنظیمات و seed-base ثبت شده است',
+  /ONLINE_EXAM_FINALIZE_CRON_SECRET/.test(read('src/lib/settings.ts'))
+  && /ONLINE_EXAM_FINALIZE_CRON_SECRET/.test(read('scripts/seed-base.mjs')));
+const scheduler = fs.readFileSync(path.join(ROOT, '..', 'deploy', 'scheduler.sh'), 'utf8');
+ok('زمان‌بند استقرار پویش خاتمهٔ خودکار را هر ۵ دقیقه صدا می‌زند',
+  scheduler.includes('/api/cron/online-exam-finalize') && /EXAM_FINALIZE_INTERVAL_MIN:-5/.test(scheduler));
+
+console.log('\n۹) سیاست امنیتی بانک سؤال — هر استاد فقط سؤال خودش، مدیر بدون دسترسی');
+const bankPage = read('src/app/admin/question-bank/page.tsx');
+const bankActions = read('src/app/admin/question-bank/actions.ts');
+const importRoute = read('src/app/api/admin/question-bank/import/route.ts');
+const examBuilder = read('src/app/admin/online-exams/[id]/ExamBuilderClient.tsx');
+ok('صفحهٔ بانک سؤالات برای مدیر/کارشناس مسدود و مالکیت‌دار برای استاد است',
+  /isPrivileged\(user\)/.test(bankPage) && /redirect\('\/admin\?error=/.test(bankPage)
+  && /eq\(question_bank_items\.ownerStaffId, staff\.id\)/.test(bankPage));
+ok('ساخت/وضعیت/حذف سؤال فقط استاد و فقط سؤال خودش است',
+  /async function requireProfessorStaff\(\)/.test(bankActions)
+  && (bankActions.match(/await requireProfessorStaff\(\)/g) ?? []).length === 3
+  && /ownerStaffId: staff\.id/.test(bankActions)
+  && (bankActions.match(/eq\(question_bank_items\.ownerStaffId, staff\.id\)/g) ?? []).length >= 3);
+ok('واردسازی سؤال (مستقل یا متصل به آزمون) فقط برای استاد است',
+  /واردسازی سؤال فقط برای استاد در دسترس است/.test(importRoute) && /isPrivileged\(user\)/.test(importRoute));
+ok('سازندهٔ آزمون: مدیر فهرست بانک را اصلاً نمی‌گیرد و ساخت سؤال فقط استاد است',
+  /contentLocked \|\| !staff \? \[\] : await db/.test(read('src/app/admin/online-exams/[id]/page.tsx'))
+  && /ایجاد سؤال فقط برای استاد در دسترس است/.test(actions)
+  && /ownerStaffId: staff\.id,/.test(actions));
+ok('UI سازنده: دکمه‌های ساخت/افزودن سؤال برای مدیر پنهان و هشدار سیاست نمایش داده می‌شود',
+  /editable && !canApprove && \(\s*<div className="flex flex-wrap gap-2">/.test(examBuilder)
+  && /مدیریت و مشاهدهٔ بانک سؤالات فقط برای استاد است/.test(examBuilder));
 
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
 if (fail) process.exit(1);

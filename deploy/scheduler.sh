@@ -53,6 +53,7 @@ GREET_MIN="$(num "${GREETINGS_INTERVAL_MIN:-1440}" 1440)"
 WARN_MIN="$(num "${SCHED_WARNINGS_INTERVAL_MIN:-15}" 15)"
 MSGLINK_MIN="$(num "${MSG_LINK_PURGE_INTERVAL_MIN:-1440}" 1440)"
 WEBCAM_MIN="$(num "${EXAM_WEBCAM_PURGE_INTERVAL_MIN:-1440}" 1440)"
+EXAMFIN_MIN="$(num "${EXAM_FINALIZE_INTERVAL_MIN:-5}" 5)"
 
 # کلید اختصاصی هر مسیر — نام متغیر = کلیدی که همان route در DB می‌خواند.
 # GRAD_CRON_SECRET کلیدِ نسل اول بود و دیگر هیچ مسیری آن را نمی‌خواند؛ اگر امروز
@@ -65,6 +66,7 @@ GREET_SECRET="${GREETINGS_CRON_SECRET:-}"
 WARN_SECRET="${SCHED_WARN_CRON_SECRET:-}"
 MSGLINK_SECRET="${MSG_LINK_CRON_SECRET:-}"
 WEBCAM_SECRET="${EXAM_WEBCAM_CRON_SECRET:-}"
+EXAMFIN_SECRET="${ONLINE_EXAM_FINALIZE_CRON_SECRET:-}"
 
 now_min() { echo $(( $(date +%s) / 60 )); }
 
@@ -147,6 +149,7 @@ next_greet=$start
 next_warn=$start
 next_msglink=$start
 next_webcam=$start
+next_examfin=$start
 
 echo "[scheduler] شروع — app=$APP_URL tick=${TICK}s retry=${RETRY_MIN}min alert_after=${FAIL_ALERT_AT}"
 echo "[scheduler] فاصله‌ها (دقیقه): cheque=$CHEQUE_MIN grad=$GRAD_MIN bi=$BI_MIN workflow=$WF_MIN"
@@ -173,6 +176,9 @@ if [ -z "$WARN_SECRET" ]; then
 fi
 if [ -z "$WEBCAM_SECRET" ]; then
   echo "[scheduler] هشدار: EXAM_WEBCAM_CRON_SECRET خالی است — پاک‌سازی تصاویر وب‌کم اجرا نمی‌شود"
+fi
+if [ -z "$EXAMFIN_SECRET" ]; then
+  echo "[scheduler] هشدار: ONLINE_EXAM_FINALIZE_CRON_SECRET خالی است — خاتمهٔ خودکار تلاش‌های سررسیدشده اجرا نمی‌شود"
 fi
 
 while :; do
@@ -208,6 +214,10 @@ while :; do
 
   if [ "$now" -ge "$next_webcam" ]; then
     call webcam "/api/cron/exam-webcam-purge" "$WEBCAM_SECRET" next_webcam "$WEBCAM_MIN"
+  fi
+
+  if [ "$now" -ge "$next_examfin" ]; then
+    call examfin "/api/cron/online-exam-finalize" "$EXAMFIN_SECRET" next_examfin "$EXAMFIN_MIN" 120
   fi
 
   sleep "$TICK"

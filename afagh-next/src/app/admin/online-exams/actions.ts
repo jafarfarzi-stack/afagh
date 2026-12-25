@@ -419,8 +419,9 @@ export async function createExamQuestionAction(examId: number, input: BankQuesti
     const user = await requireRole(ALLOWED);
     const exam = await loadExamForUser(user, examId);
     assertEditable(exam.status);
-    const staff = isPrivileged(user) ? null : await getStaffByUser(user.id);
-    if (!isPrivileged(user) && !staff) return { ok: false, error: 'پروندهٔ استاد پیدا نشد.' };
+    // 🔒 سیاست امنیتی سؤال‌ها: ساختن سؤال فقط برای استاد است و متعلق به خودش ثبت می‌شود.
+    const staff = await getStaffByUser(user.id);
+    if (!staff) return { ok: false, error: 'ایجاد سؤال فقط برای استاد در دسترس است (سیاست امنیتی سؤال‌ها).' };
 
     const normalized = normalizeBankQuestion(input);
     if (!normalized.ok) return { ok: false, error: normalized.error };
@@ -443,7 +444,7 @@ export async function createExamQuestionAction(examId: number, input: BankQuesti
       const [item] = await tx.insert(question_bank_items).values({
         universityId: examUniversityId ?? null,
         courseId: offering?.courseId ?? null,
-        ownerStaffId: staff?.id ?? null,
+        ownerStaffId: staff.id,
         type: normalized.type,
         stem: (input.stem ?? '').trim(),
         stemFormat: 'MARKDOWN',

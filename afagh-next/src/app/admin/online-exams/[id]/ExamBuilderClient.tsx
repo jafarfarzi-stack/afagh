@@ -957,6 +957,7 @@ export default function ExamBuilderClient({
             <p className="mt-1 text-2xs text-slate-500">
               سؤال‌های مورد نظر را از بانک تیک بزنید و «افزودن به آزمون» را بزنید؛ سؤال‌های انتخاب‌شده به فهرست «سؤال‌ها» همین آزمون اضافه می‌شوند.
               سؤال‌هایی که قبلاً در آزمون هستند با برچسب «در آزمون» مشخص‌اند.
+              {canApprove && <b className="text-amber-700"> (سیاست امنیتی: مدیریت و مشاهدهٔ بانک سؤالات فقط برای استاد است.)</b>}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -964,7 +965,7 @@ export default function ExamBuilderClient({
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
               صفحهٔ کامل بانک سؤالات ←
             </Link>
-            {editable && (
+            {editable && !canApprove && (
               <button type="button" onClick={() => setCreateOpen(true)}
                 className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
                 + سؤال جدید
@@ -992,7 +993,7 @@ export default function ExamBuilderClient({
         )}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
           <h2 className="font-black text-slate-900">سؤال‌ها ({questions.length})</h2>
-          {editable && (
+          {editable && !canApprove && (
             <div className="flex flex-wrap gap-2">
               <button onClick={() => setCreateOpen(true)} className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
                 + سؤال جدید

@@ -30,24 +30,22 @@ export async function POST(req: NextRequest) {
     if (csrf) return csrf;
     const form = await req.formData();
 
-    // ورودی انبوه از داخل سازندهٔ آزمون: استاد هم مجاز است، مشروط بر اینکه
-    // صاحب آن آزمون باشد. بدون examId مسیر قدیمیِ مختصِ کارشناسان باقی است.
+    // 🔒 سیاست امنیتی سؤال‌ها: واردسازی سؤال فقط برای استاد است و سؤال‌های ساخته‌شده
+    // متعلق به خودِ استاد ثبت می‌شوند — مدیر/کارشناس سؤال استاد را نمی‌سازد و نمی‌بیند.
     const user = await requireRole(ALLOWED);
+    if (isPrivileged(user)) {
+      return NextResponse.json({ ok: false, error: 'واردسازی سؤال فقط برای استاد در دسترس است (سیاست امنیتی سؤال‌ها).' }, { status: 403 });
+    }
+    const staff = await getStaffByUser(user.id);
+    if (!staff) return NextResponse.json({ ok: false, error: 'پروندهٔ استاد پیدا نشد.' }, { status: 400 });
+    const ownerStaffId: number | null = staff.id;
     const examId = Number(form.get('examId') ?? '') || null;
     let exam: Awaited<ReturnType<typeof loadExamForUser>> | null = null;
-    let ownerStaffId: number | null = null;
     if (examId) {
       exam = await loadExamForUser(user, examId);
       if (exam.status !== 'DRAFT' && exam.status !== 'PENDING_APPROVAL') {
         return NextResponse.json({ ok: false, error: 'آزمون منتشرشده قابل ویرایش نیست.' }, { status: 400 });
       }
-      if (!isPrivileged(user)) {
-        const staff = await getStaffByUser(user.id);
-        if (!staff) return NextResponse.json({ ok: false, error: 'پروندهٔ استاد پیدا نشد.' }, { status: 400 });
-        ownerStaffId = staff.id;
-      }
-    } else if (!isPrivileged(user)) {
-      return NextResponse.json({ ok: false, error: 'دسترسی مجاز نیست.' }, { status: 403 });
     }
 
     const file = form.get('file');

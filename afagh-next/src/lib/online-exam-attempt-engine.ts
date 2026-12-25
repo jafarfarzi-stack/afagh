@@ -108,10 +108,13 @@ export async function startAttempt(
       order by en.id
       limit 1
     `);
-    const enr = (enrRes.rows as { id: number }[])[0];
-    if (!enr) return { ok: false, error: 'شما در این درس ثبت‌نام نشده‌اید.' };
+  const enr = (enrRes.rows as { id: number }[])[0];
+  if (!enr) return { ok: false, error: 'شما در این درس ثبت‌نام نشده‌اید.' };
 
-    const created = await db.transaction(async (tx) => {
+  // ⏰ خاتمهٔ تنبل تلاش‌های سررسیدشدهٔ خود دانشجو پیش از شمارش سهمیه/ایجاد تلاش نو
+  await finalizeExpiredAttempts({ studentId: student.id, limit: 20 }).catch(() => { /* شروع نباید به‌خاطر خاتمه بشکند */ });
+
+  const created = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`exam_start:${examId}:${student.id}`}))`);
 
       const [{ count }] = await tx
@@ -378,6 +381,17 @@ export async function getAttemptState(
     throw new Error('این آزمون به دانشگاه دیگری تعلق دارد.');
   }
 
+  // ⏰ خاتمهٔ تنبل: اگر تلاشِ خود دانشجو از مهلتش (با مهلت شبکه) گذشته باشد،
+  // پیش از ساختن وضعیت نهایی و نمره‌دهی می‌شود تا دانشجو «ادامهٔ آزمون» مرده نبیند.
+  if (attempt.status === 'IN_PROGRESS'
+    && Date.now() > attempt.expiresAt.getTime() + (exam.graceSeconds ?? 0) * 1000) {
+    await submitCore(attemptId, 'TIMEOUT', { userId, studentId: student.id }).catch(() => { /* خاتمهٔ تنبل نباید خواندن وضعیت را بشکند */ });
+    const [fresh] = await db.select().from(online_exam_attempts)
+      .where(and(eq(online_exam_attempts.id, attemptId), eq(online_exam_attempts.studentId, student.id)))
+      .limit(1);
+    if (fresh) Object.assign(attempt, fresh);
+  }
+
   const aqs = await db.select().from(online_exam_attempt_questions)
     .where(eq(online_exam_attempt_questions.attemptId, attemptId))
     .orderBy(asc(online_exam_attempt_questions.order));
@@ -636,6 +650,13 @@ async function submitCore(
       const [exam] = await tx.select().from(online_exam_defs).where(eq(online_exam_defs.id, attempt.examId)).limit(1);
       if (!exam) throw new Error('آزمون پیدا نشد.');
 
+      // ⏰ پس از سررسید + مهلت شبکه، «ارسال دستی» دیگر معنا ندارد؛ همان هسته با دلیل TIMEOUT ثبت می‌شود
+      // تا پاسخ‌های ذخیره‌شده (از جمله ذخیرهٔ خودکار تا پایان مهلت) نمره‌دهی شوند و رخداد FORCE_SUBMIT ثبت شود.
+      if (reason === 'MANUAL'
+        && Date.now() > attempt.expiresAt.getTime() + (exam.graceSeconds ?? 0) * 1000) {
+        reason = 'TIMEOUT';
+      }
+
       if (attempt.status !== 'IN_PROGRESS') {
         const visibleNow = isResultVisible(exam.resultPolicy, exam.status, attempt.status, attempt.submittedAt);
         return {
@@ -831,6 +852,45 @@ export async function forceSubmitAsProctor(
   return submitCore(attemptId, reason, { userId: actorUserId, studentId: null });
 }
 
+/**
+ * ⏰ خاتمهٔ خودکار تلاش‌های سررسیدشده — تلاشِ IN_PROGRESS که
+ * `expiresAt + مهلت شبکهٔ آزمون` گذشته باشد، با دلیل TIMEOUT نهایی و تصحیح می‌شود.
+ *
+ * چرا این تابع: پیش‌تر تلاشِ رهاشده (مرورگر بسته/قطعی/بی‌خیالی) برای همیشه
+ * IN_PROGRESS می‌ماند — نمره‌دهی نمی‌شد، در داشبورد «ادامهٔ آزمون» مرده نشان
+ * داده می‌شد و ارسال دیرهنگام هم به‌عنوان ارسال عادی پذیرفته می‌شد.
+ *
+ * دو مسیر مصرف:
+ *   • تنبل: `listStudentExams` / `startAttempt` / `getAttemptState` تلاش‌های *خودِ همان دانشجو* را نهایی می‌کنند؛
+ *   • کرون: `POST /api/cron/online-exam-finalize` همه را دسته‌ای (سقف per-run) نهایی می‌کند.
+ *
+ * کیستمِ بازیگر برای ممیزی: `userId` همان دانشجوی مالک تلاش است (نه کاربر سیستمی) —
+ * هم FK معتبر دارد و هم رخداد «خاتمهٔ خودکار تلاش خودش» صادقانه ثبت می‌شود.
+ */
+export async function finalizeExpiredAttempts(
+  opts: { studentId?: number; limit?: number } = {},
+): Promise<{ finalized: number; checked: number }> {
+  const limit = Math.min(200, Math.max(1, opts.limit ?? 50));
+  const res = await db.execute(sql`
+    select a."id" as "attemptId", s."userId" as "studentUserId"
+    from "online_exam_attempts" a
+    join "online_exam_defs" e on e."id" = a."examId"
+    join "students" s on s."id" = a."studentId"
+    where a."status" = 'IN_PROGRESS'
+      ${opts.studentId != null ? sql`and a."studentId" = ${opts.studentId}` : sql``}
+      and a."expiresAt" + (coalesce(e."graceSeconds", 0) || ' seconds')::interval < now()
+    order by a."expiresAt"
+    limit ${limit}
+  `);
+  const rows = ((res.rows ?? []) as { attemptId: number | string; studentUserId: number | string }[]);
+  let finalized = 0;
+  for (const r of rows) {
+    const out = await submitCore(Number(r.attemptId), 'TIMEOUT', { userId: Number(r.studentUserId), studentId: null });
+    if ('ok' in out && out.ok) finalized++;
+  }
+  return { finalized, checked: rows.length };
+}
+
 // ─────────────────────────── رخدادها ───────────────────────────
 
 export async function logEvents(
@@ -940,6 +1000,9 @@ export interface StudentExamRow {
 export async function listStudentExams(userId: number): Promise<StudentExamRow[]> {
   const student = await getStudentByUser(userId);
   if (!student) return [];
+
+  // ⏰ خاتمهٔ تنبل تلاش‌های سررسیدشدهٔ خود دانشجو — سهمیه و «ادامهٔ آزمون» مرده را پاک می‌کند
+  await finalizeExpiredAttempts({ studentId: student.id, limit: 20 }).catch(() => { /* خواندن لیست نباید به‌خاطر خاتمه بشکند */ });
 
   const res = await db.execute(sql`
     /* 🧩 آزمون مشترک: نام درس و وضعیت نهایی‌شدن نمره باید از «ارائهٔ خود دانشجو»

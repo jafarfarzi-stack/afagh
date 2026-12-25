@@ -1,21 +1,33 @@
-import { asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { redirect } from 'next/navigation';
+import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { db } from '@/db';
 import { courses, departments, question_bank_items, question_bank_options } from '@/db/schema';
-import { requireRole } from '@/lib/auth';
+import { getStaffByUser, requireRole } from '@/lib/auth';
+import { ALLOWED, isPrivileged } from '@/lib/online-exam-access';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import QuestionBankClient from './QuestionBankClient';
 
 export const dynamic = 'force-dynamic';
 
 export default async function QuestionBankPage() {
-  await requireRole(['ADMIN', 'EDU_EXPERT', 'VICE_EDU']);
+  const user = await requireRole(ALLOWED);
+  // 🔒 سیاست امنیتی سؤال‌ها: هر استاد فقط سؤال‌های خودش را می‌بیند و مدیر/کارشناس
+  // متن سؤال‌های اساتید را به هیچ شکلی نمی‌بیند — بانک سؤالات فقط ابزار استاد است.
+  if (isPrivileged(user)) {
+    redirect('/admin?error=' + encodeURIComponent('مدیریت بانک سؤالات فقط برای استاد در دسترس است (سیاست امنیتی سؤال‌ها).'));
+  }
+  const staff = await getStaffByUser(user.id);
+  if (!staff) redirect('/professor?error=' + encodeURIComponent('پروندهٔ استاد پیدا نشد.'));
   const uni = await getCurrentUniversity().catch(() => null);
   const universityId = uni?.id ?? null;
 
   const items = await db
     .select()
     .from(question_bank_items)
-    .where(universityId ? or(eq(question_bank_items.universityId, universityId), isNull(question_bank_items.universityId)) : undefined)
+    .where(and(
+      eq(question_bank_items.ownerStaffId, staff.id),
+      universityId ? or(eq(question_bank_items.universityId, universityId), isNull(question_bank_items.universityId)) : undefined,
+    ))
     .orderBy(desc(question_bank_items.id))
     .limit(1000);
 

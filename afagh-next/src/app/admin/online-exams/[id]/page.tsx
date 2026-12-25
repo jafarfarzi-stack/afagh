@@ -113,8 +113,9 @@ export default async function ExamBuilderPage({ params, searchParams }: {
     .orderBy(asc(courses.title))
     .limit(2000);
 
-  // 🔒 در وضعیت قفل محتوا (contentLocked) متن سؤال‌های بانک هم اصلاً به کلاینت ارسال نمی‌شود.
-  const bank = contentLocked ? [] : await db
+  // 🔒 در وضعیت قفل محتوا (contentLocked) متن سؤال‌های بانک هم اصلاً به کلاینت ارسال نمی‌شود؛
+  // و طبق سیاست امنیتی سؤال‌ها، مدیر/کارشناس (بدون پروندهٔ استاد) فهرست بانک را اصلاً نمی‌گیرد.
+  const bank = contentLocked || !staff ? [] : await db
     .select({
       id: question_bank_items.id,
       type: question_bank_items.type,

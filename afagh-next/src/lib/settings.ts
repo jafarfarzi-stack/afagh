@@ -229,6 +229,7 @@ export const SETTING_DEFS: SettingDef[] = [
   /* فاز ۵/۶: بدون ثبت در این فهرست، `getSetting` برای کلید ناشناخته پرتاب میکند
      و مسیر پاکسازی وبکم حتی با وجود ردیف در DB با ۵۰۰ میشکست. */
   { key: 'EXAM_WEBCAM_CRON_SECRET', env: 'EXAM_WEBCAM_CRON_SECRET', group: 'آزمون آنلاین', label: 'کلید پاکسازی تصاویر وبکم آزمون', type: 'secret', default: '', help: 'هدر x-cron-secret برای POST /api/cron/exam-webcam-purge — حذف تصاویر قدیمیتر از ۳۰ روز' },
+  { key: 'ONLINE_EXAM_FINALIZE_CRON_SECRET', env: 'ONLINE_EXAM_FINALIZE_CRON_SECRET', group: 'آزمون آنلاین', label: 'کلید خاتمهٔ خودکار تلاش‌های سررسیدشدهٔ آزمون', type: 'secret', default: '', help: 'هدر x-cron-secret برای POST /api/cron/online-exam-finalize — نهایی‌سازی تلاش IN_PROGRESS که مهلتش (با مهلت شبکه) گذشته است' },
   /* مهاجرت ۰۱۶۴: حق‌التدریس اصلاحِ مصحح دوم — هنگام تخصیص اسنپ‌شات میشود؛
      0 = غیرفعال (ادمین میتواند هر زمان خاموش کند). */
   { key: 'EXAM_REVIEW_GRADER_PAY_HOURS', env: 'AFAGH_EXAM_REVIEW_GRADER_PAY_HOURS', group: 'آزمون آنلاین', label: 'ساعت حق‌التدریس اصلاحِ مصحح دوم بازبینی', type: 'number', default: '2', help: 'ساعت حق‌التدریسِ ثبتشده هنگام تخصیص مصحح دوم برای بازبینی برگه؛ 0 = غیرفعال' },

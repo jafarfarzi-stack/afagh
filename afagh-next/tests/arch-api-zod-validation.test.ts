@@ -292,7 +292,7 @@ async function main() {
       return e.isDirectory() ? walkAll(full) : (e.name === 'route.ts' ? [full] : []);
     });
     const allRoutes = walkAll(path.join(here, 'src/app/api'));
-    ok(allRoutes.length === 117, `همهٔ ۱۱۷ مسیر route.ts بررسی شد (یافت‌شده: ${allRoutes.length})`);
+    ok(allRoutes.length === 118, `همهٔ ۱۱۸ مسیر route.ts بررسی شد (یافت‌شده: ${allRoutes.length})`);
 
     const directJson: string[] = [];
     const writeBodyNoValidation: string[] = [];
