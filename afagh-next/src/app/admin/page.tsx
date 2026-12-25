@@ -177,7 +177,7 @@ export default async function AdminHome({
 
  {/* ═══ دسته‌های کلی — کلیک = صفحهٔ کاشی‌های همان دسته ═══ */}
  <section>
- <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
+ <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4 auto-rows-fr">
  {groups.map(g => (
  <Link
  key={g.group.key}

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useSwipeToClose } from '@/components/ui/useSwipeToClose';
+import SheetBottomGrip from '@/components/ui/SheetBottomGrip';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useFocusTrap } from '@/components/ui/useFocusTrap';
@@ -95,21 +96,23 @@ export default function StudentNav({
   const groupedHrefs = new Set(groupedNav.flatMap(g => g.items.map(n => n.href)));
   const leftoverNav = navItems.filter(n => !groupedHrefs.has(n.href) && !bottomHrefSet.has(n.href));
 
-  const renderSheetItem = (n: NavItemWithBadge) => {
+  // نقطهٔ رنگیِ گروه به‌جای آیکون: هر گروه یک رنگ ثابت برای تشخیص سریع در فهرستِ بدون سرعنوان
+  const GROUP_DOT_COLORS = ['bg-emerald-500', 'bg-indigo-500', 'bg-amber-500', 'bg-sky-500', 'bg-rose-500', 'bg-violet-500', 'bg-teal-500', 'bg-orange-500'];
+  const renderSheetItem = (n: NavItemWithBadge, dotClass: string) => {
     const active = isActive(n);
     return (
       <Link prefetch={false}
         key={n.href}
         href={n.href}
         onClick={() => setOpen(false)}
-        className={`flex min-h-[44px] items-center justify-between px-3 py-3 rounded-xl font-bold transition-all ${
+        className={`flex min-h-[44px] items-center justify-between px-3 py-2 rounded-lg text-[13px] font-bold transition-all ${
           active
             ? 'bg-emerald-700 text-white shadow-md'
             : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100'
         }`}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <span aria-hidden className="text-base">{n.icon}</span>
+          <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${active ? 'bg-white' : dotClass}`} />
           <span>{n.label}</span>
         </div>
         {n.badge && (
@@ -259,31 +262,29 @@ export default function StudentNav({
                 siblings={siblings}
               />
             </div>
-            <div className="p-2 space-y-1">
-              {groupedNav.map(g => (
-                <div key={g.key}>
-                  <p className="px-3 pt-3 pb-1 text-2xs font-black text-slate-400">{g.title}</p>
-                  <div className="space-y-1">{g.items.map(renderSheetItem)}</div>
+            <div className="p-2 space-y-0.5">
+              {groupedNav.map((g, gi) => (
+                <div key={g.key} className="space-y-0.5">
+                  {g.items.map(it => renderSheetItem(it, GROUP_DOT_COLORS[gi % GROUP_DOT_COLORS.length]))}
                 </div>
               ))}
               {leftoverNav.length > 0 && (
-                <div>
-                  <p className="px-3 pt-3 pb-1 text-2xs font-black text-slate-400">سایر خدمات</p>
-                  <div className="space-y-1">{leftoverNav.map(renderSheetItem)}</div>
+                <div className="space-y-0.5">
+                  {leftoverNav.map(it => renderSheetItem(it, 'bg-slate-400'))}
                 </div>
               )}
               <Link prefetch={false}
                 href="/help/student"
                 onClick={() => setOpen(false)}
-                className="flex min-h-[44px] items-center justify-between px-3 py-3 rounded-xl text-sm font-bold text-slate-600 hover:text-emerald-800 hover:bg-emerald-50 transition"
+                className="flex min-h-[44px] items-center justify-between px-3 py-2 rounded-lg text-[13px] font-bold text-slate-600 hover:text-emerald-800 hover:bg-emerald-50 transition"
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span aria-hidden>📖</span>
+                <div className="flex min-w-0 items-center">
                   <span>راهنمای دانشجو</span>
                 </div>
                 <span className="text-3xs bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">راهنما</span>
               </Link>
             </div>
+            <SheetBottomGrip {...swipe.handleProps} />
           </aside>
         </div>
       )}

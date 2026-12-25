@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { useSwipeToClose } from '@/components/ui/useSwipeToClose';
+import SheetBottomGrip from '@/components/ui/SheetBottomGrip';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useFocusTrap } from '@/components/ui/useFocusTrap';
@@ -75,7 +76,9 @@ export default function MobilePortalNav({
     .filter(g => g.items.length > 0);
   const sheetFlat = flatItems.filter(it => !bottomHrefSet.has(it.href));
 
-  const renderItem = (n: NavItem) => {
+  // نقطهٔ رنگیِ گروه به‌جای آیکون: هر گروه یک رنگ ثابت برای تشخیص سریع در فهرستِ بدون سرعنوان
+  const GROUP_DOT_COLORS = ['bg-indigo-500', 'bg-emerald-500', 'bg-amber-500', 'bg-sky-500', 'bg-rose-500', 'bg-violet-500', 'bg-teal-500', 'bg-orange-500'];
+  const renderItem = (n: NavItem, dotClass: string) => {
     const active = activeHref === strip(n.href);
     return (
       <Link prefetch={false}
@@ -83,13 +86,13 @@ export default function MobilePortalNav({
         href={n.href}
         onClick={() => setOpen(false)}
         aria-current={active ? 'page' : undefined}
-        className={`flex min-h-[44px] items-center gap-2.5 px-3 py-3 rounded-xl font-bold transition-all ${
+        className={`flex min-h-[44px] items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-bold transition-all ${
           active
             ? `${th.active} ring-1 ring-inset shadow-md`
             : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white'
         }`}
       >
-        <span aria-hidden className="text-base">{n.icon}</span>
+        <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${active ? 'bg-white' : dotClass}`} />
         <span className="min-w-0 flex-1">{n.label}</span>
         {typeof n.badge === 'number' && n.badge > 0 && (
           <span
@@ -222,29 +225,28 @@ export default function MobilePortalNav({
                 {mobileTools}
               </div>
             )}
-            <div className="p-2 space-y-1">
-              {sheetGroups ? sheetGroups.map(g => (
-                <div key={g.key}>
-                  <p className="px-3 pt-3 pb-1 text-2xs font-black text-slate-400 dark:text-slate-500">{g.title}</p>
-                  <div className="space-y-1">{g.items.map(renderItem)}</div>
+            <div className="p-2 space-y-0.5">
+              {sheetGroups ? sheetGroups.map((g, gi) => (
+                <div key={g.key} className="space-y-0.5">
+                  {g.items.map(it => renderItem(it, GROUP_DOT_COLORS[gi % GROUP_DOT_COLORS.length]))}
                 </div>
               )) : (
-                <div className="space-y-1">{sheetFlat.map(renderItem)}</div>
+                <div className="space-y-0.5">{sheetFlat.map(it => renderItem(it, 'bg-slate-400'))}</div>
               )}
               {help && (
                 <Link prefetch={false}
                   href={help.href}
                   onClick={() => setOpen(false)}
-                  className="flex min-h-[44px] items-center justify-between px-3 py-3 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-950 transition"
+                  className="flex min-h-[44px] items-center justify-between px-3 py-2 rounded-lg text-[13px] font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-950 transition"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <span aria-hidden>📖</span>
+                  <div className="flex items-center">
                     <span>{help.label}</span>
                   </div>
                   <span className="text-3xs bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">راهنما</span>
                 </Link>
               )}
             </div>
+            <SheetBottomGrip {...swipe.handleProps} />
           </aside>
         </div>
       )}

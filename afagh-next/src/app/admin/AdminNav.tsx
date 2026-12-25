@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSwipeToClose } from '@/components/ui/useSwipeToClose';
+import SheetBottomGrip from '@/components/ui/SheetBottomGrip';
 import { groupedModules, navModules } from '@/lib/admin-modules';
 import { normalizeFa, faIncludes } from '@/lib/persian-search';
 import type { UniTheme } from '@/lib/university-theme';
@@ -402,6 +403,7 @@ export default function AdminNav({ roles, permissions, theme, mobileTools, navLa
  <span className="min-w-0 flex-1 truncate">راهنمای کاربری و PDF</span>
  </Link>
  </div>
+ <SheetBottomGrip {...swipe.handleProps} />
  </aside>
  </div>
  </>

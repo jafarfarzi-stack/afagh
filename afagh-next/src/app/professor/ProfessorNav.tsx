@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useSwipeToClose } from '@/components/ui/useSwipeToClose';
+import SheetBottomGrip from '@/components/ui/SheetBottomGrip';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import TermSwitcher from '@/components/TermSwitcher';
@@ -102,20 +103,22 @@ export default function ProfessorNav({
     .map(g => ({ ...g, items: g.items.filter(it => !bottomHrefSet.has(it.href) && !pinnedHrefSet.has(it.href)) }))
     .filter(g => g.items.length > 0);
 
-  const renderSheetItem = (n: NavItem) => {
+  // نقطهٔ رنگیِ گروه به‌جای آیکون: هر گروه یک رنگ ثابت برای تشخیص سریع در فهرستِ بدون سرعنوان
+  const GROUP_DOT_COLORS = ['bg-indigo-500', 'bg-emerald-500', 'bg-amber-500', 'bg-sky-500', 'bg-rose-500', 'bg-violet-500', 'bg-teal-500', 'bg-orange-500'];
+  const renderSheetItem = (n: NavItem, dotClass: string) => {
     const active = isActive(n);
     return (
       <Link prefetch={false}
         key={n.href}
         href={n.href}
         onClick={() => setOpen(false)}
-        className={`flex min-h-[44px] items-center gap-2.5 px-3 py-3 rounded-xl font-bold transition-all ${
+        className={`flex min-h-[44px] items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-bold transition-all ${
           active
             ? 'bg-indigo-700 text-white shadow-md'
             : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100'
         }`}
       >
-        <span aria-hidden className="text-base">{n.icon}</span>
+        <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${active ? 'bg-white' : dotClass}`} />
         <span>{n.label}</span>
       </Link>
     );
@@ -281,25 +284,24 @@ export default function ProfessorNav({
                 })}
               </div>
             </div>
-            <div className="p-2 space-y-1">
-              {sheetGroups.map(g => (
-                <div key={g.key}>
-                  <p className="px-3 pt-3 pb-1 text-2xs font-black text-slate-400 dark:text-slate-500">{g.title}</p>
-                  <div className="space-y-1">{g.items.map(renderSheetItem)}</div>
+            <div className="p-2 space-y-0.5">
+              {sheetGroups.map((g, gi) => (
+                <div key={g.key} className="space-y-0.5">
+                  {g.items.map(it => renderSheetItem(it, GROUP_DOT_COLORS[gi % GROUP_DOT_COLORS.length]))}
                 </div>
               ))}
               <Link prefetch={false}
                 href="/help/professor"
                 onClick={() => setOpen(false)}
-                className="flex min-h-[44px] items-center justify-between px-3 py-3 rounded-xl text-sm font-bold text-slate-600 hover:text-indigo-800 hover:bg-indigo-50 transition"
+                className="flex min-h-[44px] items-center justify-between px-3 py-2 rounded-lg text-[13px] font-bold text-slate-600 hover:text-indigo-800 hover:bg-indigo-50 transition"
               >
-                <div className="flex items-center gap-2.5">
-                  <span aria-hidden>📖</span>
+                <div className="flex items-center">
                   <span>راهنمای استاد</span>
                 </div>
                 <span className="text-3xs bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">راهنما</span>
               </Link>
             </div>
+            <SheetBottomGrip {...swipe.handleProps} />
           </aside>
         </div>
       )}
