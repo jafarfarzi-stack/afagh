@@ -337,6 +337,8 @@ services:
     mem_limit: 3g
     volumes:
       - afagh_uploads:/app/public/uploads
+      # نگاشت legacy کد استاد ← کد ملی: فایل JSON سمت سرور (AFAGH_STAFF_NC_MAP_PATH)؛ نبودنش فقط گسترش legacy را خاموش می‌کند.
+      - /root/information-afagh/staff-nc-map.json:/root/information-afagh/staff-nc-map.json:ro
     # فاز ۲: به‌طور پیش‌فرض فقط روی 127.0.0.1 منتشر می‌شود (پشت Caddy/پروکسی).
     #   برای انتشار عمومی صریح: APP_BIND=0.0.0.0 (فقط وقتی خودتان HTTP/TLS را مدیریت می‌کنید).
     ports: ['${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080']
