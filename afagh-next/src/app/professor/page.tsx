@@ -452,7 +452,7 @@ export default async function ProfessorHome() {
         </div>
       )}
 
-      <div className="hidden print:hidden md:grid gap-6 lg:order-6">
+      <div className="hidden print:hidden md:grid gap-6 order-7 lg:order-6">
 
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 md:col-span-2">
           <details className="group">
