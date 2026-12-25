@@ -158,29 +158,37 @@ async function createStaffExpertAction(input: {
  const ncCond = ncBlind
  ? eq(users.nationalCodeBlindIndex, ncBlind)
  : sql`1 = 0`;
- const dupNc = uni
+ // یک شخص می‌تواند چند حساب داشته باشد (دانشجو ← استاد، یا چند مقطع)؛ پس
+ // وجود کد ملی به‌معنای خطا نیست — حساب موجودِ همان دانشگاه بازیابی می‌شود.
+ const existingNc = uni
  ? await db.select({ id: users.id }).from(users).where(and(ncCond, eq(users.universityId, uni.id))).limit(1)
  : await db.select({ id: users.id }).from(users).where(ncCond).limit(1);
- if (dupNc.length) return { ok: false, error: 'کاربری با این کد ملی از قبل وجود دارد.' };
  const dupSc = uni
  ? await db.select({ id: staff.id }).from(staff).where(and(eq(staff.staffCode, sc), eq(staff.universityId, uni.id))).limit(1)
  : await db.select({ id: staff.id }).from(staff).where(eq(staff.staffCode, sc)).limit(1);
  if (dupSc.length) return { ok: false, error: 'کد پرسنلی تکراری است.' };
- // 🔐 رمز یکبارمصرف تصادفی — دیگر رمز اولیه از کد ملی ساخته نمی‌شود (کد ملی قابل‌حدس است)
- const tempPassword = randomBytes(12).toString('base64url').slice(0, 16);
- const passwordHash = await hashPassword(tempPassword);
- const [u] = await db.insert(users).values({
- ...piiUserFields(nc), firstName: fn, lastName: ln,
- fatherName: String(input.fatherName || '').trim() || null,
- birthCertNo: String(input.birthCertNo || '').trim() || null,
- gender: String(input.gender || '').trim() || null,
- mobile: String(input.mobile || '').trim() || null,
- email: String(input.email || '').trim() || null,
- passwordHash, isActive: 1, mustChangePassword: 1,
- universityId: uni?.id ?? null,
- }).returning({ id: users.id });
+ let userId: number;
+ let tempPassword: string | undefined;
+ if (existingNc.length) {
+   userId = existingNc[0].id;
+ } else {
+   // 🔐 رمز یکبارمصرف تصادفی — دیگر رمز اولیه از کد ملی ساخته نمی‌شود (کد ملی قابل‌حدس است)
+   tempPassword = randomBytes(12).toString('base64url').slice(0, 16);
+   const passwordHash = await hashPassword(tempPassword);
+   const [u] = await db.insert(users).values({
+   ...piiUserFields(nc), firstName: fn, lastName: ln,
+   fatherName: String(input.fatherName || '').trim() || null,
+   birthCertNo: String(input.birthCertNo || '').trim() || null,
+   gender: String(input.gender || '').trim() || null,
+   mobile: String(input.mobile || '').trim() || null,
+   email: String(input.email || '').trim() || null,
+   passwordHash, isActive: 1, mustChangePassword: 1,
+   universityId: uni?.id ?? null,
+   }).returning({ id: users.id });
+   userId = u.id;
+ }
  await db.insert(staff).values({
- userId: u.id, staffCode: sc,
+ userId, staffCode: sc,
  staffType: String(input.staffType || '').trim() || 'اداری',
  departmentId: input.departmentId || null,
  universityId: uni?.id ?? null,
@@ -189,13 +197,13 @@ async function createStaffExpertAction(input: {
  if (stType.includes('هیئت') || stType.includes('مربی') || stType.includes('استاد')) {
  const [prof] = await db.select({ id: roles.id }).from(roles).where(eq(roles.code, 'PROFESSOR')).limit(1);
  if (prof) {
- await db.insert(user_roles).values({ userId: u.id, roleId: prof.id }).onConflictDoNothing();
+ await db.insert(user_roles).values({ userId, roleId: prof.id }).onConflictDoNothing();
  clearPermissionCache();
  }
  }
  revalidatePath('/admin/staff');
  // ⚠️ رمز یکبارمصرف فقط همین یک‌بار بازگردانده می‌شود؛ در دیتابیس فقط هش ذخیره می‌شود
- return { ok: true, userId: u.id, password: tempPassword };
+ return { ok: true, userId, password: tempPassword };
  } catch (e: unknown) {
  return { ok: false, error: e instanceof Error ? e.message : 'ثبت نشد.' };
  }

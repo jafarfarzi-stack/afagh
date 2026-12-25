@@ -1201,22 +1201,14 @@ export async function updateStudentProfileAction(
       }
     }
     const userSet: Record<string, unknown> = {};
-    // ── نام و کد ملی روی users هستند و کد ملی یکتاست؛ پیش از نوشتن چک شود ──
+    // ── نام و کد ملی روی users هستند؛ یک شخص می‌تواند چند حساب داشته باشد
+    // (دانشجو ← استاد، چند مقطع) پس تکراری بودن کد ملی خطا نیست — فقط قالب چک می‌شود ──
     if ('nationalCode' in patch) {
       const nc = clean((patch as Record<string, unknown>).nationalCode, 10);
       if (nc !== undefined && nc !== null && !/^\d{10}$/.test(nc)) {
         return { ok: false, error: 'کد ملی باید ۱۰ رقم باشد.' };
       }
       if (nc) {
-        const ncBlind = userNcBlindIndex(nc);
-        const dup = await db.select({ id: users.id }).from(users)
-          .where(and(
-            ncBlind
-              ? eq(users.nationalCodeBlindIndex, ncBlind)
-              : sql`1 = 0`,
-            ne(users.id, row.userId),
-          )).limit(1);
-        if (dup.length) return { ok: false, error: 'این کد ملی برای کاربر دیگری ثبت شده است.' };
         Object.assign(userSet, piiUserFields(nc));
       }
     }
