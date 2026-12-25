@@ -96,6 +96,7 @@ function ProfessorCalendarCard({
   printCount,
   placeMode,
   title,
+  showTime,
 }: {
   e: ProfessorCalendarEntry;
   showCode: boolean;
@@ -103,6 +104,7 @@ function ProfessorCalendarCard({
   printCount: boolean;
   placeMode: ProfessorCalendarPlaceMode;
   title: string;
+  showTime: boolean;
 }) {
   const byPlace = placeMode === 'professor'
     ? (e.professorName ? `👤 ${e.professorName}` : '👤 استاد ثبت نشده')
@@ -143,7 +145,7 @@ function ProfessorCalendarCard({
               <div className="prof-print-meta text-[5.8pt] leading-[1.15] truncate">
                 {showCode ? `${e.code} · ` : ''}گروه {professorCalendarEntryGroup(e)}{printCount && e.enrolledCount != null ? ` · 👥 ${faNum(e.enrolledCount)}${e.capacity != null ? `/${faNum(e.capacity)}` : ''}` : ''}
               </div>
-              <div className="prof-print-meta text-[5.8pt] leading-[1.15] truncate">{professorCalendarEntryTime(e)} · {placeTitle}{e.weekType === 'EVEN' ? ' · هفته زوج' : e.weekType === 'ODD' ? ' · هفته فرد' : e.weekType === 'BOTH' ? ' · زوج و فرد' : ''}</div>
+              <div className="prof-print-meta text-[5.8pt] leading-[1.15] truncate">{showTime ? `${professorCalendarEntryTime(e)} · ` : ''}{placeTitle}{e.weekType === 'EVEN' ? ' · هفته زوج' : e.weekType === 'ODD' ? ' · هفته فرد' : e.weekType === 'BOTH' ? ' · زوج و فرد' : ''}</div>
               {e.professorName && !hideProfessorPill ? <div className="prof-print-teacher text-[5.8pt] font-bold leading-[1.15] text-black truncate">استاد: {e.professorName}</div> : null}
             </>
           )}
@@ -154,9 +156,11 @@ function ProfessorCalendarCard({
         <div className="prof-week-code print:hidden font-mono text-3xs font-bold text-indigo-900 whitespace-nowrap truncate" title={showCode ? `${e.code} · گروه ${professorCalendarEntryGroup(e)}` : `گروه ${professorCalendarEntryGroup(e)}`}>
           {showCode ? `${e.code} · ` : ''}گروه {professorCalendarEntryGroup(e)}{e.enrolledCount != null ? ` · 👥 ${faNum(e.enrolledCount)}${e.capacity != null ? `/${faNum(e.capacity)}` : ''}` : ''}
         </div>
-        <div className="prof-week-essential print:hidden text-3xs font-mono font-bold text-slate-600 whitespace-nowrap">
-          {professorCalendarEntryTime(e)}
-        </div>
+        {showTime ? (
+          <div className="prof-week-essential print:hidden text-3xs font-mono font-bold text-slate-600 whitespace-nowrap">
+            {professorCalendarEntryTime(e)}
+          </div>
+        ) : null}
         <div
           className="prof-week-essential print:hidden text-3xs font-bold text-slate-700 whitespace-nowrap truncate"
           title={placeTitle}
@@ -193,7 +197,7 @@ function ProfessorCalendarCard({
   );
 }
 
-export default function ProfessorCalendarGrid({ entries, placeMode = 'room', showCode = true, doorPrint = false, printCount = false, orientation = 'days-columns' }: {
+export default function ProfessorCalendarGrid({ entries, placeMode = 'room', showCode = true, doorPrint = false, printCount = false, orientation = 'days-columns', showTime = true }: {
   entries: ProfessorCalendarEntry[];
   placeMode?: ProfessorCalendarPlaceMode;
   /** چاپ/نمایش کد درس — برای سردر کلاس‌ها پیش‌فرض خاموش است تا خوانایی بالا برود */
@@ -204,6 +208,8 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
   printCount?: boolean;
   /** مدل الف (روز در ستون) یا مدل ب (روز در سطر) */
   orientation?: ProfessorCalendarOrientation;
+  /** نمایش بازهٔ ساعت روی بلوک (پیش‌فرض روشن؛ برای زمانی که سرتیتر ساعت کافی است) */
+  showTime?: boolean;
 }) {
   const placeTitle = (e: ProfessorCalendarEntry) =>
     placeMode === 'professor'
@@ -231,6 +237,7 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
       printCount={printCount}
       placeMode={placeMode}
       title={cardTitle(e)}
+      showTime={showTime}
     />
   );
 

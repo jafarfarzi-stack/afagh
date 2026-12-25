@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import DropCourseButton from './DropCourseButton';
+import { useWeekShowTime } from '@/lib/use-week-show-time';
 import ProfessorCalendarGrid, { type ProfessorCalendarEntry } from '../../professor/professor-calendar-grid';
 import {
   collapseCalendarEntries,
@@ -71,6 +72,7 @@ export default function ScheduleClient({
   canDropCourses?: boolean;
 }) {
   const totalUnits = useMemo(() => courses.reduce((sum, c) => sum + c.units, 0), [courses]);
+  const { showTime, toggle: toggleShowTime } = useWeekShowTime();
   const entries = useMemo(() => buildStudentCalendarEntries(courses), [courses]);
   const collapsed = useMemo(() => collapseCalendarEntries(entries), [entries]);
   const unscheduled = useMemo(() => courses.filter(c => c.classes.length === 0), [courses]);
@@ -149,12 +151,24 @@ export default function ScheduleClient({
           </h1>
         </div>
 
-        <button
-          onClick={() => window.print()}
-          className="flex shrink-0 min-h-[44px] items-center gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl font-extrabold transition-all shadow-md active:scale-95"
-        >
-          <span>چاپ برنامه هفتگی</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <label className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={showTime}
+              onChange={toggleShowTime}
+              className="h-4 w-4 accent-indigo-700"
+            />
+            <span className="hidden sm:inline">نمایش ساعت روی بلوک</span>
+            <span className="sm:hidden">ساعت</span>
+          </label>
+          <button
+            onClick={() => window.print()}
+            className="flex min-h-[44px] items-center gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl font-extrabold transition-all shadow-md active:scale-95"
+          >
+            <span>چاپ برنامه هفتگی</span>
+          </button>
+        </div>
       </div>
 
       <div className="print:hidden grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 text-xs shadow-sm">
@@ -248,9 +262,9 @@ export default function ScheduleClient({
             </div>
 
             {/* دسکتاپ/چاپ: گرید هفتگی */}
-            <div className="hidden md:block print:block overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0">
-              <div className="min-w-[560px] sm:min-w-0">
-                <ProfessorCalendarGrid entries={collapsed} orientation="days-rows" />
+            <div className="hidden md:block print:block overflow-x-auto print:overflow-visible -mx-2 px-2 sm:mx-0 sm:px-0 print:mx-0 print:px-0">
+              <div className="min-w-[560px] sm:min-w-0 print:min-w-0">
+                <ProfessorCalendarGrid entries={collapsed} orientation="days-rows" showTime={showTime} />
               </div>
             </div>
           </>

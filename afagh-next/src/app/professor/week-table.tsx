@@ -3,6 +3,7 @@
 import { professorUniqueOfferings, type ProfessorScheduleRow } from '@/lib/professor-week-grid';
 import { collapseCalendarEntries, professorCalendarEntryKey } from '@/lib/professor-calendar-layout';
 import { formatJalaliDate } from '@/lib/calendar';
+import { useWeekShowTime } from '@/lib/use-week-show-time';
 import ProfessorCalendarGrid, { type ProfessorCalendarEntry } from './professor-calendar-grid';
 
 const faNum = (n: any) => (n === null || n === undefined ? '—' : String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]));
@@ -23,6 +24,7 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
   const scheduled = rows.filter(r => r.hasSchedule);
   const unscheduled = rows.filter(r => !r.hasSchedule);
   const printDate = formatJalaliDate(new Date());
+  const { showTime, toggle: toggleShowTime } = useWeekShowTime();
 
   if (offerings.length === 0) {
     return (
@@ -86,6 +88,15 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
           <span className="min-w-0 truncate text-xs font-bold text-slate-500">
             {faNum(offerings.length)} کلاس · {faNum(scheduled.length)} جلسهٔ زمان‌بندی‌شده
           </span>
+          <label className="print:hidden shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={showTime}
+              onChange={toggleShowTime}
+              className="h-3.5 w-3.5 accent-indigo-700"
+            />
+            <span>ساعت روی بلوک</span>
+          </label>
           <button
             onClick={() => window.print()}
             className="print:hidden shrink-0 px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs shadow transition whitespace-nowrap"
@@ -102,7 +113,7 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
           در جدول زمان‌بندی ندارند؛ بنابراین جدول هفتگی خالی است. فهرست دقیق کلاس‌ها در پایین همین کارت آمده است.
         </div>
       ) : (
-        <ProfessorCalendarGrid entries={entries} orientation="days-rows" />
+        <ProfessorCalendarGrid entries={entries} orientation="days-rows" showTime={showTime} />
       )}
 
 

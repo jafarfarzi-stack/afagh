@@ -633,6 +633,9 @@ table td {
   @page { size: A4 portrait; margin: 10mm 8mm; }
   html, body { background: #ffffff !important; color: #000000 !important; }
   header, footer, nav, aside, [role="navigation"], button, .print\:hidden { display: none !important; }
+  /* وقتی صفحه ناحیهٔ چاپ صریح دارد، بلوک‌های هم‌سطحِ اصلی که آن را دربر ندارند پنهان شوند
+     تا بنر/کارت‌های داشبورد در PDF چاپی نشت نکنند. */
+  body:has(.print-area) main > :not(.print-area):not(:has(.print-area)) { display: none !important; }
   .print-area {
     display: block !important;
     position: absolute !important;
@@ -935,6 +938,16 @@ table td {
   .prof-week-print .prof-cal-day { background: #ffffff !important; border: 1pt solid #000 !important; }
   .prof-week-print .prof-cal-hour-line { border-top: 0.5pt solid #000 !important; }
   .prof-week-print .prof-cal-half-line { border-top: 0.5pt dashed #666 !important; }
+  /* ── مدل ب (روز در سطر، ساعت در ستون) — همان مدلی که کارتابل استاد/دانشجو استفاده می‌کند ── */
+  .prof-week-print .prof-cal-b { width: 100% !important; min-width: 0 !important; --cal-row: 40px !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+  .prof-week-print .prof-cal-b .sticky { position: static !important; }
+  .prof-week-print .prof-cal-b > .grid { width: 100% !important; }
+  .prof-week-print .prof-cal-b > .grid:first-child { background: #fff !important; color: #000 !important; }
+  .prof-week-print .prof-cal-b > .grid:first-child > div { position: static !important; background: #fff !important; color: #000 !important; border: 1pt solid #000 !important; font-size: 6.5pt !important; font-weight: 800 !important; padding: 1pt 1pt !important; white-space: nowrap !important; }
+  .prof-week-print .prof-cal-b > .grid:not(:first-child) > div:first-child { position: static !important; background: #fff !important; color: #000 !important; border: 1pt solid #000 !important; font-size: 7pt !important; font-weight: 800 !important; padding: 1pt 2pt !important; }
+  .prof-week-print .prof-cal-b > .grid:not(:first-child) > div:last-child { border: 1pt solid #000 !important; background: #fff !important; overflow: visible !important; }
+  .prof-week-print .prof-cal-b .prof-cal-hour-line,
+  .prof-week-print .prof-cal-b .border-s { border-color: #000 !important; }
   .prof-week-print .prof-week-card {
     border: 1pt solid #000 !important;
     background: #ffffff !important;

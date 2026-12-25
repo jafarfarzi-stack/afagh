@@ -6,6 +6,7 @@ import { hasProfessorSchedule } from '@/lib/professor-week-grid';
 import { collapseCalendarEntries, professorCalendarEntryKey } from '@/lib/professor-calendar-layout';
 import { formatJalaliDate } from '@/lib/calendar';
 import { contractTypeLabel } from '@/lib/professor-labels';
+import { useWeekShowTime } from '@/lib/use-week-show-time';
 import ProfessorCalendarGrid, { type ProfessorCalendarEntry } from '../professor-calendar-grid';
 
 export interface ProfessorScheduleOffering {
@@ -68,6 +69,7 @@ const uniqueIds = (rows: ProfessorScheduleOffering[]) =>
 
 export default function ProfessorScheduleClient({ professor, termTitle, initialOfferings }: Props) {
   const [offerings] = useState<ProfessorScheduleOffering[]>(initialOfferings);
+  const { showTime, toggle: toggleShowTime } = useWeekShowTime();
 
   const isScheduled = (o: ProfessorScheduleOffering) =>
     o.hasSchedule ?? hasProfessorSchedule({ dayOfWeek: o.dayOfWeek, startTime: o.startTime, endTime: o.endTime });
@@ -155,25 +157,36 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
         <span>نیمسال: {termTitle || 'جاری'} — شامل شماره کلاس و زمان جلسات مصوب</span>
       </div>
       {/* دکمه‌های عمل — سربرگ اصلی در صفحهٔ والد رندر می‌شود */}
-      <div className="grid w-full grid-cols-3 gap-2 print:hidden sm:flex">
-        <button
-          onClick={handlePrint}
-          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-        >
-          <span aria-hidden="true">🖨️</span> <span className="sm:hidden">چاپ</span><span className="hidden sm:inline">چاپ برنامه هفتگی</span>
-        </button>
-        <Link prefetch={false}
-          href="/professor/attendance"
-          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
-        >
-          <span aria-hidden="true">📋</span> <span className="sm:hidden">حضور و غیاب</span><span className="hidden sm:inline">ثبت حضور و غیاب</span>
-        </Link>
-        <Link prefetch={false}
-          href="/professor/grades"
-          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-800"
-        >
-          <span aria-hidden="true">📝</span> <span className="sm:hidden">نمرات</span><span className="hidden sm:inline">بارم‌بندی و ثبت نمرات</span>
-        </Link>
+      <div className="space-y-2 print:hidden">
+        <label className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm cursor-pointer select-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+          <input
+            type="checkbox"
+            checked={showTime}
+            onChange={toggleShowTime}
+            className="h-4 w-4 accent-indigo-700"
+          />
+          <span>نمایش ساعت روی بلوک</span>
+        </label>
+        <div className="grid w-full grid-cols-3 gap-2 print:hidden sm:flex">
+          <button
+            onClick={handlePrint}
+            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          >
+            <span aria-hidden="true">🖨️</span> <span className="sm:hidden">چاپ</span><span className="hidden sm:inline">چاپ برنامه هفتگی</span>
+          </button>
+          <Link prefetch={false}
+            href="/professor/attendance"
+            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
+          >
+            <span aria-hidden="true">📋</span> <span className="sm:hidden">حضور و غیاب</span><span className="hidden sm:inline">ثبت حضور و غیاب</span>
+          </Link>
+          <Link prefetch={false}
+            href="/professor/grades"
+            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-800"
+          >
+            <span aria-hidden="true">📝</span> <span className="sm:hidden">نمرات</span><span className="hidden sm:inline">بارم‌بندی و ثبت نمرات</span>
+          </Link>
+        </div>
       </div>
 
       {totalClasses === 0 ? (
@@ -258,7 +271,7 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
 
             {/* دسکتاپ/چاپ: گرید هفتگی */}
             <div className="hidden md:block print:block">
-              <ProfessorCalendarGrid entries={calendarEntries} orientation="days-rows" />
+              <ProfessorCalendarGrid entries={calendarEntries} orientation="days-rows" showTime={showTime} />
             </div>
           </>
         )}

@@ -173,14 +173,16 @@ export default async function ProfessorSchedulePage() {
 
   return (
     <div className="space-y-3">
-      <PanelHero
-        tone="indigo"
-        icon="🗓️"
-        eyebrow={undefined}
-        title="برنامهٔ هفتگی تدریس"
-        subtitle="کلاس‌های این نیم‌سال و جزئیات جلسات"
-        stats={statsFromOfferings(offerings, term?.title ?? '')}
-      />
+      <div className="print:hidden">
+        <PanelHero
+          tone="indigo"
+          icon="🗓️"
+          eyebrow={undefined}
+          title="برنامهٔ هفتگی تدریس"
+          subtitle="کلاس‌های این نیم‌سال و جزئیات جلسات"
+          stats={statsFromOfferings(offerings, term?.title ?? '')}
+        />
+      </div>
       <ProfessorScheduleClient
         professor={professorData}
         termTitle={term?.title ?? ''}
