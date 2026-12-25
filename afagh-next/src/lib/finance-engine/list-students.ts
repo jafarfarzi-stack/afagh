@@ -1,6 +1,7 @@
 import 'server-only';
 import { and, asc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
+import { decryptPii } from '@/lib/pii';
 import {
   degree_level_configs, majors, payment_cheques, student_discounts, student_ledger,
   student_loans, student_sponsorships, students, users,
@@ -500,6 +501,7 @@ async function fetchStudentDetails(ids: number[]): Promise<Map<number, {
       firstName: users.firstName,
       lastName: users.lastName,
       nationalCode: users.nationalCode,
+      nationalCodeEnc: users.nationalCodeEnc,
       majorTitle: majors.name,
       degreeTitle: degree_level_configs.title,
       entryYear: students.entryYear,
@@ -510,7 +512,7 @@ async function fetchStudentDetails(ids: number[]): Promise<Map<number, {
     .leftJoin(majors, eq(majors.id, students.majorId))
     .leftJoin(degree_level_configs, eq(degree_level_configs.id, students.degreeLevelId))
     .where(inArray(students.id, ids));
-  for (const r of rows) map.set(r.studentId, r);
+  for (const r of rows) map.set(r.studentId, { ...r, nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode });
   return map;
 }
 

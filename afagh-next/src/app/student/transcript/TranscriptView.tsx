@@ -5,6 +5,7 @@ import { db, withUserRls } from '@/db';
 import { getStudentByUser, requireRole } from '@/lib/auth';
 import { calculateOfficialGpaBreakdown, getRegulationConfig } from '@/lib/regulations-engine';
 import { maskNationalCode, issueTranscriptToken, issuerUserIdOfRequest } from '@/lib/verification';
+import { decryptPii } from '@/lib/pii';
 import { getPublicBaseUrl, getSetting, getBool } from '@/lib/settings';
 import { THESIS_SETTING_KEYS } from '@/lib/thesis/types';
 import { qrSvg } from '@/lib/qr';
@@ -81,7 +82,7 @@ export default async function TranscriptView({
   const universityLogo = uniRow?.logoUrl || (await getSetting('UNIVERSITY_LOGO').catch(() => '')) || null;
   // نام دانشگاه از رکورد دانشگاه و سپس تنظیمات سراسری — هیچ نامی هاردکد نیست
   const universityTitle = uniRow?.title || (await getSetting('UNIVERSITY_NAME').catch(() => '')) || null;
-  const [identity] = await db.select({ nationalCode: users.nationalCode }).from(users).where(eq(users.id, user.id)).limit(1);
+  const [identity] = await db.select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, user.id)).limit(1);
 
   /* ── تیمِ راهنمایی (دانشجوی تحصیلات تکمیلی) ───────────────────────────
      منبعِ حقیقت: عضوهایِ فعالِ پروندهٔ راهنمایی (`thesis_supervision_members`)
@@ -117,7 +118,7 @@ export default async function TranscriptView({
   const studyTypeRaw = (me.studyType || me.tuitionType || '').trim();
   const studyTypeFa = studyTypeRaw ? COURSE_TYPE_FA[studyTypeRaw] ?? studyTypeRaw : '—';
 
-  const shownNationalCode = demo ? DEMO_STUDENT.nationalCodeFa : maskNationalCode(identity?.nationalCode);
+  const shownNationalCode = demo ? DEMO_STUDENT.nationalCodeFa : maskNationalCode(decryptPii(identity?.nationalCodeEnc) || identity?.nationalCode);
   const shownLevel = level?.title || (demo ? DEMO_STUDENT.degreeTitle : '—');
   const shownMajor = major?.name || (demo ? DEMO_STUDENT.majorName : '—');
   const shownEntryYear = me.entryYear || (demo ? DEMO_STUDENT.entryYearFa : '—');

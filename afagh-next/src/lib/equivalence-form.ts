@@ -11,6 +11,7 @@ import { qrSvg } from '@/lib/qr';
 import { toShamsi } from '@/lib/shamsi';
 import { putArchiveObject } from '@/lib/objectStore';
 import { maskNationalCode } from '@/lib/verification';
+import { decryptPii } from '@/lib/pii';
 import { createLogger } from '@/lib/logger';
 import { appendAudit } from '@/lib/audit';
 import { effectiveEquivMinGrade } from '@/lib/compliance-integrations';
@@ -298,7 +299,7 @@ export async function issueEquivalenceForm(requestId: number): Promise<{ ok: boo
   const [stu] = await db
     .select({
       id: students.id, userId: students.userId, studentCode: students.studentCode,
-      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode,
+      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
       majorTitle: majors.name, degreeTitle: degree_level_configs.title,
     })
     .from(students)
@@ -308,6 +309,7 @@ export async function issueEquivalenceForm(requestId: number): Promise<{ ok: boo
     .where(eq(students.id, req.studentId))
     .limit(1);
   if (!stu) return { ok: false, error: 'پروندهٔ دانشجو یافت نشد.' };
+  const nationalCode = decryptPii(stu.nationalCodeEnc) || stu.nationalCode || '';
 
   const { categoryId, typeId } = await ensureDocType();
 
@@ -317,7 +319,7 @@ export async function issueEquivalenceForm(requestId: number): Promise<{ ok: boo
   const canonical = JSON.stringify({
     trackingCode: req.trackingCode,
     studentCode: stu.studentCode,
-    nationalCode: stu.nationalCode,
+    nationalCode,
     previousUniversity: formData.previousUniversity ?? '',
     items: items.map(i => ({
       s: i.sourceTitle, u: i.sourceUnits ?? null, g: i.sourceGrade ?? null, t: i.targetCourseCode ?? null,

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { and, desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
+import { decryptPii } from '@/lib/pii';
 import { degree_level_configs, majors, students, universities, users } from '@/db/schema';
 import { getPublicBaseUrl } from '@/lib/settings';
 import { getCurrentUniversity } from '@/lib/university-scope';
@@ -60,6 +61,7 @@ export default async function CardDesignPage() {
  lastName: users.lastName,
  studentCode: students.studentCode,
  nationalCode: users.nationalCode,
+ nationalCodeEnc: users.nationalCodeEnc,
  majorName: majors.name,
  degreeTitle: degree_level_configs.title,
  entryYear: students.entryYear,
@@ -81,6 +83,7 @@ export default async function CardDesignPage() {
  sample = {
  ...sample,
  ...row,
+ nationalCode: decryptPii(row.nationalCodeEnc) || row.nationalCode,
  hasPhoto: !!row.hasPhoto,
  validUntil: toShamsi(new Date(Date.now() + 365 * 864e5).toISOString()),
  };

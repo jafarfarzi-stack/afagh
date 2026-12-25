@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
+import { decryptPii } from '@/lib/pii';
 import { electronic_documents, universities, users } from '@/db/schema';
 import { getSetting } from '@/lib/settings';
 import { formatJalaliDateTime } from '@/lib/calendar';
@@ -27,7 +28,8 @@ export default async function ProfessorContractPage({ embedded = false }: { embe
     );
   }
 
-  const [identity] = await db.select({ nationalCode: users.nationalCode }).from(users).where(eq(users.id, user.id)).limit(1);
+  const [identity] = await db.select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, user.id)).limit(1);
+  const nationalCode = decryptPii(identity?.nationalCodeEnc) || identity?.nationalCode || '';
   const demo = await isDemoProfessorUser(user.id);
   const universityId = me.universityId ?? user.universityId ?? null;
   const { term, selectedTerm } = await professorTermFilter(universityId);
@@ -52,7 +54,7 @@ export default async function ProfessorContractPage({ embedded = false }: { embe
           demo
           initialContract={demoContractView({
             professorName: user.name,
-            nationalCode: identity?.nationalCode ?? '',
+            nationalCode,
             staffCode: me.staffCode,
             academicRank: me.academicRank ?? '',
           })}

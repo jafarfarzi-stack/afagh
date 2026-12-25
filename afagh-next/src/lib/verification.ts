@@ -14,6 +14,9 @@ import { getStudentFinance } from '@/lib/finance-engine/student-detail';
 import { currentTermFor } from '@/lib/terms';
 import { ledgerBalance } from '@/lib/ledger-balance';
 import { createLogger } from '@/lib/logger';
+import { decryptPii } from '@/lib/pii';
+
+const ncOf = (row: { nationalCode?: string | null; nationalCodeEnc?: string | null }) => decryptPii(row.nationalCodeEnc) || row.nationalCode || '';
 
 // ══════════════════════════════════════════════════════════════════════
 //  موتور استعلام عمومی (Verification Engine)
@@ -192,25 +195,25 @@ export async function checkNationalIdForToken(
     const target = await resolveTargetStudentId(sig.payload);
     if (!target) return { ok: false, reason: 'NOT_FOUND' };
     const [row] = await db
-      .select({ nationalCode: users.nationalCode })
+      .select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc })
       .from(students)
       .innerJoin(users, eq(users.id, students.userId))
       .where(eq(students.id, target.id))
       .limit(1);
     if (!row) return { ok: false, reason: 'NOT_FOUND' };
-    return { ok: true, match: safeEqual(normalizeDigits(row.nationalCode), digits) };
+    return { ok: true, match: safeEqual(normalizeDigits(ncOf(row)), digits) };
   }
 
   // ۲) توکن کارت دانشجویی (گیت حراست)
   const [card] = await db
-    .select({ nationalCode: users.nationalCode })
+    .select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc })
     .from(student_cards)
     .innerJoin(students, eq(students.id, student_cards.studentId))
     .innerJoin(users, eq(users.id, students.userId))
     .where(eq(student_cards.secureToken, raw))
     .limit(1);
   if (!card) return { ok: false, reason: 'NOT_FOUND' };
-  return { ok: true, match: safeEqual(normalizeDigits(card.nationalCode), digits) };
+  return { ok: true, match: safeEqual(normalizeDigits(ncOf(card)), digits) };
 }
 
 // ─────────────────── امضای توکن ───────────────────
@@ -355,7 +358,7 @@ export async function verifyStudentCard(rawToken: string): Promise<StudentCardVe
       entryYear: students.entryYear,
       firstName: users.firstName,
       lastName: users.lastName,
-      nationalCode: users.nationalCode,
+      nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
       majorName: majors.name,
       degreeLevel: degree_level_configs.title,
     })
@@ -378,8 +381,8 @@ export async function verifyStudentCard(rawToken: string): Promise<StudentCardVe
     universityId: card.universityId ?? null,
     studentCode: card.studentCode,
     fullName: `${card.firstName} ${card.lastName}`,
-    nationalId: maskNationalCode(card.nationalCode),
-    nationalIdMasked: maskNationalCode(card.nationalCode),
+    nationalId: maskNationalCode(ncOf(card)),
+    nationalIdMasked: maskNationalCode(ncOf(card)),
     statusLabel: studentStatusFa(card.studentStatus, card.samaStatusCode),
     majorName: card.majorName,
     degreeLevel: card.degreeLevel,
@@ -481,7 +484,7 @@ export async function verifyExamTicket(rawToken: string): Promise<ExamTicketVeri
   const [stu] = await db
     .select({
       studentId: students.id, userId: students.userId, studentCode: students.studentCode,
-      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode,
+      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
       majorName: majors.name, universityId: students.universityId,
     })
     .from(students)
@@ -562,8 +565,8 @@ export async function verifyExamTicket(rawToken: string): Promise<ExamTicketVeri
     universityId: stu.universityId ?? null,
     studentName: `${stu.firstName} ${stu.lastName}`,
     studentCode: stu.studentCode,
-    nationalId: maskNationalCode(stu.nationalCode),
-    nationalIdMasked: maskNationalCode(stu.nationalCode),
+    nationalId: maskNationalCode(ncOf(stu)),
+    nationalIdMasked: maskNationalCode(ncOf(stu)),
     majorName: stu.majorName,
     termTitle: term?.title ?? '—',
     isFinancialCleared: true,
@@ -648,7 +651,7 @@ export async function verifyEnrollConfirm(rawToken: string): Promise<EnrollConfi
   const [stuRow] = await db
     .select({
       studentId: students.id, userId: students.userId, studentCode: students.studentCode,
-      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode,
+      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
       majorName: majors.name, universityId: students.universityId,
     })
     .from(students)
@@ -700,7 +703,7 @@ export async function verifyEnrollConfirm(rawToken: string): Promise<EnrollConfi
   // همان کد ملی در پروندهٔ فعالِ دیگری ممکن است ثبت‌نام داشته باشد.
   // فقط وقتی دقیقاً یک کاندیدا وجود دارد سوئیچ می‌کنیم.
   if (!courses.length) {
-    const nc = String(stu.nationalCode || '').trim();
+    const nc = ncOf(stu).trim();
     if (/^\d{10}$/.test(nc) && !/^0+$/.test(nc)) {
       const candidates = ((await db.execute(sql`
         select en."studentId" as "studentId", count(*)::int as cnt
@@ -719,7 +722,7 @@ export async function verifyEnrollConfirm(rawToken: string): Promise<EnrollConfi
         const [alt] = await db
           .select({
             studentId: students.id, userId: students.userId, studentCode: students.studentCode,
-            firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode,
+            firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
             majorName: majors.name, universityId: students.universityId,
           })
           .from(students)
@@ -774,8 +777,8 @@ export async function verifyEnrollConfirm(rawToken: string): Promise<EnrollConfi
     universityId: stu.universityId ?? null,
     studentName: `${stu.firstName} ${stu.lastName}`,
     studentCode: stu.studentCode,
-    nationalId: maskNationalCode(stu.nationalCode),
-    nationalIdMasked: maskNationalCode(stu.nationalCode),
+    nationalId: maskNationalCode(ncOf(stu)),
+    nationalIdMasked: maskNationalCode(ncOf(stu)),
     majorName: stu.majorName,
     termId: term.id,
     termTitle: term.title,
@@ -860,7 +863,7 @@ export async function verifyFinanceStatement(rawToken: string): Promise<FinanceS
   const [stu] = await db
     .select({
       studentId: students.id, userId: students.userId, studentCode: students.studentCode,
-      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode,
+      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
       majorName: majors.name, universityId: students.universityId,
     })
     .from(students)
@@ -883,8 +886,8 @@ export async function verifyFinanceStatement(rawToken: string): Promise<FinanceS
     universityId: stu.universityId ?? null,
     studentName: `${stu.firstName} ${stu.lastName}`,
     studentCode: stu.studentCode,
-    nationalId: maskNationalCode(stu.nationalCode),
-    nationalIdMasked: maskNationalCode(stu.nationalCode),
+    nationalId: maskNationalCode(ncOf(stu)),
+    nationalIdMasked: maskNationalCode(ncOf(stu)),
     majorName: stu.majorName,
     totals: {
       charges: fin.totals.charges,
@@ -1043,7 +1046,7 @@ export async function verifyTranscript(rawToken: string): Promise<TranscriptVeri
       samaStatusCode: students.samaStatusCode,
       firstName: users.firstName,
       lastName: users.lastName,
-      nationalCode: users.nationalCode,
+      nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
       majorName: majors.name,
       degreeTitle: degree_level_configs.title,
     })
@@ -1064,7 +1067,7 @@ export async function verifyTranscript(rawToken: string): Promise<TranscriptVeri
     entryYear: number | null;
     isGraduated: boolean;
   }[] = [];
-  const nc = String(stu.nationalCode ?? '').trim();
+  const nc = ncOf(stu).trim();
   if (nc) {
     try {
       const others = await db
@@ -1136,8 +1139,8 @@ export async function verifyTranscript(rawToken: string): Promise<TranscriptVeri
     studentCode: stu.studentCode,
     // کد ملی کامل: استعلام‌کننده باید آن را با کارت ملی شخص مقایسه کند
     // (تصمیم مالک سامانه — نسخهٔ ماسک‌شده هم در nationalIdMasked موجود است).
-    nationalId: maskNationalCode(stu.nationalCode),
-    nationalIdMasked: maskNationalCode(stu.nationalCode),
+    nationalId: maskNationalCode(ncOf(stu)),
+    nationalIdMasked: maskNationalCode(ncOf(stu)),
     statusLabel: studentStatusFa(stu.status, stu.samaStatusCode),
     majorName: stu.majorName,
     degreeTitle: stu.degreeTitle,
@@ -1492,7 +1495,7 @@ export async function getExamCardData(
     .select({
       studentId: students.id, studentCode: students.studentCode, entryYear: students.entryYear,
       universityId: students.universityId,
-      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode,
+      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
       majorName: majors.name,
     })
     .from(students)
@@ -1539,7 +1542,7 @@ export async function getExamCardData(
     studentId: stu.studentId,
     studentCode: stu.studentCode,
     fullName: `${stu.firstName} ${stu.lastName}`,
-    nationalIdMasked: maskNationalCode(stu.nationalCode),
+    nationalIdMasked: maskNationalCode(ncOf(stu)),
     majorName: stu.majorName,
     entryYear: stu.entryYear,
     termTitle: term?.title ?? '—',

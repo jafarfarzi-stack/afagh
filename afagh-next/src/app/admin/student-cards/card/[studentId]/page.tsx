@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
+import { decryptPii } from '@/lib/pii';
 import { degree_level_configs, majors, student_cards, students, universities, users } from '@/db/schema';
 import { requireRoleOrPermission } from '@/lib/permissions-enforcer';
 import { getPrintIssuer } from '@/lib/print-issuer';
@@ -44,6 +45,7 @@ export default async function StudentCardPrintPage({ params }: { params: Promise
  firstName: users.firstName,
  lastName: users.lastName,
  nationalCode: users.nationalCode,
+ nationalCodeEnc: users.nationalCodeEnc,
  hasPhoto: users.photoKey,
  majorName: majors.name,
  degreeTitle: degree_level_configs.title,
@@ -95,7 +97,7 @@ export default async function StudentCardPrintPage({ params }: { params: Promise
  firstName: row.firstName ?? '',
  lastName: row.lastName ?? '',
  studentCode: row.studentCode ?? '',
- nationalCode: row.nationalCode,
+ nationalCode: decryptPii(row.nationalCodeEnc) || row.nationalCode,
  majorName: row.majorName,
  degreeTitle: row.degreeTitle,
  entryYear: row.entryYear,

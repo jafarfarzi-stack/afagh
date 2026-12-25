@@ -4,6 +4,7 @@ import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { majors, student_ledger, students, users } from '@/db/schema';
 import { maskNationalCode, type ExamCardData } from '@/lib/verification';
+import { decryptPii } from '@/lib/pii';
 import { ledgerBalance } from '@/lib/ledger-balance';
 
 type TermRow = { id: number; title: string };
@@ -24,7 +25,7 @@ export async function getExamCardDataForTerm(userId: number, term: TermRow): Pro
     .select({
       studentId: students.id, studentCode: students.studentCode, entryYear: students.entryYear,
       universityId: students.universityId,
-      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode,
+      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
       majorName: majors.name,
     })
     .from(students)
@@ -84,7 +85,7 @@ export async function getExamCardDataForTerm(userId: number, term: TermRow): Pro
     studentId: stu.studentId,
     studentCode: stu.studentCode,
     fullName: `${stu.firstName} ${stu.lastName}`,
-    nationalIdMasked: maskNationalCode(stu.nationalCode),
+    nationalIdMasked: maskNationalCode(decryptPii(stu.nationalCodeEnc) || stu.nationalCode),
     majorName: stu.majorName,
     entryYear: stu.entryYear,
     termTitle: term.title || '—',

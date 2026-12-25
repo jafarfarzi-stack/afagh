@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
+import { decryptPii } from '@/lib/pii';
 import {
   courses, course_offerings, enrollments, exam_attendances, exam_halls, exam_sessions,
   invigilators, majors, seat_allocations, students, users,
@@ -43,6 +44,7 @@ export default async function ProctorPage() {
         fullName: users.firstName,
         lastName: users.lastName,
         nationalCode: users.nationalCode,
+        nationalCodeEnc: users.nationalCodeEnc,
         majorName: majors.name,
         courseCode: courses.code,
         courseTitle: courses.title,
@@ -87,7 +89,7 @@ export default async function ProctorPage() {
         blockKey: r.blockKey ?? '',
         studentName: `${r.fullName} ${r.lastName}`.trim(),
         studentCode: r.studentCode,
-        nationalCodeMasked: r.nationalCode ? r.nationalCode.slice(0, 3) + '******' + r.nationalCode.slice(-1) : '—',
+        nationalCodeMasked: (() => { const nc = decryptPii(r.nationalCodeEnc) || r.nationalCode || ''; return nc ? nc.slice(0, 3) + '******' + nc.slice(-1) : '—'; })(),
         majorTitle: r.majorName ?? '—',
         courseCode: r.courseCode,
         courseTitle: r.courseTitle,

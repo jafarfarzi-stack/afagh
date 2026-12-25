@@ -1,6 +1,7 @@
 import 'server-only';
 import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
+import { decryptPii } from '@/lib/pii';
 import {
   academic_terms, degree_level_configs, faculties, financial_clearances, loan_products, majors, payment_cheques,
   student_discounts, student_ledger, student_loans, student_sponsorships, student_term_states, students,
@@ -77,6 +78,7 @@ export async function getStudentFinance(
     firstName: users.firstName,
     lastName: users.lastName,
     nationalCode: users.nationalCode,
+    nationalCodeEnc: users.nationalCodeEnc,
     majorTitle: majors.name,
     majorCode: majors.majorCode,
     degreeTitle: degree_level_configs.title,
@@ -283,7 +285,7 @@ export async function getStudentFinance(
       userId: studentRow.userId,
       studentCode: studentRow.studentCode,
       fullName: `${studentRow.firstName || ''} ${studentRow.lastName || ''}`.trim(),
-      nationalCode: studentRow.nationalCode,
+      nationalCode: decryptPii(studentRow.nationalCodeEnc) || studentRow.nationalCode,
       majorTitle: studentRow.majorTitle,
       majorCode: studentRow.majorCode,
       degreeTitle: studentRow.degreeTitle,

@@ -1,6 +1,7 @@
 import { desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { document_categories, document_requests, document_types, student_documents, students, users } from '@/db/schema';
+import { decryptPii } from '@/lib/pii';
 import { requireRole } from '@/lib/auth';
 import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope';
 import ArchiveClient from './ArchiveClient';
@@ -17,7 +18,7 @@ export default async function ArchivePage() {
  const currentUniversityId = currentUniversity?.id ?? null;
  const scopeOf = (c: any) => (isRealUniversityId(currentUniversityId) ? or(eq(c, currentUniversityId), isNull(c)) : sql`1 = 0`);
 
- const rows = await db
+ const rowsRaw = await db
  .select({
  id: student_documents.id,
  fileName: student_documents.fileName,
@@ -28,7 +29,7 @@ export default async function ArchivePage() {
  qualityStatus: student_documents.qualityStatus,
  qualityScore: student_documents.qualityScore,
  qualityNotes: student_documents.qualityNotes,
- firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode,
+ firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
  category: document_categories.title,
  type: document_types.title,
  })
@@ -38,6 +39,7 @@ export default async function ArchivePage() {
  .leftJoin(document_types, eq(document_types.id, student_documents.typeId))
  .where(scopeOf(student_documents.universityId))
  .orderBy(desc(student_documents.id));
+ const rows = rowsRaw.map((r) => ({ ...r, nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode, nationalCodeEnc: undefined }));
 
  const cats = await db.select().from(document_categories).where(scopeOf(document_categories.universityId));
  const types = await db.select().from(document_types).where(scopeOf(document_types.universityId));
