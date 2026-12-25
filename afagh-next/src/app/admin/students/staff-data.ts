@@ -3,6 +3,7 @@ import { db } from '@/db';
 import { departments, faculties, staff, user_roles, users } from '@/db/schema';
 import { currentExpertFilters } from '@/lib/expert-scope';
 import { faLikePattern, fullNameCond, normCol, toEnDigits } from '@/lib/persian-search';
+import { decryptPii, usersNcSearchBlind } from '@/lib/pii';
 import type { StaffItem } from './types';
 
 /**
@@ -52,12 +53,15 @@ export async function loadStaffBundle(opts: {
   // کیبورد کاربر (مثلاً «۱۲۵») باید انگلیسی شود وگرنه جست‌وجو صفر ردیف می‌دهد
   // (همان اصلاحِ فیلتر ستونی دانشجویان). نام با همان عبارت خام می‌ماند.
   const qCode = toEnDigits(q);
+  const qBlind = usersNcSearchBlind(q);
   const qConds: SQL[] = q
     ? [
         // «نام + نام خانوادگی» با هم، هر ترتیبی، با نرمال‌سازی فارسی (اساتید هم مثل دانشجویان)
         fullNameCond(users.firstName, users.lastName, q),
         sql`${normCol(staff.staffCode)} ILIKE ${faLikePattern(qCode)} ESCAPE '\\'`,
-        sql`${normCol(users.nationalCode)} ILIKE ${faLikePattern(qCode)} ESCAPE '\\'`,
+        qBlind
+          ? or(eq(users.nationalCodeBlindIndex, qBlind), eq(users.nationalCode, qCode))!
+          : sql`${normCol(users.nationalCode)} ILIKE ${faLikePattern(qCode)} ESCAPE '\\'`,
       ].filter((c): c is SQL => c !== null)
     : [];
 
@@ -94,6 +98,7 @@ export async function loadStaffBundle(opts: {
       facultyId: staff.facultyId,
       facultyCode: faculties.facultyCode,
       nationalCode: users.nationalCode,
+      nationalCodeEnc: users.nationalCodeEnc,
       firstName: users.firstName,
       lastName: users.lastName,
       mobile: users.mobile,
@@ -132,7 +137,7 @@ export async function loadStaffBundle(opts: {
   const staffList: StaffItem[] = staffRows.map(st => ({
     id: st.id,
     staffCode: st.staffCode ?? '',
-    nationalCode: st.nationalCode ?? '',
+    nationalCode: decryptPii(st.nationalCodeEnc) || st.nationalCode || '',
     firstName: st.firstName ?? '',
     lastName: st.lastName ?? '',
     mobile: st.mobile || '—',

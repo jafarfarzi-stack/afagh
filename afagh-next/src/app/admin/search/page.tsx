@@ -19,6 +19,7 @@ import { requireRoleOrPermission } from '@/lib/permissions-enforcer';
 import { getCurrentUniversity, isRealUniversityId, universityEq } from '@/lib/university-scope';
 import { fullNameCond, normCol } from '@/lib/persian-search';
 import { maskNationalCode } from '@/lib/pii-mask';
+import { decryptPii, normalizePiiValue, usersNcSearchBlind } from '@/lib/pii';
 import { currentExpertFilters, scopedMajorIds, type ExpertScopeFilters } from '@/lib/expert-scope';
 import { STUDENT_STATUS_FA } from '@/lib/student-labels';
 import {
@@ -293,14 +294,22 @@ export default async function AdminAdvancedSearchPage({
           conds.push(likeCond(normCol(students.studentCode), plan.codePattern));
         }
         if (plan.nationalIdPattern) {
-          conds.push(likeCond(normCol(users.nationalCode), plan.nationalIdPattern));
+          const nidBlind = usersNcSearchBlind(plan.nationalId);
+          conds.push(nidBlind
+            ? or(eq(users.nationalCodeBlindIndex, nidBlind), eq(users.nationalCode, normalizePiiValue(plan.nationalId)))!
+            : likeCond(normCol(users.nationalCode), plan.nationalIdPattern));
         }
 
         const qParts: SQL[] = [];
         const qName = fullNameCond(users.firstName, users.lastName, plan.q);
         if (qName) qParts.push(qName);
         if (plan.qCodePattern) qParts.push(likeCond(normCol(students.studentCode), plan.qCodePattern));
-        if (plan.qNationalIdPattern) qParts.push(likeCond(normCol(users.nationalCode), plan.qNationalIdPattern));
+        if (plan.qNationalIdPattern) {
+          const qBlind = usersNcSearchBlind(plan.q);
+          qParts.push(qBlind
+            ? or(eq(users.nationalCodeBlindIndex, qBlind), eq(users.nationalCode, normalizePiiValue(plan.q)))!
+            : likeCond(normCol(users.nationalCode), plan.qNationalIdPattern));
+        }
         if (qParts.length) conds.push(qParts.length === 1 ? qParts[0] : or(...qParts)!);
 
         if (plan.facultyId !== null) conds.push(eq(majors.facultyId, plan.facultyId));
@@ -315,6 +324,7 @@ export default async function AdminAdvancedSearchPage({
             firstName: users.firstName,
             lastName: users.lastName,
             nationalCode: users.nationalCode,
+            nationalCodeEnc: users.nationalCodeEnc,
             entryYear: students.entryYear,
             status: students.status,
             majorName: majors.name,
@@ -336,7 +346,7 @@ export default async function AdminAdvancedSearchPage({
           id: r.id,
           studentCode: r.studentCode,
           fullName: `${r.firstName || ''} ${r.lastName || ''}`.trim() || '—',
-          nationalCodeMasked: maskNationalCode(r.nationalCode),
+          nationalCodeMasked: maskNationalCode(decryptPii(r.nationalCodeEnc) || r.nationalCode),
           majorName: r.majorName,
           facultyName: r.facultyName,
           degreeTitle: r.degreeTitle,
@@ -437,7 +447,10 @@ export default async function AdminAdvancedSearchPage({
           )!);
         }
         if (plan.nationalIdPattern) {
-          conds.push(likeCond(normCol(users.nationalCode), plan.nationalIdPattern));
+          const nidBlind = usersNcSearchBlind(plan.nationalId);
+          conds.push(nidBlind
+            ? or(eq(users.nationalCodeBlindIndex, nidBlind), eq(users.nationalCode, normalizePiiValue(plan.nationalId)))!
+            : likeCond(normCol(users.nationalCode), plan.nationalIdPattern));
         }
 
         const qParts: SQL[] = [];
@@ -447,7 +460,12 @@ export default async function AdminAdvancedSearchPage({
           qParts.push(likeCond(normCol(staff.staffCode), plan.qCodePattern));
           qParts.push(likeCond(normCol(staff.personnelNo), plan.qCodePattern));
         }
-        if (plan.qNationalIdPattern) qParts.push(likeCond(normCol(users.nationalCode), plan.qNationalIdPattern));
+        if (plan.qNationalIdPattern) {
+          const qBlind = usersNcSearchBlind(plan.q);
+          qParts.push(qBlind
+            ? or(eq(users.nationalCodeBlindIndex, qBlind), eq(users.nationalCode, normalizePiiValue(plan.q)))!
+            : likeCond(normCol(users.nationalCode), plan.qNationalIdPattern));
+        }
         if (qParts.length) conds.push(qParts.length === 1 ? qParts[0] : or(...qParts)!);
 
         if (plan.facultyId !== null) {
@@ -467,6 +485,7 @@ export default async function AdminAdvancedSearchPage({
             firstName: users.firstName,
             lastName: users.lastName,
             nationalCode: users.nationalCode,
+            nationalCodeEnc: users.nationalCodeEnc,
             academicRank: staff.academicRank,
             degree: staff.degree,
             fieldMain: staff.fieldMain,
@@ -489,7 +508,7 @@ export default async function AdminAdvancedSearchPage({
           staffCode: r.staffCode,
           personnelNo: r.personnelNo,
           fullName: `${r.firstName || ''} ${r.lastName || ''}`.trim() || '—',
-          nationalCodeMasked: maskNationalCode(r.nationalCode),
+          nationalCodeMasked: maskNationalCode(decryptPii(r.nationalCodeEnc) || r.nationalCode),
           academicRank: r.academicRank,
           degree: r.degree,
           fieldMain: r.fieldMain,

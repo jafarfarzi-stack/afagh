@@ -7,6 +7,7 @@ import type { RegulationPick } from './types';
 import { currentExpertFilters, scopedMajorIds } from '@/lib/expert-scope';
 import { getCurrentUniversity, isRealUniversityId, universityEq } from '@/lib/university-scope';
 import { escapeLikeChars, fullNameCond, normalizeFa, normCol, toEnDigits } from '@/lib/persian-search';
+import { decryptPii, usersNcSearchBlind } from '@/lib/pii';
 import { getSetting } from '@/lib/settings';
 import { PRINT_FORM_ROLES } from '@/lib/print-forms-core';
 import StudentsManagerClient from './StudentsManagerClient';
@@ -119,17 +120,25 @@ export default async function AdminStudentsPage({
  // 🔒 ٪ _ \ ورودی با escapeLikeChars خنثی می‌شوند (با ESCAPE '\') تا wildcard تزریقی معنا نگیرد.
  // نام‌ها با fullNameCond: «علی رضایی» یک‌جا، «رضایی علی» برعکس، و پسوندِ نام خانوادگی.
  const like = `%${escapeLikeChars(toEnDigits(q))}%`;
+ const qNcBlind = usersNcSearchBlind(q);
  conds.push(
  or(
  sql`${students.studentCode} ILIKE ${like} ESCAPE '\\'`,
- sql`${users.nationalCode} ILIKE ${like} ESCAPE '\\'`,
+ qNcBlind
+ ? or(eq(users.nationalCodeBlindIndex, qNcBlind), eq(users.nationalCode, toEnDigits(q)))
+ : sql`${users.nationalCode} ILIKE ${like} ESCAPE '\\'`,
  fullNameCond(users.firstName, users.lastName, q)!,
  )!,
  );
  }
   if (fCode) conds.push(sql`${students.studentCode} ILIKE ${`%${escapeLikeChars(toEnDigits(fCode))}%`} ESCAPE '\\'`);
  if (fName) conds.push(fullNameCond(users.firstName, users.lastName, fName)!);
- if (fNc) conds.push(sql`${users.nationalCode} ILIKE ${`%${escapeLikeChars(toEnDigits(fNc))}%`} ESCAPE '\\'`);
+ if (fNc) {
+ const fNcBlind = usersNcSearchBlind(fNc);
+ conds.push(fNcBlind
+ ? or(eq(users.nationalCodeBlindIndex, fNcBlind), eq(users.nationalCode, toEnDigits(fNc)))!
+ : sql`${users.nationalCode} ILIKE ${`%${escapeLikeChars(toEnDigits(fNc))}%`} ESCAPE '\\'`);
+ }
  if (fMajor) conds.push(sql`${normCol(majors.name)} ILIKE ${`%${escapeLikeChars(normalizeFa(fMajor))}%`} ESCAPE '\\'`);
   const fYearEn = toEnDigits(fYear);
   if (/^\d{4}$/.test(fYearEn)) conds.push(eq(students.entryYear, Number(fYearEn)));
@@ -146,6 +155,7 @@ export default async function AdminStudentsPage({
  ? [desc(students.id)]
  : sortKey === 'studentCode' ? (sortDir === 'asc' ? [students.studentCode] : [desc(students.studentCode)])
  : sortKey === 'name' ? (sortDir === 'asc' ? [users.lastName, users.firstName] : [desc(users.lastName), desc(users.firstName)])
+ // مرتب‌سازی روی ستون خام: روی Enc/Blind معنا ندارد (انتقالی تا تصمیم محصول دربارهٔ حذف ستون)
  : sortKey === 'nc' ? (sortDir === 'asc' ? [users.nationalCode] : [desc(users.nationalCode)])
  : sortKey === 'major' ? (sortDir === 'asc' ? [majors.name] : [desc(majors.name)])
  : sortKey === 'degree' ? (sortDir === 'asc' ? [degree_level_configs.title] : [desc(degree_level_configs.title)])
@@ -165,6 +175,7 @@ export default async function AdminStudentsPage({
  quotaType: students.quotaType,
  currentTermNo: students.currentTermNo,
  nationalCode: users.nationalCode,
+ nationalCodeEnc: users.nationalCodeEnc,
  firstName: users.firstName,
  lastName: users.lastName,
  mobile: users.mobile,
@@ -481,7 +492,7 @@ const [head] = await db.select().from(roles).where(eq(roles.code, 'DEP_HEAD')).l
  students={studentRows.map(s => ({
  id: s.id,
  studentCode: s.studentCode,
- nationalCode: s.nationalCode,
+ nationalCode: decryptPii(s.nationalCodeEnc) || s.nationalCode,
  firstName: s.firstName,
  lastName: s.lastName,
  mobile: s.mobile || '—',

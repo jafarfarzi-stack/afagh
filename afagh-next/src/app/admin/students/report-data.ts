@@ -14,6 +14,7 @@ import { db } from '@/db';
 import { degree_level_configs, majors, students, users } from '@/db/schema';
 import { escapeLikeChars, fullNameCond, toEnDigits } from '@/lib/persian-search';
 import { maskMobile, maskNationalCode } from '@/lib/pii-mask';
+import { decryptPii, usersNcSearchBlind } from '@/lib/pii';
 import { studentStatusFa } from '@/lib/student-labels';
 
 /** نقش‌هایی که اجازهٔ دیدن پروندهٔ دانشجو و در نتیجه این گزارش را دارند */
@@ -42,6 +43,7 @@ export interface StudentReportRow {
   first: string | null;
   last: string | null;
   nc: string | null;
+  ncEnc?: string | null;
   major: string | null;
   degree: string | null;
   year: number | null;
@@ -111,8 +113,11 @@ function reportConds(
     const like = `%${escapeLikeChars(toEnDigits(f.q))}%`;
     // نام + نام خانوادگی با هم، هر ترتیبی، و پسوندِ فامیل
     const nameCond = fullNameCond(users.firstName, users.lastName, f.q) ?? sql`1 = 0`;
+    const blind = usersNcSearchBlind(f.q);
     c.push(
-      sql`(${nameCond} OR ${students.studentCode} ILIKE ${like} ESCAPE '\\' OR ${users.nationalCode} ILIKE ${like} ESCAPE '\\')`,
+      blind
+        ? sql`(${nameCond} OR ${students.studentCode} ILIKE ${like} ESCAPE '\\' OR ${users.nationalCodeBlindIndex} = ${blind} OR ${users.nationalCode} = ${toEnDigits(f.q)})`
+        : sql`(${nameCond} OR ${students.studentCode} ILIKE ${like} ESCAPE '\\' OR ${users.nationalCode} ILIKE ${like} ESCAPE '\\')`,
     );
   }
   return c;
@@ -128,6 +133,7 @@ const SELECT_COLS = sql`
   ${users.firstName} AS first,
   ${users.lastName} AS last,
   ${users.nationalCode} AS nc,
+  ${users.nationalCodeEnc} AS ncEnc,
   ${majors.name} AS major,
   ${degree_level_configs.title} AS degree,
   ${students.entryYear} AS year,
@@ -155,7 +161,7 @@ function describeFilters(f: StudentReportFilters, degreeTitle?: string | null): 
 function maskReportRow(row: StudentReportRow): StudentReportRow {
   return {
     ...row,
-    nc: maskNationalCode(row.nc),
+    nc: maskNationalCode(decryptPii(row.ncEnc) || row.nc),
     mobile: maskMobile(row.mobile),
   };
 }

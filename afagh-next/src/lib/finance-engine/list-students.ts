@@ -1,7 +1,7 @@
 import 'server-only';
 import { and, asc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
-import { decryptPii } from '@/lib/pii';
+import { decryptPii, usersNcSearchBlind } from '@/lib/pii';
 import {
   degree_level_configs, majors, payment_cheques, student_discounts, student_ledger,
   student_loans, student_sponsorships, students, users,
@@ -140,9 +140,12 @@ function buildWhere(filters: FinanceListFilters, universityId?: number): SQL[] {
      *  • شناسه‌ها (کد ملی/دانشجویی): فقط ارقام (`toEnDigits`)؛ حروف دست‌نخورده.
      */
     const codeLike = `%${escapeLikeChars(toEnDigits(q))}%`;
+    const ncBlind = usersNcSearchBlind(q);
     const searchCond = or(
       fullNameCond(users.firstName, users.lastName, q)!,
-      sql`${users.nationalCode} ILIKE ${codeLike} ESCAPE '\\'`,
+      ncBlind
+        ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, toEnDigits(q)))
+        : sql`${users.nationalCode} ILIKE ${codeLike} ESCAPE '\\'`,
       sql`${students.studentCode} ILIKE ${codeLike} ESCAPE '\\'`,
     );
     if (searchCond) where.push(searchCond);

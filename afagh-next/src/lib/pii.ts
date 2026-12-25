@@ -334,6 +334,17 @@ export function userNcBlindIndex(nc: string | null | undefined): string | null {
   }
 }
 
+/**
+ * شاخص کور برای «جستجوی دقیق» کد ملی کاربر: فقط وقتی کوئری پس از نرمال‌سازی
+ * دقیقاً ۱۰ رقم باشد برمی‌گرداند؛ جستجوی جزئی روی شاخص کور ممکن نیست و
+ * فراخوان باید برای آن مسیر دیگری (فعلاً ILIKE روی ستون خامِ انتقالی) برود.
+ */
+export function usersNcSearchBlind(q: string | null | undefined): string | null {
+  const n = normalizePiiValue(q);
+  if (!/^\d{10}$/.test(n)) return null;
+  return blindIndex(n, USERS_NC_CONTEXT);
+}
+
 export function blindIndex(value: string | null | undefined, context: string): string {
   const normalized = normalizePiiValue(value);
   const ctx = String(context ?? '').trim();

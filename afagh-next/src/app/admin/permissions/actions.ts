@@ -26,6 +26,7 @@ import { createLogger } from '@/lib/logger';
 import { PERMISSION_CATALOG } from '@/lib/permissions-catalog';
 import { isRoleActive, roleExpiryInfo } from '@/lib/role-validity-core';
 import { examDateToGregorian, normalizeExamDate, toLatinDigits, toShamsi } from '@/lib/shamsi';
+import { decryptPii, normalizePiiValue, usersNcSearchBlind } from '@/lib/pii';
 
 const log = createLogger({ mod: 'permissions' });
 
@@ -325,12 +326,14 @@ export async function listUserRoleAssignmentsAction(input?: { search?: string; l
       const s = `%${rawSearch}%`;
       const latin = toLatinDigits(rawSearch);
       const sLatin = `%${latin}%`;
+      const searchBlind = usersNcSearchBlind(rawSearch);
       whereParts.push(
         or(
           ilike(users.firstName, s),
           ilike(users.lastName, s),
-          ilike(users.nationalCode, sLatin),
-          ilike(users.nationalCode, s),
+          searchBlind
+            ? or(eq(users.nationalCodeBlindIndex, searchBlind), eq(users.nationalCode, normalizePiiValue(rawSearch)))
+            : or(ilike(users.nationalCode, sLatin), ilike(users.nationalCode, s)),
         )!,
       );
     }
@@ -341,6 +344,7 @@ export async function listUserRoleAssignmentsAction(input?: { search?: string; l
         firstName: users.firstName,
         lastName: users.lastName,
         nationalCode: users.nationalCode,
+        nationalCodeEnc: users.nationalCodeEnc,
         roleId: roles.id,
         roleCode: roles.code,
         roleTitle: roles.title,
@@ -361,8 +365,8 @@ export async function listUserRoleAssignmentsAction(input?: { search?: string; l
       if (!u) {
         u = {
           userId: r.userId,
-          name: `${r.firstName ?? ''} ${r.lastName ?? ''}`.trim() || r.nationalCode,
-          nationalCode: r.nationalCode,
+          name: `${r.firstName ?? ''} ${r.lastName ?? ''}`.trim() || (decryptPii(r.nationalCodeEnc) || r.nationalCode),
+          nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode,
           roles: [],
         };
         byUser.set(r.userId, u);

@@ -7,6 +7,7 @@ import { getStudentFinance, computeFormulaTuition } from '@/lib/finance-engine';
 import { computeTermTuition } from '@/lib/tuition-engine';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { escapeLikeChars, fullNameCond, toEnDigits } from '@/lib/persian-search';
+import { decryptPii, usersNcSearchBlind } from '@/lib/pii';
 import { faDigits } from '@/lib/calendar';
 import { db } from '@/db';
 import { degree_level_configs, financial_clearances, majors, student_ledger, students, users } from '@/db/schema';
@@ -118,6 +119,7 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
         firstName: users.firstName,
         lastName: users.lastName,
         nationalCode: users.nationalCode,
+        nationalCodeEnc: users.nationalCodeEnc,
         majorTitle: majors.name,
         degreeTitle: degree_level_configs.title,
         entryYear: students.entryYear,
@@ -130,7 +132,7 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
         .where(and(
           or(
             fullNameCond(users.firstName, users.lastName, q)!,
-            sql`${users.nationalCode} ILIKE ${needle} ESCAPE '\\'`,
+            (() => { const b = usersNcSearchBlind(q); return b ? or(eq(users.nationalCodeBlindIndex, b), eq(users.nationalCode, toEnDigits(q)))! : sql`${users.nationalCode} ILIKE ${needle} ESCAPE '\\'`; })(),
             sql`${students.studentCode} ILIKE ${needle} ESCAPE '\\'`,
           ),
           uniId ? or(eq(students.universityId, uniId), isNull(students.universityId)) : undefined,
@@ -141,7 +143,7 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
         id: r.id,
         studentCode: r.studentCode,
         fullName: `${r.firstName || ''} ${r.lastName || ''}`.trim(),
-        nationalCode: r.nationalCode,
+        nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode,
         majorTitle: r.majorTitle,
         degreeTitle: r.degreeTitle,
         entryYear: r.entryYear,

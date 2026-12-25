@@ -1,7 +1,8 @@
 'use server';
 
 import { actionFail } from '@/lib/error-engine';
-import { and, desc, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
+import { decryptPii, usersNcSearchBlind } from '@/lib/pii';
 import { db } from '@/db';
 import { degree_level_configs, financial_clearances, majors, students, users } from '@/db/schema';
 import { requireRole, getSessionUser } from '@/lib/auth';
@@ -51,6 +52,7 @@ export async function findFinanceStudentsAction(
       firstName: users.firstName,
       lastName: users.lastName,
       nationalCode: users.nationalCode,
+      nationalCodeEnc: users.nationalCodeEnc,
       majorTitle: majors.name,
       degreeTitle: degree_level_configs.title,
       entryYear: students.entryYear,
@@ -63,7 +65,7 @@ export async function findFinanceStudentsAction(
       .where(and(
         or(
           fullNameCond(users.firstName, users.lastName, q)!,
-          sql`${users.nationalCode} ILIKE ${needle} ESCAPE '\\'`,
+          (() => { const b = usersNcSearchBlind(q); return b ? or(eq(users.nationalCodeBlindIndex, b), eq(users.nationalCode, toEnDigits(q)))! : sql`${users.nationalCode} ILIKE ${needle} ESCAPE '\\'`; })(),
           sql`${students.studentCode} ILIKE ${needle} ESCAPE '\\'`,
         ),
         uni ? or(sql`${students.universityId} = ${uni.id}`, isNull(students.universityId)) : undefined,
@@ -77,7 +79,7 @@ export async function findFinanceStudentsAction(
         id: r.id,
         studentCode: r.studentCode,
         fullName: `${r.firstName || ''} ${r.lastName || ''}`.trim(),
-        nationalCode: r.nationalCode,
+        nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode,
         majorTitle: r.majorTitle,
         degreeTitle: r.degreeTitle,
         entryYear: r.entryYear,

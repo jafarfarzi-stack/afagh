@@ -8,7 +8,7 @@ import { getCurrentUniversity } from '@/lib/university-scope';
 import { getScopedFile } from '@/lib/sanjesh/access';
 import { fileCounters } from '@/lib/sanjesh/ingest';
 import { runMatchAction, setRowStatusAction } from '../../actions';
-import { decryptPii } from '@/lib/pii';
+import { blindIndex, decryptPii, normalizePiiValue } from '@/lib/pii';
 import { Counter, Flash, SanjeshSteps } from '../../_ui';
 
 export const dynamic = 'force-dynamic';
@@ -53,7 +53,17 @@ export default async function SanjeshRowsPage({
  const conds = [eq(sanjesh_file_rows.fileId, fileId)];
  if (q) {
  const like = `%${q}%`;
- const cond = or(
+ const qNorm = normalizePiiValue(q);
+ const qBlind = /^\d{10}$/.test(qNorm) ? blindIndex(qNorm, 'sanjesh_file_rows.nationalCode') : null;
+ const cond = qBlind
+ ? or(
+ eq(sanjesh_file_rows.nationalCodeBlindIndex, qBlind),
+ eq(sanjesh_file_rows.nationalCode, qNorm),
+ ilike(sanjesh_file_rows.fullName, like),
+ ilike(sanjesh_file_rows.applicantNo, like),
+ ilike(sanjesh_file_rows.uniqueId, like),
+ )
+ : or(
  ilike(sanjesh_file_rows.nationalCode, like),
  ilike(sanjesh_file_rows.fullName, like),
  ilike(sanjesh_file_rows.applicantNo, like),
