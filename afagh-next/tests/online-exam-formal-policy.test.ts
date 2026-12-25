@@ -60,6 +60,11 @@ console.log('\n۳) زمان شروع از جدول برنامه‌ریزی');
   const j = toJalali(2026, 12, 25);
   const jy = `${j.jy}/${String(j.jm).padStart(2, '0')}/${String(j.jd).padStart(2, '0')}`;
   eq('تاریخ میلادی + ساعت → متن شمسی', plannedStartText('2026-12-25', '09:30:00'), `${jy} 09:30`);
+  // ستون schedules.examDate برچسب شمسی است (YYYY-MM-DD یا YYYY/MM/DD) — نباید دوباره میلادی تلقی شود (باگ سال ۷۸۴)
+  eq('برچسب شمسی با خط‌تیره دست‌نخورده می‌ماند', plannedStartText('1405-10-20', '08:00:00'), '1405/10/20 08:00');
+  eq('برچسب شمسی با اسلش دست‌نخورده می‌ماند', plannedStartText('1405/10/20', '8:05'), '1405/10/20 08:05');
+  eq('برچسب شمسی با ارقام فارسی', plannedStartText('۱۴۰۵-۱۰-۲۰', '۰۸:۰۰'), '1405/10/20 08:00');
+  eq('ساعت نامعتبر → null', plannedStartText('1405-10-20', '25:00'), null);
   eq('بدون تاریخ → null', plannedStartText(null, '09:30:00'), null);
   eq('بدون ساعت → null', plannedStartText('2026-12-25', null), null);
   eq('فرمت نامعتبر → null', plannedStartText('not-a-date', '09:30'), null);

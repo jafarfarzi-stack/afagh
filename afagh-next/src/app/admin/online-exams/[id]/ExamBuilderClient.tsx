@@ -120,7 +120,7 @@ export default function ExamBuilderClient({
   const router = useRouter();
   const [busy, start] = useTransition();
   const [toast, setToast] = useState<string | null>(null);
-  const editable = exam.status === 'DRAFT' || exam.status === 'PENDING_APPROVAL';
+  const editable = exam.status === 'DRAFT';
 
   // ویزاردِ صفحهٔ سازنده: صفحه پیش‌تر پنج بخشِ پشت‌سرهم و بسیار طولانی بود.
   // رفت‌وآمد آزاد بین مرحله‌ها مجاز است (ویرایش آزمون موجود نباید خطی قفل شود)؛
@@ -418,7 +418,11 @@ export default function ExamBuilderClient({
           : 'bg-amber-100 text-amber-800';
 
   // فهرست و انتخابگر بانک سؤالات — هم در بخش مجزای ویزارد و هم در پنجرهٔ «افزودن از بانک سؤالات»
-  const renderBankPickerPanel = () => (
+  const renderBankPickerPanel = () => contentLocked ? (
+    <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+      تا پایان زمان آزمون، مشاهده و انتخاب از بانک سؤالات برای مدیر/کارشناس قفل است (سیاست امنیتی).
+    </div>
+  ) : (
     <>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <input value={pickerQ} onChange={e => setPickerQ(e.target.value)} placeholder="جستجو در بانک سؤالات…"
@@ -571,7 +575,9 @@ export default function ExamBuilderClient({
 
       {!editable && (
         <div className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-          این آزمون منتشرشده است و قابل ویرایش نیست؛ برای تغییر، ابتدا «لغو انتشار» را بزنید.
+          {exam.status === 'PENDING_APPROVAL'
+            ? 'این آزمون در انتظار تأیید مدیر است و برای حفظ یکپارچگی نسخه قابل ویرایش نیست؛ برای تغییر، ابتدا «لغو انتشار» را بزنید تا به پیش‌نویس برگردد.'
+            : 'این آزمون خارج از وضعیت پیش‌نویس است و قابل ویرایش نیست؛ برای تغییر، ابتدا «لغو انتشار» را بزنید.'}
         </div>
       )}
 

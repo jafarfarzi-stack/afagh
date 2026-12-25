@@ -530,37 +530,53 @@ export async function saveAnswer(
     // سؤالِ خارج از این تلاش هرگز تغییر نمیکند (شرط attemptId در هر دو).
     // P1-E2: گارد نسخهٔ کهنه — اگر answerUpdatedAt سرور بیش از ۱۰ ثانیه (حاشیهٔ
     // شبکه/ساعت) از actionAt کلاینت جلوتر باشد، نوشتن رد میشود.
+    // 🔒 قفل سری‌سازی روی ردیف تلاش (همان ردیفی که submitCore با .for('update') قفل می‌کند) +
+    // شرط IN_PROGRESS داخل خودِ CTE: در PostgreSQL آپدیت CTE حتی وقتی UPDATE بیرونی ۰ ردیف دارد commit می‌شود،
+    // پس بدون این قفل، تغییر پاسخ پس از submit (یا در رقابت هم‌زمان با submit) ممکن بود.
     const upd = await db.execute(sql`
-      with aq_upd as (
-        update "online_exam_attempt_questions"
-          set "answerJson" = ${answerText}::jsonb, "answerUpdatedAt" = ${now}::timestamptz
-          where "id" = ${attemptQuestionId} and "attemptId" = ${attemptId}
-            and (
-              ${actionAtTs}::timestamptz is null
-              or "answerUpdatedAt" is null
-              or "answerUpdatedAt" <= ${actionAtTs}::timestamptz + interval '10 seconds'
-            )
-        returning 1 as ok
-      )
-      update "online_exam_attempts"
-        set "lastHeartbeatAt" = ${now}::timestamptz
+      with att_lock as (
+        select "id" from "online_exam_attempts"
         where "id" = ${attemptId}
           and "studentId" = ${studentId}
           and "status" = 'IN_PROGRESS'
+        for update
+      ),
+      aq_upd as (
+        update "online_exam_attempt_questions" aq
+          set "answerJson" = ${answerText}::jsonb, "answerUpdatedAt" = ${now}::timestamptz
+          where aq."id" = ${attemptQuestionId} and aq."attemptId" = ${attemptId}
+            and exists (select 1 from att_lock)
+            and (
+              ${actionAtTs}::timestamptz is null
+              or aq."answerUpdatedAt" is null
+              or aq."answerUpdatedAt" <= ${actionAtTs}::timestamptz + interval '10 seconds'
+            )
+        returning 1 as ok
+      )
+      update "online_exam_attempts" a
+        set "lastHeartbeatAt" = ${now}::timestamptz
+        where a."id" = ${attemptId}
+          and a."studentId" = ${studentId}
+          and a."status" = 'IN_PROGRESS'
           and exists (select 1 from aq_upd)
-        returning "id"
+        returning a."id"
     `);
     const updated = (upd as unknown as { rows: unknown[] }).rows?.length ?? 0;
     if (updated === 0) {
-      // تشخیص «کهنه» از «پیدا نشد»: اگر سؤال با این وضعیت موجود است، یعنی گارد نسخه رد کرده
-      const [probe] = await db.select({ id: online_exam_attempt_questions.id })
-        .from(online_exam_attempt_questions)
-        .where(and(
-          eq(online_exam_attempt_questions.id, attemptQuestionId),
-          eq(online_exam_attempt_questions.attemptId, attemptId),
-        ))
-        .limit(1);
-      if (probe) {
+      // تشخیص «تلاش بسته‌شده» از «نسخهٔ کهنه» و «سؤال ناموجود»
+      const probeRes = await db.execute(sql`
+        select a."status" as "attemptStatus", aq."id" as "aqId"
+        from "online_exam_attempts" a
+        left join "online_exam_attempt_questions" aq
+          on aq."id" = ${attemptQuestionId} and aq."attemptId" = a."id"
+        where a."id" = ${attemptId} and a."studentId" = ${studentId}
+        limit 1
+      `);
+      const probe = (probeRes.rows ?? [])[0] as { attemptStatus?: string; aqId?: number | null } | undefined;
+      if (probe?.attemptStatus && probe.attemptStatus !== 'IN_PROGRESS') {
+        return { ok: false, error: 'این تلاش بسته شده است و دیگر قابل تغییر نیست.', code: 'ATTEMPT_CLOSED' };
+      }
+      if (probe?.aqId != null) {
         return { ok: false, error: 'این پاسخ قدیمی‌تر از نسخهٔ ذخیره‌شدهٔ سرور است و نادیده گرفته شد.', code: 'STALE_ANSWER' };
       }
       return { ok: false, error: 'سؤال تلاش پیدا نشد.' };

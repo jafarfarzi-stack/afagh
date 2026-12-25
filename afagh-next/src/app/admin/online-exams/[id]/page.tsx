@@ -113,7 +113,8 @@ export default async function ExamBuilderPage({ params, searchParams }: {
     .orderBy(asc(courses.title))
     .limit(2000);
 
-  const bank = await db
+  // 🔒 در وضعیت قفل محتوا (contentLocked) متن سؤال‌های بانک هم اصلاً به کلاینت ارسال نمی‌شود.
+  const bank = contentLocked ? [] : await db
     .select({
       id: question_bank_items.id,
       type: question_bank_items.type,
@@ -205,7 +206,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
   }));
   const linkedIds = new Set(linked.map(l => l.id));
   // اتصال/قطع گروه فقط پیش از انتشار/اجرا مجاز است (هم‌راستا با assertEditable).
-  const linkEditable = exam.status === 'DRAFT' || exam.status === 'PENDING_APPROVAL';
+  const linkEditable = exam.status === 'DRAFT';
   // مقصدهای کپی: همان فهرستِ اتصال (همان ترم/دانشگاه، فعال، غیر از ارائه‌های همین آزمون)
   const copyGroups = linkGroups;
 

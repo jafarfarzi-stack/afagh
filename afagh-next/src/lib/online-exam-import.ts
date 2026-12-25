@@ -228,6 +228,7 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
       }
     });
     if (gap) errors.push('گزینه‌ها باید از گزینه ۱ پیوسته پر شوند.');
+    if (optionBodies.length > OPTION_LETTERS.length) errors.push('حداکثر ۸ گزینه مجاز است.');
 
     let options: ImportedQuestion['options'] = [];
     let answerKey: AnswerKey | null = null;
@@ -277,6 +278,7 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
       if (lefts.length < 2) {
         errors.push('برای جورکردن، ستون «جفت‌ها» را به شکل «چپ=راست;چپ۲=راست۲» پر کنید (حداقل دو جفت).');
       }
+      if (lefts.length > OPTION_LETTERS.length) errors.push('تعداد جفت‌های جورکردن نباید بیش از ۸ باشد.');
       options = lefts.map((left, oi) => ({
         label: OPTION_LETTERS[oi] as string,
         body: left,
@@ -289,6 +291,7 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
     } else if (type === 'ORDERING') {
       const orderItems = at(idx.order).split('|').map(x => x.trim()).filter(Boolean);
       if (orderItems.length < 2) errors.push('برای مرتب‌سازی، ستون «ترتیب صحیح» را با | جدا کنید (حداقل دو مورد).');
+      if (orderItems.length > OPTION_LETTERS.length) errors.push('تعداد موارد مرتب‌سازی نباید بیش از ۸ باشد.');
       options = orderItems.map((body, oi) => ({
         label: OPTION_LETTERS[oi] as string, body, isCorrect: false, matchKey: null,
       }));

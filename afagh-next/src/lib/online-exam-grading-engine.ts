@@ -533,6 +533,8 @@ export async function getExamAnalysis(
     await loadExamForUser(user, examId);
     const [exam] = await db.select().from(online_exam_defs).where(eq(online_exam_defs.id, examId)).limit(1);
     if (!exam) return { ok: false, error: 'آزمون پیدا نشد.' };
+    // 🔒 قفل محتوا در گزارش/تحلیل هم اعمال می‌شود: تا پایان پنجره متن سؤال‌ها (از snapshot هم که شده) برای مدیر/کارشناس پنهان است.
+    const contentLocked = isPrivileged(user) && examContentLockedForPrivileged(exam);
 
     const attempts = await db.select({
       id: online_exam_attempts.id,
@@ -562,7 +564,11 @@ export async function getExamAnalysis(
         const maxScore = Number(aq.score ?? 0);
         const g = gradeQuestion({ snapshot, answer: resolved, maxScore });
         if (!stems.has(aq.id)) {
-          stems.set(aq.id, { stem: snapshot.stem, type: snapshot.type, maxScore });
+          stems.set(aq.id, {
+            stem: contentLocked ? 'متن سؤال تا پایان پنجرهٔ آزمون پنهان است (قفل محتوا)' : snapshot.stem,
+            type: snapshot.type,
+            maxScore,
+          });
         }
         rows.push({
           questionId: aq.id,

@@ -11,6 +11,7 @@
 import { shuffleWithSeed } from '@/lib/online-exam-core';
 import { parseLevelCuts } from '@/lib/online-exam-levels';
 import { toGregorian, toJalali } from '@/lib/calendar';
+import { normalizeExamDate, toLatinDigits } from '@/lib/shamsi';
 import { EXAM_TYPES } from '@/lib/online-exam-types';
 import type {
   AnswerKey, DeliveryMode, ExamType, GradingMethod, GradingMode, LevelCut, LockdownLevel,
@@ -109,14 +110,20 @@ export interface ExamSettingsResult {
   levelCuts: LevelCut[];
 }
 
-/** زمان شروع ذخیره‌شده در جدول برنامه‌ریزی (schedules با scheduleType='EXAM') → متن شمسی. */
+/**
+ * زمان شروع ذخیره‌شده در جدول برنامه‌ریزی (schedules با scheduleType='EXAM') → متن شمسی.
+ * ستون `schedules.examDate` برچسبِ شمسی است (`1405-10-20` / `1405/10/20`) هرچند دادهٔ قدیمی میلادی هم دارد؛
+ * `normalizeExamDate` هر دو را می‌شناسد تا تاریخ شمسی دوباره به میلادی تبدیل نشود (باگ سال ۷۸۴).
+ */
 export function plannedStartText(examDate: string | null | undefined, startTime: string | null | undefined): string | null {
   if (!examDate || !startTime) return null;
-  const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(examDate));
-  const t = /^(\d{1,2}):(\d{2})/.exec(String(startTime));
-  if (!d || !t) return null;
-  const j = toJalali(Number(d[1]), Number(d[2]), Number(d[3]));
-  return `${j.jy}/${pad2(j.jm)}/${pad2(j.jd)} ${pad2(Number(t[1]))}:${t[2]}`;
+  const jDate = normalizeExamDate(examDate);
+  const t = /^(\d{1,2}):(\d{2})/.exec(toLatinDigits(String(startTime).trim()));
+  if (!jDate || !t) return null;
+  const hour = Number(t[1]);
+  const minute = Number(t[2]);
+  if (hour > 23 || minute > 59) return null;
+  return `${jDate} ${pad2(hour)}:${t[2]}`;
 }
 
 /** انواع آزمون رسمیِ پیش‌فرض (قابل تغییر از تنظیمات مدیر) — یک‌بار، هم‌زمان و با پایان خودکار از مدت. */

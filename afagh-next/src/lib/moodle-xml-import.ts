@@ -113,6 +113,7 @@ export function parseMoodleXml(buf: Buffer): { rows: ImportRowResult[]; headerEr
       const bodies = answers.map(a => cleanText(a.text));
       const correctIdx = answers.map((a, i) => fractionOf(a) > 0 ? i : -1).filter(i => i >= 0);
       if (bodies.length < 2) errors.push('حداقل دو گزینه لازم است.');
+      if (bodies.length > OPTION_LETTERS.length) errors.push(`تعداد گزینه‌ها (${bodies.length}) بیش از حداکثر ${OPTION_LETTERS.length} گزینه مجاز است.`);
       if (correctIdx.length === 0) errors.push('هیچ گزینهٔ درستی (fraction > 0) یافت نشد.');
       if (type === 'MCQ_SINGLE' && correctIdx.length > 1) errors.push('سؤال تک‌پاسخ فقط یک کلید دارد.');
       const labels = correctIdx.map(i => OPTION_LETTERS[i] as string);
@@ -159,6 +160,7 @@ export function parseMoodleXml(buf: Buffer): { rows: ImportRowResult[]; headerEr
         if (left && right) pairs[label] = right;
         return { label, body: left, isCorrect: false, matchKey: right || null };
       });
+      if (subs.length > OPTION_LETTERS.length) errors.push(`تعداد جفت‌های جورکردن (${subs.length}) بیش از حداکثر ${OPTION_LETTERS.length} مجاز است.`);
       if (Object.keys(pairs).length < 2) errors.push('برای جورکردن حداقل دو جفت لازم است.');
       answerKey = { kind: 'MATCH', pairs };
     } else if (moodleType === 'essay') {
