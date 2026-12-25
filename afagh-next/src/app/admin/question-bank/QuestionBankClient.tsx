@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import QuestionAuthoringStudio from '@/components/QuestionAuthoringStudio';
 import type { QuestionType } from '@/lib/online-exam-types';
 import { askConfirm } from '@/lib/ui-feedback';
 import {
@@ -154,6 +155,7 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
   const [importOpen, setImportOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [importCourse, setImportCourse] = useState('');
   const [importStatus, setImportStatus] = useState<'DRAFT' | 'APPROVED'>('DRAFT');
   const [allSheets, setAllSheets] = useState(true);
@@ -304,9 +306,13 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
             دانلود قالب اکسل
           </a>
+          <button onClick={() => setStudioOpen(true)}
+            className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">
+            ✏️ موتور طرح سؤال
+          </button>
           <button onClick={() => { setImportOpen(true); setPreview(null); }}
             className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
-            واردسازی انبوه
+            واردسازی انبوه (فایل)
           </button>
           <button onClick={() => setDraft(emptyDraft())}
             className="rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white hover:bg-sky-800">
@@ -741,6 +747,13 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
             )}
           </div>
         </div>
+      )}
+      {studioOpen && (
+        <QuestionAuthoringStudio
+          courses={courses}
+          onClose={() => setStudioOpen(false)}
+          onImported={() => router.refresh()}
+        />
       )}
     </div>
   );

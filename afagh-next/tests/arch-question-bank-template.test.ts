@@ -5,6 +5,7 @@
 import { buildQuestionBankTemplate, QUESTION_BANK_TEMPLATE_SHEETS } from '../src/lib/online-exam-template.ts';
 import { parseQuestionImport } from '../src/lib/online-exam-import.ts';
 import { readXlsx, writeXlsx } from '../src/lib/migration/xlsx.ts';
+import { buildBrowserXlsx } from '../src/lib/browser-xlsx.ts';
 
 let pass = 0;
 let fail = 0;
@@ -64,6 +65,28 @@ const big = writeXlsx([0, 1].map(i => ({
 const bigParsed = parseQuestionImport('big.xlsx', big);
 eq('مجموع ۶۰۰ سطر → ۵۰۰ سطر پارس می‌شود', bigParsed.total, 500);
 ok('خطای سقف ۵۰۰ سطر ثبت می‌شود', bigParsed.headerErrors.some(e => e.includes('500')));
+
+console.log('\n۵) نویسندهٔ XLSX مرورگر (موتور طرح سؤال) ←→ پارس سرور');
+{
+  const browserBuf = Buffer.from(buildBrowserXlsx([
+    {
+      name: 'چندگزینه تک',
+      rows: [
+        ['نوع سؤال', 'صورت سؤال', 'گزینه 1', 'گزینه 2', 'پاسخ صحیح', 'بارم'],
+        ['چندگزینه', 'پایتخت ایران؟', 'تهران', 'اصفهان', 'A', 2],
+      ],
+    },
+    {
+      name: 'تشریحی',
+      rows: [['نوع سؤال', 'صورت سؤال', 'بارم'], ['تشریحی', 'توضیح دهید', 5]],
+    },
+  ]));
+  eq('شیت‌های خروجی مرورگر', readXlsx(browserBuf).map(s => s.name), ['چندگزینه تک', 'تشریحی']);
+  const br = parseQuestionImport('authored.xlsx', browserBuf);
+  eq('بدون خطای سرستون', br.headerErrors, []);
+  eq('همهٔ سطرها سالم', br.rows.filter(r => r.ok).length, 2);
+  eq('انواع', br.rows.map(r => r.question?.type), ['MCQ_SINGLE', 'ESSAY']);
+}
 
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
 if (fail) process.exit(1);

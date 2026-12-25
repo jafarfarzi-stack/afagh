@@ -8,6 +8,7 @@ import { splitJalaliDateTime } from '@/lib/online-exam-builder';
 import { toGregorian, toJalali } from '@/lib/calendar';
 import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 import Modal from '@/components/ui/Modal';
+import QuestionAuthoringStudio from '@/components/QuestionAuthoringStudio';
 import type { BankQuestionInput } from '@/lib/question-bank-core';
 import type { AnswerKey, ExamType, LevelCut, LockdownLevel, ReviewMatrix } from '@/lib/online-exam-types';
 import {
@@ -138,6 +139,7 @@ export default function ExamBuilderClient({
     tf: 'TRUE', shortAnswers: '', numericAnswers: '', tolerance: '0',
   });
   const [importOpen, setImportOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importPreview, setImportPreview] = useState<{ ok: boolean; error?: string; total?: number; okCount?: number; errorCount?: number; inserted?: number; addedToExam?: number; sheetNames?: string[] } | null>(null);
   const [importBusy, setImportBusy] = useState(false);
@@ -991,6 +993,10 @@ export default function ExamBuilderClient({
               بهصورت پیشنویس در بانک ذخیره و مستقیم به آزمون هم اضافه میشوند.
               <a href="/api/admin/question-bank/template" className="mr-1 font-bold text-sky-700 underline">دانلود قالب</a>
             </p>
+            <button type="button" onClick={() => { setImportOpen(false); setStudioOpen(true); }}
+              className="mt-2 rounded-lg bg-emerald-700 px-3 py-1.5 text-2xs font-bold text-white hover:bg-emerald-800">
+              ✏️ یا مستقیم در «موتور طرح سؤال» سؤال بسازید
+            </button>
             <input type="file" accept=".xlsx,.xlsm,.csv,.txt,.xml"
               onChange={e => { setImportFile(e.target.files?.[0] ?? null); setImportPreview(null); }}
               className="mt-3 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
@@ -1100,6 +1106,14 @@ export default function ExamBuilderClient({
               )}
             </div>
         </Modal>
+      )}
+      {studioOpen && (
+        <QuestionAuthoringStudio
+          courses={[]}
+          examId={exam.id}
+          onClose={() => setStudioOpen(false)}
+          onImported={() => router.refresh()}
+        />
       )}
     </div>
   );
