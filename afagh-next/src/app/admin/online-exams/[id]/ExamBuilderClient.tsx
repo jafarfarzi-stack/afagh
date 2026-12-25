@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ExamSettingsInput } from '@/lib/online-exam-builder';
 import { splitJalaliDateTime } from '@/lib/online-exam-builder';
+import { optionLabelByIndexFa } from '@/lib/option-labels';
 import { toGregorian, toJalali } from '@/lib/calendar';
 import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 import Modal from '@/components/ui/Modal';
@@ -12,7 +13,7 @@ import QuestionAuthoringStudio from '@/components/QuestionAuthoringStudio';
 import type { BankQuestionInput } from '@/lib/question-bank-core';
 import type { AnswerKey, ExamType, LevelCut, LockdownLevel, ReviewMatrix } from '@/lib/online-exam-types';
 import {
-  BEHAVIOUR_LABELS, DELIVERY_LABELS, EXAM_TYPE_LABELS, GRADE_COMPONENT_LABELS,
+  BEHAVIOUR_LABELS, DEFAULT_REVIEW_MATRIX, DELIVERY_LABELS, EXAM_TYPE_LABELS, GRADE_COMPONENT_LABELS,
   GRADING_METHOD_LABELS, LOCKDOWN_LABELS, QUESTION_TYPE_LABELS, RESULT_POLICY_LABELS, REVIEW_ITEM_LABELS,
   REVIEW_ITEMS, REVIEW_PHASES, REVIEW_PHASE_LABELS, STATUS_LABELS, STRUCTURE_LABELS,
 } from '@/lib/online-exam-labels';
@@ -100,13 +101,9 @@ export default function ExamBuilderClient({
   // ویزاردِ صفحهٔ سازنده: صفحه پیش‌تر پنج بخشِ پشت‌سرهم و بسیار طولانی بود.
   // رفت‌وآمد آزاد بین مرحله‌ها مجاز است (ویرایش آزمون موجود نباید خطی قفل شود)؛
   // جابه‌جایی مرحله، مقادیرِ در حال ویرایش (state) را از بین نمی‌برد.
-  const BUILDER_STEPS = ['تنظیمات آزمون', 'بخش‌ها و استخر', 'سؤال‌ها', 'بازبینی و انتشار'] as const;
+  // مرحلهٔ «بخش‌ها و انتخاب تصادفی» فقط وقتی ساختار آزمون «بخش‌دار» باشد نمایش داده می‌شود.
   const [step, setStep] = useState(0);
   const wizardTopRef = useRef<HTMLDivElement | null>(null);
-  const goStep = (n: number) => {
-    setStep(Math.min(BUILDER_STEPS.length - 1, Math.max(0, n)));
-    wizardTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
 
   const [f, setF] = useState({
     title: exam.title, description: exam.description ?? '', examType: exam.examType, deliveryMode: exam.deliveryMode,
@@ -121,7 +118,31 @@ export default function ExamBuilderClient({
     allowBackwardNav: exam.allowBackwardNav, allowReviewBeforeSubmit: exam.allowReviewBeforeSubmit,
     webcamRequired: exam.webcamRequired, requireEduApproval: exam.requireEduApproval,
   });
-  const [matrix, setMatrix] = useState<ReviewMatrix>(exam.reviewMatrix ?? {});
+  // تا ساختار «بخش‌دار» انتخاب نشود، مرحلهٔ بخش‌ها/انتخاب تصادفی لزومی ندارد.
+  const showSectionsStep = f.structureMode === 'SECTIONED';
+  const SEQ = showSectionsStep
+    ? { settings: 0, sections: 1, questions: 2, review: 3 }
+    : { settings: 0, sections: -1, questions: 1, review: 2 };
+  const BUILDER_STEPS = showSectionsStep
+    ? ['تنظیمات آزمون', 'بخش‌ها و انتخاب تصادفی', 'سؤال‌ها', 'بازبینی و انتشار'] as const
+    : ['تنظیمات آزمون', 'سؤال‌ها', 'بازبینی و انتشار'] as const;
+  const hadSectionsStep = useRef(showSectionsStep);
+  useEffect(() => {
+    if (hadSectionsStep.current && !showSectionsStep) {
+      // با پنهان‌شدن مرحلهٔ ۲، روی همان مرحلهٔ منطقی قبلی بمانیم (نه پرش ناخواسته)
+      setStep(s => (s <= 0 ? 0 : s === 1 ? 0 : s - 1));
+    }
+    hadSectionsStep.current = showSectionsStep;
+  }, [showSectionsStep]);
+  const goStep = (n: number) => {
+    setStep(Math.min(BUILDER_STEPS.length - 1, Math.max(0, n)));
+    wizardTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const [matrix, setMatrix] = useState<ReviewMatrix>(
+    exam.reviewMatrix && Object.keys(exam.reviewMatrix).length > 0
+      ? exam.reviewMatrix
+      : DEFAULT_REVIEW_MATRIX,
+  );
   // تاریخ و ساعت دو فیلدِ جدا در UIاند؛ قراردادِ سرور همان رشتهٔ ترکیبی است.
   const [startDate, setStartDate] = useState(splitJalaliDateTime(exam.startAtText).date);
   const [startTime, setStartTime] = useState(splitJalaliDateTime(exam.startAtText).time);
@@ -314,7 +335,7 @@ export default function ExamBuilderClient({
       });
       if (!r.ok) { setToast(r.error); return; }
       setNewPool({ tagFilter: '', typeFilter: '', difficultyMin: '', difficultyMax: '', drawCount: '5', scoreEach: '1', drawMode: 'PER_STUDENT' });
-      setToast('قاعدهٔ استخر اضافه شد.');
+      setToast('قاعدهٔ انتخاب تصادفی اضافه شد.');
       router.refresh();
     });
   };
@@ -413,7 +434,7 @@ export default function ExamBuilderClient({
           <div className="text-xl font-black">{totalScore}</div>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-3">
-          <div className="text-2xs text-slate-500">قواعد استخر</div>
+          <div className="text-2xs text-slate-500">قواعد انتخاب تصادفی</div>
           <div className="text-xl font-black">{pools.length}</div>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-3">
@@ -438,7 +459,7 @@ export default function ExamBuilderClient({
                   step === i ? 'bg-white text-sky-800' : 'bg-slate-200 text-slate-600'
                 }`}>{i + 1}</span>
                 {label}
-                {i === 2 && questions.length > 0 && <span className={`text-2xs ${step === i ? 'text-sky-100' : 'text-slate-400'}`}>({questions.length})</span>}
+                {i === SEQ.questions && questions.length > 0 && <span className={`text-2xs ${step === i ? 'text-sky-100' : 'text-slate-400'}`}>({questions.length})</span>}
               </button>
               {i < BUILDER_STEPS.length - 1 && <span aria-hidden="true" className="text-slate-300">‹</span>}
             </li>
@@ -655,8 +676,8 @@ export default function ExamBuilderClient({
       </section>
       )}
 
-      {/* بخش‌ها — مرحلهٔ ۲ ویزارد */}
-      {step === 1 && (
+      {/* بخش‌ها — فقط وقتی ساختار «بخش‌دار» باشد */}
+      {step === SEQ.sections && (
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="mb-3 border-b border-slate-100 pb-2 font-black text-slate-900">بخش‌ها</h2>
         <div className="space-y-1.5">
@@ -682,8 +703,8 @@ export default function ExamBuilderClient({
       </section>
       )}
 
-      {/* سؤال‌ها — مرحلهٔ ۳ ویزارد */}
-      {step === 2 && (
+      {/* سؤال‌ها */}
+      {step === SEQ.questions && (
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
         {contentLocked && (
           <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-2xs font-bold text-amber-900" dir="rtl">
@@ -746,7 +767,7 @@ export default function ExamBuilderClient({
                       className="w-16 rounded border border-slate-300 px-1.5 py-1 text-2xs disabled:bg-slate-100" />
                   </td>
                   <td className="p-2 text-2xs text-slate-500">
-                    {q.poolGroupId ? 'استخر' : q.hasSnapshot ? 'تصویر لحظه‌ای' : 'بانک'}
+                    {q.poolGroupId ? 'تصادفی' : q.hasSnapshot ? 'تصویر لحظه‌ای' : 'بانک'}
                   </td>
                   <td className="p-2 text-center">
                     {editable && <button onClick={() => run(() => removeExamQuestionAction(q.id), 'سؤال حذف شد.')} className="text-2xs text-rose-600">حذف</button>}
@@ -762,13 +783,18 @@ export default function ExamBuilderClient({
       </section>
       )}
 
-      {/* استخر — مرحلهٔ ۲ ویزارد (همراه بخش‌ها) */}
-      {step === 1 && (
+      {/* انتخاب تصادفی سؤال از بانک — فقط وقتی ساختار «بخش‌دار» باشد */}
+      {step === SEQ.sections && (
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="mb-3 border-b border-slate-100 pb-2 font-black text-slate-900">استخر تصادفی</h2>
+        <h2 className="mb-1 border-b border-slate-100 pb-2 font-black text-slate-900">انتخاب تصادفی سؤال از بانک</h2>
+        <p className="mb-3 text-2xs leading-5 text-slate-500">
+          به‌جای انتخاب تک‌تک سؤال، می‌توانید با برچسب/نوع/سختی مشخص کنید چند سؤال از بانک به‌صورت تصادفی وارد آزمون شود.
+          «هر دانشجو جداگانه» یعنی هنگام شروع آزمون برای هر دانشجو مجموعهٔ متفاوتی کشیده می‌شود؛
+          «ثابت» یعنی یک مجموعه یک‌بار هنگام انتشار ساخته می‌شود و همهٔ دانشجویان همان را می‌بینند.
+        </p>
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <caption className="sr-only">استخر تصادفی سؤال‌ها</caption>
+            <caption className="sr-only">قواعد انتخاب تصادفی سؤال از بانک</caption>
             <thead>
               <tr className="bg-slate-100 text-slate-600">
                 <th scope="col" className="p-2">برچسب</th>
@@ -788,7 +814,7 @@ export default function ExamBuilderClient({
                   <td className="p-2 text-2xs">{p.difficultyMin ?? '—'} تا {p.difficultyMax ?? '—'}</td>
                   <td className="p-2 font-bold">{p.drawCount}</td>
                   <td className="p-2">{p.scoreEach}</td>
-                  <td className="p-2 text-2xs">{p.drawMode === 'FIXED' ? 'ثابت (در انتشار)' : 'per دانشجو'}</td>
+                  <td className="p-2 text-2xs">{p.drawMode === 'FIXED' ? 'ثابت (یکسان برای همه)' : 'هر دانشجو جداگانه'}</td>
                   <td className="p-2 text-center">
                     {editable && <button onClick={() => run(() => deletePoolRuleAction(p.id), 'قاعده حذف شد.')} className="text-2xs text-rose-600">حذف</button>}
                   </td>
@@ -815,8 +841,8 @@ export default function ExamBuilderClient({
             <div className="flex gap-1">
               <select value={newPool.drawMode} onChange={e => setNewPool({ ...newPool, drawMode: e.target.value })}
                 className="flex-1 rounded-lg border border-slate-300 px-1 py-1.5 text-2xs">
-                <option value="PER_STUDENT">per دانشجو</option>
-                <option value="FIXED">ثابت</option>
+                <option value="PER_STUDENT">جداگانه برای هر دانشجو</option>
+                <option value="FIXED">ثابت (یکسان برای همه)</option>
               </select>
               <button onClick={addPool} disabled={busy} className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold">+</button>
             </div>
@@ -825,15 +851,15 @@ export default function ExamBuilderClient({
       </section>
       )}
 
-      {/* مرحلهٔ ۴ ویزارد: خلاصهٔ بازبینی + ماتریس بازخورد */}
-      {step === 3 && (
+      {/* مرحلهٔ بازبینی: خلاصهٔ آزمون + ماتریس بازخورد */}
+      {step === SEQ.review && (
       <>
       <section className="rounded-2xl border border-slate-200 bg-white p-4" aria-label="خلاصهٔ بازبینی آزمون">
         <h2 className="mb-3 border-b border-slate-100 pb-2 font-black text-slate-900">بازبینی پیش از انتشار</h2>
         <ul className="grid grid-cols-1 gap-2 text-xs text-slate-700 sm:grid-cols-2">
           <li className="rounded-lg bg-slate-50 px-3 py-2">وضعیت آزمون: <b>{STATUS_LABELS[exam.status] ?? exam.status}</b></li>
           <li className="rounded-lg bg-slate-50 px-3 py-2">سؤال‌ها: <b>{questions.length}</b> سؤال · مجموع بارم: <b>{totalScore}</b></li>
-          <li className="rounded-lg bg-slate-50 px-3 py-2">بخش‌ها: <b>{sections.length}</b> · قواعد استخر: <b>{pools.length}</b></li>
+          <li className="rounded-lg bg-slate-50 px-3 py-2">بخش‌ها: <b>{sections.length}</b> · قواعد انتخاب تصادفی: <b>{pools.length}</b></li>
           <li className="rounded-lg bg-slate-50 px-3 py-2">مدت آزمون: <b>{f.durationMinutes} دقیقه</b> · تلاش مجاز: <b>{f.attemptsAllowed}</b></li>
         </ul>
         <p className="mt-2 text-2xs leading-5 text-slate-500">
@@ -843,12 +869,12 @@ export default function ExamBuilderClient({
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" onClick={() => goStep(0)} className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700">بازبینی تنظیمات</button>
-          <button type="button" onClick={() => goStep(2)} className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700">بازبینی سؤال‌ها</button>
+          <button type="button" onClick={() => goStep(SEQ.questions)} className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700">بازبینی سؤال‌ها</button>
         </div>
       </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="mb-2 border-b border-slate-100 pb-2 font-black text-slate-900">ماتریس بازخورد</h2>
-          <p className="mb-2 text-2xs text-slate-500">در هر مرحله، چه چیزی به دانشجو نشان داده شود. پیش‌فرض: پس از بسته‌شدن، نمره و پاسخ صحیح.</p>
+          <p className="mb-2 text-2xs text-slate-500">در هر مرحله، چه چیزی به دانشجو نشان داده شود. پیش‌فرض: پیش از بسته‌شدن فقط پاسخ خود و بازخورد؛ پس از بسته‌شدن همهٔ قلم‌ها.</p>
         <div className="overflow-x-auto">
           <table className="w-full text-right text-2xs">
             <caption className="sr-only">ماتریس بازخورد</caption>
@@ -941,9 +967,10 @@ export default function ExamBuilderClient({
                         ? { ...x, correct: e.target.checked && q.type !== 'MCQ_SINGLE' }
                         : (e.target.checked && q.type === 'MCQ_SINGLE' ? { ...x, correct: false } : x)),
                     }))} />
+                    <span className="w-6 text-2xs font-bold text-slate-500">{optionLabelByIndexFa(i)}</span>
                     <input value={o.body} onChange={e => setNewQ(q => ({
                       ...q, options: q.options.map((x, j) => j === i ? { ...x, body: e.target.value } : x),
-                    }))} placeholder={`گزینه ${i + 1}`} className="flex-1 rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+                    }))} placeholder={`متن گزینه ${optionLabelByIndexFa(i)}`} className="flex-1 rounded-lg border border-slate-300 px-2 py-1 text-xs" />
                     {newQ.options.length > 2 && (
                       <button onClick={() => setNewQ(q => ({ ...q, options: q.options.filter((_, j) => j !== i) }))}
                         className="text-2xs text-rose-600">حذف</button>
@@ -1103,7 +1130,7 @@ export default function ExamBuilderClient({
                   {q.options.length > 0 && (
                     <ul className="mt-2 space-y-1 text-xs">
                       {q.options.map((o, oi) => (
-                        <li key={oi} className="flex gap-2"><span className="text-slate-400">{String.fromCharCode(65 + oi)})</span>{o.body}</li>
+                        <li key={oi} className="flex gap-2"><span className="text-slate-400">{optionLabelByIndexFa(oi)})</span>{o.body}</li>
                       ))}
                     </ul>
                   )}
@@ -1112,7 +1139,7 @@ export default function ExamBuilderClient({
               {questions.length === 0 && <p className="text-center text-slate-400">سؤالی برای نمایش نیست.</p>}
               {pools.length > 0 && (
                 <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-2xs text-sky-900">
-                  {pools.length} قاعدهٔ استخر تعریف شده؛ سؤال‌های استخری هنگام شروع تلاش/انتشار تولید می‌شوند.
+                  {pools.length} قاعدهٔ انتخاب تصادفی تعریف شده؛ سؤال‌ها هنگام شروع تلاش/انتشار از بانک کشیده می‌شوند.
                 </div>
               )}
             </div>

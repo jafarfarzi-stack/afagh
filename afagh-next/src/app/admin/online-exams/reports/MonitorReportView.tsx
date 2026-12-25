@@ -90,7 +90,7 @@ export default function MonitorReportView({ report }: { report: MonitorReport })
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-2xs text-slate-500">
           <span>شروع: {exam.startAt ? formatJalaliDateTime(exam.startAt) : '—'}</span>
           <span>پایان: {exam.endAt ? formatJalaliDateTime(exam.endAt) : '—'}</span>
-          <span>سؤال‌های آزمون: {exam.questionCount}{exam.poolRuleCount > 0 ? ` + ${exam.poolRuleCount} قاعدهٔ استخر` : ''}</span>
+          <span>سؤال‌های آزمون: {exam.questionCount}{exam.poolRuleCount > 0 ? ` + ${exam.poolRuleCount} قاعدهٔ انتخاب تصادفی` : ''}</span>
           <span>تولید گزارش: {formatJalaliDateTime(report.generatedAt)}</span>
           <a href={`/api/admin/online-exams/${exam.id}/report`} target="_blank" rel="noreferrer"
             className="font-bold text-sky-700 hover:underline">

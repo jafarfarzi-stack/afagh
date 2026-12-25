@@ -28,8 +28,14 @@ ok('همهٔ شیت‌ها سرستون «نوع سؤال» و «صورت سؤا
   sheets.every(s => s.rows[0]?.includes('نوع سؤال') && s.rows[0]?.includes('صورت سؤال')));
 ok('همهٔ شیت‌ها سرستون «کد گروه» دارند (تفکیک دروس هم‌کد)',
   sheets.every(s => s.rows[0]?.includes('کد گروه')));
-ok('شیت‌های چندگزینه‌ای تا «گزینه 6» دارند',
-  sheets.filter(s => s.name.startsWith('چندگزینه')).every(s => s.rows[0]?.includes('گزینه 6')));
+ok('شیت‌های چندگزینه‌ای تا «گزینه 7» دارند',
+  sheets.filter(s => s.name.startsWith('چندگزینه')).every(s => s.rows[0]?.includes('گزینه 7')));
+ok('پاسخ صحیح در قالب با حروف فارسی نوشته شده',
+  ['چندگزینه تک', 'چندگزینه چند'].every(name => {
+    const s = sheets.find(x => x.name === name)!;
+    const i = s.rows[0]?.indexOf('پاسخ صحیح') ?? -1;
+    return i >= 0 && String(s.rows[1]?.[i]) === (name === 'چندگزینه تک' ? 'الف' : 'الف,ب');
+  }));
 ok('شیت «تشریحی» وجود دارد', sheets.some(s => s.name === 'تشریحی'));
 ok('شیت «توضیح / راهنما» حذف شده است', !sheets.some(s => s.name === 'توضیح'));
 eq('تعداد تعریف‌ها با شیت‌ها برابر است', QUESTION_BANK_TEMPLATE_SHEETS.length, sheets.length);

@@ -107,7 +107,7 @@ export default async function OnlineExamsPage({ searchParams }: { searchParams: 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-black text-slate-900">آزمون‌های آنلاین</h1>
-          <p className="text-xs text-slate-500">ساخت آزمون، انتخاب سؤال از بانک، استخر تصادفی و انتشار با تصویر لحظه‌ای</p>
+          <p className="text-xs text-slate-500">ساخت آزمون، انتخاب سؤال از بانک، انتخاب تصادفی سؤال و انتشار با تصویر لحظه‌ای</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link prefetch={false} href="/admin/online-exams/reports" className="inline-flex min-h-[44px] items-center rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-800 hover:bg-sky-100">

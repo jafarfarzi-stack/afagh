@@ -208,48 +208,37 @@ export default async function ExamBuilderPage({ params, searchParams }: {
         </div>
       )}
 
-      {/* ابزارهای گروه‌دهی — دسترسی مستقیم، بدون گشتن تا انتهای صفحه */}
+      {/* ابزارهای گروه‌دهی — هدر فرعی صفحه؛ توضیحات تکراری حذف شده است */}
       <nav dir="rtl" className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2">
         <span className="px-1 text-2xs font-black text-slate-700">ابزارهای گروه‌دهی:</span>
         <a href="#linked-groups"
           className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-2xs font-bold text-emerald-800 hover:bg-emerald-100">
-          
-          <span aria-hidden="true">🧩</span> گروه‌های این آزمون ({linked.length})
+          <span aria-hidden="true">🧩</span> گروه‌های آزمون ({linked.length})
         </a>
         {linkGroups.length > 0 && (
           <a href="#link-exam"
             className="rounded-lg border border-indigo-300 bg-indigo-50 px-2 py-1 text-2xs font-bold text-indigo-800 hover:bg-indigo-100">
-            
-            <span aria-hidden="true">🔗</span> آزمون مشترک (یک آزمون، چند گروه)
+            <span aria-hidden="true">🔗</span> افزودن گروه (آزمون مشترک)
           </a>
         )}
         {!contentLocked && copyGroups.length > 0 && (
           <a href="#copy-exam"
             className="rounded-lg border border-sky-300 bg-sky-50 px-2 py-1 text-2xs font-bold text-sky-800 hover:bg-sky-100">
-            
-            <span aria-hidden="true">📋</span> کپی آزمون (زمان/گروه دیگر)
+            <span aria-hidden="true">📋</span> کپی آزمون
           </a>
         )}
         {contentLocked && (
-          <span className="px-1 text-2xs text-amber-700">
-            کپی آزمون تا پایان امتحان برای مدیر/کارشناس مجاز نیست.
-          </span>
+          <span className="px-1 text-2xs text-amber-700">کپی تا پایان امتحان مجاز نیست.</span>
         )}
       </nav>
 
       <section id="linked-groups" dir="rtl" className="scroll-mt-24 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3">
         <h2 className="text-xs font-black text-emerald-900">
-          
-          <span aria-hidden="true">🧩</span> گروه‌های این آزمون ({linked.length})
+          <span aria-hidden="true">🧩</span> گروه‌های آزمون ({linked.length})
           {linked.length > 1 && <span className="mr-1 font-bold text-emerald-700">— آزمون مشترک</span>}
         </h2>
-        <p className="mt-0.5 text-2xs text-slate-600">
-          سؤال، بارم و زمان برای همهٔ این گروه‌ها یکی است؛ هر دانشجو از گروه خودش در همین آزمون شرکت می‌کند.
-        </p>
         {!linkEditable && (
-          <p className="mt-1 text-2xs font-bold text-amber-700">
-            این آزمون منتشر شده است؛ افزودن یا حذف گروه فقط در وضعیت «پیش‌نویس» یا «در انتظار تأیید» ممکن است. همچنین اگر حتی یک دانشجو در آزمون شرکت کرده باشد، لغو انتشار فقط توسط مدیر امکان‌پذیر است.
-          </p>
+          <p className="mt-1 text-2xs font-bold text-amber-700">پس از انتشار، تغییر گروه‌ها فقط پیش از شروع و توسط مدیر ممکن است.</p>
         )}
         <div className="mt-2 flex flex-wrap gap-2">
           {linked.map(l => (
@@ -273,17 +262,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
       </section>
       {siblings.length > 0 && (
         <section dir="rtl" className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3">
-          <h2 className="text-xs font-black text-indigo-900"><span aria-hidden="true">🔗</span> دروس ادغامی و گروههای همدرسِ این ترم</h2>
-          <p className="mt-0.5 text-2xs text-slate-600">
-            برای دروس ادغامی/هم‌جلسه، گروه را به همین آزمون «متصل» کنید تا با یک آزمون مشترک شرکت کنند — بدون کپی و بدون آزمون دوم.
-          </p>
-          {!contentLocked && linkEditable && linkGroups.length > 0 && (
-            <a href="#link-exam"
-              className="mt-2 inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white px-2.5 py-1 text-2xs font-bold text-sky-800 hover:bg-sky-50">
-              
-              <span aria-hidden="true">🔗</span> رفتن به مدیریت گروه‌های آزمون
-            </a>
-          )}
+          <h2 className="text-xs font-black text-indigo-900"><span aria-hidden="true">🔗</span> دروس ادغامی و گروه‌های همدرس</h2>
           <div className="mt-2 flex flex-wrap gap-2">
             {siblings.map(s => (
               <div key={s.id} className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-2xs">
@@ -391,10 +370,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
           <input type="hidden" name="examId" value={examId} />
           <div className="md:col-span-2">
             <div className="text-xs font-black text-slate-800"><span aria-hidden="true">🔗</span> افزودن گروه به این آزمون (مشترک)</div>
-            <p className="mt-1 text-2xs leading-5 text-slate-500">
-              آزمون یکی می‌ماند و گروه انتخاب‌شده هم در همین آزمون شرکت می‌کند — بدون ساخت آزمون جدید.
-              فقط تا پیش از انتشار/اجرا امکان‌پذیر است.
-            </p>
+            <p className="mt-1 text-2xs leading-5 text-slate-500">گروه انتخاب‌شده در همین آزمون شرکت می‌کند؛ فقط پیش از انتشار.</p>
           </div>
           <label className="block text-2xs font-bold text-slate-600 md:col-span-1">
             گروه/درس (همان ترم)
@@ -404,7 +380,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
                 <optgroup key={g.courseTitle} label={g.courseTitle}>
                   {g.offerings.map(o => (
                     <option key={o.id} value={o.id}>
-                      {isMergedOfferingKey(o.mergeKey) ? '🔗 ' : ''}گروه {o.groupNumber}
+                      {isMergedOfferingKey(o.mergeKey) ? '🔗 ' : ''}{g.courseTitle} — گروه {o.groupNumber}
                     </option>
                   ))}
                 </optgroup>
@@ -425,11 +401,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
           <input type="hidden" name="examId" value={examId} />
           <div className="md:col-span-1">
             <div className="text-xs font-black text-slate-800"><span aria-hidden="true">📋</span> کپی آزمون به گروه/درس دیگر</div>
-            <p className="mt-1 text-2xs leading-5 text-slate-500">
-              کل آزمون — سؤال‌ها با همان بارم‌بندی، بخش‌ها و استخر تصادفی — در ارائهٔ دیگری
-              به‌صورت <b>پیش‌نویس</b> ساخته می‌شود (زمان/تاریخ را بعداً تنظیم کنید).
-              مناسب: همان درس با جلسهٔ دیگر، یا درس دیگری با محتوای یکسان.
-            </p>
+            <p className="mt-1 text-2xs leading-5 text-slate-500">کپی پیش‌نویس با همان سؤال‌ها و بارم؛ زمان را بعداً تنظیم کنید.</p>
           </div>
           <label className="block text-2xs font-bold text-slate-600 md:col-span-1">
             ارائهٔ مقصد (همان ترم)
@@ -439,7 +411,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
                 <optgroup key={g.courseTitle} label={g.courseTitle}>
                   {g.offerings.map(o => (
                     <option key={o.id} value={o.id}>
-                      {isMergedOfferingKey(o.mergeKey) ? '🔗 ' : ''}گروه {o.groupNumber}
+                      {isMergedOfferingKey(o.mergeKey) ? '🔗 ' : ''}{g.courseTitle} — گروه {o.groupNumber}
                     </option>
                   ))}
                 </optgroup>
@@ -448,7 +420,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
           </label>
           <label className="block text-2xs font-bold text-slate-600 md:col-span-1">
             عنوان کپی (اختیاری)
-            <input name="title" maxLength={200} placeholder={exam.title}
+            <input name="title" maxLength={200} placeholder="خالی بماند = همان عنوان آزمون"
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
           </label>
           <button type="submit"

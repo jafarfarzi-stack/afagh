@@ -6,6 +6,7 @@ import { isAnswerEmpty } from '@/lib/online-exam-attempt';
 import type { StudentAnswer } from '@/lib/online-exam-types';
 import ExamGuard from './ExamGuard';
 import { formatJalaliDateTime } from '@/lib/calendar';
+import { optionLabelFa } from '@/lib/option-labels';
 import { askConfirm } from '@/lib/ui-feedback';
 
 type Q = {
@@ -610,6 +611,7 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
                 <input type="radio" name={`q${q.id}`}
                   checked={ans?.kind === 'CHOICE' && ans.selected[0] === o.label}
                   onChange={() => setChoice([o.label])} />
+                <span className="min-w-7 font-bold text-slate-500">{optionLabelFa(o.label)}</span>
                 <span>{o.body}</span>
               </label>
             ))}
@@ -625,6 +627,7 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
                   <input type="checkbox"
                     checked={sel.includes(o.label)}
                     onChange={e => setChoice(e.target.checked ? [...sel, o.label] : sel.filter(x => x !== o.label))} />
+                  <span className="min-w-7 font-bold text-slate-500">{optionLabelFa(o.label)}</span>
                   <span>{o.body}</span>
                 </label>
               );

@@ -418,7 +418,7 @@ export const ADMIN_MODULES: AdminModule[] = [
     href: '/admin/online-exams',
     icon: <Icon emoji="🧪" />,
     title: 'آزمون آنلاین',
-    desc: 'ساخت آزمون، استخر تصادفی، انتشار و پایش',
+    desc: 'ساخت آزمون، انتخاب تصادفی سؤال، انتشار و پایش',
     group: 'exam',
     roles: ['ADMIN', 'EDU_EXPERT', 'VICE_EDU', 'PROFESSOR'],
     accent: 'from-sky-900 to-indigo-950 border-sky-700/50',

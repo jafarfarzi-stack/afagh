@@ -440,9 +440,9 @@ export async function savePoolRuleAction(examId: number, input: {
     const exam = await loadExamForUser(user, examId);
     assertEditable(exam.status);
     const count = Math.round(Number(input.drawCount));
-    if (!Number.isFinite(count) || count < 1 || count > 200) return { ok: false, error: 'تعداد سؤال استخر باید بین ۱ تا ۲۰۰ باشد.' };
+    if (!Number.isFinite(count) || count < 1 || count > 200) return { ok: false, error: 'تعداد سؤال انتخاب تصادفی باید بین ۱ تا ۲۰۰ باشد.' };
     const score = Number(input.scoreEach);
-    if (!Number.isFinite(score) || score < 0) return { ok: false, error: 'بارم هر سؤال استخر نامعتبر است.' };
+    if (!Number.isFinite(score) || score < 0) return { ok: false, error: 'بارم هر سؤال انتخاب تصادفی نامعتبر است.' };
     if (input.difficultyMin != null && input.difficultyMax != null && input.difficultyMin > input.difficultyMax) {
       return { ok: false, error: 'بازهٔ سختی نامعتبر است.' };
     }
@@ -465,7 +465,7 @@ export async function savePoolRuleAction(examId: number, input: {
       return { ok: true, id: input.id };
     }
     const [row] = await db.insert(online_exam_pool_rules).values(values).returning({ id: online_exam_pool_rules.id });
-    if (!row) throw new Error('ایجاد قاعدهٔ استخر ناموفق بود.');
+    if (!row) throw new Error('ایجاد قاعدهٔ انتخاب تصادفی ناموفق بود.');
     revalidatePath(`/admin/online-exams/${examId}`);
     return { ok: true, id: row.id };
   } catch (e) {
@@ -477,7 +477,7 @@ export async function deletePoolRuleAction(id: number): Promise<Result> {
   try {
     const user = await requireRole(ALLOWED);
     const [row] = await db.select({ examId: online_exam_pool_rules.examId }).from(online_exam_pool_rules).where(eq(online_exam_pool_rules.id, id)).limit(1);
-    if (!row) return { ok: false, error: 'قاعدهٔ استخر پیدا نشد.' };
+    if (!row) return { ok: false, error: 'قاعدهٔ انتخاب تصادفی پیدا نشد.' };
     const exam = await loadExamForUser(user, row.examId);
     assertEditable(exam.status);
     await db.delete(online_exam_pool_rules).where(eq(online_exam_pool_rules.id, id));
@@ -535,7 +535,7 @@ export async function publishExamAction(examId: number): Promise<Result<{ questi
         };
         const eligible = poolEligible(candidates, rule, usedIds);
         if (eligible.length < p.drawCount) {
-          throw new Error(`استخر «${p.tagFilter || 'بدون برچسب'}» فقط ${eligible.length} سؤال واجد شرایط دارد؛ ${p.drawCount} لازم است.`);
+          throw new Error(`قاعدهٔ «${p.tagFilter || 'بدون برچسب'}» فقط ${eligible.length} سؤال واجد شرایط دارد؛ ${p.drawCount} لازم است.`);
         }
         if (p.drawMode !== 'FIXED') continue;
 

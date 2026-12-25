@@ -69,6 +69,26 @@ console.log('\n۴ب) سؤال شش‌گزینه‌ای');
   eq('کلید E در پارس سرور', res.rows[0]?.question?.answerKey, { kind: 'CHOICE', correctLabels: ['E'] });
 }
 
+console.log('\n۴پ) کلید گزینه با حروف فارسی (الف..ز)');
+{
+  const faLine = ['پایتخت ایران کدام است؟', 'تهران', 'اصفهان', 'شیراز', 'تبریز', 'ب'].join('\t');
+  const d = parseBulkLine(faLine, 'MCQ_SINGLE', '\t', emptyDraft());
+  eq('کلید فارسی «ب» → کاننیک B', [d.options, d.correct, validateDraft(d)], [
+    ['تهران', 'اصفهان', 'شیراز', 'تبریز'], 'B', [],
+  ]);
+  const multi = parseBulkLine(
+    ['کدام‌ها شهرند؟', 'تهران', 'اصفهان', 'کوه', 'الف,ب'].join('\t'),
+    'MCQ_MULTI', '\t', emptyDraft(),
+  );
+  eq('کلید چندپاسخ «الف,ب» → کاننیک A,B', multi.correct, 'A,B');
+  const seven = ['کدام گزینه؟', 'شهر', 'روستا', 'کوه', 'دریا', 'جنگل', 'کویر', 'بیابان', 'ز'].join('\t');
+  const d7 = parseBulkLine(seven, 'MCQ_SINGLE', '\t', emptyDraft());
+  eq('۷ گزینه با کلید «ز»', [d7.options.length, d7.correct, validateDraft(d7)], [7, 'G', []]);
+  // خروجی اکسل باید پاسخ صحیح را فارسی بنویسد
+  const xlsxRes = parseQuestionImport('fa.xlsx', Buffer.from(buildDraftsXlsx([{ ...d, options: ['تهران', 'اصفهان', 'شیراز', 'تبریز'] }])));
+  eq('رفت‌وبرگشت کلید فارسی', xlsxRes.rows[0]?.question?.answerKey, { kind: 'CHOICE', correctLabels: ['B'] });
+}
+
 console.log('\n۵) انواع جداکننده و تشخیص خودکار');
 {
   const cols = ['پایتخت ایران کدام است؟', 'تهران', 'اصفهان', 'شیراز', 'تبریز', 'A'];

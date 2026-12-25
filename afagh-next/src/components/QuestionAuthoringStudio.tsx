@@ -10,6 +10,7 @@ import {
   AUTHORING_TYPES as TYPES, DELIMITERS, TYPE_BY_VALUE, emptyDraft, parseBulkLine,
   validateDraft, buildDraftsXlsx, type Delimiter, type Draft,
 } from '@/lib/online-exam-authoring';
+import { MAX_AUTHORING_OPTIONS, optionLabelByIndexFa, formatAnswerKeyFa, parseAnswerKeyToCanonical } from '@/lib/option-labels';
 import type { QuestionType } from '@/lib/online-exam-types';
 
 const inputCls = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900';
@@ -68,9 +69,9 @@ export default function QuestionAuthoringStudio({
     setForm(f => ({
       ...f,
       options: Array.from({ length: n }, (_, i) => f.options[i] ?? ''),
-      // کلیدهای خارج از تعداد گزینه‌های جدید حذف شوند
-      correct: f.correct.split(/[,|،]/).map(x => x.trim().toUpperCase())
-        .filter(k => /^[A-F]$/.test(k) && 'ABCDEF'.indexOf(k) < n).join(','),
+      // کلیدهای خارج از تعداد گزینه‌های جدید حذف شوند (ورودی فارسی یا لاتین پذیرفته می‌شود)
+      correct: formatAnswerKeyFa(parseAnswerKeyToCanonical(f.correct).split(',')
+        .filter(k => 'ABCDEFG'.indexOf(k) >= 0 && 'ABCDEFG'.indexOf(k) < n).join(',')),
     }));
   };
 
@@ -169,7 +170,7 @@ export default function QuestionAuthoringStudio({
   const startEdit = (d: Draft) => {
     setForm({ ...d, options: [...d.options] });
     setOptionCount(d.type === 'MCQ_SINGLE' || d.type === 'MCQ_MULTI'
-      ? Math.min(6, Math.max(2, d.options.filter(x => x.trim()).length || 4))
+      ? Math.min(MAX_AUTHORING_OPTIONS, Math.max(2, d.options.filter(x => x.trim()).length || 4))
       : 4);
     setEditing(d.id);
     setMode('single');
@@ -237,14 +238,15 @@ export default function QuestionAuthoringStudio({
                       <select value={optionCount} onChange={e => changeOptionCount(Number(e.target.value))}
                         className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-800"
                         aria-label="تعداد گزینه‌ها">
-                        {[2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n} گزینه</option>)}
+                        {Array.from({ length: MAX_AUTHORING_OPTIONS - 1 }, (_, i) => i + 2)
+                          .map(n => <option key={n} value={n}>{n} گزینه</option>)}
                       </select>
                       <span className="text-2xs text-slate-500">(پیش‌فرض: ۴ گزینه)</span>
                     </div>
                     <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
                       {form.options.slice(0, optionCount).map((o, i) => (
                         <label key={i} className="text-2xs font-bold text-slate-500">
-                          گزینه {String.fromCharCode(65 + i)}
+                          گزینه {optionLabelByIndexFa(i)}
                           <input value={o} onChange={e => {
                             const next = Array.from({ length: optionCount }, (_, k) => form.options[k] ?? '');
                             next[i] = e.target.value;
@@ -255,9 +257,9 @@ export default function QuestionAuthoringStudio({
                     </div>
                   </div>
                   <label className={labelCls}>
-                    پاسخ صحیح {form.type === 'MCQ_MULTI' ? '(چند کلید با ,)' : `(A تا ${String.fromCharCode(64 + optionCount)})`}
-                    <input value={form.correct} onChange={e => setField('correct', e.target.value)}
-                      className={inputCls} placeholder={form.type === 'MCQ_MULTI' ? 'A,C' : 'A'} />
+                    پاسخ صحیح {form.type === 'MCQ_MULTI' ? '(چند کلید با ,)' : `(الف تا ${optionLabelByIndexFa(optionCount - 1)})`}
+                    <input value={formatAnswerKeyFa(form.correct)} onChange={e => setField('correct', e.target.value)}
+                      className={inputCls} placeholder={form.type === 'MCQ_MULTI' ? 'الف,ب' : 'الف'} />
                   </label>
                 </>
               )}

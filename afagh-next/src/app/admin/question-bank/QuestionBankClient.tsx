@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import QuestionAuthoringStudio from '@/components/QuestionAuthoringStudio';
+import { optionLabelByIndexFa } from '@/lib/option-labels';
 import type { QuestionType } from '@/lib/online-exam-types';
 import { askConfirm } from '@/lib/ui-feedback';
 import {
@@ -489,9 +490,9 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
                           })),
                         })}
                       />
-                      <span className="w-5 text-2xs text-slate-400">{String.fromCharCode(65 + i)}</span>
+                      <span className="w-6 text-2xs font-bold text-slate-500">{optionLabelByIndexFa(i)}</span>
                       <input value={o.body} onChange={e => updateOption(i, { body: e.target.value })}
-                        placeholder={`متن گزینه ${i + 1}`}
+                        placeholder={`متن گزینه ${optionLabelByIndexFa(i)}`}
                         className="flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
                       <button onClick={() => removeOption(i)} className="text-2xs text-rose-600">حذف</button>
                     </div>

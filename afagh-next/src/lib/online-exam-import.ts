@@ -13,10 +13,11 @@ import { headerKey, norm, num } from '@/lib/migration/normalize';
 import { isMoodleXml, parseMoodleXml } from '@/lib/moodle-xml-import';
 import { parseTabular, type Table } from '@/lib/migration/tabular';
 import { normalizeAnswerText } from '@/lib/online-exam-core';
+import { canonicalOptionIndex } from '@/lib/option-labels';
 import type { AnswerKey, QuestionType } from '@/lib/online-exam-types';
 
 export const MAX_IMPORT_ROWS = 500;
-export const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+export const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const;
 
 export interface ImportedQuestion {
   type: QuestionType;
@@ -99,6 +100,8 @@ const COLS = {
   option4: ['گزینه 4', 'گزینه4', 'option 4', 'option4'],
   option5: ['گزینه 5', 'گزینه5', 'option 5', 'option5'],
   option6: ['گزینه 6', 'گزینه6', 'option 6', 'option6'],
+  option7: ['گزینه 7', 'گزینه7', 'option 7', 'option7'],
+  option8: ['گزینه 8', 'گزینه8', 'option 8', 'option8'],
   correct: ['پاسخ صحیح', 'کلید', 'correct', 'answer key'],
   answer: ['پاسخ', 'answer', 'پاسخ کوتاه', 'مقدار'],
   tolerance: ['تلورانس', 'خطا', 'tolerance'],
@@ -133,15 +136,7 @@ function findCol(headers: string[], aliases: readonly string[]): number {
 
 // ─────────────────────── کمکی‌ها ───────────────────────
 
-function letterIndex(token: string): number {
-  const t = norm(token).toLowerCase().replace(/[.\s]/g, '');
-  const map: Record<string, number> = {
-    a: 0, b: 1, c: 2, d: 3, e: 4, f: 5,
-    'الف': 0, 'ا': 0, 'ب': 1, 'ج': 2, 'د': 3, 'ه': 4, 'و': 5,
-    '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5,
-  };
-  return map[t] ?? -1;
-}
+const letterIndex = canonicalOptionIndex;
 
 const splitTokens = (s: string): string[] =>
   norm(s).split(/[,|،;/]+/).map(x => x.trim()).filter(Boolean);
@@ -185,7 +180,7 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
     course: findCol(headers, COLS.course),
     group: findCol(headers, COLS.group),
     status: findCol(headers, COLS.status),
-    options: [COLS.option1, COLS.option2, COLS.option3, COLS.option4, COLS.option5, COLS.option6]
+    options: [COLS.option1, COLS.option2, COLS.option3, COLS.option4, COLS.option5, COLS.option6, COLS.option7, COLS.option8]
       .map(a => findCol(headers, a)),
   };
 
@@ -241,7 +236,7 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
       if (optionBodies.length < 2) errors.push('حداقل دو گزینه لازم است.');
       const correctTokens = splitTokens(at(idx.correct));
       const correctIdx = correctTokens.map(letterIndex).filter(x => x >= 0);
-      if (correctIdx.length === 0) errors.push('ستون «پاسخ صحیح» خالی یا نامعتبر است (مثلاً B یا A,C).');
+      if (correctIdx.length === 0) errors.push('ستون «پاسخ صحیح» خالی یا نامعتبر است (مثلاً ب یا الف,ب).');
       if (type === 'MCQ_SINGLE' && correctIdx.length > 1) errors.push('سؤال تک‌پاسخ فقط یک کلید دارد.');
       if (correctIdx.some(x => x >= optionBodies.length)) errors.push('کلید به گزینه‌ای اشاره می‌کند که وجود ندارد.');
       const labels = correctIdx.map(x => OPTION_LETTERS[x] as string);

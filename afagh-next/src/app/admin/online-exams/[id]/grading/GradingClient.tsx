@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatJalaliDateTime } from '@/lib/calendar';
+import { formatAnswerKeyFa, optionLabelFa } from '@/lib/option-labels';
 import { answerObjectionFromGradingAction } from './actions';
 
 type QueueRow = {
@@ -222,8 +223,8 @@ export default function GradingClient({ examId }: { examId: number }) {
 
                 {q.type !== 'ESSAY' && (
                   <div className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-700">
-                    پاسخ دانشجو: <b>{q.selected ?? '—'}</b>
-                    {q.correctLabels.length > 0 && <span className="mr-2 text-emerald-700">کلید: {q.correctLabels.join(',')}</span>}
+                    پاسخ دانشجو: <b>{q.selected ? optionLabelFa(q.selected) : '—'}</b>
+                    {q.correctLabels.length > 0 && <span className="mr-2 text-emerald-700">کلید: {formatAnswerKeyFa(q.correctLabels)}</span>}
                   </div>
                 )}
 

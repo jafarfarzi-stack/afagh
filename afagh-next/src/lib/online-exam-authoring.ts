@@ -1,8 +1,12 @@
 /**
  * منطق خالص موتور طرح سؤال (بدون React): پارس متن انبوه، اعتبارسنجی و تبدیل
- * به ردیف قالب ۹شیتی. وابسته به مرورگر/Node نیست و به‌صورت مستقل تست می‌شود.
+ * به ردیف قالب ۸شیتی. وابسته به مرورگر/Node نیست و به‌صورت مستقل تست می‌شود.
  */
 import { buildBrowserXlsx } from '@/lib/browser-xlsx';
+import {
+  CANONICAL_OPTION_LETTERS, MAX_AUTHORING_OPTIONS,
+  canonicalOptionIndex, formatAnswerKeyFa, parseAnswerKeyToCanonical,
+} from '@/lib/option-labels';
 import {
   BASE_HEAD, BASE_WIDTHS, COMMON_HEAD, COMMON_WIDTHS,
   QUESTION_BANK_TEMPLATE_SHEETS, type TemplateSheetSpec,
@@ -10,8 +14,8 @@ import {
 import type { QuestionType } from '@/lib/online-exam-types';
 
 export const AUTHORING_TYPES: { value: QuestionType; label: string; sheet: string; hint: string }[] = [
-  { value: 'MCQ_SINGLE', label: 'چندگزینه‌ای تک‌پاسخ', sheet: 'چندگزینه تک', hint: 'صورت سؤال ⇥ گزینه1 ⇥ … (۲ تا ۶ گزینه) ⇥ A' },
-  { value: 'MCQ_MULTI', label: 'چندگزینه‌ای چندپاسخ', sheet: 'چندگزینه چند', hint: 'صورت سؤال ⇥ گزینه1 ⇥ … (۲ تا ۶ گزینه) ⇥ A,B' },
+  { value: 'MCQ_SINGLE', label: 'چندگزینه‌ای تک‌پاسخ', sheet: 'چندگزینه تک', hint: 'صورت سؤال ⇥ گزینه1 ⇥ … (۲ تا ۷ گزینه) ⇥ الف' },
+  { value: 'MCQ_MULTI', label: 'چندگزینه‌ای چندپاسخ', sheet: 'چندگزینه چند', hint: 'صورت سؤال ⇥ گزینه1 ⇥ … (۲ تا ۷ گزینه) ⇥ الف,ب' },
   { value: 'TRUE_FALSE', label: 'درست / غلط', sheet: 'درست غلط', hint: 'صورت سؤال ⇥ درست (یا غلط)' },
   { value: 'SHORT_ANSWER', label: 'پاسخ کوتاه', sheet: 'پاسخ کوتاه', hint: 'صورت سؤال ⇥ پاسخ1|پاسخ2' },
   { value: 'NUMERICAL', label: 'عددی', sheet: 'عددی', hint: 'صورت سؤال ⇥ 36 ⇥ تلورانس (اختیاری)' },
@@ -123,14 +127,25 @@ export function parseBulkLine(line: string, type: QuestionType, delimiter: strin
   switch (type) {
     case 'MCQ_SINGLE':
     case 'MCQ_MULTI': {
-      const normalized = rest.map(r => r.toUpperCase().replace(/الف/g, 'A').replace(/ب/g, 'B').replace(/ج/g, 'C').replace(/د/g, 'D'));
-      const keyIdx = normalized.findIndex((v, idx) => idx > 0 && /^[A-F](?:[,|][A-F])*$/.test(v));
+      // کلید را هم به حروف فارسی (الف..ز) و هم به A..H / اعداد می‌پذیریم
+      // و در داخل به کلید کاننیک A..H تبدیل می‌کنیم.
+      const asKey = (v: string): string | null => {
+        const toks = v.split(/[,|،]/).map(x => x.trim()).filter(Boolean);
+        if (!toks.length) return null;
+        // متن گزینه ممکن است عدد باشد؛ اعداد را کلید حساب نکن (کلید فقط حروف الف..ز / A..H)
+        if (toks.some(t => /^[0-9۰-۹٠-٩]+$/.test(t))) return null;
+        const idxs = toks.map(canonicalOptionIndex);
+        if (idxs.some(i => i < 0 || i >= CANONICAL_OPTION_LETTERS.length)) return null;
+        return idxs.map(i => CANONICAL_OPTION_LETTERS[i]).join(',');
+      };
+      const keys = rest.map(asKey);
+      const keyIdx = keys.findIndex((v, idx) => idx > 0 && v !== null);
       if (keyIdx > 0) {
-        d.options = rest.slice(0, keyIdx).slice(0, 6);
-        d.correct = normalized[keyIdx]!;
+        d.options = rest.slice(0, keyIdx).slice(0, MAX_AUTHORING_OPTIONS);
+        d.correct = keys[keyIdx]!;
       } else {
-        d.options = rest.slice(0, 6);
-        d.correct = normalized[6] ?? '';
+        d.options = rest.slice(0, MAX_AUTHORING_OPTIONS);
+        d.correct = '';
       }
       break;
     }
@@ -163,10 +178,13 @@ export function validateDraft(d: Draft): string[] {
   if (d.type === 'MCQ_SINGLE' || d.type === 'MCQ_MULTI') {
     const opts = d.options.filter(x => x.trim());
     if (opts.length < 2) e.push('حداقل دو گزینه لازم است.');
-    const keys = d.correct.split(/[,|،]/).map(x => x.trim().toUpperCase()).filter(Boolean);
-    if (!keys.length) e.push('پاسخ صحیح را بنویسید (مثلاً A یا A,B).');
+    const keys = parseAnswerKeyToCanonical(d.correct).split(',').filter(Boolean);
+    if (!keys.length) e.push('پاسخ صحیح را بنویسید (مثلاً الف یا الف,ب).');
     if (d.type === 'MCQ_SINGLE' && keys.length > 1) e.push('تک‌پاسخ فقط یک کلید دارد.');
-    if (keys.some(k => !/^[A-F]$/.test(k) || 'ABCDEF'.indexOf(k) >= opts.length)) e.push('کلید به گزینهٔ موجود اشاره نمی‌کند.');
+    if (keys.some(k => {
+      const i = CANONICAL_OPTION_LETTERS.indexOf(k as typeof CANONICAL_OPTION_LETTERS[number]);
+      return i < 0 || i >= opts.length;
+    })) e.push('کلید به گزینهٔ موجود اشاره نمی‌کند.');
   } else if (d.type === 'TRUE_FALSE') {
     if (!['درست', 'صحیح', 'true', '1', 'غلط', 'نادرست', 'false', '0'].includes(d.correct.trim().toLowerCase())) {
       e.push('پاسخ را «درست» یا «غلط» بگذارید.');
@@ -193,7 +211,7 @@ export function draftToRow(d: Draft): (string | number)[] {
     if (/^گزینه\s*\d+$/.test(col)) {
       return d.options[Number(col.replace(/\D/g, '')) - 1] ?? '';
     }
-    if (col === 'پاسخ صحیح') return d.correct;
+    if (col === 'پاسخ صحیح') return formatAnswerKeyFa(d.correct);
     if (col === 'پاسخ') return d.answer;
     if (col === 'تلورانس') return d.tolerance;
     if (col === 'جفت ها') return d.pairs;

@@ -51,5 +51,31 @@ ok('صفحهٔ بانک و سازنده فهرست دروس را همراه کد
 ok('سازندهٔ آزمون فهرست دروس را به موتور طرح سؤال می‌دهد',
   /courses=\{courses \?\? \[\]\}/.test(examBuilder));
 
+console.log('\n۳) برچسب فارسی گزینه‌ها و تقویم شمسی');
+const optionLib = read('src/lib/option-labels.ts');
+const jalali = read('src/components/JalaliDateTimeInput.tsx');
+const bankClient = read('src/app/admin/question-bank/QuestionBankClient.tsx');
+const grading = read('src/app/admin/online-exams/[id]/grading/GradingClient.tsx');
+const labels = read('src/lib/online-exam-labels.ts');
+ok('حروف فارسی گزینه‌ها تعریف شده (الف..ز)', /PERSIAN_OPTION_LETTERS = \['الف', 'ب', 'ج', 'د', 'ه', 'و', 'ز'/.test(optionLib));
+ok('موتور طرح سؤال گزینه‌ها را فارسی نشان می‌دهد', /گزینه \{optionLabelByIndexFa\(i\)\}/.test(studio));
+ok('راهنمای کلید در موتور طرح سؤال فارسی است', /مثلاً الف یا الف,ب/.test(authoringLib));
+ok('بانک سؤال گزینه‌ها را فارسی نشان می‌دهد', /optionLabelByIndexFa\(i\)/.test(bankClient));
+ok('صفحهٔ تصحیح کلید را فارسی نشان می‌دهد', /formatAnswerKeyFa\(q\.correctLabels\)/.test(grading));
+ok('گزینه‌های آزمون دانشجو حرف فارسی دارند', /optionLabelFa\(o\.label\)/.test(runner));
+ok('تقویم شمسی داخلی در ورودی تاریخ/ساعت', /FA_MONTHS/.test(jalali) && /WEEKDAYS/.test(jalali) && /type="time"/.test(jalali));
+ok('تقویم شمسی دیگر از input تاریخ میلادی مرورگر استفاده نمی‌کند', !/type="date"/.test(jalali));
+
+console.log('\n۴) اصطلاح‌شناسی و ویزارد');
+ok('«استخر» در برچسب ساختار به «انتخاب تصادفی سؤال» تغییر کرد', /POOLED: 'انتخاب تصادفی سؤال'/.test(labels));
+ok('«per دانشجو» حذف شده است', !/per دانشجو/.test(examBuilder));
+ok('حالت کشیدن سؤال به تفکیک هر دانشجو توضیح فارسی دارد', /هر دانشجو جداگانه/.test(examBuilder) && /یکسان برای همه/.test(examBuilder));
+ok('مرحلهٔ بخش‌ها/انتخاب تصادفی فقط با ساختار بخش‌دار نمایش داده می‌شود',
+  /showSectionsStep = f\.structureMode === 'SECTIONED'/.test(examBuilder) && /step === SEQ\.sections/.test(examBuilder));
+ok('پیش‌فرض ماتریس بازخورد تعریف و استفاده شد',
+  /DEFAULT_REVIEW_MATRIX/.test(labels) && /DEFAULT_REVIEW_MATRIX/.test(examBuilder));
+ok('گزینهٔ انتخاب گروه در فرم‌ها نام درس + گروه را نشان می‌دهد', /\{g\.courseTitle\} — گروه \{o\.groupNumber\}/.test(examPage));
+ok('ورودی عنوان کپی دیگر با عنوان آزمون پرنما نیست', !/placeholder=\{exam\.title\}/.test(examPage));
+
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
 if (fail) process.exit(1);
