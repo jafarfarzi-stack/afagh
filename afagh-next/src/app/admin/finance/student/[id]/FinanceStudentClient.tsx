@@ -1,4 +1,5 @@
 'use client';
+import JalaliDateTimeField from '@/components/JalaliDateTimeField';
 
 import { useState, useTransition } from 'react';
 import {
@@ -387,7 +388,7 @@ export default function FinanceStudentClient(props: {
               <label className={labelCls}>بانک<input name="bankName" className={inputCls} /></label>
               <label className={labelCls}>کد شعبه<input name="branchCode" className={inputCls} /></label>
               <label className={labelCls}>مبلغ (ریال) *<input name="amount" type="number" min={1} required className={inputCls} /></label>
-              <label className={labelCls}>تاریخ سررسید *<input name="dueDate" type="date" required className={inputCls} /></label>
+              <label className={labelCls}>تاریخ سررسید *<JalaliDateTimeField name="dueDate" defaultValue="" withTime={false} className="w-full" /></label>
               <label className={labelCls}>
                 ترم
                 <select name="termId" className={inputCls}>
@@ -512,7 +513,7 @@ export default function FinanceStudentClient(props: {
                 <input name="amount" type="number" min={1} max={selectedLoan?.maxAmount ?? undefined} required key={selectedLoan ? `a${selectedLoan.id}` : 'amount'} defaultValue={selectedLoan?.defaultAmount || undefined} className={inputCls} />
               </label>
               <label className={labelCls}>تعداد اقساط<input name="installments" type="number" min={1} key={selectedLoan ? `i${selectedLoan.id}` : 'inst'} defaultValue={selectedLoan?.defaultInstallments ?? 1} className={inputCls} /></label>
-              <label className={labelCls}>سررسید اولین قسط<input name="firstDueDate" type="date" className={inputCls} /></label>
+              <label className={labelCls}>اولین سررسید قسط<JalaliDateTimeField name="firstDueDate" defaultValue="" withTime={false} className="w-full" /></label>
               <label className={labelCls}>
                 ترم
                 <select name="termId" className={inputCls}>

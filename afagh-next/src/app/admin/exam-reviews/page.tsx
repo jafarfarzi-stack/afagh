@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import JalaliDateTimeField from '@/components/JalaliDateTimeField';
 import { redirect } from 'next/navigation';
 import { getSessionUser, getStaffByUser } from '@/lib/auth';
 import { listProfessorsForAssignment, listReviewQueue, REVIEW_STATUS_LABELS } from '@/lib/online-exam-review';
@@ -68,8 +69,7 @@ export default async function ExamReviewsPage({ searchParams }: {
             </label>
             <label className="text-2xs font-bold text-slate-700">
               باز تا تاریخ
-              <input type="date" name="validUntil" required
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+              <JalaliDateTimeField name="validUntil" defaultValue="" withTime={false} className="mt-1 w-full" />
             </label>
             <label className="flex-1 text-2xs font-bold text-slate-700">
               توضیح (اختیاری)

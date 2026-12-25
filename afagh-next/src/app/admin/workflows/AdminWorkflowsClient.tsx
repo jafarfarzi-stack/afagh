@@ -1,4 +1,5 @@
 'use client';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -1252,11 +1253,11 @@ export default function AdminWorkflowsClient({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
        <label className="space-y-1">
         <span className="font-bold text-slate-700">شروع بازهٔ زمانی مجاز</span>
-        <input type="datetime-local" value={toLocal(p.windowStartAt)} onChange={e => set({ windowStartAt: fromLocal(e.target.value) })} className="w-full rounded-xl border border-slate-300 px-2.5 py-2" dir="ltr" />
+        <JalaliDateTimeInput value={toLocal(p.windowStartAt)} onChange={v => set({ windowStartAt: fromLocal(v) })} className="w-full" />
        </label>
        <label className="space-y-1">
         <span className="font-bold text-slate-700">پایان بازهٔ زمانی مجاز</span>
-        <input type="datetime-local" value={toLocal(p.windowEndAt)} onChange={e => set({ windowEndAt: fromLocal(e.target.value) })} className="w-full rounded-xl border border-slate-300 px-2.5 py-2" dir="ltr" />
+        <JalaliDateTimeInput value={toLocal(p.windowEndAt)} onChange={v => set({ windowEndAt: fromLocal(v) })} className="w-full" />
        </label>
        <label className="space-y-1">
         <span className="font-bold text-slate-700">سقف تعداد در هر ترم</span>

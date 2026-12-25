@@ -1,4 +1,5 @@
 'use client';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import Modal from '@/components/ui/Modal';
@@ -375,13 +376,11 @@ function DormForm({ editing, onClose, onSaved }: {
  </label>
  <label className="block text-xs text-slate-500 space-y-1">
  <span className="block">از تاریخ</span>
- <input type="date" value={validFrom} onChange={(e) => setValidFrom(e.target.value)}
- className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+ <JalaliDateTimeInput value={validFrom ? `${validFrom}T00:00` : ''} onChange={(v) => setValidFrom(v.slice(0,10))} withTime={false} className="w-full" />
  </label>
  <label className="block text-xs text-slate-500 space-y-1">
  <span className="block">تا تاریخ</span>
- <input type="date" value={validTo} onChange={(e) => setValidTo(e.target.value)}
- className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+ <JalaliDateTimeInput value={validTo ? `${validTo}T00:00` : ''} onChange={(v) => setValidTo(v.slice(0,10))} withTime={false} className="w-full" />
  </label>
  </div>
 

@@ -1,4 +1,5 @@
 'use client';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { notify, askConfirm } from '@/lib/ui-feedback';
@@ -412,7 +413,7 @@ function FieldInput({
       />
     );
   } else if (field.kind === 'date') {
-    control = <input type="date" className={cls} value={value} onChange={(e) => onChange(e.target.value)} />;
+    control = <JalaliDateTimeInput className="w-full" value={value ? `${value}T00:00` : ''} onChange={(v) => onChange(v.slice(0,10))} withTime={false} />;
   } else if (field.kind === 'money' || field.kind === 'number') {
     // مبلغ = ریالِ صحیح ⇒ فقط رقم. عدد (مثل نرخ VAT) ⇒ یک ممیز مجاز است.
     const isMoney = field.kind === 'money';

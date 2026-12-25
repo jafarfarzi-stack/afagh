@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useRouter } from 'next/navigation';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 import { useState, useTransition } from 'react';
 import {
   createOrgPostAssignmentAction,
@@ -360,11 +361,11 @@ export default function OrgPostsClient({
 
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-slate-600">زمان شروع</span>
-            <input type="datetime-local" dir="ltr" value={assignForm.startsAt} onChange={(e) => setAssignForm((f) => ({ ...f, startsAt: e.target.value }))} className={inputCls} />
+            <JalaliDateTimeInput value={assignForm.startsAt} onChange={(v) => setAssignForm((f) => ({ ...f, startsAt: v }))} className="w-full" />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-slate-600">زمان پایان (اختیاری)</span>
-            <input type="datetime-local" dir="ltr" value={assignForm.endsAt} onChange={(e) => setAssignForm((f) => ({ ...f, endsAt: e.target.value }))} className={inputCls} />
+            <JalaliDateTimeInput value={assignForm.endsAt} onChange={(v) => setAssignForm((f) => ({ ...f, endsAt: v }))} className="w-full" />
           </label>
 
           <label className="flex items-center gap-2">

@@ -1,4 +1,5 @@
 'use client';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import Modal from '@/components/ui/Modal';
@@ -123,15 +124,11 @@ export default function DisciplineClient() {
  </label>
  <label className="text-xs text-slate-500 space-y-1">
  <span className="block">از تاریخ</span>
- <input type="date" value={filters.dateFrom || ''}
- onChange={(e) => setFilters({ ...filters, dateFrom: e.target.value })}
- className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm" />
+ <JalaliDateTimeInput value={filters.dateFrom ? `${filters.dateFrom}T00:00` : ''} withTime={false} onChange={(v) => setFilters({ ...filters, dateFrom: v.slice(0,10) })} className="w-full" />
  </label>
  <label className="text-xs text-slate-500 space-y-1">
  <span className="block">تا تاریخ</span>
- <input type="date" value={filters.dateTo || ''}
- onChange={(e) => setFilters({ ...filters, dateTo: e.target.value })}
- className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm" />
+ <JalaliDateTimeInput value={filters.dateTo ? `${filters.dateTo}T00:00` : ''} withTime={false} onChange={(v) => setFilters({ ...filters, dateTo: v.slice(0,10) })} className="w-full" />
  </label>
  <button
  onClick={applyFilters}
@@ -349,8 +346,7 @@ function CaseForm({ editing, onClose, onSaved }: {
  </label>
  <label className="block text-xs text-slate-500 space-y-1">
  <span className="block">تاریخ تخلف</span>
- <input type="date" value={caseDate} onChange={(e) => setCaseDate(e.target.value)}
- className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+ <JalaliDateTimeInput value={caseDate ? `${caseDate}T00:00` : ''} onChange={(v) => setCaseDate(v.slice(0,10))} withTime={false} className="w-full" />
  </label>
  </div>
 

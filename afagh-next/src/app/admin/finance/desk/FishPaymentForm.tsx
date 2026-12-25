@@ -195,7 +195,7 @@ export default function FishPaymentForm(props: {
         </label>
         <label className={labelCls}>
           تاریخ واریز
-          <JalaliDateTimeField name="depositDate" defaultValue={today ? `${today}T00:00` : ''} withTime={false} showPicker={false} className="w-full" />
+          <JalaliDateTimeField name="depositDate" defaultValue={today ? `${today}T00:00` : ''} withTime={false} className="w-full" />
         </label>
         <label className={labelCls}>
           مبلغ (ریال) *

@@ -1,4 +1,5 @@
 'use client';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -154,7 +155,7 @@ export default function ArchiveClient(props: {
        <option value="">دستهٔ بایگانی (اختیاری)</option>
        {props.cats.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
      </select>
-     <input value={reqDue} onChange={e => setReqDue(e.target.value)} className="input" type="date" title="مهلت بارگذاری (اختیاری)" />
+     <JalaliDateTimeInput value={reqDue ? `${reqDue}T00:00` : ''} onChange={v => setReqDue(v.slice(0,10))} withTime={false} className="w-full" />
      <button className="btn-primary" disabled={busy}>ارسال درخواست</button>
      <input value={reqNote} onChange={e => setReqNote(e.target.value)} className="input md:col-span-6" placeholder="توضیح برای دانشجو (اختیاری)…" />
      {reqMsg && <p className="md:col-span-6 text-xs text-slate-600">{reqMsg}</p>}

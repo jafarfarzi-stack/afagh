@@ -373,7 +373,7 @@ function MeetingForm({ meeting, onClose, onSaved }: {
 
  <label className="block text-xs text-slate-500 space-y-1">
  <span className="block">تاریخ و ساعت برگزاری</span>
- <JalaliDateTimeInput value={meetingDate} onChange={setMeetingDate} showPicker={false} className="w-full" />
+ <JalaliDateTimeInput value={meetingDate} onChange={setMeetingDate} className="w-full" />
  </label>
 
  <label className="block text-xs text-slate-500 space-y-1">
@@ -531,8 +531,7 @@ function DecisionForm({ decision, meetings, onClose, onSaved }: {
 
  <label className="block text-xs text-slate-500 space-y-1">
  <span className="block">مهلت اجرا</span>
- <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)}
- className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+ <JalaliDateTimeInput value={deadline ? `${deadline}T00:00` : ''} onChange={(v) => setDeadline(v.slice(0,10))} withTime={false} className="w-full" />
  </label>
  </div>
  </Modal>

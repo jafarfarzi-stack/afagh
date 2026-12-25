@@ -3,6 +3,7 @@ import { and, desc, eq, gte, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
 import { audit_logs, users } from '@/db/schema';
 import { requireRole } from '@/lib/auth';
+import JalaliDateTimeField from '@/components/JalaliDateTimeField';
 
 export const dynamic = 'force-dynamic';
 
@@ -185,11 +186,11 @@ export default async function AdminAuditPage({
           </label>
           <label className="block text-xs">
             <span className="mb-1 block font-bold text-slate-600">از تاریخ</span>
-            <input type="date" name="from" defaultValue={fromQ} className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs" dir="ltr" />
+            <JalaliDateTimeField name="from" defaultValue={fromQ ? `${fromQ}T00:00` : ''} withTime={false} className="w-full" />
           </label>
           <label className="block text-xs">
             <span className="mb-1 block font-bold text-slate-600">تا تاریخ</span>
-            <input type="date" name="to" defaultValue={toQ} className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs" dir="ltr" />
+            <JalaliDateTimeField name="to" defaultValue={toQ ? `${toQ}T00:00` : ''} withTime={false} className="w-full" />
           </label>
           <div className="flex flex-wrap items-end gap-2 sm:col-span-2 xl:col-span-6">
             <label className="block text-xs">

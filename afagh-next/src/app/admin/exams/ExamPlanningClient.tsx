@@ -18,6 +18,7 @@ import {
 } from './actions';
 import { examProctorClockInAction, examChainOverviewAction } from '@/lib/exam-actions';
 import { jalaliDateOf, parseJalaliDate } from '@/lib/scheduling-core';
+import { examEndTimeForStart } from '@/lib/exam-scheduler';
 import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 import MobileCardList, { type CardColumn } from '@/components/MobileCardList';
 
@@ -95,18 +96,18 @@ const examCourseColumns: CardColumn<ExamCourse>[] = [
 
 type ExamTab = 'SCHEDULE_TABLE' | 'EXAM_COURSES' | 'EXAM_HALLS' | 'PROCTORS' | 'CONFLICT_CHECKER' | 'PLANNING';
 
-function addHours(start: string): string {
- const [h, m] = start.split(':').map(Number);
- const tot = (h ?? 8) * 60 + (m ?? 0) + 120;
- return `${String(Math.floor(tot / 60) % 24).padStart(2, '0')}:${String(tot % 60).padStart(2, '0')}`;
+function resolveExamEnd(start: string): string | null {
+	return examEndTimeForStart(start);
 }
 
 /** 'YYYY-MM-DD' میلادی → 'YYYY/MM/DD' شمسی (ورودی date input) */
 function isoToJalali(v: string): string {
- if (!v) return '';
- const [y, m, d] = v.split('-').map(Number);
- if (!y || !m || !d) return '';
- return jalaliDateOf(new Date(y, m - 1, d));
+	if (!v) return '';
+	// accept ISO datetime (YYYY-MM-DDTHH:mm) from JalaliDateTimeInput
+	const datePart = v.includes('T') ? v.slice(0, 10) : v;
+	const [y, m, d] = datePart.split('-').map(Number);
+	if (!y || !m || !d) return '';
+	return jalaliDateOf(new Date(y, m - 1, d));
 }
 
 /** 'YYYY/MM/DD' شمسی → 'YYYY-MM-DD' میلادی (برای نمایش در date input) */
@@ -243,7 +244,8 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  const handleScheduleSlot = async (offeringId: number, code: string) => {
  const d = slotDraft[offeringId];
  if (!d?.date || !d?.start) { showToast('تاریخ و ساعت شروع را وارد کنید.', 'error'); return; }
- const end = addHours(d.start);
+ const end = resolveExamEnd(d.start);
+			if (!end) { showToast('ساعت شروع باید یکی از شیفت‌های استاندارد امتحان باشد.', 'error'); return; }
  setBusyPlanning(true);
  try {
  const r = await scheduleExamSlotAction({ termId: selectedTermId, offeringId, examDate: isoToJalali(d.date), startTime: d.start, endTime: end, universityId });
@@ -261,7 +263,9 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  if (!d?.date || !d?.start) { showToast('تاریخ و ساعت شروع امتحان تجمیعی را وارد کنید.', 'error'); return; }
  setBusyPlanning(true);
  try {
- const r = await scheduleUnifiedClusterAction({ termId: selectedTermId, clusterId, examDate: isoToJalali(d.date), startTime: d.start, endTime: addHours(d.start), universityId });
+ const end = resolveExamEnd(d.start);
+			if (!end) { showToast('ساعت شروع باید یکی از شیفت‌های استاندارد امتحان باشد.', 'error'); return; }
+			const r = await scheduleUnifiedClusterAction({ termId: selectedTermId, clusterId, examDate: isoToJalali(d.date), startTime: d.start, endTime: end, universityId });
  showToast(r.ok ? r.message : r.error, r.ok ? 'success' : 'error');
  if (r.ok) { reload(selectedTermId); reloadPlanning(selectedTermId); }
  } finally { setBusyPlanning(false); }
@@ -598,7 +602,7 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  {([['globalStart', 'شروع کل (۳ هفته)'], ['globalEnd', 'پایان کل'], ['generalStart', 'شروع هفتهٔ اول (عمومی)'], ['generalEnd', 'پایان هفتهٔ اول'], ['specializedStart', 'شروع هفتهٔ دوم (تخصصی)'], ['specializedEnd', 'پایان هفتهٔ سوم']] as const).map(([k, label]) => (
  <label key={k} className="block font-bold text-slate-700">
  {label}:
- <JalaliDateTimeInput value={zoneForm[k]} onChange={(v) => setZoneForm({ ...zoneForm, [k]: v })} withTime={false} showPicker={false} className="mt-1 min-h-[44px] w-full border border-slate-300 rounded-lg p-2 font-bold" />
+ <JalaliDateTimeInput value={zoneForm[k]} onChange={(v) => setZoneForm({ ...zoneForm, [k]: v })} withTime={false} className="mt-1 min-h-[44px] w-full border border-slate-300 rounded-lg p-2 font-bold" />
  </label>
  ))}
  <div className="flex items-end">
@@ -712,7 +716,7 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  <div className="flex items-end gap-2 flex-wrap">
  <label className="text-2xs font-bold text-slate-600">
  تاریخ:
- <JalaliDateTimeInput value={slotDraft[c.offeringId]?.date ?? ''} onChange={(v) => setSlotDraft(prev => ({ ...prev, [c.offeringId]: { date: v, start: prev[c.offeringId]?.start ?? '08:00' } }))} withTime={false} showPicker={false} className="ms-1.5 min-h-[44px] border border-slate-300 rounded-lg min-h-[36px] px-2 py-1.5 font-bold" />
+ <JalaliDateTimeInput value={slotDraft[c.offeringId]?.date ?? ''} onChange={(v) => setSlotDraft(prev => ({ ...prev, [c.offeringId]: { date: v, start: prev[c.offeringId]?.start ?? '08:00' } }))} withTime={false} className="ms-1.5 min-h-[44px] border border-slate-300 rounded-lg min-h-[36px] px-2 py-1.5 font-bold" />
  </label>
  <label className="text-2xs font-bold text-slate-600">
  ساعت شروع:
@@ -758,7 +762,7 @@ export default function ExamPlanningClient({ initial, universityId }: { initial:
  </span>
  </div>
  <div className="flex items-end gap-2 flex-wrap">
- <JalaliDateTimeInput value={clusterDraft[cl.clusterId]?.date ?? ''} onChange={(v) => setClusterDraft(prev => ({ ...prev, [cl.clusterId]: { date: v, start: prev[cl.clusterId]?.start ?? '08:00' } }))} withTime={false} showPicker={false} className="min-h-[44px] border border-slate-300 rounded-lg min-h-[36px] px-2 py-1.5 text-xs font-bold" />
+ <JalaliDateTimeInput value={clusterDraft[cl.clusterId]?.date ?? ''} onChange={(v) => setClusterDraft(prev => ({ ...prev, [cl.clusterId]: { date: v, start: prev[cl.clusterId]?.start ?? '08:00' } }))} withTime={false} className="min-h-[44px] border border-slate-300 rounded-lg min-h-[36px] px-2 py-1.5 text-xs font-bold" />
  <select
  value={clusterDraft[cl.clusterId]?.start ?? '08:00'}
  onChange={e => setClusterDraft(prev => ({ ...prev, [cl.clusterId]: { date: prev[cl.clusterId]?.date ?? '', start: e.target.value } }))}

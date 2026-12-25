@@ -4,6 +4,7 @@ import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { majors, student_ledger, students, users } from '@/db/schema';
 import { maskNationalCode, type ExamCardData } from '@/lib/verification';
+import { formatJalaliDate } from '@/lib/calendar';
 import { decryptPii } from '@/lib/pii';
 import { ledgerBalance } from '@/lib/ledger-balance';
 
@@ -98,8 +99,8 @@ export async function getExamCardDataForTerm(userId: number, term: TermRow): Pro
       units: r.units,
       professorName: r.professorName,
       classRoomName: r.classRoomName,
-      examDate: r.examDate || '—',
-      examTime: r.startTime ? `${r.startTime} – ${r.endTime}` : '—',
+      examDate: r.examDate ? formatJalaliDate(r.examDate) : '—',
+      examTime: r.startTime ? (r.endTime ? `${r.startTime} – ${r.endTime}` : String(r.startTime)) : '—',
       examHall: r.hallName,
       seatNumber: r.seatNumber,
       hasEvaluated: r.hasEvaluated === 1,
