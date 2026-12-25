@@ -43,6 +43,9 @@ name: afagh
 #   x-owner-db-env تعریف شود و صریحاً در migrator و app ادغام گردد (<<: [*common-env, *owner-db-env]).
 #   این کار تناقضِ قدیمیِ «app رمز مالک را نمی‌گیرد» را برطرف می‌کند، بدون آنکه اپ بشکند.
 x-common-env: &common-env
+  # منطقهٔ زمانی سامانه: تبدیل‌های جلالیِ محلی (calendar.ts) بر مبنای ساعت پروسس‌اند؛
+  # بدون این مقدار کانتینر روی UTC می‌افتد و تاریخ/ساعت نمایشی چند ساعت جابه‌جا می‌شود.
+  TZ: Asia/Tehran
   # اتصال اپ با نقش محدود afagh_app (RLS فعال — توسط hardening.mjs ساخته می‌شود)
   DATABASE_URL_APP: postgres://afagh_app:${AFAGH_APP_DB_PASSWORD:?AFAGH_APP_DB_PASSWORD تنظیم نشده — رمز نقش afagh_app؛ با «./deploy-debian.sh» خودکار ساخته می‌شود}@postgres:5432/afagh_db
 
@@ -194,6 +197,9 @@ services:
       POSTGRES_USER: afagh
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD تنظیم نشده (make env)}
       POSTGRES_DB: afagh_db
+      # منطقهٔ زمانی نشست‌ها (نمایش timestampها در psql/لاگ‌ها به وقت تهران)
+      TZ: Asia/Tehran
+      PGTZ: Asia/Tehran
       # برای نمایش صحیح متن فارسی در مرتب‌سازی و جست‌وجو
       LANG: C.UTF-8
     # فاز ۲: کمینه‌سازی سطح حمله. postgres برای init/افت‌سطح به این capability‌ها نیاز دارد.
@@ -369,6 +375,7 @@ services:
     cap_drop: [ALL]
     pids_limit: 256
     environment:
+      TZ: Asia/Tehran
       APP_URL: http://app:8080
       # فاصلهٔ پویش‌ها به دقیقه — همه از ENV، هیچ‌کدام در کد سخت‌کد نیست
       SCHEDULER_TICK_SECONDS: ${SCHEDULER_TICK_SECONDS:-60}
