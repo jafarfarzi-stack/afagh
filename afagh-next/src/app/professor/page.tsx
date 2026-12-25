@@ -229,7 +229,7 @@ export default async function ProfessorHome() {
     <div className="flex flex-col gap-6" dir="rtl">
 
       {/* اعلان‌های زمان‌بندی‌شدهٔ فعال دانشگاه (P1-06) */}
-      <div className="order-6 lg:order-1">
+      <div className="order-6 lg:order-1 print:hidden">
         <AnnouncementsBanner items={activeAnnouncements} />
       </div>
 
@@ -237,7 +237,7 @@ export default async function ProfessorHome() {
           اتاق کلاس آنلاین تعریف شده باشد. اگر Moodle/BBB راه‌اندازی نشده
           باشد، این بلوک به‌کل از داشبورد حذف می‌شود (نه با پیام «خالی»). */}
       {(demo || vcConfigured) && (
-        <div className="order-7 lg:order-2">
+        <div className="order-7 lg:order-2 print:hidden">
           <VirtualClassroomWidget
             user={{ id: user.id, name: user.name, role: 'PROFESSOR' }}
             initialSessions={demo ? DEMO_LIVE_SESSIONS : liveSessions}
@@ -250,7 +250,8 @@ export default async function ProfessorHome() {
           پیش‌تر یک نوارِ چهارکاشیِ تخت بود که هم بی‌عنوان شروع می‌شد و هم از
           سربرگ جدا افتاده بود؛ حالا عنوان/نیمسال و همان چهار عدد در یک بلوکِ
           واحد و هم‌تراز با ویترینِ سه کارتابل دیگر. */}
-      <div className="order-3">
+      {/* سربرگِ میزکار: در موبایل میانبرها اول‌اند (گارد ui-ux)؛ از تبلت به بالا سربرگ همیشه اولین بلوک است */}
+      <div className="order-3 md:order-0 print:hidden">
         <PanelHero
           tone="indigo"
           icon="🎓"
@@ -273,7 +274,7 @@ export default async function ProfessorHome() {
           `getTodayLiveClasses` ممکن است جلسهٔ گذشتهٔ امروز یا روزِ دیگری
           باشد و ادعای «کلاسِ بعدی» با آن درست از آب درنمی‌آید. */}
       {(runningSession || pendingObjectionCount > 0 || unreadCount > 0 || (!demo && signatureStatus === 'PENDING') || (!demo && term && availabilityCount === 0)) && (
-        <div className="order-4 card flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3 sm:p-4">
+        <div className="order-4 print:hidden card flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3 sm:p-4">
           <p className="min-w-0 max-w-[70ch] text-sm font-bold text-indigo-950">
             <span aria-hidden="true">📌 </span>وظیفهٔ بعدی:{' '}
             {runningSession ? (
@@ -616,7 +617,7 @@ export default async function ProfessorHome() {
 
       {/* بنر اتصال پیام‌رسان — انتهای صفحه (پیش‌تر بالای کارتابل بود و
           محتوای اصلی را پایین می‌راند) */}
-      <div className="order-8 lg:order-7">
+      <div className="order-8 lg:order-7 print:hidden">
         <MessengerOnboardBanner />
       </div>
 
