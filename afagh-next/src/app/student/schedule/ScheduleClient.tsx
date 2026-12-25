@@ -18,6 +18,7 @@ import {
   type StudentGridWeekType,
   type StudentScheduleCourse,
 } from './schedule-entries';
+import { formatJalaliDate } from '@/lib/calendar';
 
 // سازگاری عقب‌رو: مصرف‌کننده‌های قبلی همین ماژول همچنان کار می‌کنند.
 export { buildStudentCalendarEntries, studentStatusLabel, studentWeekLabel };
@@ -29,20 +30,7 @@ const faNum = (n: any) => (n === null || n === undefined ? '—' : String(n).rep
 
 function toShamsi(dStr: string | null | undefined): string {
   if (!dStr) return '—';
-  if (dStr.startsWith('13') || dStr.startsWith('14') || dStr.startsWith('۱۴') || dStr.startsWith('۱۳')) {
-    return faNum(dStr);
-  }
-  try {
-    const d = new Date(dStr);
-    if (isNaN(d.getTime())) return faNum(dStr);
-    return new Intl.DateTimeFormat('fa-IR', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(d);
-  } catch {
-    return faNum(dStr);
-  }
+  return formatJalaliDate(dStr);
 }
 
 export default function ScheduleClient({
@@ -122,7 +110,7 @@ export default function ScheduleClient({
   }, [courses]);
 
   const weekFilterLabel = 'شامل همه جلسات (زوج و فرد)';
-  const printDate = new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const printDate = formatJalaliDate(new Date());
 
   return (
     <div className="print-area prof-week-print space-y-5 text-slate-800 font-sans" dir="rtl">

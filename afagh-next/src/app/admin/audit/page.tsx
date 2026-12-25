@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { audit_logs, users } from '@/db/schema';
 import { requireRole } from '@/lib/auth';
 import JalaliDateTimeField from '@/components/JalaliDateTimeField';
+import { formatJalaliDateTime } from '@/lib/calendar';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,11 +60,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 function formatFa(iso: Date | null): string {
   if (!iso) return '—';
-  try {
-    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(iso);
-  } catch {
-    return iso.toISOString().slice(0, 16).replace('T', ' ');
-  }
+  return formatJalaliDateTime(iso);
 }
 
 function toInt(v: string | undefined, fallback: number) {

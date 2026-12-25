@@ -32,6 +32,7 @@ import { comprehensiveExamGraduationReasons, thesisQualitativeGraduationReasons 
 import {
   loadAuditStudentRow, loadCourseEquivalenceRows, loadCurriculumRequirementRows, loadGradedEnrollments,
 } from '@/lib/graduation/graduation-queries';
+import { formatJalaliDate } from '@/lib/calendar';
 
 // ═══════════════════════════════════════════════════════════════════
 //  موتور فارغ‌التحصیلی «رویدادمحور» (Zero-Touch Graduation)
@@ -1606,7 +1607,7 @@ export async function evaluateDefenseGates(auditId: number): Promise<{ gates: De
       gates.push({
         code: 'POST_DEFENSE_CORRECTION_OVERDUE',
         level: 'block',
-        message: `اصلاحات پس از دفاع: مهلت سهماههٔ ثبت اصلاحات به پایان رسیده است (سررسید: ${deadline.toLocaleDateString('fa-IR-u-ca-persian')}).`,
+        message: `اصلاحات پس از دفاع: مهلت سهماههٔ ثبت اصلاحات به پایان رسیده است (سررسید: ${formatJalaliDate(deadline)}).`,
         overridableByExpert: true,
       });
     } else {

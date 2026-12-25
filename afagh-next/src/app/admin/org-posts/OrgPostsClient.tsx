@@ -12,6 +12,7 @@ import {
   type UserSearchItem,
 } from './actions';
 import { askConfirm } from '@/lib/ui-feedback';
+import { formatJalaliDateTime } from '@/lib/calendar';
 
 export type OrgPostRow = {
   id: number;
@@ -43,11 +44,7 @@ function toLocalInput(iso: string | null): string {
 
 function formatFa(iso: string | null): string {
   if (!iso) return '—';
-  try {
-    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
+  return formatJalaliDateTime(iso);
 }
 
 type PostForm = { id: number | null; code: string; title: string; description: string; isActive: boolean };

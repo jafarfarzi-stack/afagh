@@ -6,6 +6,7 @@ import {
   parseOfflineSnapshot,
   type OfflineSnapshot,
 } from '@/lib/offline-snapshot';
+import { formatJalaliDateTime } from '@/lib/calendar';
 
 /**
  * همگام‌سازی محتوای آفلاین دانشجو (P2-1) + نشانگر وضعیت اتصال.
@@ -26,16 +27,8 @@ function formatSyncLabel(iso: string | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  try {
-    return new Intl.DateTimeFormat('fa-IR', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(d);
-  } catch {
-    return null;
-  }
+  const out = formatJalaliDateTime(d);
+  return out === '—' ? null : out;
 }
 
 function readStoredSnapshot(): OfflineSnapshot | null {

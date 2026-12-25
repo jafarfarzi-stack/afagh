@@ -9,6 +9,7 @@ import {
  fixTermDriftAction,
  previewDuplicateCleanupAction,
 } from './actions';
+import { formatJalaliDate } from '@/lib/calendar';
 
 type Msg = { text: string; kind: 'ok' | 'error' } | null;
 
@@ -71,13 +72,7 @@ const fa = (n: number | null | undefined) =>
 
 const faDate = (iso: string | null) => {
  if (!iso) return '—';
- const d = new Date(iso);
- if (Number.isNaN(d.getTime())) return '—';
- try {
- return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'short' }).format(d);
- } catch {
- return iso.slice(0, 10);
- }
+ return formatJalaliDate(iso);
 };
 
 function statusChip(status: string): string {

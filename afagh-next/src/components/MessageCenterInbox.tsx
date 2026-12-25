@@ -5,14 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { markMessageCenterReadAction } from '@/lib/message-center-actions';
 import type { InboxPage } from '@/lib/message-center';
+import { formatJalaliDateTime } from '@/lib/calendar';
 
 function formatFa(iso: string | null): string {
   if (!iso) return '—';
-  try {
-    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
+  return formatJalaliDateTime(iso);
 }
 
 export default function MessageCenterInbox({

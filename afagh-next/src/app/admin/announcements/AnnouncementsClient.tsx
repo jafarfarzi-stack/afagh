@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 import { adminDeleteAnnouncementAction, adminSaveAnnouncementAction } from './actions';
 import { ANNOUNCEMENT_AUDIENCES, type AnnouncementAudience, type AnnouncementDto } from '@/lib/announcements-core';
+import { formatJalaliDateTime } from '@/lib/calendar';
 
 function toLocalInput(iso: string | null): string {
   if (!iso) return '';
@@ -16,11 +17,7 @@ function toLocalInput(iso: string | null): string {
 
 function formatFa(iso: string | null): string {
   if (!iso) return '—';
-  try {
-    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
+  return formatJalaliDateTime(iso);
 }
 
 type FormState = {

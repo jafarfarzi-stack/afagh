@@ -11,6 +11,7 @@ import {
 import { decryptPii } from '@/lib/pii';
 import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope';
 import { reviewApplicantSubmissionAction } from './actions';
+import { formatJalaliDateTime } from '@/lib/calendar';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,11 +40,7 @@ const ERROR_FA: Record<string, string> = {
 
 function formatFa(date: Date | null): string {
   if (!date) return '—';
-  try {
-    return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-  } catch {
-    return date.toISOString().slice(0, 16).replace('T', ' ');
-  }
+  return formatJalaliDateTime(date);
 }
 
 export default async function AdminApplicantReviewPage({

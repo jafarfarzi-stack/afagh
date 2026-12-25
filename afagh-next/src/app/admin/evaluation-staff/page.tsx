@@ -3,16 +3,13 @@ import { getCurrentUniversity } from '@/lib/university-scope';
 import { getEvaluationWindow } from '@/lib/evaluation-window';
 import { submitStaffEvaluationAction } from './actions';
 import StaffEvalForm from './StaffEvalForm';
+import { formatJalaliDateTime } from '@/lib/calendar';
 
 export const dynamic = 'force-dynamic';
 
 function toFaDate(d: Date | null): string {
   if (!d) return '—';
-  try {
-    return new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(d);
-  } catch {
-    return d.toISOString();
-  }
+  return formatJalaliDateTime(d);
 }
 
 export default async function AdminEvaluationStaffPage({
