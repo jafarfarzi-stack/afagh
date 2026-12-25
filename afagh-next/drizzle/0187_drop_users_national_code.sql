@@ -3,13 +3,13 @@
 -- پیش‌شرط (انجام‌شده روی پروداکشن): backfill کامل Enc/BlindIndex
 -- (users.nationalCode: ‏1735 ← 0 باقی‌مانده) و مهاجرت همهٔ مسیرهای خواندن/
 -- نوشتن/جستجو به Enc/BlindIndex. جستجوی جزئی و مرتب‌سازی با کد ملی حذف شده‌اند.
--- یکتایی هویت (کد ملی + دانشگاه) روی شاخص کور بازتعریف می‌شود.
+-- جستجوی هویتی (کد ملی + دانشگاه) روی شاخص کور ایندکس می‌شود (غیر یکتا).
 -- درون‌ریزی idempotent است (IF EXISTS / IF NOT EXISTS).
 
--- ۱) یکتایی جدید روی شاخص کور (فقط ردیف‌های دارای شاخص؛ NULL مستثناست)
-CREATE UNIQUE INDEX IF NOT EXISTS "uq_users_nc_blind_uni"
-  ON "users" ("nationalCodeBlindIndex", "universityId")
-  WHERE "nationalCodeBlindIndex" IS NOT NULL;
+-- ۱) ایندکس شاخص کور (غیر یکتا: در پروداکشن چند حساب با یک کد ملی+دانشگاه
+--    وجود دارد و CREATE UNIQUE INDEX با خطای 23505 متوقف شد)
+CREATE INDEX IF NOT EXISTS "idx_users_nc_blind_uni"
+  ON "users" ("nationalCodeBlindIndex", "universityId");
 
 -- ۲) حذف یکتایی و ایندکس قدیمی روی ستون خام
 ALTER TABLE "users" DROP CONSTRAINT IF EXISTS "uq_users_nc_uni";

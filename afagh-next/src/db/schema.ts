@@ -164,8 +164,8 @@ export const users = pgTable('users', {
   universityId: integer('universityId').references((): AnyPgColumn => universities.id),
   createdAt: timestamp('createdAt').defaultNow()
 }, (t) => ({
-  // هویت حساب = (شاخص کور کد ملی + دانشگاه)؛ NULLها (ثبت‌نام ناقص) از یکتایی مستثنا هستند
-  uqNcUni: uniqueIndex('uq_users_nc_blind_uni').on(t.nationalCodeBlindIndex, t.universityId).where(sql`"nationalCodeBlindIndex" IS NOT NULL`),
+  // جستجوی هویت = (شاخص کور کد ملی + دانشگاه)؛ غیر یکتا (چند حساب برای یک شخص وجود دارد)
+  idxNcBlindUni: index('idx_users_nc_blind_uni').on(t.nationalCodeBlindIndex, t.universityId),
 }));
 
 export const user_roles = pgTable('user_roles', {
