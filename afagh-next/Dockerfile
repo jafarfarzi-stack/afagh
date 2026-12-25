@@ -149,7 +149,8 @@ ENV NODE_ENV=production \
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # تایپ‌چک داخل ایمیج اجرا نمی‌شود (حافظه‌بر است و در CI/توسعه با npm run typecheck انجام می‌شود)
-RUN npm run build ${NEXT_BUILD_ARGS}
+# کش .next/cache بین بیلدها می‌ماند (BuildKit) — دیپلوی‌های بعدی سریع‌ترند
+RUN --mount=type=cache,target=/app/.next/cache npm run build ${NEXT_BUILD_ARGS}
 
 # ── اجرا ──
 FROM base AS runner
