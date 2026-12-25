@@ -53,5 +53,28 @@ console.log('\n۴) رفت‌وبرگشت کامل به پارس سرور');
   eq('۴ گزینه', res.rows[0]?.question?.options.map(o => o.body), ['تهران', 'اصفهان', 'شیراز', 'تبریز']);
 }
 
+console.log('\n۵) انواع جداکننده و تشخیص خودکار');
+{
+  const cols = ['پایتخت ایران کدام است؟', 'تهران', 'اصفهان', 'شیراز', 'تبریز', 'A'];
+  for (const [name, sep] of [
+    ['Tab', '\t'], ['ویرگول', ','], ['سمی‌کولن', ';'], ['لوله', '|'],
+    ['دو دونقطه', '::'], ['چند فاصله', '  '], ['خودکار', 'auto'],
+  ] as const) {
+    const line = cols.join(sep === 'auto' ? '\t' : sep);
+    const d = parseBulkLine(line, 'MCQ_SINGLE', sep, emptyDraft());
+    eq(`${name} → ۴ گزینه و کلید A`, [d.options, d.correct, validateDraft(d)], [
+      ['تهران', 'اصفهان', 'شیراز', 'تبریز'], 'A', [],
+    ]);
+  }
+  const match = parseBulkLine('پایتخت‌ها\tairan=تهران;فرانسه=پاریس', 'MATCHING', 'auto', emptyDraft());
+  eq('تشخیص خودکار جورکردن: «;» داخل جفت‌ها خورده نشود', [match.stem, match.pairs, validateDraft(match)], [
+    'پایتخت‌ها', 'airan=تهران;فرانسه=پاریس', [],
+  ]);
+  const short = parseBulkLine('واحد نیرو؟\tنیوتن|Newton', 'SHORT_ANSWER', 'auto', emptyDraft());
+  eq('تشخیص خودکار پاسخ کوتاه: «|» داخل پاسخ خورده نشود', [short.answer, validateDraft(short)], [
+    'نیوتن|Newton', [],
+  ]);
+}
+
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
 if (fail) process.exit(1);

@@ -53,6 +53,33 @@ export const emptyDraft = (type: QuestionType = 'MCQ_SINGLE'): Draft => ({
   tags: '', explanation: '', course: '', status: 'DRAFT',
 });
 
+export const DELIMITERS = [
+  { value: 'auto', label: 'خودکار (تشخیص از خط)' },
+  { value: '\t', label: 'Tab' },
+  { value: ',', label: 'ویرگول (,)' },
+  { value: ';', label: 'سمی‌کولن (;)' },
+  { value: '|', label: 'لوله (|)' },
+  { value: '::', label: 'دو دونقطه (::)' },
+  { value: '  ', label: 'چند فاصله' },
+] as const;
+export type Delimiter = (typeof DELIMITERS)[number]['value'];
+
+/** تشخیص خودکار جداکننده براساس بیشترین تکرار، با حذف گزینه‌های متداخل با محتوای نوع سؤال. */
+export function resolveDelimiter(line: string, delimiter: string, type: QuestionType): string {
+  if (delimiter !== 'auto') return delimiter;
+  const candidates = ['\t', '\u21E5', '::', ';', ',', '|', '  '].filter(c =>
+    !(type === 'MATCHING' && (c === ';' || c === '|')) &&
+    !((type === 'SHORT_ANSWER' || type === 'ORDERING') && c === '|'),
+  );
+  let best = '\t';
+  let count = 0;
+  for (const c of candidates) {
+    const n = c === '  ' ? (line.match(/[ \u00A0]{2,}/g) ?? []).length : line.split(c).length - 1;
+    if (n > count) { count = n; best = c === '\u21E5' ? '\t' : c; }
+  }
+  return best;
+}
+
 /**
  * جداکنندهٔ Tab گاهی هنگام کپی از صفحه به ⇥ (U+21E5) یا چند فاصله تبدیل می‌شود.
  * پیش از تقسیم، آن‌ها را به Tab حقیقی برمی‌گردانیم تا خط طبق انتظار پارس شود.
@@ -68,12 +95,18 @@ export function splitDelimited(line: string, delimiter: string): string[] {
   const out: string[] = [];
   let field = '';
   let quoted = false;
+  const multiSpace = delimiter === '  ';
   for (let i = 0; i < line.length; i++) {
     const ch = line[i]!;
     if (ch === '"') {
       if (quoted && line[i + 1] === '"') { field += '"'; i++; }
       else quoted = !quoted;
-    } else if (!quoted && line.startsWith(delimiter, i)) {
+    } else if (!quoted && multiSpace && (ch === ' ' || ch === '\u00A0')) {
+      let j = i;
+      while (j < line.length && (line[j] === ' ' || line[j] === '\u00A0')) j++;
+      if (j - i >= 2) { out.push(field.trim()); field = ''; i = j - 1; }
+      else field += ch;
+    } else if (!quoted && !multiSpace && line.startsWith(delimiter, i)) {
       out.push(field.trim()); field = ''; i += delimiter.length - 1;
     } else field += ch;
   }
@@ -82,7 +115,8 @@ export function splitDelimited(line: string, delimiter: string): string[] {
 }
 
 export function parseBulkLine(line: string, type: QuestionType, delimiter: string, base: Draft): Draft {
-  const parts = splitDelimited(normalizeDelimiterLine(line, delimiter), delimiter);
+  const resolved = resolveDelimiter(line, delimiter, type);
+  const parts = splitDelimited(normalizeDelimiterLine(line, resolved), resolved);
   const d: Draft = { ...base, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, type };
   const [stem, ...rest] = parts;
   d.stem = stem ?? '';

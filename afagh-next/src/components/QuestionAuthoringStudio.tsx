@@ -7,8 +7,8 @@
  */
 import { useMemo, useState } from 'react';
 import {
-  AUTHORING_TYPES as TYPES, TYPE_BY_VALUE, emptyDraft, parseBulkLine,
-  validateDraft, buildDraftsXlsx, type Draft,
+  AUTHORING_TYPES as TYPES, DELIMITERS, TYPE_BY_VALUE, emptyDraft, parseBulkLine,
+  validateDraft, buildDraftsXlsx, type Delimiter, type Draft,
 } from '@/lib/online-exam-authoring';
 import type { QuestionType } from '@/lib/online-exam-types';
 
@@ -41,7 +41,7 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
   const [editing, setEditing] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<string[]>([]);
   const [bulkText, setBulkText] = useState('');
-  const [delimiter, setDelimiter] = useState<'\t' | ','>('\t');
+  const [delimiter, setDelimiter] = useState<Delimiter>('auto');
   const [bulkErrors, setBulkErrors] = useState<string[]>([]);
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -173,10 +173,9 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
           {mode === 'bulk' && (
             <label className="flex items-center gap-2 text-2xs font-bold text-slate-600">
               جداکننده:
-              <select value={delimiter} onChange={e => setDelimiter(e.target.value as '\t' | ',')}
+              <select value={delimiter} onChange={e => setDelimiter(e.target.value as Delimiter)}
                 className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
-                <option value={'\t'}>Tab</option>
-                <option value=",">ویرگول (,)</option>
+                {DELIMITERS.map(d => <option key={d.label} value={d.value}>{d.label}</option>)}
               </select>
             </label>
           )}
@@ -301,7 +300,7 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
         {mode === 'bulk' && (
           <div className="mt-3 rounded-xl border border-slate-200 p-3">
             <div className="mb-2 rounded-lg border border-sky-200 bg-sky-50 p-2 text-2xs text-sky-900">
-              قالب هر خط برای «{TYPE_BY_VALUE.get(form.type)?.label}»:
+              قالب هر خط برای «{TYPE_BY_VALUE.get(form.type)?.label}» (جداکنندهٔ خودکار: Tab، ویرگول، سمی‌کولن، لوله، «::» یا چند فاصله):
               <code className="mr-1 font-mono font-bold">{TYPE_BY_VALUE.get(form.type)?.hint}</code>
             </div>
             <textarea rows={7} value={bulkText} onChange={e => setBulkText(e.target.value)}
