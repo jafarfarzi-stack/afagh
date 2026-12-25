@@ -1,4 +1,4 @@
-﻿-- 0191: drop raw nationalCode/mobile from sanjesh_file_rows + admissions_staging
+-- 0191: drop raw nationalCode/mobile from sanjesh_file_rows + admissions_staging
 -- Code no longer reads/writes these columns; Enc/Blind/(mobileEnc) are the source of truth.
 -- nationalCodeValid is kept (boolean flag, recomputed from Enc in remap).
 
