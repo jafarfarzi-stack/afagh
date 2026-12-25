@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ══════════════════════════════════════════════════════════════════════
- *  ممیزی read-only کدهای ملی ناسالم در کل دیتابیس (همهٔ دانشگاه‌ها)
+ *  ممیزی read-only کدهای ملی ناسالم + شکل ستون Enc (همهٔ دانشگاه‌ها)
  *  ────────────────────────────────────────────────────────────────────
  *  در انتقال دادهٔ اولیه بعضی کدهای ملی درست منتقل نشده‌اند: صفرِ
  *  ابتدایی حذف شده (طول < ۱۰) یا مقدار حاوی حرف/نماد است. این اسکریپت
@@ -11,23 +11,24 @@
  *    LONG   همه‌رقمی ولی >۱۰ رقم
  *    VALID  دقیقاً ۱۰ رقم
  *  مقدار مبنای بررسی: رمزگشایی Enc اول، وگرنه ستون خام.
- *  همچنین: ناهمخوانی raw↔Enc و برخوردِ احتمالی پس از صفرپدکردن (lpad تا ۱۰ رقم).
- *  هیچ مقدار کامل PII چاپ نمی‌شود (فقط id + دانشگاه + طول + ماسکِ ابتدا/انتها).
+ *  همچنین وضعیت Enc هر ردیف (NULL/خالی/متن‌خامِ کپی‌شده/پاکتِ نامعتبر…)
+ *  و ناهمخوانی raw↔Enc و برخورد احتمالی پس از صفرپدکردن (lpad تا ۱۰ رقم)
+ *  گزارش می‌شود. هیچ مقدار کامل PII چاپ نمی‌شود.
  *
  *  اجرا (داخل کانتینر app، مثل backfill):
  *    npx tsx scripts/pii-malformed-nc-audit.mts [--db <url>] [--table users]
  * ══════════════════════════════════════════════════════════════════════
  */
 import pg from 'pg';
-import { decryptPii } from '../src/lib/pii';
+import { decryptPii, isPiiCiphertext } from '../src/lib/pii';
 
 const { Pool } = pg;
 
-type FieldSpec = { raw: string; enc: string; uni?: string };
+type FieldSpec = { raw: string; enc: string; uni?: string; extras?: string[] };
 type TableSpec = { table: string; fields: FieldSpec[] };
 
 const TABLES: TableSpec[] = [
-  { table: 'users', fields: [{ raw: 'nationalCode', enc: 'nationalCodeEnc', uni: 'universityId' }] },
+  { table: 'users', fields: [{ raw: 'nationalCode', enc: 'nationalCodeEnc', uni: 'universityId', extras: ['createdAt', 'isActive'] }] },
   { table: 'persons', fields: [{ raw: 'canonicalNationalCode', enc: 'canonicalNationalCodeEnc' }] },
   { table: 'person_source_identities', fields: [{ raw: 'sourceNationalCode', enc: 'sourceNationalCodeEnc' }] },
   {
@@ -43,6 +44,7 @@ const TABLES: TableSpec[] = [
 
 const BATCH = 1000;
 const MAX_PRINT_PER_CLASS = 100;
+const MAX_ENC_SAMPLES = 5;
 
 /** شناسهٔ امن SQL (نام جدول/ستون فقط از فهرست ثابت بالا می‌آید) */
 const qi = (ident: string) => `"${ident.replace(/"/g, '""')}"`;
@@ -62,7 +64,7 @@ const USAGE = `استفاده:
   npx tsx scripts/pii-malformed-nc-audit.mts [--db <url> | DATABASE_URL] [--table <name>]
 فقط خواندن — هیچ نوشتن/اصلاحی انجام نمی‌شود.`;
 
-/** ارقام فارسی/عربی → انگلیسی، حذف فاصله و خط‌تیرهٔ پیرامونی */
+/** ارقام فارسی/عربی → انگلیسی، حذف فاصلهٔ پیرامونی */
 function toEnDigits(v: string): string {
   return v
     .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
@@ -87,21 +89,48 @@ const mask = (v: string): string => {
   return `${s.slice(0, 2)}…${s.slice(-2)} (طول ${s.length})`;
 };
 
-type Row = { id: number; uni: number | null; raw: string | null; enc: string | null };
+/** حروف/نمادهای غیررقمیِ مقدار (برای تشخیص placeholderهای الفبایی) */
+const alphaChars = (v: string): string =>
+  [...new Set(toEnDigits(v).replace(/[0-9]/g, ''))].join('');
+
+type EncState = 'NULL' | 'EMPTY' | 'PLAIN_EQUALS_RAW' | 'PLAIN_OTHER' | 'ENVELOPE_OK' | 'ENVELOPE_BAD';
+
+type Row = {
+  id: number;
+  uni: number | null;
+  raw: string | null;
+  enc: string | null;
+  [k: string]: unknown;
+};
 
 async function auditField(pool: InstanceType<typeof Pool>, spec: TableSpec, field: FieldSpec): Promise<number> {
   const uniSel = field.uni ? `${qi(field.uni)} AS uni` : 'NULL::int AS uni';
+  const extraSel = (field.extras ?? []).map((c) => `${qi(c)} AS ${qi(c)}`).join(', ');
   const counts: Record<NcClass, number> = { EMPTY: 0, ALPHA: 0, SHORT: 0, LONG: 0, VALID: 0 };
+  const encCounts: Record<EncState, number> = {
+    NULL: 0, EMPTY: 0, PLAIN_EQUALS_RAW: 0, PLAIN_OTHER: 0, ENVELOPE_OK: 0, ENVELOPE_BAD: 0,
+  };
   const printed: Record<string, number> = {};
+  const encSamples: Record<string, number> = {};
   let mismatch = 0;
   let total = 0;
   const validValues = new Set<string>();
   const shorts: { id: number; uni: number | null; v: string }[] = [];
 
+  const extraText = (r: Row): string => {
+    if (!field.extras?.length) return '';
+    const parts = field.extras.map((c) => {
+      const v = r[c];
+      const s = v instanceof Date ? v.toISOString().slice(0, 19) : String(v ?? '—');
+      return `${c}=${s}`;
+    });
+    return ` [${parts.join(' ')}]`;
+  };
+
   let lastId = 0;
   for (;;) {
     const rows = (await pool.query(
-      `SELECT "id", ${uniSel}, ${qi(field.raw)} AS raw, ${qi(field.enc)} AS enc
+      `SELECT "id", ${uniSel}${extraSel ? `, ${extraSel}` : ''}, ${qi(field.raw)} AS raw, ${qi(field.enc)} AS enc
        FROM ${qi(spec.table)} WHERE "id" > $1 ORDER BY "id" LIMIT ${BATCH}`,
       [lastId],
     )).rows as Row[];
@@ -110,13 +139,31 @@ async function auditField(pool: InstanceType<typeof Pool>, spec: TableSpec, fiel
     for (const r of rows) {
       lastId = r.id;
       total++;
+
+      // ── وضعیت Enc + رمزگشایی (fail-closed: خطا = شمارش، نه کرش) ──
       let decoded = '';
+      let state: EncState;
+      const encStr = r.enc == null ? '' : String(r.enc);
       try {
         decoded = decryptPii(r.enc);
+        state = !r.enc ? (r.enc == null ? 'NULL' : 'EMPTY') : 'ENVELOPE_OK';
       } catch {
-        decoded = '';
-        console.error(`  ✗ ردیف id=${r.id} در ${spec.table}: رمزگشایی Enc ناموفق (fail-closed)`);
+        state = isPiiCiphertext(encStr)
+          ? 'ENVELOPE_BAD'
+          : encStr === String(r.raw ?? '')
+            ? 'PLAIN_EQUALS_RAW'
+            : 'PLAIN_OTHER';
       }
+      encCounts[state]++;
+      if (state !== 'ENVELOPE_OK' && state !== 'NULL' && state !== 'EMPTY') {
+        encSamples[state] = (encSamples[state] ?? 0) + 1;
+        if (encSamples[state] <= MAX_ENC_SAMPLES) {
+          console.log(
+            `  • ENC:${state} id=${r.id}${field.uni ? ` universityId=${r.uni ?? '—'}` : ''} encLen=${encStr.length} encPrefix=${JSON.stringify(encStr.slice(0, 3))}${extraText(r)}`,
+          );
+        }
+      }
+
       const rawNorm = r.raw == null ? '' : toEnDigits(String(r.raw));
       const value = decoded || String(r.raw ?? '');
       if (decoded && rawNorm && toEnDigits(decoded) !== rawNorm) mismatch++;
@@ -128,8 +175,9 @@ async function auditField(pool: InstanceType<typeof Pool>, spec: TableSpec, fiel
       if (cls !== 'VALID') {
         printed[cls] = (printed[cls] ?? 0) + 1;
         if (printed[cls] <= MAX_PRINT_PER_CLASS) {
+          const letters = cls === 'ALPHA' ? ` حروف=${JSON.stringify(alphaChars(value))}` : '';
           console.log(
-            `  • ${cls} id=${r.id}${field.uni ? ` universityId=${r.uni ?? '—'}` : ''} مقدار=${mask(value)}${r.raw && decoded && toEnDigits(decoded) !== rawNorm ? ' [raw≠Enc]' : ''}`,
+            `  • ${cls} id=${r.id}${field.uni ? ` universityId=${r.uni ?? '—'}` : ''} مقدار=${mask(value)}${letters} enc=${state}${r.raw && decoded && toEnDigits(decoded) !== rawNorm ? ' [raw≠Enc]' : ''}${extraText(r)}`,
           );
         }
       }
@@ -138,6 +186,9 @@ async function auditField(pool: InstanceType<typeof Pool>, spec: TableSpec, fiel
 
   console.log(
     `— ${spec.table}.${field.raw}: جمع ${total} | VALID=${counts.VALID} EMPTY=${counts.EMPTY} ALPHA=${counts.ALPHA} SHORT=${counts.SHORT} LONG=${counts.LONG} | raw≠Enc=${mismatch}`,
+  );
+  console.log(
+    `  Enc: OK=${encCounts.ENVELOPE_OK} NULL=${encCounts.NULL} EMPTY=${encCounts.EMPTY} BAD_ENVELOPE=${encCounts.ENVELOPE_BAD} PLAIN_EQ_RAW=${encCounts.PLAIN_EQUALS_RAW} PLAIN_OTHER=${encCounts.PLAIN_OTHER}`,
   );
 
   // برخورد صفرپد: آیا SHORT پس از lpad با یک کد معتبر موجود یکی می‌شود؟
