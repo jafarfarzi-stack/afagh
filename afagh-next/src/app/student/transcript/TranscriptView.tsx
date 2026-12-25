@@ -371,10 +371,12 @@ export default async function TranscriptView({
   // نهایی‌بودن نمره: ردیف ثبت‌نام FINALIZED یا ارائه مهر نهایی خورده
   const offeringIds = Array.from(new Set(allRows.map(r => r.offeringId)));
   const finalizedOfferingRows = offeringIds.length
-    ? await db
-        .select({ id: course_offerings.id })
-        .from(course_offerings)
-        .where(and(inArray(course_offerings.id, offeringIds), isNotNull(course_offerings.gradesFinalizedAt)))
+    ? await withUserRls(user.id, (tx) =>
+        tx
+          .select({ id: course_offerings.id })
+          .from(course_offerings)
+          .where(and(inArray(course_offerings.id, offeringIds), isNotNull(course_offerings.gradesFinalizedAt))),
+      )
     : [];
   const finalizedOfferingIds = new Set(finalizedOfferingRows.map(r => r.id));
   // ⏳ مهلت نگهداری برگه (آیین‌نامه: یک نیمسال) + پنجرهٔ خاص آموزش، برای هر نیمسال

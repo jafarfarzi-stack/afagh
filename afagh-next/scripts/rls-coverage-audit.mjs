@@ -1310,6 +1310,8 @@ export const DOCUMENTED_UNSCOPED_JUSTIFICATIONS = {
     'Offering catalog metadata for the session professor\'s own virtual classes (filtered by session staffId).',
   'src/app/student/enroll/actions.ts::course_offerings':
     'Public offering catalog (courseId, capacity, universityId, target degree/major) for the session student\'s university and term, before enrollment checks.',
+  'src/app/student/enroll/actions.ts::schedules':
+    'Class/exam schedule metadata (times/rooms only) for offerings already scoped to the session student\'s university (universityId = myUni) and visibility-filtered (offeringVisible); consumed in-memory by offeringId, no other-university offering schedule is exposed to the client.',
   'src/app/student/enroll/actions.ts::staff':
     'Professor display-name directory (staff.id, users.firstName/lastName) joined to public offering rows for the student\'s course cart.',
   'src/app/student/enroll/actions.ts::users':

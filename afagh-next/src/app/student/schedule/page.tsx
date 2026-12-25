@@ -1,5 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import { db } from '@/db';
+import { db, withUserRls } from '@/db';
 import {
   academic_terms,
   classrooms,
@@ -83,8 +83,8 @@ export default async function StudentSchedulePage() {
   const logoUrl = studentUniversity?.logoUrl ?? currentUniversity?.logoUrl ?? null;
 
   const studentEnrollments = term
-    ? await db
-        .select({
+    ? await withUserRls(user.id, (tx) =>
+        tx.select({
           enrollmentId: enrollments.id,
           offeringId: enrollments.offeringId,
           status: enrollments.status,
@@ -109,7 +109,8 @@ export default async function StudentSchedulePage() {
             eq(course_offerings.termId, term.id),
             inArray(enrollments.status, ['REGISTERED', 'FINALIZED', 'WAITLISTED', 'PENDING_COUNCIL'])
           )
-        )
+        ),
+      )
     : [];
 
   const offeringIds = [...new Set(studentEnrollments.map(e => e.offeringId))];
@@ -127,8 +128,8 @@ export default async function StudentSchedulePage() {
         .where(inArray(staff.id, professorIds))
       : Promise.resolve([]),
     term && offeringIds.length > 0
-      ? db
-        .select({
+      ? withUserRls(user.id, (tx) =>
+          tx.select({
           offeringId: schedules.offeringId,
           scheduleType: schedules.scheduleType,
           weekPattern: schedules.weekPattern,
@@ -147,7 +148,8 @@ export default async function StudentSchedulePage() {
             eq(course_offerings.termId, term.id),
             inArray(schedules.offeringId, offeringIds)
           )
-        )
+        ),
+      )
       : Promise.resolve([]),
   ]);
 

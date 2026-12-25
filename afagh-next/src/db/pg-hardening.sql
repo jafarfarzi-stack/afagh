@@ -83,6 +83,9 @@ ALTER TABLE "exam_minutes" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "physical_access_logs" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "request_step_logs" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "request_parallel_checkpoints" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "course_offerings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "schedules" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "poll_votes" ENABLE ROW LEVEL SECURITY;
 
 -- ══ ۲) deny-all: جداول راز/بایگانی — RLS بدون سیاست + REVOKE صریح ══
 --    app role هرگز نباید این‌ها را ببیند (کلیدهای cron، اعتبارنامه‌ها، لاگ‌ها،
@@ -302,6 +305,92 @@ CREATE POLICY checkpoint_self_read ON "request_parallel_checkpoints" FOR SELECT 
   USING ("requestId" IN (SELECT r."id" FROM "student_requests" r
     JOIN "students" s ON s."id" = r."studentId"
     WHERE s."userId" = nullif(current_setting('app.user_id', true), '')::int));
+
+-- ── ارائه‌ها / برنامه‌ها / آرا (کاتالوگ دانشگاهی + شاخهٔ کاربر) ──
+-- course_offerings: دانشجو ارائه‌های دانشگاه خودش + ثبت‌نامی‌های خودش، استاد
+-- ارائه‌های تدریس خودش؛ کارمند آموزش همان دانشگاه (شاخهٔ F-31). دانشگاهِ ارائه
+-- از ستون universityId و در نبود آن از ترم می‌آید.
+DROP POLICY IF EXISTS offerings_read ON "course_offerings";
+CREATE POLICY offerings_read ON "course_offerings" FOR SELECT TO afagh_app USING (
+  EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+          WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+            AND r."code" = 'ADMIN')
+  OR "professorId" IN (SELECT "id" FROM "staff"
+          WHERE "userId" = nullif(current_setting('app.user_id', true), '')::int)
+  OR EXISTS (SELECT 1 FROM "enrollments" e JOIN "students" s ON s."id" = e."studentId"
+          WHERE e."offeringId" = "course_offerings"."id"
+            AND s."userId" = nullif(current_setting('app.user_id', true), '')::int)
+  OR (
+    (SELECT "universityId" FROM "users" WHERE "id" = nullif(current_setting('app.user_id', true), '')::int) IS NOT NULL
+    AND COALESCE("universityId",
+                 (SELECT t."universityId" FROM "academic_terms" t WHERE t."id" = "course_offerings"."termId"))
+        = (SELECT "universityId" FROM "users" WHERE "id" = nullif(current_setting('app.user_id', true), '')::int)
+  )
+);
+-- به‌روزرسانی شمارندهٔ ظرفیت (manual-enroll از withUserRls): فقط کارمند آموزشِ همان دانشگاه
+-- (گرنت ستونیِ enrolledCount دامنهٔ ستون را محدود می‌کند).
+DROP POLICY IF EXISTS offerings_staff_upd ON "course_offerings";
+CREATE POLICY offerings_staff_upd ON "course_offerings" FOR UPDATE TO afagh_app USING (
+  EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+          WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int AND r."code" = 'ADMIN')
+  OR (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('EDU_EXPERT', 'VICE_EDU'))
+    AND (SELECT "universityId" FROM "users" WHERE "id" = nullif(current_setting('app.user_id', true), '')::int) IS NOT NULL
+    AND COALESCE("universityId",
+                 (SELECT t."universityId" FROM "academic_terms" t WHERE t."id" = "course_offerings"."termId"))
+        = (SELECT "universityId" FROM "users" WHERE "id" = nullif(current_setting('app.user_id', true), '')::int)
+  )
+) WITH CHECK (true);
+
+-- schedules: خواندن تابعِ دیدِ ارائهٔ والد (سیاست offerings_read روی زیرکوئری هم اعمال می‌شود)؛
+-- نوشتنِ ویرایشگر ارائه (offering-editor) فقط شاخهٔ کارمند آموزشِ همان دانشگاه.
+DROP POLICY IF EXISTS schedules_read ON "schedules";
+CREATE POLICY schedules_read ON "schedules" FOR SELECT TO afagh_app USING (
+  EXISTS (SELECT 1 FROM "course_offerings" o WHERE o."id" = "schedules"."offeringId")
+);
+DROP POLICY IF EXISTS schedules_staff_ins ON "schedules";
+CREATE POLICY schedules_staff_ins ON "schedules" FOR INSERT TO afagh_app WITH CHECK (
+  EXISTS (SELECT 1 FROM "course_offerings" o WHERE o."id" = "schedules"."offeringId"
+    AND (
+      EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+              WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int AND r."code" = 'ADMIN')
+      OR (
+        EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+                WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+                  AND r."code" IN ('EDU_EXPERT', 'VICE_EDU'))
+        AND (SELECT "universityId" FROM "users" WHERE "id" = nullif(current_setting('app.user_id', true), '')::int) IS NOT NULL
+        AND COALESCE(o."universityId", (SELECT t."universityId" FROM "academic_terms" t WHERE t."id" = o."termId"))
+            = (SELECT "universityId" FROM "users" WHERE "id" = nullif(current_setting('app.user_id', true), '')::int)
+      )
+    ))
+);
+DROP POLICY IF EXISTS schedules_staff_upd ON "schedules";
+CREATE POLICY schedules_staff_upd ON "schedules" FOR UPDATE TO afagh_app USING (
+  EXISTS (SELECT 1 FROM "course_offerings" o WHERE o."id" = "schedules"."offeringId"
+    AND (
+      EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+              WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int AND r."code" = 'ADMIN')
+      OR (
+        EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+                WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+                  AND r."code" IN ('EDU_EXPERT', 'VICE_EDU'))
+        AND (SELECT "universityId" FROM "users" WHERE "id" = nullif(current_setting('app.user_id', true), '')::int) IS NOT NULL
+        AND COALESCE(o."universityId", (SELECT t."universityId" FROM "academic_terms" t WHERE t."id" = o."termId"))
+            = (SELECT "universityId" FROM "users" WHERE "id" = nullif(current_setting('app.user_id', true), '')::int)
+      )
+    ))
+) WITH CHECK (true);
+
+-- poll_votes: فقط آرای خودِ کاربر زیر نقش اپ خوانده/ثبت می‌شود (نتایج تجمیعی از
+-- مسیر مالک خوانده می‌شوند تا ناشناسیِ خروجی حفظ شود).
+DROP POLICY IF EXISTS pollvotes_self_read ON "poll_votes";
+CREATE POLICY pollvotes_self_read ON "poll_votes" FOR SELECT TO afagh_app
+  USING ("userId" = nullif(current_setting('app.user_id', true), '')::int);
+DROP POLICY IF EXISTS pollvotes_self_ins ON "poll_votes";
+CREATE POLICY pollvotes_self_ins ON "poll_votes" FOR INSERT TO afagh_app
+  WITH CHECK ("userId" = nullif(current_setting('app.user_id', true), '')::int);
 
 -- ══ ۴) نوشتن تحت RLS: سیاست‌ها + گرنت ستونی (ضد Mass Assignment) ══
 -- دانشجو فقط این ستون‌ها را می‌تواند عوض کند؛ gradeValue/approvedBy/financial…

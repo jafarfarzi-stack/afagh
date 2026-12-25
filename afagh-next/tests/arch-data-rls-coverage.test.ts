@@ -112,6 +112,33 @@ t('TranscriptView wraps student-owned reads in withUserRls', () => {
   assert.match(transcriptView, /const reviewRequestRows = objectionCourseIds\.length\s+\?\s+await withUserRls\(user\.id/);
 });
 
+console.log('\n--- Offerings / schedules / poll votes RLS ---');
+for (const tbl of ['course_offerings', 'schedules', 'poll_votes']) {
+  t(`${tbl} has RLS enabled in hardening`, () => {
+    assert.match(hardeningSql, new RegExp(`ALTER TABLE "${tbl}" ENABLE ROW LEVEL SECURITY`));
+  });
+}
+t('offerings/schedules/poll_votes policies exist', () => {
+  for (const p of [
+    'CREATE POLICY offerings_read ON "course_offerings"',
+    'CREATE POLICY offerings_staff_upd ON "course_offerings"',
+    'CREATE POLICY schedules_read ON "schedules"',
+    'CREATE POLICY schedules_staff_ins ON "schedules"',
+    'CREATE POLICY schedules_staff_upd ON "schedules"',
+    'CREATE POLICY pollvotes_self_read ON "poll_votes"',
+    'CREATE POLICY pollvotes_self_ins ON "poll_votes"',
+  ]) assert.ok(hardeningSql.includes(p), `missing policy: ${p}`);
+});
+t('student schedule page reads enrollments/offerings/schedules via withUserRls', () => {
+  const src = readFileSync(path.join(NEXT, 'src/app/student/schedule/page.tsx'), 'utf8');
+  assert.match(src, /withUserRls\(user\.id/);
+  assert.match(src, /from\(enrollments\)/);
+  assert.match(src, /from\(schedules\)/);
+});
+t('TranscriptView finalized-offerings read via withUserRls', () => {
+  assert.match(transcriptView, /finalizedOfferingRows = offeringIds\.length[\s\S]*?withUserRls\(user\.id/);
+});
+
 console.log(`\n${pass} passed, ${fail.length} failed`);
 if (fail.length) {
   console.error(fail.join('\n'));
