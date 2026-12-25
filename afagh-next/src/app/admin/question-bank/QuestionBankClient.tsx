@@ -75,6 +75,8 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const TYPES = Object.keys(TYPE_LABELS) as QuestionType[];
+// نوع «توضیح/راهنما» فقط برای فیلتر/نمایش سؤال‌های قدیمی است؛ سؤال جدید از آن ساخته نمی‌شود
+const CREATABLE_TYPES = TYPES.filter(t => t !== 'DESCRIPTION');
 
 const n = (s: string) => s.toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک');
 
@@ -437,7 +439,7 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
                 نوع سؤال
                 <select value={draft.type} onChange={e => setDraft({ ...draft, type: e.target.value as QuestionType })}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
-                  {TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+                  {CREATABLE_TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
                 </select>
               </label>
               <label className="block text-2xs font-bold text-slate-600">

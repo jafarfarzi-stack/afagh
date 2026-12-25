@@ -3,8 +3,8 @@
  */
 export const BASE_HEAD = ['نوع سؤال', 'صورت سؤال'] as const;
 export const BASE_WIDTHS = [14, 48] as const;
-export const COMMON_HEAD = ['بارم', 'نمره منفی', 'سختی', 'برچسب ها', 'توضیح', 'کد درس', 'وضعیت'] as const;
-export const COMMON_WIDTHS = [8, 10, 8, 18, 34, 14, 12] as const;
+export const COMMON_HEAD = ['بارم', 'نمره منفی', 'سختی', 'برچسب ها', 'توضیح', 'کد درس', 'کد گروه', 'وضعیت'] as const;
+export const COMMON_WIDTHS = [8, 10, 8, 18, 34, 14, 12, 12] as const;
 
 export interface TemplateSheetSpec {
   name: string;
@@ -20,18 +20,18 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
   {
     name: 'چندگزینه تک',
     type: 'چندگزینه',
-    specific: ['گزینه 1', 'گزینه 2', 'گزینه 3', 'گزینه 4', 'پاسخ صحیح'],
-    sample: ['تهران', 'اصفهان', 'شیراز', 'تبریز', 'A'],
-    widths: [18, 18, 18, 18, 12],
-    common: [2, 0, 2, 'جغرافیا', 'تهران پایتخت ایران است.', '', 'APPROVED'],
+    specific: ['گزینه 1', 'گزینه 2', 'گزینه 3', 'گزینه 4', 'گزینه 5', 'گزینه 6', 'پاسخ صحیح'],
+    sample: ['تهران', 'اصفهان', 'شیراز', 'تبریز', '', '', 'A'],
+    widths: [18, 18, 18, 18, 18, 18, 12],
+    common: [2, 0, 2, 'جغرافیا', 'تهران پایتخت ایران است.', '', '', 'APPROVED'],
   },
   {
     name: 'چندگزینه چند',
     type: 'چندپاسخ',
-    specific: ['گزینه 1', 'گزینه 2', 'گزینه 3', 'گزینه 4', 'پاسخ صحیح'],
-    sample: ['تهران', 'اصفهان', 'پاریس', 'توکیو', 'A,B'],
-    widths: [18, 18, 18, 18, 12],
-    common: [3, 0, 2, 'جغرافیا', 'پاریس و توکیو شهرهای فرانسه و ژاپناند.', '', 'APPROVED'],
+    specific: ['گزینه 1', 'گزینه 2', 'گزینه 3', 'گزینه 4', 'گزینه 5', 'گزینه 6', 'پاسخ صحیح'],
+    sample: ['تهران', 'اصفهان', 'پاریس', 'توکیو', '', '', 'A,B'],
+    widths: [18, 18, 18, 18, 18, 18, 12],
+    common: [3, 0, 2, 'جغرافیا', 'پاریس و توکیو شهرهای فرانسه و ژاپناند.', '', '', 'APPROVED'],
   },
   {
     name: 'درست غلط',
@@ -39,7 +39,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['پاسخ صحیح'],
     sample: ['درست'],
     widths: [12],
-    common: [1, 0, 1, 'فیزیک', 'آب در ۰ درجهٔ سانتی‌گراد یخ می‌زند.', '', 'APPROVED'],
+    common: [1, 0, 1, 'فیزیک', 'آب در ۰ درجهٔ سانتی‌گراد یخ می‌زند.', '', '', 'APPROVED'],
   },
   {
     name: 'پاسخ کوتاه',
@@ -47,7 +47,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['پاسخ'],
     sample: ['نیوتن|Newton'],
     widths: [26],
-    common: [1, 0, 1, 'فیزیک', 'چند پاسخ پذیرفته‌شده را با | جدا کنید.', '', 'APPROVED'],
+    common: [1, 0, 1, 'فیزیک', 'چند پاسخ پذیرفته‌شده را با | جدا کنید.', '', '', 'APPROVED'],
   },
   {
     name: 'عددی',
@@ -55,7 +55,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['پاسخ', 'تلورانس'],
     sample: ['36', '0'],
     widths: [16, 10],
-    common: [1, 0, 1, 'ریاضی', 'چند عدد پذیرفته‌شده را با | جدا کنید.', '', 'APPROVED'],
+    common: [1, 0, 1, 'ریاضی', 'چند عدد پذیرفته‌شده را با | جدا کنید.', '', '', 'APPROVED'],
   },
   {
     name: 'جورکردن',
@@ -63,7 +63,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['جفت ها'],
     sample: ['ایران=تهران;فرانسه=پاریس;ژاپن=توکیو'],
     widths: [42],
-    common: [3, 0, 2, 'جغرافیا', 'جفت‌ها را با ; و چپ=راست بنویسید.', '', 'APPROVED'],
+    common: [3, 0, 2, 'جغرافیا', 'جفت‌ها را با ; و چپ=راست بنویسید.', '', '', 'APPROVED'],
   },
   {
     name: 'مرتبسازی',
@@ -71,7 +71,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['ترتیب صحیح'],
     sample: ['ورود به سامانه|دریافت سؤالات|پاسخ‌دهی|ثبت نهایی'],
     widths: [46],
-    common: [2, 0, 2, 'آموزش', 'موارد را به ترتیب درست با | جدا کنید.', '', 'APPROVED'],
+    common: [2, 0, 2, 'آموزش', 'موارد را به ترتیب درست با | جدا کنید.', '', '', 'APPROVED'],
   },
   {
     name: 'تشریحی',
@@ -79,15 +79,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: [],
     sample: [],
     widths: [],
-    common: [5, 0, 3, 'فیزیک', 'تصحیح دستی؛ روبیک نمونه: تعریف (۲)، تفاوت (۲)، مثال (۱).', '', 'APPROVED'],
-  },
-  {
-    name: 'توضیح',
-    type: 'توضیح',
-    specific: [],
-    sample: [],
-    widths: [],
-    common: [0, 0, 1, 'عمومی', 'بخش راهنما برای دانشجو؛ پاسخ و تصحیح خودکار ندارد.', '', 'APPROVED'],
+    common: [5, 0, 3, 'فیزیک', 'تصحیح دستی؛ روبیک نمونه: تعریف (۲)، تفاوت (۲)، مثال (۱).', '', '', 'APPROVED'],
   },
 ];
 
@@ -100,6 +92,5 @@ export const STEMS: Record<string, string> = {
   'جورکردن': 'هر کشور را به پایتخت آن وصل کنید',
   'مرتبسازی': 'مراحل انجام یک آزمون آنلاین را به ترتیب بنویسید',
   'تشریحی': 'تفاوت انرژی پتانسیل و جنبشی را توضیح دهید و یک مثال بزنید.',
-  'توضیح': 'پیش از پاسخ‌دهی به سؤال بعد، به راهنمای زیر دقت کنید.',
 };
 

@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
-  academic_terms, course_offerings, courses, online_exam_pool_rules, online_exam_questions,
+  academic_terms, course_offerings, courses, departments, online_exam_pool_rules, online_exam_questions,
   online_exam_sections, question_bank_items, question_bank_options,
 } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
@@ -87,6 +87,17 @@ export default async function ExamBuilderPage({ params, searchParams }: {
   // دانشگاهِ مؤثر (fallback به ارائه) — نه ستون خامِ آزمون؛ وگرنه آزمون‌های
   // قدیمی با universityId=NULL کل بانک سایر دانشگاه‌ها را نشان می‌دهند.
   const examUniversityId = await resolveExamUniversityId(exam);
+
+  // فهرست دروس (همراه کد گروه) برای پیشنهاد کد درسِ قابل تایپ در موتور طرح سؤال
+  const courseRows = await db
+    .select({ id: courses.id, code: courses.code, title: courses.title, groupCode: departments.departmentCode })
+    .from(courses)
+    .leftJoin(departments, eq(departments.id, courses.departmentId))
+    .where(examUniversityId != null
+      ? or(eq(courses.universityId, examUniversityId), isNull(courses.universityId))
+      : undefined)
+    .orderBy(asc(courses.title))
+    .limit(2000);
 
   const bank = await db
     .select({
@@ -315,6 +326,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
       exam={{
         id: exam.id,
         title: exam.title,
+        description: exam.description,
         status: exam.status,
         examType: exam.examType,
         deliveryMode: exam.deliveryMode,
@@ -366,6 +378,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
         difficultyMin: p.difficultyMin, difficultyMax: p.difficultyMax,
         drawCount: p.drawCount, scoreEach: Number(p.scoreEach ?? 0), drawMode: p.drawMode,
       }))}
+      courses={courseRows}
       bank={bank.map(b => ({
         id: b.id, type: b.type, stem: b.stem, difficulty: b.difficulty,
         topicTags: b.topicTags, defaultScore: Number(b.defaultScore ?? 1), courseId: b.courseId,

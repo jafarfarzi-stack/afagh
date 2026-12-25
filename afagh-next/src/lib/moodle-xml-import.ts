@@ -174,7 +174,7 @@ export function parseMoodleXml(buf: Buffer): { rows: ImportRowResult[]; headerEr
     const question: ImportedQuestion | null = type && stem && errors.length === 0
       ? {
         type, stem, score, negativeScore: 0, difficulty: null,
-        topicTags: null, explanation, courseRef: null, status: 'DRAFT',
+        topicTags: null, explanation, courseRef: null, courseGroupRef: null, status: 'DRAFT',
         options, answerKey,
       }
       : null;

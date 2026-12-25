@@ -25,7 +25,7 @@ type RunPolicy = {
 };
 type ApiState = {
   attempt: { id: number; status: string; attemptNo: number; startedAt: string; expiresAt: string; submittedAt: string | null; score: number | null; maxScore: number | null; percentage: number | null; passed: boolean | null; level: LevelView };
-  exam: { id: number; title: string; examType: string; durationMinutes: number; graceSeconds: number; allowBackwardNav: boolean; allowReviewBeforeSubmit: boolean; resultPolicy: string; reviewPolicy: string };
+  exam: { id: number; title: string; description?: string | null; examType: string; durationMinutes: number; graceSeconds: number; allowBackwardNav: boolean; allowReviewBeforeSubmit: boolean; resultPolicy: string; reviewPolicy: string };
   lockdown: { policy: RunPolicy; webcamConsent: boolean; sebRequest: boolean; extendedMinutes: number; integrity: number };
   serverNow: string; remainingMs: number; graceEndsMs: number;
   questions: Q[];
@@ -535,6 +535,13 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
   return (
     <ExamGuard attemptId={attemptId} policy={policy} consent={data.lockdown?.webcamConsent ?? false}>
     <div className="mx-auto max-w-3xl space-y-3 p-3 pb-4" dir="rtl">
+      {/* توضیحات/راهنمای آزمون در صفحهٔ اول (جدای از راهنمای تک‌تک سؤال‌ها) */}
+      {idx === 0 && data.exam.description?.trim() && (
+        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-sm leading-7 text-sky-950">
+          <div className="mb-1 font-black text-sky-900">توضیحات آزمون</div>
+          <div className="whitespace-pre-wrap">{data.exam.description}</div>
+        </div>
+      )}
       {/* هدر */}
       <div className="sticky top-0 z-10 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">

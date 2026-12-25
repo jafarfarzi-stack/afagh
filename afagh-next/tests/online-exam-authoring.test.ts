@@ -44,6 +44,8 @@ console.log('\n۳) جداکنندهٔ ویرگول و انواع دیگر');
 console.log('\n۴) رفت‌وبرگشت کامل به پارس سرور');
 {
   const d = parseBulkLine(LINE, 'MCQ_SINGLE', '\t', emptyDraft());
+  d.course = '۱۲۰۳۴';
+  d.courseGroup = '۱۲';
   const buf = Buffer.from(buildDraftsXlsx([d]));
   const res = parseQuestionImport('authored.xlsx', buf);
   eq('بدون خطای سرستون', res.headerErrors, []);
@@ -51,6 +53,20 @@ console.log('\n۴) رفت‌وبرگشت کامل به پارس سرور');
   eq('نوع MCQ_SINGLE', res.rows[0]?.question?.type, 'MCQ_SINGLE');
   eq('کلید A', res.rows[0]?.question?.answerKey, { kind: 'CHOICE', correctLabels: ['A'] });
   eq('۴ گزینه', res.rows[0]?.question?.options.map(o => o.body), ['تهران', 'اصفهان', 'شیراز', 'تبریز']);
+  eq('کد درس و کد گروه حفظ می‌شوند',
+    [res.rows[0]?.question?.courseRef, res.rows[0]?.question?.courseGroupRef], ['۱۲۰۳۴', '۱۲']);
+}
+
+console.log('\n۴ب) سؤال شش‌گزینه‌ای');
+{
+  const line = ['کدام شهر پایتخت است؟', 'تهران', 'اصفهان', 'شیراز', 'تبریز', 'مشهد', 'قم', 'E'].join('\t');
+  const d = parseBulkLine(line, 'MCQ_SINGLE', '\t', emptyDraft());
+  eq('۶ گزینه', d.options, ['تهران', 'اصفهان', 'شیراز', 'تبریز', 'مشهد', 'قم']);
+  eq('کلید E', d.correct, 'E');
+  eq('بدون خطای اعتبارسنجی', validateDraft(d), []);
+  const res = parseQuestionImport('authored6.xlsx', Buffer.from(buildDraftsXlsx([d])));
+  eq('۶ گزینه در پارس سرور', res.rows[0]?.question?.options.length, 6);
+  eq('کلید E در پارس سرور', res.rows[0]?.question?.answerKey, { kind: 'CHOICE', correctLabels: ['E'] });
 }
 
 console.log('\n۵) انواع جداکننده و تشخیص خودکار');

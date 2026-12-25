@@ -1,6 +1,6 @@
 import { asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { db } from '@/db';
-import { courses, question_bank_items, question_bank_options } from '@/db/schema';
+import { courses, departments, question_bank_items, question_bank_options } from '@/db/schema';
 import { requireRole } from '@/lib/auth';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import QuestionBankClient from './QuestionBankClient';
@@ -29,8 +29,9 @@ export default async function QuestionBankPage() {
     : [];
 
   const courseRows = await db
-    .select({ id: courses.id, code: courses.code, title: courses.title })
+    .select({ id: courses.id, code: courses.code, title: courses.title, groupCode: departments.departmentCode })
     .from(courses)
+    .leftJoin(departments, eq(departments.id, courses.departmentId))
     .where(universityId ? or(eq(courses.universityId, universityId), isNull(courses.universityId)) : undefined)
     .orderBy(asc(courses.title));
 

@@ -303,7 +303,7 @@ export interface AttemptState {
     level: LevelResult | null;
   };
   exam: {
-    id: number; title: string; examType: string; durationMinutes: number; graceSeconds: number;
+    id: number; title: string; description: string | null; examType: string; durationMinutes: number; graceSeconds: number;
     allowBackwardNav: boolean; allowReviewBeforeSubmit: boolean; resultPolicy: string; reviewPolicy: string;
   };
   /**
@@ -429,6 +429,7 @@ export async function getAttemptState(
     exam: {
       id: exam.id,
       title: exam.title,
+      description: exam.description ?? null,
       examType: exam.examType,
       durationMinutes: exam.durationMinutes,
       graceSeconds: exam.graceSeconds,
@@ -887,6 +888,7 @@ export async function logEvents(
 export interface StudentExamRow {
   examId: number;
   title: string;
+  description: string | null;
   examType: string;
   status: string;
   course: string;
@@ -926,7 +928,7 @@ export async function listStudentExams(userId: number): Promise<StudentExamRow[]
     /* 🧩 آزمون مشترک: نام درس و وضعیت نهایی‌شدن نمره باید از «ارائهٔ خود دانشجو»
        خوانده شود، نه ارائهٔ اصلی آزمون؛ وگرنه دانشجوی گروه دوم نام درس دیگری
        می‌بیند. اگر ثبت‌نامی نبود، به ارائهٔ اصلی برمی‌گردیم. */
-    select e.id, e.title, e."examType", e.status, e."startAt", e."endAt", e."durationMinutes",
+    select e.id, e.title, e."description", e."examType", e.status, e."startAt", e."endAt", e."durationMinutes",
            e."attemptsAllowed", e."lockdownLevel", e."webcamRequired", e."resultPolicy",
            coalesce(so.course, c.title) as course,
            (coalesce(so."gradesFinalizedAt", o."gradesFinalizedAt") is not null) as "grades_finalized",
@@ -987,6 +989,7 @@ export async function listStudentExams(userId: number): Promise<StudentExamRow[]
   return (res.rows as unknown as Record<string, unknown>[]).map(r => ({
     examId: Number(r.id),
     title: String(r.title),
+    description: r.description == null ? null : String(r.description),
     examType: String(r.examType),
     status: String(r.status),
     course: String(r.course),

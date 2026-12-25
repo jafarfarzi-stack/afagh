@@ -19,7 +19,7 @@ import {
 import {
   addExamQuestionsAction, approveExamAction, closeExamAction, createExamQuestionAction,
   deletePoolRuleAction, deleteSectionAction, publishExamAction, removeExamQuestionAction, saveExamSettingsAction,
-  savePoolRuleAction, saveSectionAction, unpublishExamAction, updateExamQuestionAction,
+  saveExamInstructionsAction, savePoolRuleAction, saveSectionAction, unpublishExamAction, updateExamQuestionAction,
 } from '../actions';
 
 type ExamProp = {
@@ -31,6 +31,8 @@ type ExamProp = {
   lockdownLevel: string; webcamRequired: boolean; resultPolicy: string; reviewPolicy: string;
   reviewMatrix: ReviewMatrix; gradeComponent: string; requireEduApproval: boolean;
   courseTitle: string; termTitle: string; levelCuts: LevelCut[];
+  /** توضیحات/راهنمای صفحهٔ اول آزمون (جدای از سؤال «توضیح»). */
+  description: string | null;
 };
 type SectionProp = { id: number; title: string; timeLimitMinutes: number | null; order: number };
 type QuestionProp = {
@@ -81,10 +83,12 @@ function isoToJalaliField(iso: string): { date: string; time: string } {
 }
 
 export default function ExamBuilderClient({
-  exam, sections, questions, pools, bank, canApprove, contentLocked, canPreview = true,
+  exam, sections, questions, pools, bank, courses, canApprove, contentLocked, canPreview = true,
 }: {
   exam: ExamProp; sections: SectionProp[]; questions: QuestionProp[];
-  pools: PoolProp[]; bank: BankProp[]; canApprove: boolean; contentLocked?: boolean;
+  pools: PoolProp[]; bank: BankProp[];
+  courses?: { id: number; title: string; code: string; groupCode?: string | null }[];
+  canApprove: boolean; contentLocked?: boolean;
   /** پیش‌نمایشِ دانشجو ابزارِ طراحیِ استاد است؛ برای مدیر/کارشناس پنهان می‌شود. */
   canPreview?: boolean;
 }) {
@@ -105,7 +109,7 @@ export default function ExamBuilderClient({
   };
 
   const [f, setF] = useState({
-    title: exam.title, examType: exam.examType, deliveryMode: exam.deliveryMode,
+    title: exam.title, description: exam.description ?? '', examType: exam.examType, deliveryMode: exam.deliveryMode,
     structureMode: exam.structureMode, gradingMode: exam.gradingMode,
     questionBehaviour: exam.questionBehaviour, gradingMethod: exam.gradingMethod,
     durationMinutes: String(exam.durationMinutes), graceSeconds: String(exam.graceSeconds),
@@ -183,6 +187,7 @@ export default function ExamBuilderClient({
   const saveSettings = () => {
     const input: ExamSettingsInput = {
       title: f.title,
+      description: f.description,
       examType: f.examType as ExamType,
       deliveryMode: f.deliveryMode as ExamSettingsInput['deliveryMode'],
       structureMode: f.structureMode as ExamSettingsInput['structureMode'],
@@ -455,6 +460,12 @@ export default function ExamBuilderClient({
             عنوان
             <input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} disabled={!editable}
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
+          </label>
+          <label className="block text-2xs font-bold text-slate-600 md:col-span-3">
+            توضیحات / راهنمای صفحهٔ اول آزمون (اختیاری — جدای از هر سؤال؛ برای دانشجو پیش از شروع و در آغاز آزمون نمایش داده می‌شود)
+            <textarea rows={2} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} disabled={!editable}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100"
+              placeholder="مثلاً: این آزمون بسته است، در صورت بروز مشکل با استاد تماس بگیرید." />
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             نوع آزمون
@@ -1109,8 +1120,10 @@ export default function ExamBuilderClient({
       )}
       {studioOpen && (
         <QuestionAuthoringStudio
-          courses={[]}
+          courses={courses ?? []}
           examId={exam.id}
+          initialInstructions={f.description}
+          onSaveInstructions={async (text) => saveExamInstructionsAction(exam.id, text)}
           onClose={() => setStudioOpen(false)}
           onImported={() => router.refresh()}
         />

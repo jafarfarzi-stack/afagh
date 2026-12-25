@@ -10,15 +10,14 @@ import {
 import type { QuestionType } from '@/lib/online-exam-types';
 
 export const AUTHORING_TYPES: { value: QuestionType; label: string; sheet: string; hint: string }[] = [
-  { value: 'MCQ_SINGLE', label: 'چندگزینه‌ای تک‌پاسخ', sheet: 'چندگزینه تک', hint: 'صورت سؤال ⇥ گزینه1 ⇥ گزینه2 ⇥ گزینه3 ⇥ گزینه4 ⇥ A' },
-  { value: 'MCQ_MULTI', label: 'چندگزینه‌ای چندپاسخ', sheet: 'چندگزینه چند', hint: 'صورت سؤال ⇥ گزینه1 ⇥ گزینه2 ⇥ گزینه3 ⇥ گزینه4 ⇥ A,B' },
+  { value: 'MCQ_SINGLE', label: 'چندگزینه‌ای تک‌پاسخ', sheet: 'چندگزینه تک', hint: 'صورت سؤال ⇥ گزینه1 ⇥ … (۲ تا ۶ گزینه) ⇥ A' },
+  { value: 'MCQ_MULTI', label: 'چندگزینه‌ای چندپاسخ', sheet: 'چندگزینه چند', hint: 'صورت سؤال ⇥ گزینه1 ⇥ … (۲ تا ۶ گزینه) ⇥ A,B' },
   { value: 'TRUE_FALSE', label: 'درست / غلط', sheet: 'درست غلط', hint: 'صورت سؤال ⇥ درست (یا غلط)' },
   { value: 'SHORT_ANSWER', label: 'پاسخ کوتاه', sheet: 'پاسخ کوتاه', hint: 'صورت سؤال ⇥ پاسخ1|پاسخ2' },
   { value: 'NUMERICAL', label: 'عددی', sheet: 'عددی', hint: 'صورت سؤال ⇥ 36 ⇥ تلورانس (اختیاری)' },
   { value: 'MATCHING', label: 'جورکردن', sheet: 'جورکردن', hint: 'صورت سؤال ⇥ ایران=تهران;فرانسه=پاریس' },
   { value: 'ORDERING', label: 'مرتبسازی', sheet: 'مرتبسازی', hint: 'صورت سؤال ⇥ مورد1|مورد2|مورد3' },
   { value: 'ESSAY', label: 'تشریحی (تصحیح دستی)', sheet: 'تشریحی', hint: 'فقط صورت سؤال در هر خط' },
-  { value: 'DESCRIPTION', label: 'توضیح / راهنما', sheet: 'توضیح', hint: 'فقط متن راهنما در هر خط' },
 ];
 
 export const SPEC_BY_TYPE = new Map<string, TemplateSheetSpec>(
@@ -42,6 +41,7 @@ export interface Draft {
   tags: string;
   explanation: string;
   course: string;
+  courseGroup: string;
   status: 'DRAFT' | 'APPROVED';
 }
 
@@ -50,7 +50,7 @@ export const emptyDraft = (type: QuestionType = 'MCQ_SINGLE'): Draft => ({
   type, stem: '', options: ['', '', '', ''], correct: '',
   answer: '', tolerance: '', pairs: '', order: '',
   score: 1, negativeScore: 0, difficulty: null,
-  tags: '', explanation: '', course: '', status: 'DRAFT',
+  tags: '', explanation: '', course: '', courseGroup: '', status: 'DRAFT',
 });
 
 export const DELIMITERS = [
@@ -126,11 +126,11 @@ export function parseBulkLine(line: string, type: QuestionType, delimiter: strin
       const normalized = rest.map(r => r.toUpperCase().replace(/الف/g, 'A').replace(/ب/g, 'B').replace(/ج/g, 'C').replace(/د/g, 'D'));
       const keyIdx = normalized.findIndex((v, idx) => idx > 0 && /^[A-F](?:[,|][A-F])*$/.test(v));
       if (keyIdx > 0) {
-        d.options = rest.slice(0, keyIdx).slice(0, 4);
+        d.options = rest.slice(0, keyIdx).slice(0, 6);
         d.correct = normalized[keyIdx]!;
       } else {
-        d.options = rest.slice(0, 4);
-        d.correct = normalized[4] ?? '';
+        d.options = rest.slice(0, 6);
+        d.correct = normalized[6] ?? '';
       }
       break;
     }
@@ -203,7 +203,7 @@ export function draftToRow(d: Draft): (string | number)[] {
   return [
     spec.type, d.stem, ...specific,
     d.score, d.negativeScore, d.difficulty ?? '', d.tags,
-    d.explanation, d.course, d.status,
+    d.explanation, d.course, d.courseGroup, d.status,
   ];
 }
 

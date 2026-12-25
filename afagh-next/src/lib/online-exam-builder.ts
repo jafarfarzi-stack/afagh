@@ -69,6 +69,8 @@ export function formatJalaliInput(input: Date | null | undefined): string {
 
 export interface ExamSettingsInput {
   title: string;
+  /** توضیحات / راهنمای آزمون — در صفحهٔ اول آزمون برای دانشجو نمایش داده می‌شود. */
+  description?: string;
   examType: ExamType;
   deliveryMode: DeliveryMode;
   structureMode: StructureMode;

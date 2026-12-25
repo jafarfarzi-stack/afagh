@@ -132,6 +132,7 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
     await db.transaction(async (tx) => {
       await tx.update(online_exam_defs).set({
         title: input.title.trim(),
+        description: (input.description ?? '').trim() || null,
         examType: input.examType,
         deliveryMode: input.deliveryMode,
         structureMode: input.structureMode,
@@ -166,6 +167,27 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
     });
 
     revalidatePath('/admin/online-exams');
+    revalidatePath(`/admin/online-exams/${examId}`);
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** ذخیرهٔ توضیحات/راهنمای صفحهٔ اول آزمون از داخل موتور طرح سؤال. */
+export async function saveExamInstructionsAction(examId: number, description: string): Promise<Result> {
+  try {
+    const user = await requireRole(ALLOWED);
+    const exam = await loadExamForUser(user, examId);
+    assertEditable(exam.status);
+    const text = (description ?? '').trim().slice(0, 4000) || null;
+    await db.transaction(async (tx) => {
+      await tx.update(online_exam_defs).set({ description: text, updatedAt: new Date() })
+        .where(eq(online_exam_defs.id, examId));
+      await auditChain(tx, user.id, 'ONLINE_EXAM_INSTRUCTIONS', 'online_exam_defs', examId, {
+        hasInstructions: text != null,
+      });
+    });
     revalidatePath(`/admin/online-exams/${examId}`);
     return { ok: true };
   } catch (e) {

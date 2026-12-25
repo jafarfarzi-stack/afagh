@@ -27,6 +27,8 @@ export interface ImportedQuestion {
   topicTags: string | null;
   explanation: string | null;
   courseRef: string | null;
+  /** کد گروه آموزشی (departments.departmentCode) برای تفکیک درس‌های هم‌کد میان گروه‌ها. */
+  courseGroupRef: string | null;
   status: 'DRAFT' | 'APPROVED';
   options: { label: string; body: string; isCorrect: boolean; matchKey: string | null }[];
   answerKey: AnswerKey | null;
@@ -108,6 +110,7 @@ const COLS = {
   tags: ['برچسب ها', 'برچسبها', 'موضوع', 'tags'],
   explanation: ['توضیح', 'پاسخ تشریحی', 'explanation'],
   course: ['کد درس', 'درس', 'course'],
+  group: ['کد گروه', 'کد گروه آموزشی', 'department_code', 'dept_code'],
   status: ['وضعیت', 'status'],
 } as const;
 
@@ -180,6 +183,7 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
     tags: findCol(headers, COLS.tags),
     explanation: findCol(headers, COLS.explanation),
     course: findCol(headers, COLS.course),
+    group: findCol(headers, COLS.group),
     status: findCol(headers, COLS.status),
     options: [COLS.option1, COLS.option2, COLS.option3, COLS.option4, COLS.option5, COLS.option6]
       .map(a => findCol(headers, a)),
@@ -306,6 +310,7 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
         topicTags: tagList(at(idx.tags)),
         explanation: at(idx.explanation) || null,
         courseRef: at(idx.course) || null,
+        courseGroupRef: at(idx.group) || null,
         status, options, answerKey,
       }
       : null;

@@ -28,16 +28,21 @@ interface PreviewState {
 }
 
 interface Props {
-  courses: { id: number; title: string; code: string }[];
+  courses: { id: number; title: string; code: string; groupCode?: string | null }[];
   examId?: number;
+  initialInstructions?: string;
+  onSaveInstructions?: (text: string) => Promise<{ ok: boolean; error?: string }>;
   onClose: () => void;
   onImported: () => void;
 }
 
-export default function QuestionAuthoringStudio({ courses, examId, onClose, onImported }: Props) {
+export default function QuestionAuthoringStudio({
+  courses, examId, initialInstructions = '', onSaveInstructions, onClose, onImported,
+}: Props) {
   const [mode, setMode] = useState<'single' | 'bulk'>('single');
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [form, setForm] = useState<Draft>(emptyDraft());
+  const [optionCount, setOptionCount] = useState(4);
   const [editing, setEditing] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<string[]>([]);
   const [bulkText, setBulkText] = useState('');
@@ -46,6 +51,8 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
+  const [hasInstructions, setHasInstructions] = useState(Boolean(initialInstructions.trim()));
+  const [instructions, setInstructions] = useState(initialInstructions);
 
   const stats = useMemo(() => {
     const byType = new Map<string, number>();
@@ -56,16 +63,31 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
   const setField = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setForm(f => ({ ...f, [key]: value }));
 
+  const changeOptionCount = (n: number) => {
+    setOptionCount(n);
+    setForm(f => ({
+      ...f,
+      options: Array.from({ length: n }, (_, i) => f.options[i] ?? ''),
+      // کلیدهای خارج از تعداد گزینه‌های جدید حذف شوند
+      correct: f.correct.split(/[,|،]/).map(x => x.trim().toUpperCase())
+        .filter(k => /^[A-F]$/.test(k) && 'ABCDEF'.indexOf(k) < n).join(','),
+    }));
+  };
+
   const changeType = (type: QuestionType) => {
-    setForm(f => ({ ...emptyDraft(type), score: f.score, negativeScore: f.negativeScore, difficulty: f.difficulty, tags: f.tags, explanation: f.explanation, course: f.course, status: f.status }));
+    setForm(f => ({ ...emptyDraft(type), score: f.score, negativeScore: f.negativeScore, difficulty: f.difficulty, tags: f.tags, explanation: f.explanation, course: f.course, courseGroup: f.courseGroup, status: f.status }));
+    setOptionCount(4);
     setFormErrors([]);
   };
 
   const addSingle = () => {
     const errors = validateDraft(form);
     if (errors.length) { setFormErrors(errors); return; }
-    if (editing) setDrafts(ds => ds.map(d => d.id === editing ? { ...form, id: editing } : d));
-    else setDrafts(ds => [...ds, form]);
+    const ready: Draft = (form.type === 'MCQ_SINGLE' || form.type === 'MCQ_MULTI')
+      ? { ...form, options: form.options.slice(0, optionCount) }
+      : form;
+    if (editing) setDrafts(ds => ds.map(d => d.id === editing ? { ...ready, id: editing } : d));
+    else setDrafts(ds => [...ds, ready]);
     setForm(emptyDraft(form.type));
     setEditing(null);
     setFormErrors([]);
@@ -93,8 +115,19 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
     }
   };
 
+  const saveInstructions = async () => {
+    if (!onSaveInstructions) return { ok: true };
+    const r = await onSaveInstructions(hasInstructions ? instructions : '');
+    setToast(r.ok ? 'توضیحات صفحهٔ اول آزمون ذخیره شد.' : (r.error ?? 'ذخیرهٔ توضیحات ناموفق بود.'));
+    return r;
+  };
+
   const submit = async (modeReq: 'preview' | 'commit') => {
     if (!drafts.length) { setToast('ابتدا حداقل یک سؤال بسازید.'); return; }
+    if (modeReq === 'commit' && onSaveInstructions && (hasInstructions ? instructions.trim() : '') !== initialInstructions.trim()) {
+      const r = await saveInstructions();
+      if (!r.ok) return;
+    }
     setBusy(true);
     try {
       const xlsx = buildDraftsXlsx(drafts);
@@ -135,6 +168,9 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
 
   const startEdit = (d: Draft) => {
     setForm({ ...d, options: [...d.options] });
+    setOptionCount(d.type === 'MCQ_SINGLE' || d.type === 'MCQ_MULTI'
+      ? Math.min(6, Math.max(2, d.options.filter(x => x.trim()).length || 4))
+      : 4);
     setEditing(d.id);
     setMode('single');
     setFormErrors([]);
@@ -196,13 +232,21 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
               {(form.type === 'MCQ_SINGLE' || form.type === 'MCQ_MULTI') && (
                 <>
                   <div className="md:col-span-2">
-                    <span className={labelCls}>گزینه‌ها</span>
-                    <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
-                      {form.options.map((o, i) => (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className={labelCls}>تعداد گزینه‌ها</span>
+                      <select value={optionCount} onChange={e => changeOptionCount(Number(e.target.value))}
+                        className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-800"
+                        aria-label="تعداد گزینه‌ها">
+                        {[2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n} گزینه</option>)}
+                      </select>
+                      <span className="text-2xs text-slate-500">(پیش‌فرض: ۴ گزینه)</span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+                      {form.options.slice(0, optionCount).map((o, i) => (
                         <label key={i} className="text-2xs font-bold text-slate-500">
                           گزینه {String.fromCharCode(65 + i)}
                           <input value={o} onChange={e => {
-                            const next = [...form.options];
+                            const next = Array.from({ length: optionCount }, (_, k) => form.options[k] ?? '');
                             next[i] = e.target.value;
                             setField('options', next);
                           }} className={inputCls} />
@@ -211,7 +255,7 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
                     </div>
                   </div>
                   <label className={labelCls}>
-                    پاسخ صحیح {form.type === 'MCQ_MULTI' ? '(چند کلید با ,)' : '(A تا F)'}
+                    پاسخ صحیح {form.type === 'MCQ_MULTI' ? '(چند کلید با ,)' : `(A تا ${String.fromCharCode(64 + optionCount)})`}
                     <input value={form.correct} onChange={e => setField('correct', e.target.value)}
                       className={inputCls} placeholder={form.type === 'MCQ_MULTI' ? 'A,C' : 'A'} />
                   </label>
@@ -253,11 +297,9 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
                     className={inputCls} placeholder="ورود|دریافت سؤالات|پاسخ‌دهی" />
                 </label>
               )}
-              {(form.type === 'ESSAY' || form.type === 'DESCRIPTION') && (
+              {form.type === 'ESSAY' && (
                 <p className="rounded-lg bg-sky-50 p-2 text-2xs text-sky-900 md:col-span-2">
-                  {form.type === 'ESSAY'
-                    ? 'سؤال تشریحی تصحیح دستی دارد؛ نیازی به کلید پاسخ نیست. می‌توانید روبیک تصحیح را در «توضیح» بنویسید.'
-                    : 'این نوع صرفاً متن راهنما/توضیح برای دانشجو است و تصحیح خودکار ندارد.'}
+                  سؤال تشریحی تصحیح دستی دارد؛ نیازی به کلید پاسخ نیست. می‌توانید روبیک تصحیح را در «توضیح» بنویسید.
                 </p>
               )}
               <label className={labelCls}>بارم<input type="number" min="0" value={form.score}
@@ -273,11 +315,20 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
                 className={inputCls} placeholder="جغرافیا, فصل ۱" /></label>
               <label className={labelCls}>توضیح / پاسخ تشریحی<textarea rows={2} value={form.explanation}
                 onChange={e => setField('explanation', e.target.value)} className={inputCls} /></label>
-              <label className={labelCls}>کد درس (اختیاری)
-                <select value={form.course} onChange={e => setField('course', e.target.value)} className={inputCls}>
-                  <option value="">از ستون «کد درس» / پیش‌فرض</option>
-                  {courses.map(c => <option key={c.id} value={c.code}>{c.title} ({c.code})</option>)}
-                </select>
+              <label className={labelCls}>کد درس (قابل تایپ، با پیشنهاد)
+                <input list="afagh-course-codes" value={form.course} onChange={e => setField('course', e.target.value)}
+                  className={inputCls} placeholder="مثلاً ۱۲۰۳۴" />
+                <datalist id="afagh-course-codes">
+                  {courses.map(c => (
+                    <option key={c.id} value={c.code}>
+                      {c.title}{c.groupCode ? ` — گروه ${c.groupCode}` : ''}
+                    </option>
+                  ))}
+                </datalist>
+              </label>
+              <label className={labelCls}>کد گروه آموزشی (برای تفکیک هم‌کدها)
+                <input value={form.courseGroup} onChange={e => setField('courseGroup', e.target.value)}
+                  className={inputCls} placeholder="مثلاً ۱۲ یا کد گروه آموزشی" />
               </label>
             </div>
             {formErrors.length > 0 && (
@@ -354,6 +405,29 @@ export default function QuestionAuthoringStudio({ courses, examId, onClose, onIm
             </table>
           </div>
         </div>
+
+        {examId && (
+          <div className="mt-3 rounded-xl border border-sky-200 bg-sky-50/60 p-3">
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <input type="checkbox" checked={hasInstructions}
+                onChange={e => setHasInstructions(e.target.checked)}
+                className="h-3.5 w-3.5 accent-sky-700" />
+              آیا توضیحی برای صفحهٔ اول آزمون دارید؟ (جدای از سؤال‌ها؛ پیش از شروع و در آغاز آزمون نمایش داده می‌شود)
+            </label>
+            {hasInstructions && (
+              <div className="mt-2">
+                <textarea rows={3} value={instructions} onChange={e => setInstructions(e.target.value)}
+                  className={inputCls} placeholder="راهنمای کلی آزمون، نحوهٔ پاسخ‌دهی، قوانین و …" />
+                {onSaveInstructions && (
+                  <button type="button" onClick={saveInstructions} disabled={busy}
+                    className="mt-2 rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-2xs font-bold text-sky-800 disabled:opacity-50">
+                    ذخیرهٔ توضیح آزمون
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {preview && (
           <div className={`mt-3 rounded-xl border p-2.5 text-2xs ${preview.ok ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-rose-300 bg-rose-50 text-rose-900'}`}>

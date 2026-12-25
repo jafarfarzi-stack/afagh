@@ -21,24 +21,30 @@ const sheets = readXlsx(buf);
 const parsed = parseQuestionImport('template.xlsx', buf);
 
 console.log('\n۱) ساختار قالب — یک شیت برای هر نوع سؤال');
-eq('تعداد شیت‌ها', sheets.length, 9);
+eq('تعداد شیت‌ها', sheets.length, 8);
 eq('نام شیت‌ها یکتاست', new Set(sheets.map(s => s.name)).size, sheets.length);
 ok('نام هر شیت ≤ ۳۱ نویسه (محدودیت اکسل)', sheets.every(s => s.name.length <= 31));
 ok('همهٔ شیت‌ها سرستون «نوع سؤال» و «صورت سؤال» دارند',
   sheets.every(s => s.rows[0]?.includes('نوع سؤال') && s.rows[0]?.includes('صورت سؤال')));
+ok('همهٔ شیت‌ها سرستون «کد گروه» دارند (تفکیک دروس هم‌کد)',
+  sheets.every(s => s.rows[0]?.includes('کد گروه')));
+ok('شیت‌های چندگزینه‌ای تا «گزینه 6» دارند',
+  sheets.filter(s => s.name.startsWith('چندگزینه')).every(s => s.rows[0]?.includes('گزینه 6')));
 ok('شیت «تشریحی» وجود دارد', sheets.some(s => s.name === 'تشریحی'));
+ok('شیت «توضیح / راهنما» حذف شده است', !sheets.some(s => s.name === 'توضیح'));
 eq('تعداد تعریف‌ها با شیت‌ها برابر است', QUESTION_BANK_TEMPLATE_SHEETS.length, sheets.length);
 
 console.log('\n۲) پارس همهٔ شیت‌های قالب نمونه');
 eq('بدون خطای سرستون', parsed.headerErrors, []);
-eq('تعداد کل سطرها', parsed.total, 9);
-eq('همهٔ سطرها سالم', parsed.rows.filter(r => r.ok).length, 9);
+eq('تعداد کل سطرها', parsed.total, 8);
+eq('همهٔ سطرها سالم', parsed.rows.filter(r => r.ok).length, 8);
 eq('نام شیت در هر سطر ثبت شده', parsed.rows.every(r => Boolean(r.sheet)), true);
 eq('انواع پارس‌شده', parsed.rows.map(r => r.question?.type), [
   'MCQ_SINGLE', 'MCQ_MULTI', 'TRUE_FALSE', 'SHORT_ANSWER', 'NUMERICAL',
-  'MATCHING', 'ORDERING', 'ESSAY', 'DESCRIPTION',
+  'MATCHING', 'ORDERING', 'ESSAY',
 ]);
 eq('سؤال تشریحی → تصحیح دستی (MANUAL)', parsed.rows.find(r => r.sheet === 'تشریحی')?.question?.answerKey, { kind: 'MANUAL' });
+eq('ستون «کد گروه» به courseGroupRef پارس می‌شود', parsed.rows.every(r => r.question?.courseGroupRef === null), true);
 
 console.log('\n۳) انتخاب تک‌شیت یا نخستین شیت');
 eq('فهرست شیت‌ها در نتیجه', parsed.sheetNames, sheets.map(s => s.name));
@@ -72,8 +78,8 @@ console.log('\n۵) نویسندهٔ XLSX مرورگر (موتور طرح سؤا�
     {
       name: 'چندگزینه تک',
       rows: [
-        ['نوع سؤال', 'صورت سؤال', 'گزینه 1', 'گزینه 2', 'پاسخ صحیح', 'بارم'],
-        ['چندگزینه', 'پایتخت ایران؟', 'تهران', 'اصفهان', 'A', 2],
+        ['نوع سؤال', 'صورت سؤال', 'گزینه 1', 'گزینه 2', 'پاسخ صحیح', 'بارم', 'کد درس', 'کد گروه'],
+        ['چندگزینه', 'پایتخت ایران؟', 'تهران', 'اصفهان', 'A', 2, '۱۲۰۳۴', '۱۲'],
       ],
     },
     {
@@ -86,6 +92,8 @@ console.log('\n۵) نویسندهٔ XLSX مرورگر (موتور طرح سؤا�
   eq('بدون خطای سرستون', br.headerErrors, []);
   eq('همهٔ سطرها سالم', br.rows.filter(r => r.ok).length, 2);
   eq('انواع', br.rows.map(r => r.question?.type), ['MCQ_SINGLE', 'ESSAY']);
+  eq('کد درس و کد گروه در خروجی موتور طرح سؤال',
+    [br.rows[0]?.question?.courseRef, br.rows[0]?.question?.courseGroupRef], ['۱۲۰۳۴', '۱۲']);
 }
 
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);

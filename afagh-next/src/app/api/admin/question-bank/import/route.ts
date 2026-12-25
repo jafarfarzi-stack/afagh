@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { course_offerings, courses, online_exam_questions, question_bank_items, question_bank_options } from '@/db/schema';
+import { course_offerings, courses, departments, online_exam_questions, question_bank_items, question_bank_options } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
 import { ALLOWED, isPrivileged, loadExamForUser, resolveExamUniversityId } from '@/lib/online-exam-access';
 import { assertCsrf } from '@/lib/security';
@@ -127,9 +127,26 @@ export async function POST(req: NextRequest) {
     const status = overrideStatus === 'APPROVED' ? 'APPROVED' as const : overrideStatus === 'DRAFT' ? 'DRAFT' as const : null;
 
     const courseRows = await db
-      .select({ id: courses.id, code: courses.code, title: courses.title })
+      .select({ id: courses.id, code: courses.code, title: courses.title, departmentId: courses.departmentId })
       .from(courses)
       .where(universityId ? or(eq(courses.universityId, universityId), isNull(courses.universityId)) : undefined);
+    const scopedDeptIds = [...new Set(courseRows.map(c => c.departmentId).filter((x): x is number => x != null))];
+    const deptRows = scopedDeptIds.length
+      ? await db
+        .select({ id: departments.id, departmentCode: departments.departmentCode, name: departments.name })
+        .from(departments)
+        .where(inArray(departments.id, scopedDeptIds))
+      : [];
+    const deptByCode = new Map<string, Set<number>>();
+    const deptByName = new Map<string, Set<number>>();
+    for (const d of deptRows) {
+      if (d.departmentCode) {
+        const k = norm(d.departmentCode);
+        deptByCode.set(k, new Set([...(deptByCode.get(k) ?? []), d.id]));
+      }
+      const nk = norm(d.name);
+      deptByName.set(nk, new Set([...(deptByName.get(nk) ?? []), d.id]));
+    }
     const byCode = new Map(courseRows.map(c => [norm(c.code), c.id]));
     const byTitle = new Map(courseRows.map(c => [norm(c.title), c.id]));
 
@@ -181,10 +198,27 @@ export async function POST(req: NextRequest) {
       for (const q of toInsert) {
         let courseId = formCourseId;
         if (q.courseRef) {
-          courseId = byCode.get(norm(q.courseRef)) ?? byTitle.get(norm(q.courseRef)) ?? null;
-          if (!courseId) {
-            unresolved.push({ line: lineOf.get(q) ?? 0, message: `درس «${q.courseRef}» پیدا نشد.` });
-            continue;
+          if (q.courseGroupRef) {
+            // دروس به «کد گروه» هم حساسند: هم‌کدی در گروه‌های مختلف نباید به اشتباه وصل شود
+            const deptIds = deptByCode.get(norm(q.courseGroupRef)) ?? deptByName.get(norm(q.courseGroupRef));
+            if (!deptIds?.size) {
+              unresolved.push({ line: lineOf.get(q) ?? 0, message: `کد گروه «${q.courseGroupRef}» پیدا نشد.` });
+              continue;
+            }
+            const inGroup = courseRows.filter(c => c.departmentId != null && deptIds.has(c.departmentId));
+            const key = norm(q.courseRef);
+            courseId = inGroup.find(c => norm(c.code) === key)?.id
+              ?? inGroup.find(c => norm(c.title) === key)?.id ?? null;
+            if (!courseId) {
+              unresolved.push({ line: lineOf.get(q) ?? 0, message: `درس «${q.courseRef}» در گروه «${q.courseGroupRef}» پیدا نشد.` });
+              continue;
+            }
+          } else {
+            courseId = byCode.get(norm(q.courseRef)) ?? byTitle.get(norm(q.courseRef)) ?? null;
+            if (!courseId) {
+              unresolved.push({ line: lineOf.get(q) ?? 0, message: `درس «${q.courseRef}» پیدا نشد.` });
+              continue;
+            }
           }
         }
         const [item] = await tx.insert(question_bank_items).values({
