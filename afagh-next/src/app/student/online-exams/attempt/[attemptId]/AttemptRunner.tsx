@@ -614,15 +614,20 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
 
         {(q.type === 'MCQ_SINGLE' || q.type === 'TRUE_FALSE') && (
           <div className="mt-3 space-y-1.5">
-            {q.options.map(o => (
-              <label key={o.label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm hover:bg-slate-50">
-                <input type="radio" name={`q${q.id}`}
-                  checked={ans?.kind === 'CHOICE' && ans.selected[0] === o.label}
-                  onChange={() => setChoice([o.label])} />
-                <span className="min-w-7 font-bold text-slate-500">{optionLabelFa(o.label)}</span>
-                <span>{o.body}</span>
-              </label>
-            ))}
+            {q.options.map(o => {
+              // درست/غلط برچسب فارسی خودش را دارد؛ اگر متن گزینه با حرف گزینه شروع شود («الف) …») حرف تکراری چاپ نمی‌شود
+              const letter = q.type === 'TRUE_FALSE' ? '' : optionLabelFa(o.label);
+              const bodyHasLetter = letter !== '' && new RegExp(`^\\s*${letter}\\s*[\\)\\]\\-\\.:،]`).test(o.body);
+              return (
+                <label key={o.label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm hover:bg-slate-50">
+                  <input type="radio" name={`q${q.id}`}
+                    checked={ans?.kind === 'CHOICE' && ans.selected[0] === o.label}
+                    onChange={() => setChoice([o.label])} />
+                  {letter !== '' && !bodyHasLetter && <span className="min-w-7 font-bold text-slate-500">{letter}</span>}
+                  <span>{o.body}</span>
+                </label>
+              );
+            })}
           </div>
         )}
 
@@ -630,12 +635,14 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
           <div className="mt-3 space-y-1.5">
             {q.options.map(o => {
               const sel = ans?.kind === 'CHOICE' ? ans.selected : [];
+              const letter = optionLabelFa(o.label);
+              const bodyHasLetter = new RegExp(`^\\s*${letter}\\s*[\\)\\]\\-\\.:،]`).test(o.body);
               return (
                 <label key={o.label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm hover:bg-slate-50">
                   <input type="checkbox"
                     checked={sel.includes(o.label)}
                     onChange={e => setChoice(e.target.checked ? [...sel, o.label] : sel.filter(x => x !== o.label))} />
-                  <span className="min-w-7 font-bold text-slate-500">{optionLabelFa(o.label)}</span>
+                  {!bodyHasLetter && <span className="min-w-7 font-bold text-slate-500">{letter}</span>}
                   <span>{o.body}</span>
                 </label>
               );

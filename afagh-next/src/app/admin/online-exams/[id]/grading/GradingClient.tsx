@@ -223,7 +223,7 @@ export default function GradingClient({ examId }: { examId: number }) {
 
                 {q.type !== 'ESSAY' && (
                   <div className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-700">
-                    پاسخ دانشجو: <b>{q.selected ? optionLabelFa(q.selected) : '—'}</b>
+                    پاسخ دانشجو: <b>{q.selected ? q.selected.split(',').map(s => optionLabelFa(s.trim())).filter(Boolean).join('، ') : '—'}</b>
                     {q.correctLabels.length > 0 && <span className="mr-2 text-emerald-700">کلید: {formatAnswerKeyFa(q.correctLabels)}</span>}
                   </div>
                 )}

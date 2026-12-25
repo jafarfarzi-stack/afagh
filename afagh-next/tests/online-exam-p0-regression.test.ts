@@ -10,6 +10,8 @@ import { parseQuestionImport, OPTION_LETTERS } from '../src/lib/online-exam-impo
 import { parseMoodleXml } from '../src/lib/moodle-xml-import.ts';
 import { gradeAttempt, gradeQuestion } from '../src/lib/online-exam-grading.ts';
 import { pickAttemptScore } from '../src/lib/online-exam-core.ts';
+import { parseAnswerKeyStrict } from '../src/lib/option-labels.ts';
+import { addMinutesToJalaliField, isoToJalaliField, jalaliFieldToIso } from '../src/lib/jalali-field.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -141,6 +143,25 @@ console.log('\n۶) P1 — مجموع بارم، توضیح، نمره منفی �
   ok('پاسخ درست همان بارم را می‌گیرد', right.score === 2);
 }
 ok('روش نمره‌دهی چندتلاش: بالاترین/اولین/آخرین', pickAttemptScore('HIGHEST', [10, 18, 14]) === 18 && pickAttemptScore('FIRST', [10, 18]) === 10 && pickAttemptScore('LAST', [10, 18]) === 18);
+
+console.log('\n۷) P2 — پارس سخت کلید و تبدیل تاریخ فرم');
+{
+  const strictAb = parseAnswerKeyStrict('الف و ب');
+  ok('پارس سخت «الف و ب» → A,B', strictAb.ok && strictAb.key === 'A,B');
+  const strictBad = parseAnswerKeyStrict('الف,XYZ,ب');
+  ok('توکن نامعتبر پیام صریح می‌دهد (نه حذف بی‌صدا)', !strictBad.ok && strictBad.error.includes('XYZ') && strictBad.error.includes('الف تا ح'));
+  ok('کلید خالی خطا می‌دهد', !parseAnswerKeyStrict('   ').ok);
+  ok('براکت/ط تهی («الف)»، «جـ») شناسه می‌شوند', parseAnswerKeyStrict('الف)').ok && parseAnswerKeyStrict('جـ').ok);
+}
+{
+  const iso = jalaliFieldToIso('1405/10/20', '09:30');
+  const back = isoToJalaliField(iso);
+  ok('رفت‌وبرگشت تاریخ/ساعت فرم', back.date === '1405/10/20' && back.time === '09:30');
+  ok('ارقام فارسی در فیلد تاریخ', jalaliFieldToIso('۱۴۰۵/۱۰/۲۰', '۰۹:۳۰') === iso);
+  const midnight = addMinutesToJalaliField('1405/10/20', '23:45', 30);
+  ok('عبور از نیمه‌شب در پایان خودکار', midnight?.date === '1405/10/21' && midnight.time === '00:15');
+  ok('مدت نامعتبر → null', addMinutesToJalaliField('1405/10/20', '09:00', Number('۶۰x'.replace(/[^۰-۹x]/g, '') + 'x')) === null);
+}
 
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
 if (fail) process.exit(1);

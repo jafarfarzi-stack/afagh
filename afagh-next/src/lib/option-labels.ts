@@ -9,8 +9,8 @@ import { norm } from '@/lib/migration/normalize';
 
 export const PERSIAN_OPTION_LETTERS = ['الف', 'ب', 'ج', 'د', 'ه', 'و', 'ز', 'ح'] as const;
 export const CANONICAL_OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const;
-/** حداکثر تعداد گزینه در موتور طرح سؤال و قالب (الف تا ز). */
-export const MAX_AUTHORING_OPTIONS = 7;
+/** حداکثر تعداد گزینه در موتور طرح سؤال و قالب (الف تا ح). */
+export const MAX_AUTHORING_OPTIONS = 8;
 
 const TOKEN_TO_INDEX: Record<string, number> = {
   a: 0, b: 1, c: 2, d: 3, e: 4, f: 5, g: 6, h: 7,
@@ -21,7 +21,8 @@ const TOKEN_TO_INDEX: Record<string, number> = {
 
 /** «الف» / «هـ» / «A» / «۱» → 0..7؛ نامعتبر → -1 */
 export function canonicalOptionIndex(token: string): number {
-  const t = norm(token).toLowerCase().replace(/[.\s]/g, '');
+  // پرانتز/براکت/نقطه/خط‌تیره/ط (ـ) انتهایی حذف می‌شوند تا «الف)» و «جـ» هم شناسه شوند
+  const t = norm(token).toLowerCase().replace(/[.\s()[\]ـ]/g, '');
   return TOKEN_TO_INDEX[t] ?? -1;
 }
 
@@ -36,15 +37,42 @@ export function optionLabelByIndexFa(index: number): string {
   return PERSIAN_OPTION_LETTERS[index] ?? String(index + 1);
 }
 
-/** ورودی استاد («الف,ب»، «A,B» یا «1,2») → کلید کاننیک «A,B» */
+/** جداکننده‌های کلید: کاما/ویرگول/میان‌خط عمودی/سمی‌کالن/اسلش + « و » عطفی («الف و ب») */
+function splitAnswerKeyTokens(input: string): string[] {
+  return input.split(/[,|،;/]+/)
+    .flatMap(t => t.split(/\s+و\s+/))
+    .map(x => x.trim())
+    .filter(Boolean);
+}
+
+/** ورودی استاد («الف,ب»، «الف و ب»، «A,B» یا «1,2») → کلید کاننیک «A,B»؛ توکن نامعتبر بی‌صدا حذف و تکرار یک‌بار می‌آید */
 export function parseAnswerKeyToCanonical(input: string): string {
-  return input.split(/[,|،;]+/).map(x => x.trim()).filter(Boolean)
-    .map(t => {
-      const i = canonicalOptionIndex(t);
-      return i >= 0 ? CANONICAL_OPTION_LETTERS[i] : '';
-    })
-    .filter(Boolean)
-    .join(',');
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const t of splitAnswerKeyTokens(input)) {
+    const i = canonicalOptionIndex(t);
+    if (i < 0) continue;
+    const letter = CANONICAL_OPTION_LETTERS[i] as string;
+    if (seen.has(letter)) continue;
+    seen.add(letter);
+    out.push(letter);
+  }
+  return out.join(',');
+}
+
+/** پارس سخت‌گیرانهٔ کلید با پیام خطای صریح برای حرف نامعتبر */
+export type ParsedAnswerKey =
+  | { ok: true; key: string }
+  | { ok: false; error: string };
+
+export function parseAnswerKeyStrict(input: string): ParsedAnswerKey {
+  const tokens = splitAnswerKeyTokens(input);
+  if (tokens.length === 0) return { ok: false, error: 'کلید خالی است؛ مثلاً الف یا الف,ب.' };
+  const unknown = tokens.find(t => canonicalOptionIndex(t) < 0);
+  if (unknown) {
+    return { ok: false, error: `حرف نامعتبر «${unknown}» در کلید؛ حروف مجاز گزینه‌ها: الف تا ح.` };
+  }
+  return { ok: true, key: parseAnswerKeyToCanonical(input) };
 }
 
 /** کلید کاننیک («A,B» یا ['A','B']) → نمایش فارسی «الف,ب» */

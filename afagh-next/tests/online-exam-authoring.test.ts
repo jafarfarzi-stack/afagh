@@ -84,6 +84,19 @@ console.log('\n۴پ) کلید گزینه با حروف فارسی (الف..ز)')
   const seven = ['کدام گزینه؟', 'شهر', 'روستا', 'کوه', 'دریا', 'جنگل', 'کویر', 'بیابان', 'ز'].join('\t');
   const d7 = parseBulkLine(seven, 'MCQ_SINGLE', '\t', emptyDraft());
   eq('۷ گزینه با کلید «ز»', [d7.options.length, d7.correct, validateDraft(d7)], [7, 'G', []]);
+  const eight = ['کدام گزینه؟', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'ح'].join('\t');
+  const d8 = parseBulkLine(eight, 'MCQ_SINGLE', '\t', emptyDraft());
+  eq('۸ گزینه با کلید «ح»', [d8.options.length, d8.correct, validateDraft(d8)], [8, 'H', []]);
+  const vab = parseBulkLine(
+    ['کدام‌ها شهرند؟', 'تهران', 'اصفهان', 'کوه', 'الف و ب'].join('\t'),
+    'MCQ_MULTI', '\t', emptyDraft(),
+  );
+  eq('کلید «الف و ب» (با وِ عطفی) → کاننیک A,B', [vab.correct, validateDraft(vab)], ['A,B', []]);
+  const dup = parseBulkLine(
+    ['انتخاب کن', 'تهران', 'اصفهان', 'کوه', 'الف,ا'].join('\t'),
+    'MCQ_SINGLE', '\t', emptyDraft(),
+  );
+  eq('کلید تکراری «الف,ا» یک‌بار حساب می‌شود', [dup.correct, validateDraft(dup)], ['A', []]);
   // خروجی اکسل باید پاسخ صحیح را فارسی بنویسد
   const xlsxRes = parseQuestionImport('fa.xlsx', Buffer.from(buildDraftsXlsx([{ ...d, options: ['تهران', 'اصفهان', 'شیراز', 'تبریز'] }])));
   eq('رفت‌وبرگشت کلید فارسی', xlsxRes.rows[0]?.question?.answerKey, { kind: 'CHOICE', correctLabels: ['B'] });

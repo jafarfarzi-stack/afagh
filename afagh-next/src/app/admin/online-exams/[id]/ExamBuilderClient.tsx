@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ExamSettingsInput } from '@/lib/online-exam-builder';
 import { splitJalaliDateTime } from '@/lib/online-exam-builder';
+import { addMinutesToJalaliField, isoToJalaliField, jalaliFieldToIso } from '@/lib/jalali-field';
 import { optionLabelByIndexFa } from '@/lib/option-labels';
-import { toGregorian, toJalali } from '@/lib/calendar';
 import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 import Modal from '@/components/ui/Modal';
 import QuestionAuthoringStudio from '@/components/QuestionAuthoringStudio';
@@ -58,42 +58,6 @@ const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const normalizeDigits = (s: string) =>
   s.replace(/[۰-۹]/g, d => String(FA_DIGITS.indexOf(d)))
     .replace(/[٠-٩]/g, d => String(AR_DIGITS.indexOf(d)));
-
-/** «1405/10/20» + «09:00» → ISO میلادی برای `JalaliDateTimeInput` */
-function jalaliFieldToIso(date: string, time: string): string {
-  const d = normalizeDigits(date.trim());
-  const m = /^(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})$/.exec(d);
-  if (!m) return '';
-  const g = toGregorian(Number(m[1]), Number(m[2]), Number(m[3]));
-  if (!g) return '';
-  const t = /^(\d{1,2}):(\d{2})/.exec(normalizeDigits(time.trim()));
-  const hh = t ? Math.min(23, Number(t[1])) : 0;
-  const mm = t ? Math.min(59, Number(t[2])) : 0;
-  return `${g.gy}-${String(g.gm).padStart(2, '0')}-${String(g.gd).padStart(2, '0')}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-}
-
-/** ISO میلادی خروجی `JalaliDateTimeInput` → جفتِ تاریخ/ساعت شمسی */
-function isoToJalaliField(iso: string): { date: string; time: string } {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
-  if (!m) return { date: '', time: '' };
-  const j = toJalali(Number(m[1]), Number(m[2]), Number(m[3]));
-  return {
-    date: `${j.jy}/${String(j.jm).padStart(2, '0')}/${String(j.jd).padStart(2, '0')}`,
-    time: `${m[4]}:${m[5]}`,
-  };
-}
-
-/** افزودن دقیقه به «تاریخ/ساعت شمسی» (برای پایان خودکار = شروع + مدت) */
-function addMinutesToJalaliField(date: string, time: string, minutes: number): { date: string; time: string } | null {
-  const iso = jalaliFieldToIso(date, time);
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
-  if (!m || !Number.isFinite(minutes) || minutes <= 0) return null;
-  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])));
-  dt.setUTCMinutes(dt.getUTCMinutes() + Math.round(minutes));
-  const j = toJalali(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
-  const p2 = (n: number) => String(n).padStart(2, '0');
-  return { date: `${j.jy}/${p2(j.jm)}/${p2(j.jd)}`, time: `${p2(dt.getUTCHours())}:${p2(dt.getUTCMinutes())}` };
-}
 
 export default function ExamBuilderClient({
   exam, sections, questions, pools, bank, courses, canApprove, contentLocked, canPreview = true,
@@ -218,7 +182,7 @@ export default function ExamBuilderClient({
   const [importOpen, setImportOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
-  const [importPreview, setImportPreview] = useState<{ ok: boolean; error?: string; total?: number; okCount?: number; errorCount?: number; inserted?: number; addedToExam?: number; sheetNames?: string[] } | null>(null);
+  const [importPreview, setImportPreview] = useState<{ ok: boolean; error?: string; total?: number; okCount?: number; errorCount?: number; inserted?: number; addedToExam?: number; sheetNames?: string[]; rows?: { line: number; sheet: string; ok: boolean; errors: string[]; type: string | null; stem: string }[] } | null>(null);
   const [importBusy, setImportBusy] = useState(false);
   const [importAllSheets, setImportAllSheets] = useState(true);
   const [importSelectedSheet, setImportSelectedSheet] = useState('');
@@ -442,7 +406,12 @@ export default function ExamBuilderClient({
         return;
       }
       if (mode === 'preview') {
-        setImportPreview({ ok: true, total: data.total, okCount: data.okCount, errorCount: data.errorCount, sheetNames: data.sheetNames });
+        setImportPreview({
+          ok: true, total: data.total, okCount: data.okCount, errorCount: data.errorCount, sheetNames: data.sheetNames,
+          rows: (data.rows ?? []).map((r: { line: number; sheet: string; ok: boolean; errors: string[]; preview: { type: string | null; stem: string } }) => ({
+            line: r.line, sheet: r.sheet, ok: r.ok, errors: r.errors ?? [], type: r.preview?.type ?? null, stem: r.preview?.stem ?? '',
+          })),
+        });
       } else {
         setImportPreview({ ok: true, inserted: data.inserted, addedToExam: data.addedToExam });
         setToast(`${data.addedToExam ?? 0} سؤال به آزمون اضافه شد.`);
@@ -1394,12 +1363,39 @@ export default function ExamBuilderClient({
                 className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">ثبت و افزودن به آزمون</button>
             </div>
             {importPreview && (
-              <div className={`mt-3 rounded-lg p-2 text-xs ${importPreview.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
-                {importPreview.ok
-                  ? importPreview.inserted != null
-                    ? `ثبت شد: ${importPreview.inserted} سؤالِ نو · ${importPreview.addedToExam ?? 0} سؤال به آزمون اضافه شد.`
-                    : `پیشنمایش: ${importPreview.total} سطر · سالم ${importPreview.okCount} · خطادار ${importPreview.errorCount}`
-                  : importPreview.error}
+              <div className="mt-3 space-y-2">
+                <div className={`rounded-lg p-2 text-xs ${importPreview.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
+                  {importPreview.ok
+                    ? importPreview.inserted != null
+                      ? `ثبت شد: ${importPreview.inserted} سؤالِ نو · ${importPreview.addedToExam ?? 0} سؤال به آزمون اضافه شد.`
+                      : `پیشنمایش: ${importPreview.total} سطر · سالم ${importPreview.okCount} · خطادار ${importPreview.errorCount}`
+                    : importPreview.error}
+                </div>
+                {importPreview.ok && (importPreview.rows ?? []).length > 0 && (
+                  <div className="max-h-56 overflow-auto rounded-lg border border-slate-200">
+                    <table className="w-full text-right text-2xs">
+                      <caption className="sr-only">جزئیات سطرهای واردسازی</caption>
+                      <thead className="sticky top-0 bg-slate-100 text-slate-600">
+                        <tr>
+                          <th scope="col" className="p-1.5">سطر</th>
+                          <th scope="col" className="p-1.5">وضعیت</th>
+                          <th scope="col" className="p-1.5">صورت سؤال</th>
+                          <th scope="col" className="p-1.5">مشکل</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(importPreview.rows ?? []).map(r => (
+                          <tr key={`${r.sheet}:${r.line}`} className="border-b border-slate-100">
+                            <td className="p-1.5 text-slate-500">{r.sheet}:{r.line}</td>
+                            <td className={`p-1.5 font-bold ${r.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{r.ok ? 'سالم' : 'خطا'}</td>
+                            <td className="max-w-[240px] truncate p-1.5">{r.stem}</td>
+                            <td className="p-1.5 text-rose-700">{r.errors.join(' · ')}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
         </Modal>

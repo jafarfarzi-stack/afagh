@@ -28,8 +28,8 @@ ok('همهٔ شیت‌ها سرستون «نوع سؤال» و «صورت سؤا
   sheets.every(s => s.rows[0]?.includes('نوع سؤال') && s.rows[0]?.includes('صورت سؤال')));
 ok('همهٔ شیت‌ها سرستون «کد گروه» دارند (تفکیک دروس هم‌کد)',
   sheets.every(s => s.rows[0]?.includes('کد گروه')));
-ok('شیت‌های چندگزینه‌ای تا «گزینه 7» دارند',
-  sheets.filter(s => s.name.startsWith('چندگزینه')).every(s => s.rows[0]?.includes('گزینه 7')));
+ok('شیت‌های چندگزینه‌ای تا «گزینه 8» دارند',
+  sheets.filter(s => s.name.startsWith('چندگزینه')).every(s => s.rows[0]?.includes('گزینه 8')));
 ok('پاسخ صحیح در قالب با حروف فارسی نوشته شده',
   ['چندگزینه تک', 'چندگزینه چند'].every(name => {
     const s = sheets.find(x => x.name === name)!;

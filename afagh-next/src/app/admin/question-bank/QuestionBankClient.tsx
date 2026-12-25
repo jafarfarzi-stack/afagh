@@ -725,6 +725,7 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
                         <th scope="col" className="p-2">سطر</th>
                         <th scope="col" className="p-2">نوع</th>
                         <th scope="col" className="p-2">صورت سؤال</th>
+                        <th scope="col" className="p-2">گزینه‌ها</th>
                         <th scope="col" className="p-2">وضعیت</th>
                         <th scope="col" className="p-2">مشکلی پیش آمد</th>
                       </tr>
@@ -735,6 +736,7 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
                           <td className="p-2">{r.sheet ? `${r.sheet}:${r.line}` : r.line}</td>
                           <td className="p-2">{r.type ? TYPE_LABELS[r.type] ?? r.type : '—'}</td>
                           <td className="max-w-xs p-2">{r.stem}</td>
+                          <td className="max-w-[200px] truncate p-2 text-slate-600">{(r.options ?? []).filter(Boolean).join(' | ') || '—'}</td>
                           <td className="p-2">
                             <span className={r.ok ? 'font-bold text-emerald-700' : 'font-bold text-rose-700'}>
                               {r.ok ? 'سالم' : 'خطا'}

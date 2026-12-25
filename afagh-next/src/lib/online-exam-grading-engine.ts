@@ -599,16 +599,20 @@ export async function getExamAnalysis(
         const resolved = resolveMatchAnswer(raw, render);
         const maxScore = Number(aq.score ?? 0);
         const g = gradeQuestion({ snapshot, answer: resolved, maxScore });
-        if (!stems.has(aq.id)) {
-          stems.set(aq.id, {
+        // کلید تحلیل باید شناسهٔ سؤالِ آزمون باشد نه ردیف تلاش (وگرنه هر دانشجو یک آیتم جدا می‌شود
+        // و pValue/تمیزکنندگی هرگز درست حساب نمی‌شود)؛ نمره هم از finalScore (شامل تصحیح دستی) خوانده می‌شود.
+        const qKey = aq.examQuestionId ?? aq.questionId ?? aq.id;
+        const itemScore = aq.finalScore != null ? Number(aq.finalScore) : g.score;
+        if (!stems.has(qKey)) {
+          stems.set(qKey, {
             stem: contentLocked ? 'متن سؤال تا پایان پنجرهٔ آزمون پنهان است (قفل محتوا)' : snapshot.stem,
             type: snapshot.type,
             maxScore,
           });
         }
         rows.push({
-          questionId: aq.id,
-          score: g.score,
+          questionId: qKey,
+          score: itemScore,
           maxScore,
           correct: g.correct,
           attemptTotal: totals.get(aq.attemptId) ?? 0,

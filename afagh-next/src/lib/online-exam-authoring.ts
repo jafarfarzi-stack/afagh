@@ -4,7 +4,7 @@
  */
 import { buildBrowserXlsx } from '@/lib/browser-xlsx';
 import {
-  CANONICAL_OPTION_LETTERS, MAX_AUTHORING_OPTIONS,
+  CANONICAL_OPTION_LETTERS, MAX_AUTHORING_OPTIONS, parseAnswerKeyStrict,
   canonicalOptionIndex, formatAnswerKeyFa, parseAnswerKeyToCanonical,
 } from '@/lib/option-labels';
 import {
@@ -14,8 +14,8 @@ import {
 import type { QuestionType } from '@/lib/online-exam-types';
 
 export const AUTHORING_TYPES: { value: QuestionType; label: string; sheet: string; hint: string }[] = [
-  { value: 'MCQ_SINGLE', label: 'چندگزینه‌ای تک‌پاسخ', sheet: 'چندگزینه تک', hint: 'صورت سؤال ⇥ گزینه1 ⇥ … (۲ تا ۷ گزینه) ⇥ الف' },
-  { value: 'MCQ_MULTI', label: 'چندگزینه‌ای چندپاسخ', sheet: 'چندگزینه چند', hint: 'صورت سؤال ⇥ گزینه1 ⇥ … (۲ تا ۷ گزینه) ⇥ الف,ب' },
+  { value: 'MCQ_SINGLE', label: 'چندگزینه‌ای تک‌پاسخ', sheet: 'چندگزینه تک', hint: 'صورت سؤال ⇥ گزینه1 ⇥ … (۲ تا ۸ گزینه) ⇥ الف' },
+  { value: 'MCQ_MULTI', label: 'چندگزینه‌ای چندپاسخ', sheet: 'چندگزینه چند', hint: 'صورت سؤال ⇥ گزینه1 ⇥ … (۲ تا ۸ گزینه) ⇥ الف,ب' },
   { value: 'TRUE_FALSE', label: 'درست / غلط', sheet: 'درست غلط', hint: 'صورت سؤال ⇥ درست (یا غلط)' },
   { value: 'SHORT_ANSWER', label: 'پاسخ کوتاه', sheet: 'پاسخ کوتاه', hint: 'صورت سؤال ⇥ پاسخ1|پاسخ2' },
   { value: 'NUMERICAL', label: 'عددی', sheet: 'عددی', hint: 'صورت سؤال ⇥ 36 ⇥ تلورانس (اختیاری)' },
@@ -130,13 +130,20 @@ export function parseBulkLine(line: string, type: QuestionType, delimiter: strin
       // کلید را هم به حروف فارسی (الف..ز) و هم به A..H / اعداد می‌پذیریم
       // و در داخل به کلید کاننیک A..H تبدیل می‌کنیم.
       const asKey = (v: string): string | null => {
-        const toks = v.split(/[,|،]/).map(x => x.trim()).filter(Boolean);
+        // «الف و ب»، «الف/ب» و «الف,ب» همه کلید می‌شوند؛ اعداد خالص کلید نیستند (متن گزینهٔ عددی)
+        const toks = v.split(/[,|،;]+|\s+و\s+|\s*\/\s*/).map(x => x.trim()).filter(Boolean);
         if (!toks.length) return null;
         // متن گزینه ممکن است عدد باشد؛ اعداد را کلید حساب نکن (کلید فقط حروف الف..ز / A..H)
         if (toks.some(t => /^[0-9۰-۹٠-٩]+$/.test(t))) return null;
         const idxs = toks.map(canonicalOptionIndex);
         if (idxs.some(i => i < 0 || i >= CANONICAL_OPTION_LETTERS.length)) return null;
-        return idxs.map(i => CANONICAL_OPTION_LETTERS[i]).join(',');
+        // کلید تکراری («الف,ا») یک‌بار حساب می‌شود
+        const letters: string[] = [];
+        for (const i of idxs) {
+          const letter = CANONICAL_OPTION_LETTERS[i] as string;
+          if (!letters.includes(letter)) letters.push(letter);
+        }
+        return letters.join(',');
       };
       const keys = rest.map(asKey);
       const keyIdx = keys.findIndex((v, idx) => idx > 0 && v !== null);
@@ -178,8 +185,9 @@ export function validateDraft(d: Draft): string[] {
   if (d.type === 'MCQ_SINGLE' || d.type === 'MCQ_MULTI') {
     const opts = d.options.filter(x => x.trim());
     if (opts.length < 2) e.push('حداقل دو گزینه لازم است.');
-    const keys = parseAnswerKeyToCanonical(d.correct).split(',').filter(Boolean);
-    if (!keys.length) e.push('پاسخ صحیح را بنویسید (مثلاً الف یا الف,ب).');
+    const keyParsed = parseAnswerKeyStrict(d.correct);
+    if (!keyParsed.ok) e.push(`پاسخ صحیح نامعتبر: ${keyParsed.error}`);
+    const keys = keyParsed.ok ? keyParsed.key.split(',').filter(Boolean) : [];
     if (d.type === 'MCQ_SINGLE' && keys.length > 1) e.push('تک‌پاسخ فقط یک کلید دارد.');
     if (keys.some(k => {
       const i = CANONICAL_OPTION_LETTERS.indexOf(k as typeof CANONICAL_OPTION_LETTERS[number]);

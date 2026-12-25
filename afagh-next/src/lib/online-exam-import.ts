@@ -238,6 +238,8 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
       const correctTokens = splitTokens(at(idx.correct));
       const correctIdx = correctTokens.map(letterIndex).filter(x => x >= 0);
       if (correctIdx.length === 0) errors.push('ستون «پاسخ صحیح» خالی یا نامعتبر است (مثلاً ب یا الف,ب).');
+      const invalidLetter = correctTokens.find(t => letterIndex(t) < 0);
+      if (invalidLetter) errors.push(`حرف نامعتبر «${invalidLetter}» در ستون «پاسخ صحیح»؛ حروف مجاز گزینه‌ها: الف تا ح.`);
       if (type === 'MCQ_SINGLE' && correctIdx.length > 1) errors.push('سؤال تک‌پاسخ فقط یک کلید دارد.');
       if (correctIdx.some(x => x >= optionBodies.length)) errors.push('کلید به گزینه‌ای اشاره می‌کند که وجود ندارد.');
       const labels = correctIdx.map(x => OPTION_LETTERS[x] as string);
@@ -322,7 +324,7 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
       preview: {
         type,
         stem: stem.slice(0, 140),
-        options: optionBodies.slice(0, 6),
+        options: optionBodies,
       },
     });
   });
