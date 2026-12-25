@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import TermSwitcher from '@/components/TermSwitcher';
@@ -78,6 +78,28 @@ export default function ProfessorNav({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
+  /* بستن شیت با کشیدن دستگیره به بالا (شیت از بالا باز می‌شود): شیت زیر انگشت
+     حرکت می‌کند و با رها شدن در آستانهٔ ۷۰px بسته می‌شود، وگرنه برمی‌گردد. */
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const touchStartY = useRef<number | null>(null);
+  useEffect(() => { if (open) { setDragY(0); setDragging(false); touchStartY.current = null; } }, [open]);
+  const onHandleTouchStart = (e: React.TouchEvent) => {
+    touchStartY.current = e.touches[0]?.clientY ?? null;
+    setDragging(true);
+  };
+  const onHandleTouchMove = (e: React.TouchEvent) => {
+    if (touchStartY.current == null) return;
+    const dy = (e.touches[0]?.clientY ?? touchStartY.current) - touchStartY.current;
+    setDragY(Math.min(0, dy));
+  };
+  const onHandleTouchEnd = (e: React.TouchEvent) => {
+    const dy = touchStartY.current == null ? 0 : (e.changedTouches[0]?.clientY ?? touchStartY.current) - touchStartY.current;
+    touchStartY.current = null;
+    setDragging(false);
+    if (dy < -70) { setDragY(0); setOpen(false); }
+    else setDragY(0);
+  };
   /* شیتِ منو دیالوگ است: دام فوکوس + Escape + قفل اسکرول + بازگشت فوکوس
      به دکمهٔ شناور «منو» (P0-3). */
   useFocusTrap(sheetRef, open, () => setOpen(false));
@@ -189,9 +211,23 @@ export default function ProfessorNav({
       {open && (
         <div ref={sheetRef} className="lg:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="منوی استاد">
           <div className="absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} />
-          <aside className="absolute top-0 inset-x-0 max-h-[85vh] overflow-y-auto rounded-b-3xl bg-white shadow-2xl flex flex-col pt-[env(safe-area-inset-top,0px)]">
-            {/* دستگیرهٔ کشیدن — نشانهٔ بصریِ «شیت» و کمک به درکِ بستن */}
-            <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+          <aside
+            className="absolute top-0 inset-x-0 max-h-[85vh] overflow-y-auto rounded-b-3xl bg-white shadow-2xl flex flex-col pt-[env(safe-area-inset-top,0px)]"
+            style={{ transform: `translateY(${dragY}px)`, transition: dragging ? 'none' : 'transform 180ms ease-out' }}
+          >
+            {/* دستگیرهٔ کشیدن — نشانهٔ بصریِ «شیت»؛ کشیدن به بالا شیت را می‌بندد */}
+            <div
+              role="presentation"
+              aria-label="بستن منو با کشیدن به بالا"
+              title="برای بستن، به بالا بکشید"
+              onTouchStart={onHandleTouchStart}
+              onTouchMove={onHandleTouchMove}
+              onTouchEnd={onHandleTouchEnd}
+              onTouchCancel={onHandleTouchEnd}
+              className="touch-none cursor-grab active:cursor-grabbing select-none py-2.5 -mt-1"
+            >
+              <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+            </div>
             {/* ردیف بالا — ساختار یکسان با شیت دانشجو: عنوان «منوی استاد» +
                 دکمه‌های تم و خروج در یک سمت و × بستن در سمت دیگر. */}
             <div className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
