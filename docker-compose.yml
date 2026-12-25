@@ -337,6 +337,11 @@ services:
     container_name: afagh_scheduler
     restart: unless-stopped
     logging: *default-logging
+    # 🔐 با uid مالکِ فایل کلیدها (10001 = nextjs) اجرا می‌شود: seed-base کلیدها را
+    # 0600/مالک خودش می‌نویسد و چون cap_drop: ALL شامل CAP_DAC_OVERRIDE است،
+    # روتِ بدون قابلیت هم نمی‌تواند 0600ِ غیرمالک را بخواند — همین یک خط، ریشهٔ
+    # خطای «Permission denied» در `. /secrets/cron.env` بود.
+    user: "10001:10001"
     volumes:
       - ./deploy/scheduler.sh:/scheduler.sh:ro
       # M-2: کلیدهای تولیدشده توسط migrator (seed-base) — ENV روی آن مقدم است
