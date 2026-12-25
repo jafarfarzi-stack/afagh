@@ -14,8 +14,8 @@ import {
   examStudentLabel, examSubmittedText, examSystemUrl, gradeFinalizedText,
 } from '@/lib/exam-notification-templates';
 import { resolveExamUniversityId, universityMismatch } from '@/lib/online-exam-access';
-import { computeExamWindow, remainingMs, shuffleWithSeed } from '@/lib/online-exam-core';
-import { gradeAttempt } from '@/lib/online-exam-grading';
+import { computeExamWindow, remainingMs, shuffleWithSeed, isReviewVisible, reviewPhaseOf } from '@/lib/online-exam-core';
+import { gradeAttempt, gradeQuestion } from '@/lib/online-exam-grading';
 import { asLevelResult, resolveLevel } from '@/lib/online-exam-levels';
 import { buildQuestionSnapshot, pickPoolCandidates, type PoolCandidate } from '@/lib/online-exam-builder';
 import {
@@ -31,6 +31,9 @@ import {
 import { auditChain } from '@/lib/audit-chain';
 import { notifyUserMultichannel } from '@/lib/messaging';
 import { isExamAcceptingAttempts } from '@/lib/online-exam-status';
+import { DEFAULT_REVIEW_MATRIX } from '@/lib/online-exam-labels';
+import { optionLabelFa } from '@/lib/option-labels';
+import type { ReviewMatrix } from '@/lib/online-exam-types';
 import { createLogger } from '@/lib/logger';
 import type { LevelResult, QuestionSnapshot, StudentAnswer } from '@/lib/online-exam-types';
 
@@ -889,6 +892,182 @@ export async function finalizeExpiredAttempts(
     if ('ok' in out && out.ok) finalized++;
   }
   return { finalized, checked: rows.length };
+}
+
+/**
+ * نهایی‌سازی همهٔ تلاش‌های بازِ «یک آزمون مشخص» — با دلیل FORCED.
+ *
+ * کی استفاده می‌شود: استاد/مدیر آزمون را می‌بندد یا لغو انتشار می‌کند؛ تلاش‌های
+ * IN_PROGRESS نباید پشت آزمونِ بسته ادامه پیدا کنند. دسته‌ای تا اتمام (با سقف
+ * امنیتی دسته‌ها) اجرا می‌شود و پس از commitِ تغییر وضعیت آزمون فراخوانی می‌گردد.
+ */
+export async function finalizeExamOpenAttempts(
+  examId: number,
+  reason: 'FORCED' | 'TIMEOUT' = 'FORCED',
+): Promise<{ finalized: number }> {
+  const BATCH = 100;
+  const MAX_BATCHES = 10;
+  let finalized = 0;
+  for (let i = 0; i < MAX_BATCHES; i++) {
+    const res = await db.execute(sql`
+      select a."id" as "attemptId", s."userId" as "studentUserId"
+      from "online_exam_attempts" a
+      join "students" s on s."id" = a."studentId"
+      where a."examId" = ${examId} and a."status" = 'IN_PROGRESS'
+      order by a."id"
+      limit ${BATCH}
+    `);
+    const rows = ((res.rows ?? []) as { attemptId: number | string; studentUserId: number | string }[]);
+    if (rows.length === 0) break;
+    for (const r of rows) {
+      const out = await submitCore(Number(r.attemptId), reason, { userId: Number(r.studentUserId), studentId: null });
+      if ('ok' in out && out.ok) finalized++;
+    }
+    if (rows.length < BATCH) break;
+  }
+  return { finalized };
+}
+
+// ─────────────────────────── برگهٔ بازبینی دانشجو ───────────────────────────
+
+export interface ReviewItemView {
+  order: number;
+  type: string;
+  maxScore: number;
+  /** پاسخ خود دانشجو — فقط وقتی OWN_ANSWER در ماتریس مجاز است. */
+  own: string | null;
+  /** پاسخ صحیح — فقط وقتی CORRECT_ANSWER مجاز است. */
+  correct: string | null;
+  /** درست/غلط/— — فقط وقتی CORRECTNESS مجاز است. */
+  correctFlag: boolean | null | undefined;
+  /** نمرهٔ همین سؤال — فقط وقتی MARKS مجاز است. */
+  score: number | null;
+  /** توضیح سؤال — فقط وقتی FEEDBACK مجاز است. */
+  explanation: string | null;
+  /** دیدگاه مصحح — فقط وقتی GENERAL_FEEDBACK مجاز است. */
+  graderComment: string | null;
+  needsManual: boolean;
+}
+
+/**
+ * برگهٔ بازبینی تفصیلی دانشجو — هر قلم دقیقاً طبق «ماتریس بازخورد» آزمون
+ * (`reviewMatrix`؛ نبودِ آن ⇒ پیش‌فرض `DEFAULT_REVIEW_MATRIX`) و مرحلهٔ
+ * `reviewPhaseOf` پالایش می‌شود. محتوای قلمِ غیرمجاز اصلاً از سرور بیرون نمی‌رود.
+ *
+ * نمرهٔ کل/درصد (OVERALL_FEEDBACK) هم مشمول `resultPolicy` است.
+ */
+export async function getAttemptReview(
+  userId: number,
+  attemptId: number,
+): Promise<
+  | {
+      ok: true;
+      phase: 'immediate' | 'open' | 'closed';
+      examTitle: string;
+      submittedAt: string | null;
+      needsManual: boolean;
+      overall: { score: number; maxScore: number; percentage: number; passed: boolean | null; level: LevelResult | null } | null;
+      items: ReviewItemView[];
+    }
+  | { ok: false; error: string }
+> {
+  try {
+    const student = await getStudentByUser(userId);
+    if (!student) return { ok: false, error: 'پروندهٔ دانشجو پیدا نشد.' };
+
+    const [attempt] = await db.select().from(online_exam_attempts)
+      .where(and(eq(online_exam_attempts.id, attemptId), eq(online_exam_attempts.studentId, student.id)))
+      .limit(1);
+    if (!attempt) return { ok: false, error: 'تلاش پیدا نشد.' };
+    if (attempt.status === 'IN_PROGRESS') return { ok: false, error: 'آزمون هنوز در جریان است؛ برگهٔ بازبینی پس از ارسال فعال می‌شود.' };
+
+    const [exam] = await db.select().from(online_exam_defs).where(eq(online_exam_defs.id, attempt.examId)).limit(1);
+    if (!exam) return { ok: false, error: 'آزمون پیدا نشد.' };
+
+    const phase = reviewPhaseOf({ examStatus: exam.status, endAt: exam.endAt });
+    const matrix = (exam.reviewMatrix as ReviewMatrix | null) ?? DEFAULT_REVIEW_MATRIX;
+    const resultVisible = isResultVisible(exam.resultPolicy, exam.status, attempt.status, attempt.submittedAt);
+
+    const aqs = await db.select().from(online_exam_attempt_questions)
+      .where(eq(online_exam_attempt_questions.attemptId, attemptId))
+      .orderBy(asc(online_exam_attempt_questions.order));
+
+    const items: ReviewItemView[] = aqs.map(aq => {
+      const snapshot = aq.snapshotJson as QuestionSnapshot;
+      const render = (aq.renderOptionsJson as RenderMap | null) ?? {};
+      const resolved = resolveMatchAnswer((aq.answerJson as StudentAnswer | null), render);
+      const showOwn = isReviewVisible(matrix, phase, 'OWN_ANSWER');
+      const showCorrect = isReviewVisible(matrix, phase, 'CORRECT_ANSWER');
+      const showCorrectness = isReviewVisible(matrix, phase, 'CORRECTNESS');
+      const showMarks = isReviewVisible(matrix, phase, 'MARKS');
+      const showFeedback = isReviewVisible(matrix, phase, 'FEEDBACK');
+      const showGeneral = isReviewVisible(matrix, phase, 'GENERAL_FEEDBACK');
+
+      const key = snapshot.answerKey ?? null;
+      const bodyOf = (label: string) => snapshot.options?.find(o => o.label === label)?.body ?? label;
+      let correctView: string | null = null;
+      if (showCorrect && key) {
+        if (key.kind === 'CHOICE') correctView = key.correctLabels.map(optionLabelFa).join('، ');
+        else if (key.kind === 'TEXT') correctView = key.accepted.join(' | ');
+        else if (key.kind === 'NUMERIC') correctView = `${key.accepted.join(' | ')}${key.tolerance > 0 ? ` (تلورانس ±${key.tolerance})` : ''}`;
+        else if (key.kind === 'MATCH') correctView = Object.entries(key.pairs).map(([l, v]) => `${optionLabelFa(l)} → ${v}`).join(' · ');
+        else if (key.kind === 'ORDER') correctView = key.order.map(l => `${optionLabelFa(l)} ${bodyOf(l)}`).join(' → ');
+        else correctView = null;
+      }
+
+      let ownView: string | null = null;
+      if (showOwn) {
+        const a = resolved;
+        if (!a || a.kind === 'NONE') ownView = 'بی‌پاسخ';
+        else if (a.kind === 'CHOICE') ownView = a.selected.map(optionLabelFa).join('، ') || 'بی‌پاسخ';
+        else if (a.kind === 'TEXT') ownView = a.text || 'بی‌پاسخ';
+        else if (a.kind === 'NUMERIC') ownView = a.value;
+        else if (a.kind === 'MATCH') ownView = Object.entries(a.pairs).map(([l, v]) => `${optionLabelFa(l)} → ${v}`).join(' · ') || 'بی‌پاسخ';
+        else if (a.kind === 'ORDER') ownView = a.order.map(optionLabelFa).join(' → ');
+        else if (a.kind === 'FILE') ownView = [a.text, (a.files ?? []).length ? `${(a.files ?? []).length} فایل پیوست` : ''].filter(Boolean).join(' — ') || 'بی‌پاسخ';
+        else ownView = '—';
+      }
+
+      const g = gradeQuestion({ snapshot, answer: resolved, maxScore: Number(aq.score ?? 0) });
+      const needsManual = aq.gradingStatus === 'UNGRADED' && snapshot.type !== 'DESCRIPTION';
+
+      return {
+        order: aq.order,
+        type: snapshot.type,
+        maxScore: Number(aq.score ?? 0),
+        own: ownView,
+        correct: correctView,
+        correctFlag: showCorrectness ? g.correct : undefined,
+        score: showMarks ? (aq.finalScore != null ? Number(aq.finalScore) : null) : null,
+        explanation: showFeedback ? (snapshot.explanation ?? null) : null,
+        graderComment: showGeneral ? (aq.graderComment ?? null) : null,
+        needsManual,
+      };
+    });
+
+    const showOverall = isReviewVisible(matrix, phase, 'OVERALL_FEEDBACK') && resultVisible;
+    const overall = showOverall
+      ? {
+        score: Number(attempt.score ?? 0),
+        maxScore: Number(attempt.maxScore ?? 0),
+        percentage: Number(attempt.percentage ?? 0),
+        passed: attempt.passed == null ? null : attempt.passed === 1,
+        level: asLevelResult(attempt.levelResult),
+      }
+      : null;
+
+    return {
+      ok: true,
+      phase,
+      examTitle: exam.title,
+      submittedAt: attempt.submittedAt ? attempt.submittedAt.toISOString() : null,
+      needsManual: attempt.status === 'SUBMITTED' || attempt.status === 'GRADING',
+      overall,
+      items,
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'خواندن برگهٔ بازبینی ناموفق بود.' };
+  }
 }
 
 // ─────────────────────────── رخدادها ───────────────────────────

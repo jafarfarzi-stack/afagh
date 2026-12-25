@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { isAnswerEmpty } from '@/lib/online-exam-attempt';
 import type { StudentAnswer } from '@/lib/online-exam-types';
 import ExamGuard from './ExamGuard';
+import AttemptReviewSheet from './AttemptReviewSheet';
 import { formatJalaliDateTime } from '@/lib/calendar';
 import { optionLabelFa } from '@/lib/option-labels';
 import { askConfirm } from '@/lib/ui-feedback';
@@ -393,6 +394,7 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
               {data.attempt.level && <span> · سطح: <b>{data.attempt.level.label}</b></span>}
             </p>
           )}
+          <AttemptReviewSheet attemptId={attemptId} />
         </div>
         <Link prefetch={false} href="/student/online-exams" className="block rounded-lg bg-sky-700 px-4 py-2 text-center text-sm font-bold text-white">
           بازگشت به آزمون‌ها

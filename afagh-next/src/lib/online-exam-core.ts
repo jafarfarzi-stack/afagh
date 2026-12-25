@@ -361,3 +361,22 @@ export function isReviewVisible(
   if (!matrix) return false;
   return (matrix[phase] ?? []).includes(item);
 }
+
+/**
+ * مرحلهٔ بازخورد برای برگهٔ بازبینی دانشجو:
+ *   immediate → پس از ارسال تا پایان پنجرهٔ آزمون (endAt)
+ *   open      → پس از پایان پنجره تا بسته‌شدن آزمون
+ *   closed    → پس از بسته‌شدن/آرشیو شدن آزمون
+ */
+export function reviewPhaseOf(input: {
+  examStatus: string;
+  endAt: Date | string | null;
+  now?: Date | number;
+}): 'immediate' | 'open' | 'closed' {
+  const nowT = input.now instanceof Date
+    ? input.now.getTime()
+    : (typeof input.now === 'number' ? input.now : Date.now());
+  if (input.examStatus === 'CLOSED' || input.examStatus === 'ARCHIVED') return 'closed';
+  if (input.endAt != null && nowT >= new Date(input.endAt).getTime()) return 'open';
+  return 'immediate';
+}

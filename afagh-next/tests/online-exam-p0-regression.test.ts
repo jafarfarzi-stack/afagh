@@ -9,7 +9,7 @@ import { isExamEditableStatus } from '../src/lib/online-exam-status.ts';
 import { parseQuestionImport, OPTION_LETTERS } from '../src/lib/online-exam-import.ts';
 import { parseMoodleXml } from '../src/lib/moodle-xml-import.ts';
 import { gradeAttempt, gradeQuestion } from '../src/lib/online-exam-grading.ts';
-import { pickAttemptScore } from '../src/lib/online-exam-core.ts';
+import { pickAttemptScore, reviewPhaseOf } from '../src/lib/online-exam-core.ts';
 import { parseAnswerKeyStrict } from '../src/lib/option-labels.ts';
 import { addMinutesToJalaliField, isoToJalaliField, jalaliFieldToIso } from '../src/lib/jalali-field.ts';
 
@@ -206,6 +206,27 @@ ok('سازندهٔ آزمون: مدیر فهرست بانک را اصلاً نم
 ok('UI سازنده: دکمه‌های ساخت/افزودن سؤال برای مدیر پنهان و هشدار سیاست نمایش داده می‌شود',
   /editable && !canApprove && \(\s*<div className="flex flex-wrap gap-2">/.test(examBuilder)
   && /مدیریت و مشاهدهٔ بانک سؤالات فقط برای استاد است/.test(examBuilder));
+
+console.log('\n۱۰) برگهٔ بازبینی دانشجو + نهایی‌سازی هنگام بستن آزمون');
+ok('بستن آزمون یا لغو انتشار، همهٔ تلاش‌های باز را با FORCED نهایی می‌کند',
+  (actions.match(/finalizeExamOpenAttempts\(examId, 'FORCED'\)/g) ?? []).length === 2
+  && /export async function finalizeExamOpenAttempts/.test(engineSrc));
+ok('برگهٔ بازبینی سمت سرور با ماتریس بازخورد و مرحلهٔ زمانی پالایش می‌شود',
+  /export async function getAttemptReview/.test(engineSrc)
+  && /\(exam\.reviewMatrix as ReviewMatrix \| null\) \?\? DEFAULT_REVIEW_MATRIX/.test(engineSrc)
+  && /isReviewVisible\(matrix, phase, 'OWN_ANSWER'\)/.test(engineSrc)
+  && /isReviewVisible\(matrix, phase, 'CORRECT_ANSWER'\)/.test(engineSrc)
+  && /isReviewVisible\(matrix, phase, 'GENERAL_FEEDBACK'\)/.test(engineSrc));
+ok('مسیر API برگهٔ بازبینی با نشست دانشجو و مالکیت محافظت شده است',
+  /getAttemptReview\(user\.id, attemptId\)/.test(read('src/app/api/exam/attempt/[id]/review/route.ts')));
+ok('رانر دانشجو دکمهٔ برگهٔ بازبینی دارد',
+  /AttemptReviewSheet attemptId=\{attemptId\}/.test(read('src/app/student/online-exams/attempt/[attemptId]/AttemptRunner.tsx')));
+{
+  ok('مرحلهٔ بازخورد: پیش از پایان پنجره ⇒ immediate', reviewPhaseOf({ examStatus: 'PUBLISHED', endAt: new Date(Date.now() + 3600_000) }) === 'immediate');
+  ok('مرحلهٔ بازخورد: پس از پایان پنجره ⇒ open', reviewPhaseOf({ examStatus: 'PUBLISHED', endAt: new Date(Date.now() - 3600_000) }) === 'open');
+  ok('مرحلهٔ بازخورد: آزمون بسته ⇒ closed', reviewPhaseOf({ examStatus: 'CLOSED', endAt: new Date(Date.now() - 3600_000) }) === 'closed');
+  ok('مرحلهٔ بازخورد: بدون endAt تا بسته‌شدن immediate می‌ماند', reviewPhaseOf({ examStatus: 'PUBLISHED', endAt: null }) === 'immediate');
+}
 
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
 if (fail) process.exit(1);

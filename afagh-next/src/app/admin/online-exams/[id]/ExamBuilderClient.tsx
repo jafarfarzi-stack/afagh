@@ -343,6 +343,36 @@ export default function ExamBuilderClient({
     }
   };
 
+  const closeExamAsync = async () => {
+    if (publishing) return;
+    setPublishing(true);
+    try {
+      const r = await closeExamAction(exam.id);
+      if (!r.ok) { setToast(r.error); return; }
+      setToast(r.finalized > 0 ? `آزمون بسته شد؛ ${r.finalized} تلاش باز هم خودکار نهایی شد.` : 'آزمون بسته شد.');
+      router.refresh();
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : 'بستن آزمون ناموفق بود.');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const unpublishAsync = async () => {
+    if (publishing) return;
+    setPublishing(true);
+    try {
+      const r = await unpublishExamAction(exam.id);
+      if (!r.ok) { setToast(r.error); return; }
+      setToast(r.finalized > 0 ? `انتشار لغو شد؛ ${r.finalized} تلاش باز هم خودکار نهایی شد.` : 'انتشار لغو شد.');
+      router.refresh();
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : 'لغو انتشار ناموفق بود.');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
   const handlePublishClick = () => {
     if (settingsDirty) setPublishConfirmOpen(true);
     else void publishAsync(false);
@@ -578,13 +608,13 @@ export default function ExamBuilderClient({
             </button>
           )}
           {(exam.status === 'PUBLISHED' || exam.status === 'PENDING_APPROVAL') && (
-            <button onClick={() => run(() => unpublishExamAction(exam.id), 'انتشار لغو شد.')} disabled={busy}
+            <button onClick={() => void unpublishAsync()} disabled={busy || publishing}
               className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 disabled:opacity-50">
               لغو انتشار
             </button>
           )}
           {(exam.status === 'PUBLISHED' || exam.status === 'RUNNING') && (
-            <button onClick={() => run(() => closeExamAction(exam.id), 'آزمون بسته شد.')} disabled={busy}
+            <button onClick={() => void closeExamAsync()} disabled={busy || publishing}
               className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800 disabled:opacity-50">
               بستن آزمون
             </button>

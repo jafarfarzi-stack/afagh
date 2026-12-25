@@ -24,6 +24,7 @@ import {
   type ExamSettingsInput, type PoolCandidate,
 } from '@/lib/online-exam-builder';
 import { getSetting } from '@/lib/settings';
+import { finalizeExamOpenAttempts } from '@/lib/online-exam-attempt-engine';
 import type { AnswerKey, ExamType } from '@/lib/online-exam-types';
 
 type Ok<T = Record<string, unknown>> = { ok: true } & T;
@@ -766,7 +767,7 @@ export async function publishExamAction(examId: number): Promise<Result<{ questi
   }
 }
 
-export async function unpublishExamAction(examId: number): Promise<Result> {
+export async function unpublishExamAction(examId: number): Promise<Result<{ finalized: number }>> {
   try {
     const user = await requireRole(ALLOWED);
     const exam = await loadExamForUser(user, examId);
@@ -788,9 +789,11 @@ export async function unpublishExamAction(examId: number): Promise<Result> {
       }).where(eq(online_exam_defs.id, examId));
       await auditChain(tx, user.id, 'ONLINE_EXAM_UNPUBLISH', 'online_exam_defs', examId, {});
     });
+    // ⏰ آزمون به پیش‌نویس برمی‌گردد؛ تلاش‌های باز نباید ادامه پیدا کنند.
+    const { finalized } = await finalizeExamOpenAttempts(examId, 'FORCED');
     revalidatePath('/admin/online-exams');
     revalidatePath(`/admin/online-exams/${examId}`);
-    return { ok: true };
+    return { ok: true, finalized };
   } catch (e) {
     return fail(e);
   }
@@ -832,7 +835,7 @@ export async function approveExamAction(examId: number): Promise<Result> {
   }
 }
 
-export async function closeExamAction(examId: number): Promise<Result> {
+export async function closeExamAction(examId: number): Promise<Result<{ finalized: number }>> {
   try {
     const user = await requireRole(ALLOWED);
     const exam = await loadExamForUser(user, examId);
@@ -844,9 +847,11 @@ export async function closeExamAction(examId: number): Promise<Result> {
         .where(eq(online_exam_defs.id, examId));
       await auditChain(tx, user.id, 'ONLINE_EXAM_CLOSE', 'online_exam_defs', examId, {});
     });
+    // ⏰ بستن آزمون یعنی هیچ تلاشی باز نمی‌ماند: همهٔ IN_PROGRESS با دلیل FORCED نهایی و تصحیح می‌شوند.
+    const { finalized } = await finalizeExamOpenAttempts(examId, 'FORCED');
     revalidatePath('/admin/online-exams');
     revalidatePath(`/admin/online-exams/${examId}`);
-    return { ok: true };
+    return { ok: true, finalized };
   } catch (e) {
     return fail(e);
   }
