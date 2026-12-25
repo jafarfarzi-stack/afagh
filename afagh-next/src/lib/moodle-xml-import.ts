@@ -18,7 +18,10 @@ const parser = new XMLParser({
   isArray: (name) => ['question', 'answer', 'subquestion', 'unit', 'dataset_definition'].includes(name),
   trimValues: true,
   parseTagValue: false,
-  processEntities: true,
+  // 🔒 S16: ورودی XML از استاد نامعتبر تلقی می‌شود؛ گسترش موجودیتها را خاموش
+  // می‌کنیم تا Billion Laughs / Entity Expansion حتی در حد محافظتهای داخلی
+  // fast-xml-parser رخ ندهد (Classic XXE همواره در این کتابخانه پشتیبانی نشده است).
+  processEntities: false,
 });
 
 const asArray = (v: unknown): Record<string, unknown>[] => {

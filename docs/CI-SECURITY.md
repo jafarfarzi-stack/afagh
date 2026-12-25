@@ -57,8 +57,10 @@
    `npm run security:guard` ← `scripts/security-guard.mjs` شاهدهای S01/S03/S04/S05/S06/S07/S08/S14
    را بررسی می‌کند (راز در باندل، گارد Server Actions، عدم اجرای پویا، SQL پارامتری،
    محرمانگی بانک سؤالات، یکپارچگی تلاش، هدرها و CSRF/احراز API آزمون)؛ سپس
-   `tests/arch-edge-headers.test.ts` و `tests/security-exam-headers.test.ts` اجرا می‌شوند.
-   سند ۲۰ تستی: `docs/SECURITY-TEST-CHECKLIST-20.md`.
+   `tests/arch-edge-headers.test.ts`، `tests/security-exam-headers.test.ts` و
+   `tests/security-batch2-guards.test.ts` (نگهبان کدی S09–S17) اجرا می‌شوند.
+   سند ۲۰ تستی: `docs/SECURITY-TEST-CHECKLIST-20.md`؛ پروب دینامیک نشستها:
+   `npm run security:probe` (فقط خواندنی تا `PROBE_WRITE=1` صریحاً داده نشود).
 5. **`sast-semgrep` — SAST (warn-only)** و **`trivy-scan` — HIGH/CRITICAL (warn-only)**
    برای دور نخست یافتهها را بدون قفل ناگهانی انتشار جمع‌آوری می‌کنند؛ خروجی Semgrep
    به‌صورت SARIF آپلود می‌شود.

@@ -98,10 +98,11 @@ jobs:
       - run: npm ci
       - name: گارد S01/S03/S04/S05/S06/S07/S08/S14
         run: npm run security:guard
-      - name: هدرهای امنیتی لبه و کش آزمون
+      - name: هدرهای امنیتی لبه و کش آزمون + گاردهای Batch 2
         run: |
           npx tsx tests/arch-edge-headers.test.ts
           npx tsx tests/security-exam-headers.test.ts
+          npx tsx tests/security-batch2-guards.test.ts
 
   # ── ۵) SAST — Semgrep (گزارش‌دهنده در دور نخست) ──
   # warn-only تا غربال اولیهٔ یافتهها بدون قفل ناگهانی انتشار انجام شود؛

@@ -133,9 +133,13 @@
 - **استاندارد:** ASVS v5.0.0-2.2 / A07, A10
 - **اجرا:**
   ```bash
-  for i in $(seq 1 40); do curl -s -o /dev/null -w '%{http_code} ' -X POST "$BASE/login" -d 'username=test&password=wrong'; done
+  for i in $(seq 1 26); do
+    curl -s -o /dev/null -w '%{http_code} ' -X POST "$BASE/api/verify/national-id" \
+      -H 'Content-Type: application/json' -d '{"token":"probe","value":"0000000000"}'
+  done
   ```
-- **معیار قبول:** پس از آستانه تعریف‌شده، پاسخ `429` و شمارش در Redis (با fallback حافظه‌ای) کار کند؛ `src/lib/rateLimit.ts` و `src/lib/security.ts` حفظ شوند.
+- **معیار قبول:** پس از ۲۰ تلاش در ۱۰ دقیقه به‌ازای IP (و ۸ تلاش به‌ازای سند)، پاسخ `429`؛ ورود دارای سقف IP (۱۰۰) و حساب (۵) در `src/lib/auth.ts`، OTP و بازیابی رمز در `src/lib/login-otp.ts` و `password-reset.ts`.
+- **اجرای خودکار:** `npm run security:probe` به‌صورت پیش‌فرض S15 را اجرا می‌کند.
 
 ### S16 · تزریق در واردات اکسل و Moodle XML و XSS ذخیره‌شده
 - **استاندارد:** ASVS v5.0.0-5.2, 5.3, 12.2 / A05, A06
@@ -154,6 +158,23 @@
 - **معیار قبول:** MIME/spoofing و پسوند ناامن رد، کلید خارج از الگوی `KEY_RE` رد، حجم >8MB رد و دسترسی فقط به صاحب تلاش/مراقب مجاز.
 
 ---
+
+### اجرای خودکار Batch 2 با پروب دینامیک
+
+`scripts/security-api-probe.mjs` تمام تستهای S09–S17 را در برابر یک نمونهٔ تست/استیجینگ اجرا می‌کند:
+
+```bash
+cd afagh-next
+BASE=http://127.0.0.1:8080 \
+COOKIE_STU_A='...' COOKIE_STU_B='...' COOKIE_PROF_A='...' COOKIE_ADMIN='...' \
+ATTEMPT_A=101 ATTEMPT_B=102 SECRET_STEM_B='متن محرمانه سؤال استاد B' \
+PROBE_REPORT=security-probe.json \
+npm run security:probe
+```
+
+- **پیش‌فرض فقط خواندنی است**؛ تستهای تحویل، نوشتن پاسخ، Cron و آپلود مخرب فقط با `PROBE_WRITE=1` و (برای Cron) `PROBE_ALLOW_CRON=1` اجرا می‌شوند.
+- متغیرهای نبوده به‌جای خطای کاذب `SKIP` می‌شوند.
+نگهبان کدی S09–S17 در `tests/security-batch2-guards.test.ts` در هر PR اجرا می‌شود تا این دفاعها بازگشت نکنند.
 
 ## Batch 3 — زیرساخت، بار و اثبات
 
