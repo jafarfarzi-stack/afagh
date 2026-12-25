@@ -44,31 +44,8 @@ type FieldSpec = {
 type TableSpec = { table: string; fields: FieldSpec[] };
 
 const TABLES: TableSpec[] = [
-  {
-    table: 'persons',
-    fields: [
-      { raw: 'canonicalNationalCode', enc: 'canonicalNationalCodeEnc', blind: 'canonicalNationalCodeBlindIndex', context: 'persons.canonicalNationalCode' },
-    ],
-  },
-  {
-    table: 'person_source_identities',
-    fields: [
-      { raw: 'sourceNationalCode', enc: 'sourceNationalCodeEnc', blind: 'sourceNationalCodeBlindIndex', context: 'person_source_identities.sourceNationalCode' },
-    ],
-  },
-  {
-    table: 'identity_resolution_reviews',
-    fields: [
-      { raw: 'sourceNationalCode', enc: 'sourceNationalCodeEnc', blind: 'sourceNationalCodeBlindIndex', context: 'identity_resolution_reviews.sourceNationalCode' },
-      { raw: 'candidateNationalCode', enc: 'candidateNationalCodeEnc', blind: 'candidateNationalCodeBlindIndex', context: 'identity_resolution_reviews.candidateNationalCode' },
-    ],
-  },
-  {
-    table: 'users',
-    fields: [
-      { raw: 'nationalCode', enc: 'nationalCodeEnc', blind: 'nationalCodeBlindIndex', context: 'users.nationalCode' },
-    ],
-  },
+  // users/persons/person_source_identities/identity_resolution_reviews:
+  // ستون‌های خامشان با migrationهای 0187 تا 0189 حذف شده‌اند و spec ندارند.
   {
     table: 'sanjesh_file_rows',
     fields: [
@@ -80,9 +57,8 @@ const TABLES: TableSpec[] = [
     table: 'admissions_staging',
     fields: [
       { raw: 'nationalCode', enc: 'nationalCodeEnc', blind: 'nationalCodeBlindIndex', context: 'admissions_staging.nationalCode' },
-      // mobileEnc در schema.ts هست ولی در دیتابیس پروداکشن این ستون ساخته نشده
-      // (dry-run ۲۰۲۶-۱۲-۲۴: column "mobileEnc" does not exist) — پس از افزوده‌شدن
-      // ستون با migration، این فیلد را برگردانید.
+      // ستون mobileEnc با migration ‏0190 ساخته شد؛ پس از deploy قابل backfill است
+      { raw: 'mobile', enc: 'mobileEnc', blind: null, context: 'admissions_staging.mobile' },
     ],
   },
 ];

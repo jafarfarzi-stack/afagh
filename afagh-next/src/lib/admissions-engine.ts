@@ -662,6 +662,7 @@ export async function parseAndStageSanjeshData(rawText: string, entryYear = 1405
         degreeLevelId: defaultLevel?.id || 1,
         quotaType: quota || 'NORMAL',
         mobile: mobile || null,
+        mobileEnc: mobile ? encryptPii(mobile) : null,
         status,
         onboardingStatus: 'IMPORTED',
         // 🔒 بدون دانشگاه، ردیفِ stage بعداً دانشجوی `universityId = NULL`
@@ -844,7 +845,6 @@ export async function assignStudentNumbers(
             const [person] = await tx
               .insert(persons)
               .values({
-                canonicalNationalCode: nationalCode,
                 canonicalNationalCodeEnc: encryptPii(nationalCode),
                 canonicalNationalCodeBlindIndex: blindIndex(nationalCode, PERSONS_NC_CONTEXT),
                 canonicalFirstName: user.firstName,
@@ -853,7 +853,7 @@ export async function assignStudentNumbers(
                 canonicalBirthDate: jalaliToIso(pf.birthDate) ?? null,
               })
               .onConflictDoUpdate({
-                target: persons.canonicalNationalCode,
+                target: persons.canonicalNationalCodeBlindIndex,
                 set: { canonicalFirstName: user.firstName, canonicalLastName: user.lastName, updatedAt: new Date() },
               })
               .returning({ id: persons.id });

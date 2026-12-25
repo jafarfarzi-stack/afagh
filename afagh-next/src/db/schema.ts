@@ -46,17 +46,14 @@ export const persons = pgTable('persons', {
   canonicalFirstName: varchar('canonicalFirstName', { length: 100 }),
   canonicalLastName: varchar('canonicalLastName', { length: 100 }),
   canonicalFatherName: varchar('canonicalFatherName', { length: 100 }),
-  canonicalNationalCode: varchar('canonicalNationalCode', { length: 10 }),
-  // ── PII (کد ملی) ── نسخهٔ رمزشدهٔ AES-256-GCM + شاخص کور برای جست‌وجوی برابری
-  // منبع حقیقت همچنان ستون plaintext است تا زمان cutover کامل (فاز بعد).
+  // ── PII (کد ملی) ── نسخهٔ رمزشدهٔ AES-256-GCM + شاخص کور؛ ستون خام در مهاجرت 0188 حذف شد
   canonicalNationalCodeEnc: text('canonicalNationalCodeEnc'),
   canonicalNationalCodeBlindIndex: text('canonicalNationalCodeBlindIndex'),
   canonicalBirthDate: date('canonicalBirthDate'),
   createdAt: timestamp('createdAt').defaultNow(),
   updatedAt: timestamp('updatedAt').defaultNow(),
 }, (t) => [
-  unique('uq_persons_national_code').on(t.canonicalNationalCode),
-  index('idx_persons_nc_blind').on(t.canonicalNationalCodeBlindIndex),
+  uniqueIndex('uq_persons_nc_blind_uni').on(t.canonicalNationalCodeBlindIndex).where(sql`"canonicalNationalCodeBlindIndex" IS NOT NULL`),
 ]);
 
 export const person_source_identities = pgTable('person_source_identities', {
@@ -65,7 +62,6 @@ export const person_source_identities = pgTable('person_source_identities', {
   universityId: integer('universityId').notNull().references((): AnyPgColumn => universities.id),
   studentId: integer('studentId').references((): AnyPgColumn => students.id),
   sourceStudentCode: varchar('sourceStudentCode', { length: 50 }).notNull(),
-  sourceNationalCode: varchar('sourceNationalCode', { length: 10 }),
   sourceNationalCodeEnc: text('sourceNationalCodeEnc'),
   sourceNationalCodeBlindIndex: text('sourceNationalCodeBlindIndex'),
   sourceFirstName: varchar('sourceFirstName', { length: 100 }),
@@ -84,7 +80,6 @@ export const person_source_identities = pgTable('person_source_identities', {
 }, (t) => [
   unique('uq_person_source_identity').on(t.universityId, t.sourceStudentCode),
   index('idx_person_source_identity_person').on(t.personId),
-  index('idx_person_source_identity_national').on(t.sourceNationalCode),
   index('idx_psi_source_nc_blind').on(t.sourceNationalCodeBlindIndex),
   index('idx_person_source_identity_student').on(t.studentId),
 ]);
@@ -97,10 +92,8 @@ export const identity_resolution_reviews = pgTable('identity_resolution_reviews'
   resolution: varchar('resolution', { length: 40 }).notNull(),
   matchMethod: varchar('matchMethod', { length: 60 }),
   confidence: numeric('confidence', { precision: 5, scale: 4 }),
-  sourceNationalCode: varchar('sourceNationalCode', { length: 10 }),
   sourceNationalCodeEnc: text('sourceNationalCodeEnc'),
   sourceNationalCodeBlindIndex: text('sourceNationalCodeBlindIndex'),
-  candidateNationalCode: varchar('candidateNationalCode', { length: 10 }),
   candidateNationalCodeEnc: text('candidateNationalCodeEnc'),
   candidateNationalCodeBlindIndex: text('candidateNationalCodeBlindIndex'),
   sourceStudentCode: varchar('sourceStudentCode', { length: 50 }),
@@ -447,6 +440,7 @@ export const admissions_staging = pgTable('admissions_staging', {
   userId: integer('userId').references(() => users.id),
   fullName: varchar('fullName', { length: 150 }),
   mobile: varchar('mobile', { length: 11 }),
+  mobileEnc: text('mobileEnc'),
   entryYear: integer('entryYear'),
   degreeLevelId: integer('degreeLevelId').references(() => degree_level_configs.id),
   quotaType: varchar('quotaType', { length: 50 }).default('NORMAL'),

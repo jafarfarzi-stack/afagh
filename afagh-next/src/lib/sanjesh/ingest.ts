@@ -492,6 +492,7 @@ export async function stageMatchedRows(fileId: number): Promise<{ staged: number
       profileJson: JSON.stringify({ fields: f, columns: (r.dataJson as { columns?: unknown })?.columns ?? {} }),
       fullName: r.fullName,
       mobile: f.mobile ?? null,
+      mobileEnc: f.mobile ? encryptPii(f.mobile) : null,
       studentId: prev?.studentId ?? r.studentId,
       mappedMajorId,
       // سال ورود/مقطع از خود فایل می‌آید، نه پیش‌فرض ۱۴۰۵ در موتور پذیرش
