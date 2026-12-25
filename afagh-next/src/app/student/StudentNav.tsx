@@ -139,7 +139,7 @@ export default function StudentNav({
           داشت و این‌جا یکی شد تا جای دکمه ثابت باشد). */}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen(o => !o)}
         aria-label="باز کردن منوی دانشجو"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -184,7 +184,7 @@ export default function StudentNav({
               شیتِ باقی مقصدها را باز می‌کند — دسترسی حداکثر دو کلیک (P1-1). */}
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={() => setOpen(o => !o)}
             aria-haspopup="dialog"
             aria-expanded={open}
             style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
@@ -210,10 +210,10 @@ export default function StudentNav({
         <div ref={sheetRef} className="lg:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="منوی دانشجو">
           <div className="absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} />
           <aside style={swipe.style} className="absolute top-0 inset-x-0 max-h-[82vh] overflow-y-auto rounded-b-3xl bg-white shadow-2xl flex flex-col pt-[env(safe-area-inset-top,0px)]">
-            <div {...swipe.handleProps}>
-              <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+            <div {...swipe.handleProps} className="touch-none cursor-grab active:cursor-grabbing select-none py-3.5 -mt-1">
+              <div aria-hidden className="mx-auto h-[5px] w-12 rounded-full bg-slate-400 dark:bg-slate-500" />
             </div>
-            <div className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
+            <div onTouchStart={swipe.handleProps.onTouchStart} onTouchMove={swipe.handleProps.onTouchMove} onTouchEnd={swipe.handleProps.onTouchEnd} onTouchCancel={swipe.handleProps.onTouchEnd} className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
               <p className="font-extrabold truncate text-slate-900 dark:text-white">منوی دانشجو</p>
               <div className="flex items-center gap-1.5">
                   {/* P0-4 موبایل: ورودی مرکز اعلان در شیت (پیش‌تر فقط زیر lg) */}

@@ -109,7 +109,7 @@ export default function MobilePortalNav({
           عیناً هم‌شکل با دکمهٔ شناورِ استاد/دانشجو/مدیریت. */}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen(o => !o)}
         aria-label={triggerAriaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -152,7 +152,7 @@ export default function MobilePortalNav({
                 شیتِ باقی مقاصد را باز می‌کند — دسترسی حداکثر دو کلیک (P1-1). */}
             <button
               type="button"
-              onClick={() => setOpen(true)}
+              onClick={() => setOpen(o => !o)}
               aria-haspopup="dialog"
               aria-expanded={open}
               style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
@@ -178,11 +178,11 @@ export default function MobilePortalNav({
           <div className="absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} />
           <aside style={swipe.style} className="absolute top-0 inset-x-0 max-h-[82vh] overflow-y-auto rounded-b-3xl bg-white shadow-2xl flex flex-col pt-[env(safe-area-inset-top,0px)]">
             {/* دستگیرهٔ کشیدن — نشانهٔ بصریِ «شیت»؛ کشیدن به بالا شیت را می‌بندد */}
-            <div {...swipe.handleProps}>
-              <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+            <div {...swipe.handleProps} className="touch-none cursor-grab active:cursor-grabbing select-none py-3.5 -mt-1">
+              <div aria-hidden className="mx-auto h-[5px] w-12 rounded-full bg-slate-400 dark:bg-slate-500" />
             </div>
             {/* ردیف بالا — عنوان «منوی …» + تم و خروج + بستن (ساختار یکسانِ شیت استاد/دانشجو) */}
-            <div className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
+            <div onTouchStart={swipe.handleProps.onTouchStart} onTouchMove={swipe.handleProps.onTouchMove} onTouchEnd={swipe.handleProps.onTouchEnd} onTouchCancel={swipe.handleProps.onTouchEnd} className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
               <p className="truncate font-extrabold text-slate-900 dark:text-white">{title ?? th.sheetTitle}</p>
               <div className="flex items-center gap-1.5">
                   {/* تم روشن/تیره — قاب ۴۴px هم‌اندازهٔ دکمهٔ خروج؛ خودِ دکمه با

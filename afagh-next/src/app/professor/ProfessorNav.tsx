@@ -127,7 +127,7 @@ export default function ProfessorNav({
           (قرصی با متن «منو» مثل مدیریت/دانشجو؛ جایگزین دکمهٔ ☰ نوار پایین) */}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen(o => !o)}
         aria-label="باز کردن منوی استاد"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -169,7 +169,7 @@ export default function ProfessorNav({
               شیتِ باقی مقصدها را باز می‌کند — دسترسی حداکثر دو کلیک (P1-1). */}
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={() => setOpen(o => !o)}
             aria-haspopup="dialog"
             aria-expanded={open}
             style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
@@ -197,12 +197,12 @@ export default function ProfessorNav({
             style={swipe.style}
           >
             {/* دستگیرهٔ کشیدن — نشانهٔ بصریِ «شیت»؛ کشیدن به بالا شیت را می‌بندد */}
-            <div {...swipe.handleProps}>
-              <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+            <div {...swipe.handleProps} className="touch-none cursor-grab active:cursor-grabbing select-none py-3.5 -mt-1">
+              <div aria-hidden className="mx-auto h-[5px] w-12 rounded-full bg-slate-400 dark:bg-slate-500" />
             </div>
             {/* ردیف بالا — ساختار یکسان با شیت دانشجو: عنوان «منوی استاد» +
                 دکمه‌های تم و خروج در یک سمت و × بستن در سمت دیگر. */}
-            <div className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
+            <div onTouchStart={swipe.handleProps.onTouchStart} onTouchMove={swipe.handleProps.onTouchMove} onTouchEnd={swipe.handleProps.onTouchEnd} onTouchCancel={swipe.handleProps.onTouchEnd} className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
               <p className="font-extrabold truncate text-slate-900 dark:text-white">منوی استاد</p>
               <div className="flex items-center gap-1.5">
                 {/* P0-4 موبایل: ورودی مرکز اعلان در شیت استاد (پیش‌تر فقط زیر lg) */}

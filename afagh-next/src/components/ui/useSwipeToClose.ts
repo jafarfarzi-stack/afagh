@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type TouchEvent } from 'react';
 
 /**
- * بستن شیتِ موبایل با کشیدن دستگیره به بالا (شیت‌ها از بالای صفحه باز می‌شوند):
- * شیت زیر انگشت حرکت می‌کند؛ رها شدن بعد از آستانهٔ ‎−70px‎ آن را می‌بندد و
- * کمتر از آن به جای اول برمی‌گردد. روی المان دستگیره پخش کنید:
+ * بستن شیتِ موبایل با کشیدن دستگیره (شیت‌ها از بالای صفحه باز می‌شوند):
+ * شیت در هر دو جهت زیر انگشت حرکت می‌کند؛ رها شدن بعد از آستانهٔ ۷۰px در هر
+ * جهت آن را می‌بندد و کمتر از آن به جای اول برمی‌گردد. روی المان دستگیره پخش کنید:
  *   <div {...swipe.handleProps}>…</div>
  * و روی aside: style={swipe.style}
  */
@@ -29,14 +29,14 @@ export function useSwipeToClose(open: boolean, onClose: () => void, threshold = 
   const onTouchMove = (e: TouchEvent) => {
     if (startY.current == null) return;
     const dy = (e.touches[0]?.clientY ?? startY.current) - startY.current;
-    setDragY(Math.min(0, dy));
+    setDragY(dy);
   };
   const onTouchEnd = (e: TouchEvent) => {
     const dy = startY.current == null ? 0 : (e.changedTouches[0]?.clientY ?? startY.current) - startY.current;
     startY.current = null;
     setDragging(false);
     setDragY(0);
-    if (dy < -threshold) onClose();
+    if (Math.abs(dy) > threshold) onClose();
   };
 
   const style: CSSProperties = {
@@ -53,8 +53,8 @@ export function useSwipeToClose(open: boolean, onClose: () => void, threshold = 
       onTouchCancel: onTouchEnd,
       className: 'touch-none cursor-grab active:cursor-grabbing select-none py-2.5 -mt-1',
       role: 'presentation' as const,
-      'aria-label': 'بستن منو با کشیدن به بالا',
-      title: 'برای بستن، به بالا بکشید',
+      'aria-label': 'بستن منو با کشیدن دستگیره',
+      title: 'برای بستن، دستگیره را بکشید',
     },
   };
 }

@@ -148,7 +148,7 @@ export default function AdminNav({ roles, permissions, theme, mobileTools, navLa
  <>
  {/* دکمهٔ ثابت بالا-راست (موبایل) */}
  <button
- onClick={() => setOpen(true)}
+ onClick={() => setOpen(o => !o)}
  aria-label={`باز کردن ${navLabel}`}
  aria-haspopup="dialog"
  aria-expanded={open}
@@ -206,7 +206,7 @@ export default function AdminNav({ roles, permissions, theme, mobileTools, navLa
  })}
  <button
  type="button"
- onClick={() => setOpen(true)}
+ onClick={() => setOpen(o => !o)}
  aria-haspopup="dialog"
  aria-expanded={open}
  style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
@@ -245,8 +245,8 @@ export default function AdminNav({ roles, permissions, theme, mobileTools, navLa
  lg:rounded-2xl lg:border lg:border-slate-200 lg:shadow-e1 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700`}
  >
  {/* دستگیرهٔ شیت — فقط موبایل؛ در دسکتاپ پنل سایدبار است (الگوی یکسان شیت‌ها)؛ کشیدن به بالا شیت را می‌بندد */}
- <div {...swipe.handleProps} className={`${swipe.handleProps.className} lg:hidden`}>
-   <div aria-hidden className="mx-auto h-1 w-10 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" />
+ <div {...swipe.handleProps} className="touch-none cursor-grab active:cursor-grabbing select-none py-3.5 -mt-1 lg:hidden">
+   <div aria-hidden className="mx-auto h-[5px] w-12 shrink-0 rounded-full bg-slate-400 dark:bg-slate-500" />
  </div>
  {/* هدر — نوارِ رنگیِ برند (همان توکنِ `navPanel` که مدیرِ دانشگاه تنظیم می‌کند) */}
  <div className={`${th.navPanel} flex items-center justify-between gap-2 px-3 py-2.5 border-b lg:rounded-t-[15px]`}>
