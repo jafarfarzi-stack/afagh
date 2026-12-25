@@ -702,26 +702,59 @@ async function ensureDemoUser(nc: string) {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const MAX_SESSIONS_PER_USER = 8;
 
-/** نگاشت فایل مبدأ: کد استاد → کد ملی (فقط سرور). معکوسش برای گسترش کاندیدا‌های ورود. */
-import { STAFF_NC_MAP } from '@/lib/staff-nc-map.generated';
+/**
+ * گسترش هم‌شخصیِ ورود — دیگر نقشهٔ خام کد ملی در سورس وجود ندارد:
+ *  ۱) مسیر دیتابیسی: شناسه → Blind Index کد ملی (از `users`ِ متصل به کد پرسنلی،
+ *     یا مستقیم اگر شناسه خودش کد ملی ۱۰ رقمی باشد) → همهٔ کدهای پرسنلیِ
+ *     حساب‌های با همان Blind Index.
+ *  ۲) مسیر legacy اختیاری (`staff-nc-legacy`): فایل سمت سرور اگر پیکربندی شده باشد.
+ * شناسه کد پرسنلی باشد → همهٔ کدهای همان شخص؛ شناسه کد ملی باشد → کدهای او.
+ * ورود به هر حساب همچنان رمزِ همان حساب را می‌خواهد.
+ */
+import { legacyLinkedStaffCodes, legacyNcForCode } from '@/lib/staff-nc-legacy';
 import { toEnDigits } from '@/lib/persian-search';
-const NC_TO_CODES = new Map<string, string[]>();
-for (const [code, nc] of Object.entries(STAFF_NC_MAP)) {
-  const arr = NC_TO_CODES.get(nc);
-  if (arr) arr.push(code);
-  else NC_TO_CODES.set(nc, [code]);
+
+/** فقط مسیر legacy (همگام) — برای مصرف‌کننده‌هایی که نسخهٔ async را نمی‌خواهند */
+export function linkedStaffCodes(identifier: string): string[] {
+  return legacyLinkedStaffCodes(toEnDigits(String(identifier ?? '').trim()));
 }
 
-/**
- * کدهای پرسنلیِ متصل به یک شناسه (گسترش هم‌شخصی از روی کد ملی):
- * شناسه کد پرسنلی باشد → همهٔ کدهای همان شخص؛ شناسه کد ملی باشد → کدهای او.
- * کد ملیِ دانشجویان در این نگاشت نیست (درست مثل خودِ ورود با رمز).
- */
-export function linkedStaffCodes(identifier: string): string[] {
-  const out = new Set<string>();
-  const ownNc = STAFF_NC_MAP[identifier];
-  if (ownNc) for (const c of NC_TO_CODES.get(ownNc) ?? []) out.add(c);
-  for (const c of NC_TO_CODES.get(identifier) ?? []) out.add(c);
+/** مسیر کامل: legacy + دیتابیس (Blind Index) */
+export async function linkedStaffCodesAsync(identifier: string): Promise<string[]> {
+  const clean = toEnDigits(String(identifier ?? '').trim());
+  const out = new Set<string>(legacyLinkedStaffCodes(clean));
+  if (!clean) return [...out];
+  try {
+    const blinds = new Set<string>();
+    // شناسه خودش کد ملی باشد
+    if (/^\d{10}$/.test(clean)) {
+      const b = userNcBlindIndex(clean);
+      if (b) blinds.add(b);
+    }
+    // کد ملی legacyِ همین کد پرسنلی
+    const legacyNc = legacyNcForCode(clean);
+    if (legacyNc) {
+      const b = userNcBlindIndex(legacyNc);
+      if (b) blinds.add(b);
+    }
+    // حساب‌های متصل به کد پرسنلیِ واردشده → Blind Index خودشان در دیتابیس
+    const directUsers = await db
+      .select({ blind: users.nationalCodeBlindIndex })
+      .from(staff)
+      .innerJoin(users, eq(users.id, staff.userId))
+      .where(eq(staff.staffCode, clean));
+    for (const r of directUsers) if (r.blind) blinds.add(r.blind);
+    if (blinds.size) {
+      const siblingStaff = await db
+        .select({ code: staff.staffCode })
+        .from(staff)
+        .innerJoin(users, eq(users.id, staff.userId))
+        .where(inArray(users.nationalCodeBlindIndex, [...blinds]));
+      for (const r of siblingStaff) if (r.code) out.add(r.code);
+    }
+  } catch {
+    // گسترش هم‌شخصی نباید ورود مستقیم را بشکند؛ فقط مسیر legacy برمی‌گردد
+  }
   return [...out];
 }
 
@@ -890,7 +923,7 @@ export async function login(
   // ── گسترش هم‌شخصی: اگر شناسه کدملی/کدپرسنلیِ یک نفرِ دوکده باشد،
   // حساب‌های linked او هم کاندیدا می‌شوند؛ ورود به هر حساب فقط با رمزِ همان حساب.
   // (مثلاً با کدملی 2754765824 و رمزِ 901101 وارد کارتابلِ 901101 می‌شوی.)
-  const linkedCodes = new Set(linkedStaffCodes(clean));
+  const linkedCodes = new Set(await linkedStaffCodesAsync(clean));
   if (linkedCodes.size) {
     const linked = await db
       .select({ user: users })

@@ -3,7 +3,7 @@ import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { and, asc, desc, eq, gt, inArray } from 'drizzle-orm';
 import { db } from '@/db';
 import { roles, sessions, staff, students, user_roles, users, verification_otps } from '@/db/schema';
-import { hashPassword, linkedStaffCodes, sha256 } from '@/lib/auth';
+import { hashPassword, linkedStaffCodesAsync, sha256 } from '@/lib/auth';
 import { appendAudit } from '@/lib/audit';
 import { createLogger } from '@/lib/logger';
 import { checkNewPassword, PASSWORD_MIN_LENGTH_STAFF, PASSWORD_MIN_LENGTH_STUDENT } from '@/lib/password-policy';
@@ -56,7 +56,7 @@ export async function resolveCandidates(identifier: string) {
   const seen = new Set<number>();
   const cands: Array<typeof users.$inferSelect> = [];
 
-  const staffCodes = [...new Set([clean, ...linkedStaffCodes(clean)])];
+  const staffCodes = [...new Set([clean, ...(await linkedStaffCodesAsync(clean))])];
   const byStaff = await db
     .select({ user: users })
     .from(staff)
