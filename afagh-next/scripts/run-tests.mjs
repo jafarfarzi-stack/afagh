@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const requireCjs = createRequire(import.meta.url);
@@ -149,12 +149,18 @@ const MAX_CAPTURE = 32 * 1024 * 1024;
 function runOne(file, extraArgs, timeoutMs, tsxCli) {
   return new Promise((resolve) => {
     const started = Date.now();
-    const child = spawn(process.execPath, [tsxCli, ...extraArgs, file], {
+    // پرچم‌های `--import` متعلق به node است؛ tsx-cli آن‌ها را به پروسهٔ فرزندش منتقل
+    // نمی‌کند، پس از NODE_OPTIONS می‌فرستیم تا stub (server-only) در همهٔ لایه‌ها اعمال شود.
+    const isImportPair = extraArgs[0] === '--import';
+    const importFromEnv = isImportPair
+      ? `--import=${pathToFileURL(path.resolve(ROOT, extraArgs[1])).href}`
+      : '';
+    const child = spawn(process.execPath, [tsxCli, ...(isImportPair ? [] : extraArgs), file], {
       cwd: ROOT,
       shell: false,
       windowsHide: true,
       detached: process.platform !== 'win32',
-      env: process.env,
+      env: { ...process.env, NODE_OPTIONS: [process.env.NODE_OPTIONS, importFromEnv].filter(Boolean).join(' ') },
     });
     let stdout = '';
     let stderr = '';

@@ -487,19 +487,22 @@ const deskSrc = read('src/app/admin/finance/desk/page.tsx');
 const permSrc = read('src/app/admin/permissions/AdminPermissionsClient.tsx');
 const studentSrc = read('src/app/admin/finance/student/[id]/page.tsx');
 
-const deskHeaderMatch = /<div className="[^"]*cartable-header[^"]*"[^>]*>([\s\S]*?)<form/.exec(deskSrc);
-ok(!!deskHeaderMatch && !deskHeaderMatch[1].includes('text-emerald-50/90') && /text-slate-700/.test(deskHeaderMatch[1]),
-  'پاراگراف هدف در بنر .cartable-headerِ /admin/finance/desk به توکن خوانای text-slate-700 اصلاح شده است');
+// سربرگ desk به SubHeader مهاجرت کرده است (c60e9efc) — بنر گرادیانی .cartable-header دیگر نیست؛
+// به‌جای آن SubHeader با توکن‌های خوانای تم رندر می‌شود و text-emerald-50/90 نباید باشد.
+const deskHeaderMatch = /<SubHeader[\s\S]*?<form/.exec(deskSrc);
+ok(!!deskHeaderMatch && !deskSrc.includes('text-emerald-50/90') && !deskSrc.includes('cartable-header'),
+  'سربرگ /admin/finance/desk با SubHeader است و text-emerald-50/90 ندارد');
 
 for (const [name, src] of [['desk', deskSrc], ['permissions', permSrc], ['student/[id]', studentSrc]] as const) {
   ok(!src.includes('text-white/85'), `هیچ رخداد text-white/85 در فایل ${name} باقی نمانده است`);
 }
 
 // تمام رخدادهای text-emerald-50/90 در کل ۳ فایل: اگر داخل cartable-header هستند باید آبشار آن‌ها را خوانا کند
-ok(!!deskHeaderMatch, 'بلوک سربرگ desk برای آزمون پیدا شد');
-const permBanner = /<div className="cartable-header[^"]*"[\s\S]*?<\/button>\s*<\/div>/.exec(permSrc)?.[0] ?? '';
-ok(permBanner.includes('bg-indigo-600') && /<span className="text-white">\+ تعریف نقش سازمانی جدید<\/span>/.test(permBanner),
-  'دکمهٔ bg-indigo-600 در permissions دارای span با text-white صریح است و هوور آن از آستانهٔ ۴٫۵ خارج نمی‌شود');
+ok(!!deskHeaderMatch, 'بلوک سربرگ desk (SubHeader) برای آزمون پیدا شد');
+// permissions هم به SubHeader مهاجرت کرده: دکمهٔ «تعریف نقش جدید» اکشنِ tone=primary است
+// (متن سفید روی bg-indigo-600 داخل خود SubHeader رندر می‌شود و span دستی لازم نیست).
+ok(permSrc.includes('<SubHeader') && permSrc.includes("fullLabel: '+ تعریف نقش سازمانی جدید'") && permSrc.includes("tone: 'primary'"),
+  'دکمهٔ تعریف نقش در permissions اکشن primaryِ SubHeader است');
 
 const switcherStart = studentSrc.indexOf('<div className="flex overflow-hidden');
 const switcherEnd = studentSrc.indexOf('نوع ب', switcherStart);
