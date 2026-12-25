@@ -11,6 +11,7 @@
 import { shuffleWithSeed } from '@/lib/online-exam-core';
 import { parseLevelCuts } from '@/lib/online-exam-levels';
 import { toGregorian, toJalali } from '@/lib/calendar';
+import { EXAM_TYPES } from '@/lib/online-exam-types';
 import type {
   AnswerKey, DeliveryMode, ExamType, GradingMethod, GradingMode, LevelCut, LockdownLevel,
   QuestionBehaviour, QuestionOption, QuestionSnapshot, QuestionType, ResultPolicy,
@@ -106,6 +107,68 @@ export interface ExamSettingsResult {
   endAt: Date | null;
   /** برش‌های پاک‌سازی‌شده — همین مقدار باید ذخیره شود (نه ورودی خام). */
   levelCuts: LevelCut[];
+}
+
+/** زمان شروع ذخیره‌شده در جدول برنامه‌ریزی (schedules با scheduleType='EXAM') → متن شمسی. */
+export function plannedStartText(examDate: string | null | undefined, startTime: string | null | undefined): string | null {
+  if (!examDate || !startTime) return null;
+  const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(examDate));
+  const t = /^(\d{1,2}):(\d{2})/.exec(String(startTime));
+  if (!d || !t) return null;
+  const j = toJalali(Number(d[1]), Number(d[2]), Number(d[3]));
+  return `${j.jy}/${pad2(j.jm)}/${pad2(j.jd)} ${pad2(Number(t[1]))}:${t[2]}`;
+}
+
+/** انواع آزمون رسمیِ پیش‌فرض (قابل تغییر از تنظیمات مدیر) — یک‌بار، هم‌زمان و با پایان خودکار از مدت. */
+export const DEFAULT_FORMAL_EXAM_TYPES = ['FINAL', 'MIDTERM'] as const;
+
+/** رشتهٔ تنظیمات («FINAL,MIDTERM» یا «پایان‌ترم») → فهرست کدهای معتبر نوع آزمون. */
+export function parseFormalExamTypes(raw: string | null | undefined): ExamType[] {
+  const valid = new Set<string>(EXAM_TYPES);
+  const out: ExamType[] = [];
+  for (const token of String(raw ?? '').split(/[,،;|\s]+/).map(s => s.trim()).filter(Boolean)) {
+    const upper = token.toUpperCase();
+    if (valid.has(upper)) {
+      if (!out.includes(upper as ExamType)) out.push(upper as ExamType);
+      continue;
+    }
+    // پذیرش نام فارسی نوع آزمون هم بی‌ضرر است
+    const faMap: Record<string, ExamType> = {
+      'کوییز': 'QUIZ', 'میان‌ترم': 'MIDTERM', 'پایان‌ترم': 'FINAL', 'جبرانی': 'MAKEUP',
+      'تعیین سطح': 'PLACEMENT', 'تمرینی': 'PRACTICE', 'جامع': 'COMPREHENSIVE', 'مهارتی': 'SKILLS',
+    };
+    const mapped = faMap[token];
+    if (mapped && !out.includes(mapped)) out.push(mapped);
+  }
+  return out;
+}
+
+/** آیا این نوع آزمون مشمول قواعد قفل (رسمی) است؟ */
+export function isFormalExamType(
+  examType: string,
+  formalTypes: readonly string[] = DEFAULT_FORMAL_EXAM_TYPES,
+): boolean {
+  return formalTypes.includes(examType);
+}
+
+/** برای آزمون‌های رسمی، تلاش/شیوهٔ تحویل/زمان پایان را بر اساس قواعد ثابت نرمال می‌کند. */
+export function normalizeFormalExamSettings(
+  input: ExamSettingsInput,
+  formalTypes: readonly string[] = DEFAULT_FORMAL_EXAM_TYPES,
+): ExamSettingsInput {
+  if (!isFormalExamType(input.examType, formalTypes)) return input;
+  const startAt = parseJalaliDateTime(input.startAtText);
+  const duration = Number(input.durationMinutes);
+  let endAtText = input.endAtText;
+  if (startAt && Number.isFinite(duration) && duration > 0) {
+    endAtText = formatJalaliInput(new Date(startAt.getTime() + duration * 60_000));
+  }
+  return {
+    ...input,
+    attemptsAllowed: 1,
+    deliveryMode: 'SCHEDULED',
+    endAtText,
+  };
 }
 
 export function validateExamSettings(input: ExamSettingsInput): ExamSettingsResult {

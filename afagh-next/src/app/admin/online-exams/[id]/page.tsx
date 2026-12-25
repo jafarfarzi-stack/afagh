@@ -4,11 +4,12 @@ import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   academic_terms, course_offerings, courses, departments, online_exam_pool_rules, online_exam_questions,
-  online_exam_sections, question_bank_items, question_bank_options,
+  online_exam_sections, question_bank_items, question_bank_options, schedules,
 } from '@/db/schema';
+import { getSetting } from '@/lib/settings';
 import { getStaffByUser, requireRole } from '@/lib/auth';
 import { ALLOWED, examContentLockedForPrivileged, isPrivileged, loadExamForUser, resolveExamUniversityId } from '@/lib/online-exam-access';
-import { formatJalaliInput } from '@/lib/online-exam-builder';
+import { formatJalaliInput, parseFormalExamTypes, plannedStartText } from '@/lib/online-exam-builder';
 import { normalizeLevelCuts } from '@/lib/online-exam-levels';
 import { groupConsecutiveByCourse, isMergedOfferingKey } from '@/lib/online-exam-copy-core';
 import type { ReviewMatrix } from '@/lib/online-exam-types';
@@ -87,6 +88,17 @@ export default async function ExamBuilderPage({ params, searchParams }: {
   // دانشگاهِ مؤثر (fallback به ارائه) — نه ستون خامِ آزمون؛ وگرنه آزمون‌های
   // قدیمی با universityId=NULL کل بانک سایر دانشگاه‌ها را نشان می‌دهند.
   const examUniversityId = await resolveExamUniversityId(exam);
+
+  // زمان برنامه‌ریزی‌شدهٔ امتحان این درس (schedules.scheduleType='EXAM') + سیاست‌های قفل از تنظیمات مدیر
+  const [plannedSlot] = await db
+    .select({ examDate: schedules.examDate, startTime: schedules.startTime })
+    .from(schedules)
+    .where(and(eq(schedules.offeringId, exam.offeringId), eq(schedules.scheduleType, 'EXAM')))
+    .orderBy(asc(schedules.id))
+    .limit(1);
+  const plannedStart = plannedStartText(plannedSlot?.examDate, plannedSlot?.startTime);
+  const formalTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_FORMAL_TYPES'));
+  const planningTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_PLANNING_TYPES'));
 
   // فهرست دروس (همراه کد گروه) برای پیشنهاد کد درسِ قابل تایپ در موتور طرح سؤال
   const courseRows = await db
@@ -302,6 +314,9 @@ export default async function ExamBuilderPage({ params, searchParams }: {
       canApprove={isPrivileged(user)}
       contentLocked={contentLocked}
       canPreview={!isPrivileged(user)}
+      formalTypes={formalTypes}
+      planningTypes={planningTypes}
+      plannedStart={plannedStart}
       exam={{
         id: exam.id,
         title: exam.title,

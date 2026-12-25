@@ -83,8 +83,21 @@ function isoToJalaliField(iso: string): { date: string; time: string } {
   };
 }
 
+/** افزودن دقیقه به «تاریخ/ساعت شمسی» (برای پایان خودکار = شروع + مدت) */
+function addMinutesToJalaliField(date: string, time: string, minutes: number): { date: string; time: string } | null {
+  const iso = jalaliFieldToIso(date, time);
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
+  if (!m || !Number.isFinite(minutes) || minutes <= 0) return null;
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])));
+  dt.setUTCMinutes(dt.getUTCMinutes() + Math.round(minutes));
+  const j = toJalali(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  return { date: `${j.jy}/${p2(j.jm)}/${p2(j.jd)}`, time: `${p2(dt.getUTCHours())}:${p2(dt.getUTCMinutes())}` };
+}
+
 export default function ExamBuilderClient({
   exam, sections, questions, pools, bank, courses, canApprove, contentLocked, canPreview = true,
+  formalTypes = ['FINAL', 'MIDTERM'], planningTypes = ['FINAL'], plannedStart = null,
 }: {
   exam: ExamProp; sections: SectionProp[]; questions: QuestionProp[];
   pools: PoolProp[]; bank: BankProp[];
@@ -92,6 +105,12 @@ export default function ExamBuilderClient({
   canApprove: boolean; contentLocked?: boolean;
   /** پیش‌نمایشِ دانشجو ابزارِ طراحیِ استاد است؛ برای مدیر/کارشناس پنهان می‌شود. */
   canPreview?: boolean;
+  /** انواع آزمون رسمی (قفل: یک‌بار، هم‌زمان، پایان خودکار) — از تنظیمات مدیر. */
+  formalTypes?: string[];
+  /** انواع آزمونی که زمان شروعشان از جدول برنامه‌ریزی خوانده و قفل می‌شود. */
+  planningTypes?: string[];
+  /** زمان شروع برنامه‌ریزی‌شدهٔ این درس (شمسی: YYYY/MM/DD HH:mm) یا null. */
+  plannedStart?: string | null;
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
@@ -148,6 +167,32 @@ export default function ExamBuilderClient({
   const [startTime, setStartTime] = useState(splitJalaliDateTime(exam.startAtText).time);
   const [endDate, setEndDate] = useState(splitJalaliDateTime(exam.endAtText).date);
   const [endTime, setEndTime] = useState(splitJalaliDateTime(exam.endAtText).time);
+
+  // ── قواعد آزمون رسمی و زمان برنامه‌ریزی‌شده (تنظیمات مدیر) ──
+  const isFormalExam = formalTypes.includes(f.examType);
+  const plannedParts = plannedStart ? plannedStart.trim().split(/\s+/) : null;
+  const planned = plannedParts && plannedParts.length >= 2 ? { date: plannedParts[0]!, time: plannedParts[1]! } : null;
+  const usesPlanningTime = planningTypes.includes(f.examType) && planned != null;
+  const lockStart = usesPlanningTime;
+  const lockEnd = isFormalExam || usesPlanningTime;
+  const effStartDate = lockStart ? planned!.date : startDate;
+  const effStartTime = lockStart ? planned!.time : startTime;
+  const autoEnd = lockEnd
+    ? addMinutesToJalaliField(effStartDate, effStartTime, Number(normalizeDigits(f.durationMinutes)))
+    : null;
+  const effEndDate = autoEnd ? autoEnd.date : endDate;
+  const effEndTime = autoEnd ? autoEnd.time : endTime;
+
+  const changeExamType = (value: string) => {
+    setF(prev => {
+      const formal = formalTypes.includes(value);
+      return {
+        ...prev,
+        examType: value,
+        ...(formal ? { attemptsAllowed: '1', deliveryMode: 'SCHEDULED' } : {}),
+      };
+    });
+  };
   // نمایش صعودی (A1 → C2)؛ ذخیره‌سازی در سرور همچنان نرمال‌شده (نزولی) می‌ماند.
   const [levels, setLevels] = useState<LevelCut[]>(
     () => [...(exam.levelCuts ?? [])].sort((a, b) => a.minPercent - b.minPercent),
@@ -210,16 +255,16 @@ export default function ExamBuilderClient({
       title: f.title,
       description: f.description,
       examType: f.examType as ExamType,
-      deliveryMode: f.deliveryMode as ExamSettingsInput['deliveryMode'],
+      deliveryMode: (isFormalExam ? 'SCHEDULED' : f.deliveryMode) as ExamSettingsInput['deliveryMode'],
       structureMode: f.structureMode as ExamSettingsInput['structureMode'],
       gradingMode: f.gradingMode as ExamSettingsInput['gradingMode'],
       questionBehaviour: f.questionBehaviour as ExamSettingsInput['questionBehaviour'],
       gradingMethod: f.gradingMethod as ExamSettingsInput['gradingMethod'],
-      startAtText: `${startDate.trim()} ${startTime.trim()}`.trim(),
-      endAtText: `${endDate.trim()} ${endTime.trim()}`.trim(),
+      startAtText: `${effStartDate.trim()} ${effStartTime.trim()}`.trim(),
+      endAtText: `${effEndDate.trim()} ${effEndTime.trim()}`.trim(),
       durationMinutes: Number(f.durationMinutes),
       graceSeconds: Number(f.graceSeconds),
-      attemptsAllowed: Number(f.attemptsAllowed),
+      attemptsAllowed: isFormalExam ? 1 : Number(f.attemptsAllowed),
       passScore: f.passScore.trim() === '' ? null : Number(f.passScore),
       shuffleQuestions: f.shuffleQuestions,
       shuffleOptions: f.shuffleOptions,
@@ -475,6 +520,15 @@ export default function ExamBuilderClient({
       {step === 0 && (
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="border-b border-slate-100 pb-2 font-black text-slate-900">تنظیمات آزمون</h2>
+        <p className="mt-2 text-2xs leading-5 text-slate-500">
+          انواع آزمون رسمی: <b>{formalTypes.map(t => EXAM_TYPE_LABELS[t] ?? t).join('، ') || '—'}</b>
+          {' '}· زمان از برنامه‌ریزی: <b>{planningTypes.map(t => EXAM_TYPE_LABELS[t] ?? t).join('، ') || '—'}</b>
+          {canApprove && (
+            <Link prefetch={false} href="/admin/settings" className="mr-2 font-bold text-sky-700 hover:underline">
+              تغییر در تنظیمات مدیر (آزمون آنلاین) ←
+            </Link>
+          )}
+        </p>
           <div className="pt-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <label className="block text-2xs font-bold text-slate-600 md:col-span-2">
@@ -490,14 +544,15 @@ export default function ExamBuilderClient({
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             نوع آزمون
-            <select value={f.examType} onChange={e => setF({ ...f, examType: e.target.value })} disabled={!editable}
+            <select value={f.examType} onChange={e => changeExamType(e.target.value)} disabled={!editable}
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100">
               {Object.entries(EXAM_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
+            {isFormalExam && <span className="mt-1 block text-2xs font-normal text-amber-700">آزمون رسمی: یک‌بار، هم‌زمان و پایان خودکار از مدت.</span>}
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             شیوهٔ تحویل
-            <select value={f.deliveryMode} onChange={e => setF({ ...f, deliveryMode: e.target.value })} disabled={!editable}
+            <select value={isFormalExam ? 'SCHEDULED' : f.deliveryMode} onChange={e => setF({ ...f, deliveryMode: e.target.value })} disabled={!editable || isFormalExam}
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100">
               {Object.entries(DELIVERY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
@@ -519,47 +574,56 @@ export default function ExamBuilderClient({
           <div className="block text-2xs font-bold text-slate-600">
             شروع آزمون (شمسی)
             <JalaliDateTimeInput
-              value={jalaliFieldToIso(startDate, startTime)}
+              value={jalaliFieldToIso(effStartDate, effStartTime)}
               onChange={v => {
                 const p = isoToJalaliField(v);
                 setStartDate(p.date);
                 setStartTime(p.time);
               }}
-              disabled={!editable}
-              showPicker={true}
+              disabled={!editable || lockStart}
+              showPicker={!lockStart}
               placeholder="1405/10/20 09:00"
               className="mt-1"
             />
+            {lockStart
+              ? <span className="mt-1 block text-2xs font-normal text-sky-700">از جدول برنامه‌ریزی خوانده شد و قابل تغییر نیست.</span>
+              : planningTypes.includes(f.examType) && !planned
+                ? <span className="mt-1 block text-2xs font-normal text-amber-700">در جدول برنامه‌ریزی برای این درس زمان ثبت نشده؛ موقتاً دستی است.</span>
+                : null}
           </div>
           <div className="block text-2xs font-bold text-slate-600">
             پایان آزمون (شمسی)
             <JalaliDateTimeInput
-              value={jalaliFieldToIso(endDate, endTime)}
+              value={jalaliFieldToIso(effEndDate, effEndTime)}
               onChange={v => {
                 const p = isoToJalaliField(v);
                 setEndDate(p.date);
                 setEndTime(p.time);
               }}
-              disabled={!editable}
-              showPicker={true}
+              disabled={!editable || lockEnd}
+              showPicker={!lockEnd}
               placeholder="1405/10/20 11:00"
               className="mt-1"
             />
+            {lockEnd && <span className="mt-1 block text-2xs font-normal text-sky-700">خودکار: شروع + مدت آزمون (قابل تغییر نیست).</span>}
           </div>
           <label className="block text-2xs font-bold text-slate-600">
             مدت (دقیقه)
             <input value={f.durationMinutes} onChange={e => setF({ ...f, durationMinutes: e.target.value })} disabled={!editable} inputMode="numeric"
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
           </label>
-          <label className="block text-2xs font-bold text-slate-600" title="زمان اضافه برای قطعی اینترنت/ارسال پاسخ‌ها پس از پایان آزمون (به ثانیه). در این مدت سامانه ارسال را می‌پذیرد.">
-            مهلت شبکه (ثانیه)
-            <input value={f.graceSeconds} title="مثلاً ۱۲۰ یعنی ۲ دقیقه بعد از پایان فرصت ارسال وجود دارد" onChange={e => setF({ ...f, graceSeconds: e.target.value })} disabled={!editable} inputMode="numeric"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
-          </label>
+          {canApprove && (
+            <label className="block text-2xs font-bold text-slate-600" title="زمان اضافه برای قطعی اینترنت/ارسال پاسخ‌ها پس از پایان آزمون (به ثانیه). در این مدت سامانه ارسال را می‌پذیرد.">
+              مهلت شبکه (ثانیه) <span className="font-normal text-slate-400">(فقط مدیر)</span>
+              <input value={f.graceSeconds} title="مثلاً ۱۲۰ یعنی ۲ دقیقه بعد از پایان فرصت ارسال وجود دارد" onChange={e => setF({ ...f, graceSeconds: e.target.value })} disabled={!editable} inputMode="numeric"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
+            </label>
+          )}
           <label className="block text-2xs font-bold text-slate-600">
             تعداد تلاش
-            <input value={f.attemptsAllowed} onChange={e => setF({ ...f, attemptsAllowed: e.target.value })} disabled={!editable} inputMode="numeric"
+            <input value={isFormalExam ? '1' : f.attemptsAllowed} onChange={e => setF({ ...f, attemptsAllowed: e.target.value })} disabled={!editable || isFormalExam} inputMode="numeric"
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
+            {isFormalExam && <span className="mt-1 block text-2xs font-normal text-amber-700">برای آزمون‌های رسمی همیشه یک‌بار.</span>}
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             نمرهٔ قبولی (از ۲۰)
@@ -585,13 +649,15 @@ export default function ExamBuilderClient({
               {Object.entries(RESULT_POLICY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </label>
-          <label className="block text-2xs font-bold text-slate-600">
-            جزء کارنامه (فعلاً فقط گزارش)
-            <select value={f.gradeComponent} onChange={e => setF({ ...f, gradeComponent: e.target.value })} disabled={!editable}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100">
-              {Object.entries(GRADE_COMPONENT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </label>
+          {canApprove && (
+            <label className="block text-2xs font-bold text-slate-600">
+              جزء کارنامه (فعلاً فقط گزارش) <span className="font-normal text-slate-400">(فقط مدیر)</span>
+              <select value={f.gradeComponent} onChange={e => setF({ ...f, gradeComponent: e.target.value })} disabled={!editable}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100">
+                {Object.entries(GRADE_COMPONENT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+          )}
           <label className="block text-2xs font-bold text-slate-600">
             روش نمرهٔ تلاش‌ها
             <select value={f.gradingMethod} onChange={e => setF({ ...f, gradingMethod: e.target.value })} disabled={!editable}

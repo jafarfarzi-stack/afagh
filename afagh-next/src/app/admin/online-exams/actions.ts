@@ -9,7 +9,7 @@ import { db } from '@/db';
 import {
   academic_terms, course_offerings, courses, online_exam_attempts, online_exam_defs, online_exam_offerings,
   online_exam_pool_rules,
-  online_exam_questions, online_exam_sections, question_bank_items, question_bank_options,
+  online_exam_questions, online_exam_sections, question_bank_items, question_bank_options, schedules,
 } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
 import { ALLOWED, PRIVILEGED, examContentLockedForPrivileged, isPrivileged, loadExamForUser, offeringOfProfessor, resolveExamUniversityId } from '@/lib/online-exam-access';
@@ -19,9 +19,11 @@ import { canTransitionExamStatus, isExamEditableStatus } from '@/lib/online-exam
 import { copyTargetError, remapPoolGroupId, remapSectionId } from '@/lib/online-exam-copy-core';
 import { normalizeBankQuestion, type BankQuestionInput } from '@/lib/question-bank-core';
 import {
-  buildQuestionSnapshot, parseJalaliDateTime, pickPoolCandidates, poolEligible,
-  publishReadiness, validateExamSettings, type ExamSettingsInput, type PoolCandidate,
+  buildQuestionSnapshot, formatJalaliInput, normalizeFormalExamSettings, parseFormalExamTypes, parseJalaliDateTime,
+  pickPoolCandidates, plannedStartText, poolEligible, publishReadiness, validateExamSettings,
+  type ExamSettingsInput, type PoolCandidate,
 } from '@/lib/online-exam-builder';
+import { getSetting } from '@/lib/settings';
 import type { AnswerKey, ExamType } from '@/lib/online-exam-types';
 
 type Ok<T = Record<string, unknown>> = { ok: true } & T;
@@ -126,43 +128,69 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
     const exam = await loadExamForUser(user, examId);
     assertEditable(exam.status);
 
-    const v = validateExamSettings(input);
+    const formalTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_FORMAL_TYPES'));
+    const planningTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_PLANNING_TYPES'));
+    let effectiveInput: ExamSettingsInput = input;
+    if (planningTypes.includes(input.examType)) {
+      // زمان شروع از جدول برنامه‌ریزی امتحانات همان درس (schedules.scheduleType='EXAM')
+      const [slot] = await db.select({ examDate: schedules.examDate, startTime: schedules.startTime })
+        .from(schedules)
+        .where(and(eq(schedules.offeringId, exam.offeringId), eq(schedules.scheduleType, 'EXAM')))
+        .limit(1);
+      const planned = plannedStartText(slot?.examDate, slot?.startTime);
+      if (planned) {
+        effectiveInput = { ...effectiveInput, startAtText: planned, endAtText: '' };
+        if (!formalTypes.includes(input.examType)) {
+          const start = parseJalaliDateTime(planned);
+          const dur = Number(input.durationMinutes);
+          if (start && Number.isFinite(dur) && dur > 0) {
+            effectiveInput = {
+              ...effectiveInput,
+              endAtText: formatJalaliInput(new Date(start.getTime() + dur * 60_000)),
+            };
+          }
+        }
+      }
+    }
+    const normalized = normalizeFormalExamSettings(effectiveInput, formalTypes);
+    const v = validateExamSettings(normalized);
     if (!v.ok) return { ok: false, error: v.errors.join(' ') };
 
     await db.transaction(async (tx) => {
       await tx.update(online_exam_defs).set({
-        title: input.title.trim(),
-        description: (input.description ?? '').trim() || null,
-        examType: input.examType,
-        deliveryMode: input.deliveryMode,
-        structureMode: input.structureMode,
-        gradingMode: input.gradingMode,
-        questionBehaviour: input.questionBehaviour,
-        gradingMethod: input.gradingMethod,
+        title: normalized.title.trim(),
+        description: (normalized.description ?? '').trim() || null,
+        examType: normalized.examType,
+        deliveryMode: normalized.deliveryMode,
+        structureMode: normalized.structureMode,
+        gradingMode: normalized.gradingMode,
+        questionBehaviour: normalized.questionBehaviour,
+        gradingMethod: normalized.gradingMethod,
         startAt: v.startAt,
         endAt: v.endAt,
-        durationMinutes: Math.round(input.durationMinutes),
-        graceSeconds: Math.round(input.graceSeconds),
-        attemptsAllowed: Math.round(input.attemptsAllowed),
-        passScore: input.passScore == null ? null : String(input.passScore),
-        shuffleQuestions: input.shuffleQuestions ? 1 : 0,
-        shuffleOptions: input.shuffleOptions ? 1 : 0,
-        questionsPerPage: Math.round(input.questionsPerPage),
-        allowBackwardNav: input.allowBackwardNav ? 1 : 0,
-        allowReviewBeforeSubmit: input.allowReviewBeforeSubmit ? 1 : 0,
-        lockdownLevel: input.lockdownLevel,
-        webcamRequired: input.webcamRequired ? 1 : 0,
-        requireProctor: input.lockdownLevel === 'NONE' ? 0 : 1,
-        resultPolicy: input.resultPolicy,
-        reviewPolicy: input.reviewPolicy,
-        reviewMatrix: input.reviewMatrix,
-        gradeComponent: input.gradeComponent,
-        requireEduApproval: input.requireEduApproval ? 1 : 0,
+        durationMinutes: Math.round(normalized.durationMinutes),
+        // مهلت شبکه و جزء کارنامه فقط توسط مدیر/کارشناس ارشد قابل تغییر است
+        graceSeconds: isPrivileged(user) ? Math.round(normalized.graceSeconds) : exam.graceSeconds,
+        attemptsAllowed: Math.round(normalized.attemptsAllowed),
+        passScore: normalized.passScore == null ? null : String(normalized.passScore),
+        shuffleQuestions: normalized.shuffleQuestions ? 1 : 0,
+        shuffleOptions: normalized.shuffleOptions ? 1 : 0,
+        questionsPerPage: Math.round(normalized.questionsPerPage),
+        allowBackwardNav: normalized.allowBackwardNav ? 1 : 0,
+        allowReviewBeforeSubmit: normalized.allowReviewBeforeSubmit ? 1 : 0,
+        lockdownLevel: normalized.lockdownLevel,
+        webcamRequired: normalized.webcamRequired ? 1 : 0,
+        requireProctor: normalized.lockdownLevel === 'NONE' ? 0 : 1,
+        resultPolicy: normalized.resultPolicy,
+        reviewPolicy: normalized.reviewPolicy,
+        reviewMatrix: normalized.reviewMatrix,
+        gradeComponent: isPrivileged(user) ? normalized.gradeComponent : exam.gradeComponent,
+        requireEduApproval: normalized.requireEduApproval ? 1 : 0,
         levelCuts: v.levelCuts.length ? v.levelCuts : null,
         updatedAt: new Date(),
       }).where(eq(online_exam_defs.id, examId));
       await auditChain(tx, user.id, 'ONLINE_EXAM_SETTINGS', 'online_exam_defs', examId, {
-        title: input.title.trim(), lockdownLevel: input.lockdownLevel,
+        title: normalized.title.trim(), lockdownLevel: normalized.lockdownLevel,
       });
     });
 

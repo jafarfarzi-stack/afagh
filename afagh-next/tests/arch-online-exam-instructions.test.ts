@@ -28,7 +28,7 @@ const authoringLib = read('src/lib/online-exam-authoring.ts');
 
 console.log('\n۱) توضیحات آزمون (جدای از راهنمای تک‌تک سؤال‌ها)');
 ok('پارس «توضیحات» در ورودی تنظیمات آزمون', /description\?: string/.test(settings));
-ok('ذخیرهٔ description در saveExamSettingsAction', /description: \(input\.description \?\? ''\)\.trim\(\) \|\| null/.test(actions));
+ok('ذخیرهٔ description در saveExamSettingsAction', /description: \(normalized\.description \?\? ''\)\.trim\(\) \|\| null/.test(actions));
 ok('اکشن مستقل ذخیرهٔ توضیحات از موتور طرح سؤال', /export async function saveExamInstructionsAction/.test(actions));
 ok('صفحهٔ سازنده description را از سرور می‌گیرد', /description: exam\.description/.test(examPage));
 ok('موتور طرح سؤال پس از سؤال‌ها «آیا توضیحی هست؟» می‌پرسد',
@@ -76,6 +76,32 @@ ok('پیش‌فرض ماتریس بازخورد تعریف و استفاده ش�
   /DEFAULT_REVIEW_MATRIX/.test(labels) && /DEFAULT_REVIEW_MATRIX/.test(examBuilder));
 ok('گزینهٔ انتخاب گروه در فرم‌ها نام درس + گروه را نشان می‌دهد', /\{g\.courseTitle\} — گروه \{o\.groupNumber\}/.test(examPage));
 ok('ورودی عنوان کپی دیگر با عنوان آزمون پرنما نیست', !/placeholder=\{exam\.title\}/.test(examPage));
+
+console.log('\n۵) قواعد آزمون رسمی و زمان برنامه‌ریزی (تنظیمات مدیر)');
+const settingsDefs = read('src/lib/settings.ts');
+const builderLib = read('src/lib/online-exam-builder.ts');
+ok('تنظیم انواع آزمون رسمی در تنظیمات مدیر', /ONLINE_EXAM_FORMAL_TYPES/.test(settingsDefs));
+ok('تنظیم انواع آزمون با زمان از برنامه‌ریزی در تنظیمات مدیر', /ONLINE_EXAM_PLANNING_TYPES/.test(settingsDefs));
+ok('گروه «آزمون آنلاین» در فهرست گروه‌های تنظیمات دیده می‌شود', /'آزمون آنلاین'/.test(settingsDefs));
+ok('اکشن تنظیمات، قواعد رسمی و زمان برنامه‌ریزی را اعمال می‌کند',
+  /normalizeFormalExamSettings\(effectiveInput, formalTypes\)/.test(actions)
+  && /schedules\.scheduleType, 'EXAM'/.test(actions)
+  && /plannedStartText\(slot\?\.examDate, slot\?\.startTime\)/.test(actions));
+ok('اکشن تنظیمات مهلت شبکه/جزء کارنامه را فقط برای مدیر تغییر می‌دهد',
+  /isPrivileged\(user\) \? Math\.round\(normalized\.graceSeconds\) : exam\.graceSeconds/.test(actions)
+  && /isPrivileged\(user\) \? normalized\.gradeComponent : exam\.gradeComponent/.test(actions));
+ok('صفحهٔ سازنده سیاست‌ها و زمان برنامه‌ریزی را به کلاینت می‌دهد',
+  /formalTypes=\{formalTypes\}/.test(examPage) && /planningTypes=\{planningTypes\}/.test(examPage) && /plannedStart=\{plannedStart\}/.test(examPage));
+ok('کلاینت: نوع رسمی تلاش/تحویل/پایان را قفل می‌کند',
+  /const isFormalExam = formalTypes\.includes\(f\.examType\)/.test(examBuilder)
+  && /attemptsAllowed: isFormalExam \? 1 : Number\(f\.attemptsAllowed\)/.test(examBuilder)
+  && /disabled=\{!editable \|\| isFormalExam\}/.test(examBuilder)
+  && /disabled=\{!editable \|\| lockEnd\}/.test(examBuilder));
+ok('کلاینت: زمان شروع برنامه‌ریزی‌شده قفل است', /disabled=\{!editable \|\| lockStart\}/.test(examBuilder));
+ok('کلاینت: مهلت شبکه و جزء کارنامه فقط برای مدیر نمایش داده می‌شود',
+  /canApprove && \(\s*<label[^>]*title="زمان اضافه/.test(examBuilder)
+  && /canApprove && \(\s*<label[^>]*>\s*جزء کارنامه/.test(examBuilder));
+ok('راهنمای تغییر سیاست در تنظیمات مدیر', /href="\/admin\/settings"/.test(examBuilder));
 
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
 if (fail) process.exit(1);

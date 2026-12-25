@@ -48,6 +48,7 @@ export const SETTING_GROUPS = [
   'حضور و غیاب کلاس‌ها',
   'ساعت کلاس و برنامه‌ریزی',
   'امضاکنندگان فرم‌ها و اسناد',
+  'آزمون آنلاین',
   'طراحی کارت دانشجو',
   'زیرساخت (فقط ENV)',
 ] as const;
@@ -232,6 +233,8 @@ export const SETTING_DEFS: SettingDef[] = [
      0 = غیرفعال (ادمین میتواند هر زمان خاموش کند). */
   { key: 'EXAM_REVIEW_GRADER_PAY_HOURS', env: 'AFAGH_EXAM_REVIEW_GRADER_PAY_HOURS', group: 'آزمون آنلاین', label: 'ساعت حق‌التدریس اصلاحِ مصحح دوم بازبینی', type: 'number', default: '2', help: 'ساعت حق‌التدریسِ ثبتشده هنگام تخصیص مصحح دوم برای بازبینی برگه؛ 0 = غیرفعال' },
   { key: 'ONLINE_EXAM_DASHBOARD_SHOW', env: 'AFAGH_ONLINE_EXAM_DASHBOARD_SHOW', group: 'آزمون آنلاین', label: 'نمایش دکمهٔ آزمون آنلاین در داشبورد استاد و دانشجو', type: 'boolean', default: '1', help: 'با خاموش کردن، لینک ورود به آزمون آنلاین از صفحهٔ اصلی کارتابل استاد و دانشجو پنهان می‌شود (منوی کامل همچنان قابل استفاده است).' },
+  { key: 'ONLINE_EXAM_FORMAL_TYPES', env: 'AFAGH_ONLINE_EXAM_FORMAL_TYPES', group: 'آزمون آنلاین', label: 'انواع آزمون با قواعد قفل (رسمی)', type: 'text', default: 'FINAL,MIDTERM', help: 'کد انواع آزمون با ویرگول: QUIZ, MIDTERM, FINAL, MAKEUP, PLACEMENT, PRACTICE, COMPREHENSIVE, SKILLS. برای این انواع: تعداد تلاش=۱، شیوهٔ تحویل هم‌زمان و زمان پایان خودکار از مدت. خالی = هیچ نوعی قفل نمی‌شود.' },
+  { key: 'ONLINE_EXAM_PLANNING_TYPES', env: 'AFAGH_ONLINE_EXAM_PLANNING_TYPES', group: 'آزمون آنلاین', label: 'انواع آزمونی که زمانشان از جدول برنامه‌ریزی پر و قفل شود', type: 'text', default: 'FINAL', help: 'کد انواع آزمون با ویرگول (مثلاً FINAL یا FINAL,MIDTERM). برای این انواع، زمان شروع از جدول برنامه‌ریزی امتحانات همان درس خوانده می‌شود و زمان پایان خودکار از مدت آزمون محاسبه و قابل تغییر نیست. خالی = غیرفعال (زمان دستی).' },
   { key: 'SCHED_WARN_CHANNELS', env: 'SCHED_WARN_CHANNELS', group: 'پیامک و ربات‌های پیام‌رسان', label: 'کانال‌های ارسال هشدار زمان‌بندی‌شده', type: 'text', default: '', help: 'با ویرگول (INAPP,SMS,TELEGRAM,BALE,EITAA,SOROUSH,IGAP)؛ خالی = همهٔ کانال‌های فعال' },
   { key: 'GREET_TERM_CHANNELS', env: 'GREET_TERM_CHANNELS', group: 'پیامک و ربات‌های پیام‌رسان', label: 'کانال‌های تبریک شروع ترم', type: 'text', default: 'INAPP', help: 'پیش‌فرض فقط داخل‌پورتال (بدون هزینهٔ پیامک برای ارسال انبوه)' },
   { key: 'GREET_BIRTHDAY_TEXT', env: 'GREET_BIRTHDAY_TEXT', group: 'پیامک و ربات‌های پیام‌رسان', label: 'متن تبریک تولد', type: 'textarea', default: '🎂 {name} عزیز، تولدت مبارک! دانشگاه آفاق برایت سالی سرشار از موفقیت آرزو می‌کند.', help: '{name} = نام کوچک؛ اگر نام ثبت نباشد «دوست عزیز» گذاشته می‌شود' },
