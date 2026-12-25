@@ -61,7 +61,7 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
 
   return (
     <div className="print-area prof-week-print hidden sm:block bg-white rounded-3xl p-5 shadow-sm border border-slate-200 space-y-4">
-      <style>{'@media print { @page { size: A4 landscape; margin: 8mm 7mm; } }'}</style>
+      <style>{'@page prof-week { size: A4 landscape; margin: 8mm 7mm; } @media print { .prof-week-print { page: prof-week; position: static !important; } }'}</style>
       <div className="prof-week-print-head hidden print:block">
         <div style={{ display: 'flex', alignItems: 'center', gap: '4mm' }}>
           {universityLogoUrl ? (
@@ -73,7 +73,7 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200 print:hidden">
+      <div className="flex flex-nowrap items-center justify-between gap-3 pb-3 border-b border-slate-200 print:hidden">
         <div>
           <h2 className="font-extrabold text-slate-900 text-base">
             جدول نیمسالی کارتابل جاری {termTitle ? `— ${termTitle}` : ''}
@@ -83,12 +83,12 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-500 whitespace-nowrap">
+          <span className="min-w-0 truncate text-xs font-bold text-slate-500">
             {faNum(offerings.length)} کلاس · {faNum(scheduled.length)} جلسهٔ زمان‌بندی‌شده
           </span>
           <button
             onClick={() => window.print()}
-            className="print:hidden px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs shadow transition whitespace-nowrap"
+            className="print:hidden shrink-0 px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs shadow transition whitespace-nowrap"
           >
             
             <span aria-hidden="true">🖨</span> چاپ برنامه

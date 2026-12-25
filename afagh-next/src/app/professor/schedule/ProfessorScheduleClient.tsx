@@ -138,7 +138,7 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
 
   return (
     <div className="print-area prof-week-print space-y-5" dir="rtl">
-      <style>{'@media print { @page { size: A4 landscape; margin: 8mm 7mm; } }'}</style>
+      <style>{'@page prof-week { size: A4 landscape; margin: 8mm 7mm; } @media print { .prof-week-print { page: prof-week; position: static !important; } }'}</style>
       <div className="prof-week-print-head hidden print:block">
         <div style={{ display: 'flex', alignItems: 'center', gap: '4mm' }}>
           {professor.universityLogoUrl ? (

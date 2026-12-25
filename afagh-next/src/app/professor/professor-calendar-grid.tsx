@@ -245,7 +245,7 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
     1,
     ...placed.map(list => list.reduce((m, p) => Math.max(m, p.columnCount), 0)),
   );
-  const bTemplate = `88px repeat(${HOUR_ROWS}, minmax(0, 1fr))`;
+  const bTemplate = `64px repeat(${HOUR_ROWS}, minmax(0, 1fr))`;
   const hourHeader = Array.from({ length: HOUR_ROWS }, (_, h) => `${String(h + PROFESSOR_CALENDAR_START_MINUTES / 60).padStart(2, '0')}:00`);
 
   const weekLegend = (hasEven || hasOdd || hasBoth) && (
@@ -266,7 +266,7 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
       <div className="prof-week-scroll overflow-x-auto rounded-2xl border border-slate-200">
         {orientation === 'days-rows' ? (
           /* ─── مدل ب: سطر‌ها روز، ستون‌ها ساعت ─── */
-          <div className="prof-cal-b min-w-[1100px]" dir="rtl" style={{ '--cal-row': '76px' } as CSSProperties}>
+          <div className="prof-cal-b" dir="rtl" style={{ '--cal-row': '76px' } as CSSProperties}>
             <div className="grid sticky top-0 z-20 bg-slate-900 text-white text-center" style={{ gridTemplateColumns: bTemplate }}>
               <div className="p-2 border border-slate-800 font-extrabold bg-slate-900 text-2xs">روز / ساعت</div>
               {hourHeader.map(h => (
@@ -345,7 +345,7 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
           </div>
         ) : (
           /* ─── مدل الف (پیش‌فرض): ستون‌ها روز، سطر‌ها ساعت ─── */
-          <div className="prof-cal min-w-[960px]" dir="rtl" style={{ '--cal-hour': '56px' } as CSSProperties}>
+          <div className="prof-cal" dir="rtl" style={{ '--cal-hour': '56px' } as CSSProperties}>
             <div className="prof-cal-head grid sticky top-0 z-20 bg-slate-900 text-white text-center" style={{ gridTemplateColumns: '56px repeat(7, minmax(0, 1fr))' }}>
               <div className="prof-cal-sticky prof-cal-gutter-head sticky right-0 z-30 p-2 border border-slate-800 font-extrabold bg-slate-900 text-2xs">ساعت</div>
               {PROFESSOR_GRID_DAYS.map(day => (

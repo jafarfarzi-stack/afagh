@@ -124,7 +124,7 @@ export default function ScheduleClient({
 
   return (
     <div className="print-area prof-week-print space-y-5 text-slate-800 font-sans" dir="rtl">
-      <style>{'@media print { @page { size: A4 landscape; margin: 8mm 7mm; } }'}</style>
+      <style>{'@page prof-week { size: A4 landscape; margin: 8mm 7mm; } @media print { .prof-week-print { page: prof-week; position: static !important; } }'}</style>
 
       <div className="prof-week-print-head hidden print:block">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8pt' }}>
@@ -142,16 +142,16 @@ export default function ScheduleClient({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-sm print:hidden">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xs text-slate-600 font-bold">
+      <div className="flex flex-row items-center justify-between gap-2 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm print:hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="truncate text-xs text-slate-600 font-bold">
             برنامه هفتگی — <bdi>{term.title}</bdi>
           </h1>
         </div>
 
         <button
           onClick={() => window.print()}
-          className="flex min-h-[44px] items-center gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl font-extrabold transition-all shadow-md active:scale-95"
+          className="flex shrink-0 min-h-[44px] items-center gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl font-extrabold transition-all shadow-md active:scale-95"
         >
           <span>چاپ برنامه هفتگی</span>
         </button>
