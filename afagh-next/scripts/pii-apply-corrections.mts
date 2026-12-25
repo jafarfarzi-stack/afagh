@@ -9,7 +9,7 @@
  *  اعتبارسنجی هر مقدار: دقیقاً ۱۰ رقم (پس از تبدیل ارقام فارسی/عربی)،
  *  چک‌سام ملی، نبود برخورد با کد موجودِ همان دانشگاه، نبود تکرار در فایل.
  *  ردیف نامعتبر رد می‌شود و در گزارش می‌آید — هیچ ردیفی حدسی اصلاح نمی‌شود.
- *  ستون خام هم به‌روز می‌شود تا قبل از DROP COLUMN سازگار بماند.
+ *  فقط Enc/BlindIndex نوشته می‌شود (ستون خام users در migration 0187 حذف شده است).
  *
  *  اجرا (داخل کانتینر app، مثل backfill):
  *    npx tsx scripts/pii-apply-corrections.mts --file /tmp/corrections.csv [--execute]
@@ -126,8 +126,8 @@ async function main(): Promise<void> {
       const enc = encryptPii(e.nc);
       if (decryptPii(enc) !== e.nc) { reject('عدم تطابق رمزگشایی پس از رمزکردن'); continue; }
       await pool.query(
-        `UPDATE "users" SET "nationalCode" = $2, "nationalCodeEnc" = $3, "nationalCodeBlindIndex" = $4 WHERE "id" = $1`,
-        [e.id, e.nc, enc, blind],
+        `UPDATE "users" SET "nationalCodeEnc" = $2, "nationalCodeBlindIndex" = $3 WHERE "id" = $1`,
+        [e.id, enc, blind],
       );
       applied++;
     }
