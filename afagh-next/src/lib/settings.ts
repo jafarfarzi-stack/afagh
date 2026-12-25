@@ -3,6 +3,7 @@ import { inArray } from 'drizzle-orm';
 import { toJalaliFromDate } from '@/lib/calendar';
 import { db } from '@/db';
 import { system_settings } from '@/db/schema';
+import { decryptPii, encryptPii, isPiiCiphertext } from '@/lib/pii';
 
 // ════════════════════════════════════════════════════════════════════
 //  پیکربندی متمرکز سامانه — هیچ مقداری در کد هارد‌کد نیست
@@ -488,6 +489,35 @@ function envOf(def: SettingDef): string | undefined {
   return v === undefined || v === '' ? undefined : v;
 }
 
+/** آیا این تنظیم از نوع secret است؟ (رمزنگاری در حالت استراحت برای همین‌هاست) */
+export function isSecretDef(def: SettingDef | undefined): def is SettingDef {
+  return def?.type === 'secret';
+}
+
+export function encryptSettingValue(def: SettingDef, value: string): string {
+  if (!isSecretDef(def)) return value;
+  if (!value) return value;
+  if (isPiiCiphertext(value)) return value;
+  return encryptPii(value);
+}
+
+/**
+ * Decrypt a DB-stored setting value for secret defs.
+ * - legacy plaintext: returned as-is (transparent migration on next save)
+ * - ciphertext: decrypted; on any decrypt failure treat as missing (never leak ciphertext)
+ */
+export function decryptSettingValue(def: SettingDef, value: string): string | undefined {
+  if (!isSecretDef(def)) return value;
+  if (!value) return value;
+  if (!isPiiCiphertext(value)) return value; // legacy plaintext
+  try {
+    return decryptPii(value);
+  } catch (err) {
+    console.warn(`[settings] failed to decrypt secret setting "${def.key}"; treating as missing`, err);
+    return undefined;
+  }
+}
+
 /** مقدار یک تنظیم با ترتیب دیتابیس ← ENV ← پیش‌فرض */
 export async function getSetting(key: string): Promise<string> {
   const def = SETTING_BY_KEY[key];
@@ -495,7 +525,11 @@ export async function getSetting(key: string): Promise<string> {
   if (def.envOnly) return envOf(def) ?? def.default;
   const rows = await dbSettings();
   const fromDb = rows[key];
-  if (fromDb !== undefined && fromDb !== '') return fromDb;
+  if (fromDb !== undefined && fromDb !== '') {
+    const decoded = decryptSettingValue(def, fromDb);
+    if (decoded !== undefined && decoded !== '') return decoded;
+    // decrypted to empty/missing (corrupt/tampered in prod) -> fall back to env/default
+  }
   return envOf(def) ?? def.default;
 }
 
@@ -585,7 +619,8 @@ export async function resolveAllSettings(): Promise<ResolvedSetting[]> {
   const rows = await dbSettings();
   return SETTING_DEFS.filter(def => !def.hidden).map(def => {
     const env = envOf(def);
-    const dbv = def.envOnly ? undefined : rows[def.key];
+    const rawDbv = def.envOnly ? undefined : rows[def.key];
+    const dbv = rawDbv !== undefined && rawDbv !== '' ? decryptSettingValue(def, rawDbv) : undefined;
     const source: SettingSource = dbv !== undefined && dbv !== '' ? 'db' : env !== undefined ? 'env' : 'default';
     const value = source === 'db' ? (dbv as string) : source === 'env' ? (env as string) : def.default;
     return { ...def, value, source, envValue: env ?? null, hasEnv: env !== undefined };
@@ -603,10 +638,11 @@ export async function saveSettings(entries: Record<string, string>): Promise<num
     if (def.type === 'select' && def.options?.length && !def.options.some(o => o.value === value)) {
       value = def.default;
     }
+    const storedValue = encryptSettingValue(def, value);
     await db
       .insert(system_settings)
-      .values({ key, value })
-      .onConflictDoUpdate({ target: system_settings.key, set: { value } });
+      .values({ key, value: storedValue })
+      .onConflictDoUpdate({ target: system_settings.key, set: { value: storedValue } });
     saved++;
   }
   invalidateSettingsCache();
