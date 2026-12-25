@@ -344,7 +344,7 @@ export async function issueEquivalenceForm(requestId: number): Promise<{ ok: boo
     universityName,
     trackingCode: req.trackingCode,
     studentName: `${stu.firstName} ${stu.lastName}`.trim(),
-    nationalCode: stu.nationalCode,
+    nationalCode,
     studentCode: stu.studentCode,
     majorTitle: stu.majorTitle ?? '—',
     degreeTitle: stu.degreeTitle ?? '—',

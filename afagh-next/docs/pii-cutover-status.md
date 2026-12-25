@@ -2,6 +2,14 @@
 
 Non-destructive status snapshot. Raw plaintext PII columns are **still present** alongside encrypted/blind-index columns; no `DROP COLUMN` has been performed.
 
+## Progress (2026-12-25)
+
+- **Backfill executed on production** (`scripts/pii-backfill.mts`, `471c264e`): dry-run inside the `app` container showed only `users.nationalCode` needed backfill (**1735 rows**; all other tables 0). `--execute --table users` completed: remaining = 0, no errors. `admissions_staging.mobileEnc` does **not exist** in production (only in `schema.ts`) — that field was removed from the backfill script; add the column via migration before re-enabling it.
+- **P1a writes** (`d66988ce`): every user-creation/edit path now also writes `nationalCodeEnc` + `nationalCodeBlindIndex` via `piiUserFields()` (`src/lib/pii.ts`, context locked to `users.nationalCode`): admissions engine (×2), demo provisioning, admin staff/student creation, migration engine (×3), and the two `userSet` update sites.
+- **P1b display reads** (`2c4680e3`): printed forms, doc templates, finance detail/worklist, equivalence forms, graduation/irandoc calls, payroll export, LMS `idnumber`, verification engine, proctor roster, archive, student cards, exam card, transcript, student requests, professor contract — all decode via `decryptPii(nationalCodeEnc)` with raw fallback.
+- **P1c equality searches** (`a5b5648e`): login-adjacent lookups (gov SSO, account switch, admissions dedupe, staff/student duplicate checks, template test-send, migration engine existence checks, demo seed, verification same-person/others queries, sanjesh ingest match) now match on `nationalCodeBlindIndex` **OR** raw column (transitional fallback) via `userNcBlindIndex()`. SAHAM report rows decode `nationalCodeEnc` in SQL+JS.
+- **Not yet migrated (blocks raw-column drop)**: partial/substring search and sorting on `users.nationalCode` in admin lists (students list, finance desk, permissions search, global search, student-cards list) — blind indexes cannot serve `ILIKE`/ordering; needs a product decision (exact-match-only search via blind index, or keep a searchable token). Other tables (`persons`, `person_source_identities`, `identity_resolution_reviews`, `sanjesh_file_rows`, `admissions_staging`) still have their own raw read/write sites to migrate. `applicant-portal-server.ts` / `print-forms-server.ts` plaintext fallbacks remain until drop. Deploy of `471c264e..a5b5648e` on the server is required for P1a writes to take effect (any user created by old code after the backfill lacks `Enc` — the P1b/P1c raw fallbacks cover this until deploy + re-run of the backfill dry-run).
+
 ## Raw vs encrypted PII columns in `src/db/schema.ts`
 
 | Table | Raw plaintext column(s) | Encrypted + blind-index column(s) |

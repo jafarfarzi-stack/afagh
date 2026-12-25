@@ -2,7 +2,7 @@
 
 import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { userNcBlindIndex } from '@/lib/pii';
+import { decryptPii, userNcBlindIndex } from '@/lib/pii';
 import { staff, students, universities, users } from '@/db/schema';
 import { getSessionUser, issueSessionFor, verifyPassword } from '@/lib/auth';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
@@ -27,11 +27,12 @@ for (const [code, nc] of Object.entries(STAFF_NC_MAP)) {
 async function personNCs(userId: number): Promise<Set<string>> {
   const out = new Set<string>();
   const [u] = await db
-    .select({ nationalCode: users.nationalCode })
+    .select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  if (u?.nationalCode) out.add(u.nationalCode.trim());
+  const uNc = decryptPii(u?.nationalCodeEnc) || u?.nationalCode || '';
+  if (uNc) out.add(uNc.trim());
   const sts = await db.select({ staffCode: staff.staffCode }).from(staff).where(eq(staff.userId, userId));
   for (const s of sts) {
     const nc = STAFF_NC_MAP[s.staffCode.trim()];
