@@ -32,7 +32,6 @@ export default async function SanjeshEnrolledPage({
  id: admissions_staging.id,
  rowNo: admissions_staging.rowNo,
  fullName: admissions_staging.fullName,
- nationalCode: admissions_staging.nationalCode,
  nationalCodeEnc: admissions_staging.nationalCodeEnc,
  studentId: admissions_staging.studentId,
  status: admissions_staging.status,
@@ -47,7 +46,7 @@ export default async function SanjeshEnrolledPage({
  .orderBy(asc(admissions_staging.rowNo))
  .limit(500);
 
- const staged = stagedRaw.map((r) => ({ ...r, nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode }));
+ const staged = stagedRaw.map((r) => ({ ...r, nationalCode: decryptPii(r.nationalCodeEnc) }));
  const withCode = staged.filter((s) => s.studentCode ?? s.assignedStudentCode).length;
 
  return (

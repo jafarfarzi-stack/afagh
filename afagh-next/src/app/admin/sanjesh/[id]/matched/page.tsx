@@ -36,7 +36,6 @@ export default async function SanjeshMatchedPage({
  id: sanjesh_file_rows.id,
  rowNo: sanjesh_file_rows.rowNo,
  fullName: sanjesh_file_rows.fullName,
- nationalCode: sanjesh_file_rows.nationalCode,
  nationalCodeEnc: sanjesh_file_rows.nationalCodeEnc,
  studentId: sanjesh_file_rows.studentId,
  matchStatus: sanjesh_file_rows.matchStatus,
@@ -55,7 +54,7 @@ export default async function SanjeshMatchedPage({
  db.select({ n: sql<number>`count(*)::int` }).from(admissions_staging).where(eq(admissions_staging.fileId, fileId)),
  ]);
 
- const readyRows = readyRowsRaw.map((r) => ({ ...r, nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode }));
+ const readyRows = readyRowsRaw.map((r) => ({ ...r, nationalCode: decryptPii(r.nationalCodeEnc) }));
  const stagedCount = Number(stagedRes[0]?.n ?? 0);
  const readyCount = counters.pending + counters.matched;
 

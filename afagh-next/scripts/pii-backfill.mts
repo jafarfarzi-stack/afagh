@@ -46,21 +46,7 @@ type TableSpec = { table: string; fields: FieldSpec[] };
 const TABLES: TableSpec[] = [
   // users/persons/person_source_identities/identity_resolution_reviews:
   // ستون‌های خامشان با migrationهای 0187 تا 0189 حذف شده‌اند و spec ندارند.
-  {
-    table: 'sanjesh_file_rows',
-    fields: [
-      // context موجود در کد (sanjesh/ingest.ts) — نباید عوض شود
-      { raw: 'nationalCode', enc: 'nationalCodeEnc', blind: 'nationalCodeBlindIndex', context: 'sanjesh_file_rows.nationalCode' },
-    ],
-  },
-  {
-    table: 'admissions_staging',
-    fields: [
-      { raw: 'nationalCode', enc: 'nationalCodeEnc', blind: 'nationalCodeBlindIndex', context: 'admissions_staging.nationalCode' },
-      // ستون mobileEnc با migration ‏0190 ساخته شد؛ پس از deploy قابل backfill است
-      { raw: 'mobile', enc: 'mobileEnc', blind: null, context: 'admissions_staging.mobile' },
-    ],
-  },
+  // sanjesh_file_rows + admissions_staging removed post-0191 (raw nationalCode/mobile columns dropped; Enc/Blind/mobileEnc are source of truth).
 ];
 
 const BATCH = 500;

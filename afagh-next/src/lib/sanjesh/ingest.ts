@@ -219,7 +219,7 @@ export async function ingestSanjeshFile(input: IngestInput): Promise<IngestResul
         rowNo: r.rowNo,
         rawLine: r.rawLine,
         dataJson: payload,
-        nationalCode: nc,
+        // raw nationalCode column removed (0191); keep Enc/Blind/valid only.
         nationalCodeEnc: nc ? encryptPii(nc) : null,
         nationalCodeBlindIndex: nc ? blindIndex(nc, NC_CONTEXT) : null,
         nationalCodeValid: r.nationalCodeValid,
@@ -306,21 +306,69 @@ export async function remapFileRows(fileId: number): Promise<{ updatedRows: numb
   // هیچ اثری روی کد ملی/نام و وضعیت تطبیق ندارد و ردیف‌ها برای همیشه INVALID می‌مانند.
   await db.execute(sql`
     UPDATE "sanjesh_file_rows" r
-       SET "nationalCode" = CASE WHEN m."targetField" = 'nationalCode'
-             THEN NULLIF(btrim(r."dataJson"->'columns'->>(m."colIndex"::text)), '') ELSE r."nationalCode" END,
-           "fullName" = CASE WHEN m."targetField" = 'fullName'
-             THEN NULLIF(btrim(r."dataJson"->'columns'->>(m."colIndex"::text)), '') ELSE r."fullName" END
+       SET "fullName" = NULLIF(btrim(r."dataJson"->'columns'->>(m."colIndex"::text)), '')
       FROM "sanjesh_file_fields" m
      WHERE r."fileId" = ${fileId} AND m."fileId" = ${fileId}
-       AND m."targetField" IN ('nationalCode','fullName')
+       AND m."targetField" = 'fullName'
   `);
-  await db.execute(sql`
-    UPDATE "sanjesh_file_rows"
-       SET "nationalCodeValid" = ("nationalCode" ~ '^[0-9]{10}$'),
-           "matchStatus" = CASE WHEN "matchStatus" = 'INVALID' THEN 'PENDING' ELSE "matchStatus" END,
-           "studentId" = CASE WHEN "matchStatus" = 'INVALID' THEN NULL ELSE "studentId" END
-     WHERE "fileId" = ${fileId}
-  `);
+
+  // nationalCode raw column removed (0191). Recompute Enc/Blind/valid in TS from the mapped
+  // source column (or from existing Enc when no nationalCode mapping exists).
+  const ncMapping = await db
+    .select({ colIndex: sanjesh_file_fields.colIndex })
+    .from(sanjesh_file_fields)
+    .where(and(eq(sanjesh_file_fields.fileId, fileId), eq(sanjesh_file_fields.targetField, 'nationalCode')))
+    .limit(1);
+  const ncColIndex = ncMapping[0]?.colIndex ?? null;
+
+  const rows = await db
+    .select({
+      id: sanjesh_file_rows.id,
+      dataJson: sanjesh_file_rows.dataJson,
+      nationalCodeEnc: sanjesh_file_rows.nationalCodeEnc,
+      nationalCodeBlindIndex: sanjesh_file_rows.nationalCodeBlindIndex,
+      nationalCodeValid: sanjesh_file_rows.nationalCodeValid,
+      matchStatus: sanjesh_file_rows.matchStatus,
+      studentId: sanjesh_file_rows.studentId,
+    })
+    .from(sanjesh_file_rows)
+    .where(eq(sanjesh_file_rows.fileId, fileId));
+
+  for (const row of rows) {
+    let nc: string | null;
+    if (ncColIndex != null) {
+      const cols = (row.dataJson as { columns?: Record<string, string> } | null)?.columns ?? {};
+      const raw = cols[String(ncColIndex)];
+      nc = raw ? String(raw).trim() || null : null;
+    } else {
+      nc = decryptPii(row.nationalCodeEnc);
+    }
+    const valid = !!nc && /^\d{10}$/.test(nc);
+    const enc = nc ? encryptPii(nc) : null;
+    const blind = nc ? blindIndex(nc, NC_CONTEXT) : null;
+    const wasInvalid = row.matchStatus === 'INVALID';
+    const nextStatus = wasInvalid ? 'PENDING' : row.matchStatus;
+    const nextStudentId = wasInvalid ? null : row.studentId;
+
+    const changed =
+      row.nationalCodeEnc !== enc ||
+      row.nationalCodeBlindIndex !== blind ||
+      row.nationalCodeValid !== valid ||
+      row.matchStatus !== nextStatus ||
+      row.studentId !== nextStudentId;
+    if (!changed) continue;
+
+    await db
+      .update(sanjesh_file_rows)
+      .set({
+        nationalCodeEnc: enc,
+        nationalCodeBlindIndex: blind,
+        nationalCodeValid: valid,
+        matchStatus: nextStatus,
+        studentId: nextStudentId,
+      })
+      .where(eq(sanjesh_file_rows.id, row.id));
+  }
   return { updatedRows };
 }
 
@@ -338,11 +386,12 @@ export async function matchFileRows(fileId: number): Promise<{
   if (!file) throw new Error('فایل یافت نشد.');
 
   const rows = await db
-    .select({ id: sanjesh_file_rows.id, nationalCode: sanjesh_file_rows.nationalCode, nationalCodeEnc: sanjesh_file_rows.nationalCodeEnc })
+    .select({ id: sanjesh_file_rows.id, nationalCodeEnc: sanjesh_file_rows.nationalCodeEnc })
     .from(sanjesh_file_rows)
     .where(and(eq(sanjesh_file_rows.fileId, fileId), eq(sanjesh_file_rows.matchStatus, 'PENDING')));
 
-  const codes = [...new Set(rows.map((r) => decryptPii(r.nationalCodeEnc) || r.nationalCode).filter((c): c is string => Boolean(c)))];
+  const decodedRows = rows.map((r) => ({ ...r, nationalCode: decryptPii(r.nationalCodeEnc) }));
+  const codes = [...new Set(decodedRows.map((r) => r.nationalCode).filter((c): c is string => Boolean(c)))];
   if (codes.length === 0) return { matched: 0, unmatched: rows.length, ambiguous: 0 };
 
   // کد ملی دانشجو در `persons` است؛ `students` از طریق personId وصل می‌شود.
@@ -377,7 +426,7 @@ export async function matchFileRows(fileId: number): Promise<{
   let ambiguous = 0;
   let unmatched = 0;
 
-  for (const row of rows) {
+  for (const row of decodedRows) {
     const candidates = row.nationalCode ? byCode.get(row.nationalCode) ?? [] : [];
     if (candidates.length === 1) {
       await db
@@ -483,15 +532,14 @@ export async function stageMatchedRows(fileId: number): Promise<{ staged: number
     // شاخص کور صف پذیرش با context خودش ساخته می‌شود (نه کپیِ شاخص سنجش) تا
     // یک قرارداد یکتا برای admissions_staging داشته باشیم؛ ردیف‌های قدیمی با
     // --reindex-blind در scripts/pii-backfill.mts یکسان‌سازی می‌شوند.
-    const stagingNc = decryptPii(r.nationalCodeEnc) || r.nationalCode || '';
+    const stagingNc = decryptPii(r.nationalCodeEnc) || '';
     const payload = {
-      nationalCode: r.nationalCode ?? '',
+      // raw nationalCode/mobile removed (0191); keep Enc/Blind/mobileEnc only.
       nationalCodeEnc: r.nationalCodeEnc,
       nationalCodeBlindIndex: stagingNc ? blindIndex(stagingNc, ADMISSIONS_STAGING_NC_CONTEXT) : null,
       rawSanjeshData,
       profileJson: JSON.stringify({ fields: f, columns: (r.dataJson as { columns?: unknown })?.columns ?? {} }),
       fullName: r.fullName,
-      mobile: f.mobile ?? null,
       mobileEnc: f.mobile ? encryptPii(f.mobile) : null,
       studentId: prev?.studentId ?? r.studentId,
       mappedMajorId,

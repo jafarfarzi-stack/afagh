@@ -82,9 +82,8 @@ export default async function AdminApplicantReviewPage({
       submittedAt: applicant_submissions.submittedAt,
       reviewedAt: applicant_submissions.reviewedAt,
       stagingFullName: admissions_staging.fullName,
-      stagingNationalCode: admissions_staging.nationalCode,
       stagingNationalCodeEnc: admissions_staging.nationalCodeEnc,
-      stagingMobile: admissions_staging.mobile,
+      stagingMobileEnc: admissions_staging.mobileEnc,
     })
     .from(applicant_submissions)
     .leftJoin(
@@ -99,8 +98,8 @@ export default async function AdminApplicantReviewPage({
     .limit(200);
 
   const items = rows.map((row) => {
-    const nationalCode = decryptPii(row.nationalCodeEnc) || decryptPii(row.stagingNationalCodeEnc) || row.stagingNationalCode || '';
-    const mobile = decryptPii(row.mobileEnc) || row.stagingMobile || '';
+    const nationalCode = decryptPii(row.nationalCodeEnc) || decryptPii(row.stagingNationalCodeEnc) || ''; // raw NC removed (0191)
+    const mobile = decryptPii(row.mobileEnc) || decryptPii(row.stagingMobileEnc) || '';
     const reviewStatus = normalizeApplicantReviewStatus(row.reviewStatus);
     return {
       id: row.id,

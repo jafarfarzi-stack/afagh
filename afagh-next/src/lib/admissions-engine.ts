@@ -593,9 +593,11 @@ export async function parseAndStageSanjeshData(rawText: string, entryYear = 1405
   const [defaultLevel] = await db.select().from(degree_level_configs).limit(1);
 
   // کد ملی‌هایی که قبلاً stage شده‌اند — جلوگیری از ورود تکراری (idempotent)
+  // raw nationalCode column removed (0191); dedupe on decrypted Enc (backfilled).
   const existingCodes = new Set(
-    (await db.select({ nationalCode: admissions_staging.nationalCode, nationalCodeEnc: admissions_staging.nationalCodeEnc }).from(admissions_staging))
-      .map(r => decryptPii(r.nationalCodeEnc)),
+    (await db.select({ nationalCodeEnc: admissions_staging.nationalCodeEnc }).from(admissions_staging))
+      .map((r) => decryptPii(r.nationalCodeEnc))
+      .filter((c): c is string => !!c),
   );
 
   const stagedResults: any[] = [];
@@ -641,7 +643,7 @@ export async function parseAndStageSanjeshData(rawText: string, entryYear = 1405
     const [staged] = await db
       .insert(admissions_staging)
       .values({
-        nationalCode,
+        // raw nationalCode/mobile removed (0191); keep Enc/Blind/mobileEnc only.
         nationalCodeEnc: encryptPii(nationalCode),
         nationalCodeBlindIndex: blindIndex(nationalCode, ADMISSIONS_STAGING_NC_CONTEXT),
         fullName: `${firstName} ${lastName}`,
@@ -661,7 +663,6 @@ export async function parseAndStageSanjeshData(rawText: string, entryYear = 1405
         entryYear,
         degreeLevelId: defaultLevel?.id || 1,
         quotaType: quota || 'NORMAL',
-        mobile: mobile || null,
         mobileEnc: mobile ? encryptPii(mobile) : null,
         status,
         onboardingStatus: 'IMPORTED',
@@ -747,7 +748,7 @@ export async function assignStudentNumbers(
     const mappedMajorId = row.mappedMajorId;
     const entryYear = row.entryYear || 1405;
     const quotaType = row.quotaType || 'NORMAL';
-    const nationalCode = row.nationalCode;
+    const nationalCode = decryptPii(row.nationalCodeEnc) || ''; // raw NC removed (0191)
     const universityId = row.universityId ?? 0;
 
     // دروازهٔ بازبینی آموزش: پروندهٔ ثبت‌نهایی‌شدهٔ داوطلب تا تأیید آموزش
@@ -812,7 +813,7 @@ export async function assignStudentNumbers(
               ...piiUserFields(nationalCode),
               firstName: parsed.firstName || row.fullName?.split(' ')[0] || 'دانشجو',
               lastName: parsed.lastName || row.fullName?.split(' ').slice(1).join(' ') || 'پذیرفته‌شده',
-              mobile: row.mobile || parsed.mobile || null,
+              mobile: decryptPii(row.mobileEnc) || parsed.mobile || null,
               fatherName: pf.fatherName || null,
               birthCertNo: pf.idNumber || null,
               birthDate: jalaliToIso(pf.birthDate) ? new Date(jalaliToIso(pf.birthDate) as string) : undefined,
@@ -1073,7 +1074,7 @@ export async function assignStudentNumbers(
         stagingId: row.id,
         studentCode: result.studentCode,
         fullName: `${result.firstName} ${result.lastName}`,
-        nationalCode: row.nationalCode,
+        nationalCode: decryptPii(row.nationalCodeEnc) || '',
         linked: result.linked === true,
         linkReason: result.linkReason ?? null,
         tempPassword: result.tempPassword ?? null,
@@ -1113,7 +1114,7 @@ export async function finalRegisterStudents(stagingIds: number[]) {
         .update(admissions_staging)
         .set({ status: 'IMPORTED', onboardingStatus: 'COMPLETED' })
         .where(eq(admissions_staging.id, row.id));
-      importedResults.push({ stagingId: row.id, studentCode: null, fullName: row.fullName, nationalCode: row.nationalCode });
+      importedResults.push({ stagingId: row.id, studentCode: null, fullName: row.fullName, nationalCode: decryptPii(row.nationalCodeEnc) || '' });
     } catch (err: any) {
       const rawMessage = err instanceof Error
         ? err.message
@@ -1242,7 +1243,6 @@ export async function findExistingRecordsForStaging(universityId: number | null)
   const rows = await db
     .select({
       id: admissions_staging.id,
-      nationalCode: admissions_staging.nationalCode,
       nationalCodeEnc: admissions_staging.nationalCodeEnc,
       fullName: admissions_staging.fullName,
       mappedMajorId: admissions_staging.mappedMajorId,
@@ -1253,7 +1253,7 @@ export async function findExistingRecordsForStaging(universityId: number | null)
     .from(admissions_staging)
     .where(inArray(admissions_staging.status, ['RESOLVED', 'REJECTED']));
 
-  const ncs = [...new Set(rows.map(r => decryptPii(r.nationalCodeEnc)))];
+  const ncs = [...new Set(rows.map(r => decryptPii(r.nationalCodeEnc)).filter((c): c is string => !!c))];
   if (ncs.length === 0) return [];
 
   const ncBlinds = ncs.map((c) => userNcBlindIndex(c)).filter((b): b is string => !!b);

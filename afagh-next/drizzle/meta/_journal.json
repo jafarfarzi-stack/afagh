@@ -1380,6 +1380,13 @@
       "when": 1800500000000,
       "tag": "0190_staging_mobile_enc",
       "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1800600000000,
+      "tag": "0191_drop_sanjesh_staging_nc",
+      "breakpoints": true
     }
   ]
 }

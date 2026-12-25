@@ -58,13 +58,11 @@ export default async function SanjeshRowsPage({
  const cond = qBlind
  ? or(
  eq(sanjesh_file_rows.nationalCodeBlindIndex, qBlind),
- eq(sanjesh_file_rows.nationalCode, qNorm),
  ilike(sanjesh_file_rows.fullName, like),
  ilike(sanjesh_file_rows.applicantNo, like),
  ilike(sanjesh_file_rows.uniqueId, like),
  )
  : or(
- ilike(sanjesh_file_rows.nationalCode, like),
  ilike(sanjesh_file_rows.fullName, like),
  ilike(sanjesh_file_rows.applicantNo, like),
  ilike(sanjesh_file_rows.uniqueId, like),
@@ -165,8 +163,8 @@ export default async function SanjeshRowsPage({
  </td>
  <td className="p-2 text-slate-700">{r.fullName ?? '—'}</td>
  <td className="p-2 tabular-nums text-slate-600" dir="ltr">
- {(decryptPii(r.nationalCodeEnc) || r.nationalCode) ?? '—'}
- {!r.nationalCodeValid && r.nationalCode && <span className="ms-1 text-3xs text-red-600">(نامعتبر)</span>}
+ {decryptPii(r.nationalCodeEnc) ?? '—'}
+ {!r.nationalCodeValid && decryptPii(r.nationalCodeEnc) && <span className="ms-1 text-3xs text-red-600">(نامعتبر)</span>}
  </td>
  <td className="p-2 tabular-nums text-slate-600" dir="ltr">
  {r.applicantNo ?? '—'}

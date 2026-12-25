@@ -388,7 +388,6 @@ export const sanjesh_file_rows = pgTable('sanjesh_file_rows', {
   rawLine: text('rawLine').notNull(),
   /** { fields: {targetField: value}, columns: {"1": "…"}, meta: {…} } */
   dataJson: jsonb('dataJson').notNull(),
-  nationalCode: varchar('nationalCode', { length: 10 }),
   nationalCodeEnc: text('nationalCodeEnc'),
   nationalCodeBlindIndex: text('nationalCodeBlindIndex'),
   nationalCodeValid: boolean('nationalCodeValid').notNull().default(false),
@@ -405,7 +404,6 @@ export const sanjesh_file_rows = pgTable('sanjesh_file_rows', {
 }, (t) => [
   unique('uq_sanjesh_file_rows').on(t.fileId, t.rowNo),
   index('idx_sanjesh_file_rows_file').on(t.fileId),
-  index('idx_sanjesh_file_rows_nc').on(t.nationalCode),
   index('idx_sanjesh_file_rows_nc_blind').on(t.nationalCodeBlindIndex),
   index('idx_sanjesh_file_rows_status').on(t.matchStatus),
   index('idx_sanjesh_file_rows_hash').on(t.fileId, t.rowHash),
@@ -431,7 +429,6 @@ export const sanjesh_value_maps = pgTable('sanjesh_value_maps', {
 
 export const admissions_staging = pgTable('admissions_staging', {
   id: serial('id').primaryKey(),
-  nationalCode: varchar('nationalCode', { length: 10 }).notNull(),
   nationalCodeEnc: text('nationalCodeEnc'),
   nationalCodeBlindIndex: text('nationalCodeBlindIndex'),
   rawSanjeshData: text('rawSanjeshData'),
@@ -439,7 +436,6 @@ export const admissions_staging = pgTable('admissions_staging', {
   status: varchar('status', { length: 20 }).default('pending'),
   userId: integer('userId').references(() => users.id),
   fullName: varchar('fullName', { length: 150 }),
-  mobile: varchar('mobile', { length: 11 }),
   mobileEnc: text('mobileEnc'),
   entryYear: integer('entryYear'),
   degreeLevelId: integer('degreeLevelId').references(() => degree_level_configs.id),

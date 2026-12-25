@@ -1,5 +1,16 @@
 # PII Cutover Status (2026-12-24)
 
+## Update (2026-12-25, hardening batch — uncommitted, pending deploy)
+
+- **sanjesh/staging raw columns code-migrated**: `sanjesh_file_rows.nationalCode` (+ idx) and `admissions_staging.nationalCode`/`mobile` removed from `schema.ts` and all read/write/search sites (Enc/Blind/`mobileEnc` only; applicant portal keeps both blind contexts, drops the raw arm). Migration **`0191_drop_sanjesh_staging_nc`** prepared (journal idx 197) — **not yet applied**; deploy applies it via migrator (app image must not start against dropped columns before 0191). `users.mobile` in schema was removed by mistake during this batch and restored (its cutover is a separate step).
+- **Gov SSO hardened**: PKCE S256 (verifier in httpOnly cookie `gov_sso_pkce`, start route sets / callback route consumes+clears), `id_token` signature verification (`verifyJwtSignature`: RS256 via JWKS cache `AFAGH_GOV_SSO_JWKS_URL`, HS256 via client secret, `alg=none` rejected, exp/nbf/iss/aud enforced). Flat token-response claims still accepted; nested claims only with valid signature (`identityFromTokenResponse`, audit `GOV_SSO_BAD_ID_TOKEN`). Env pass-throughs added to `docker-compose.yml`.
+- **Login OTP fail-closed**: `login-otp-core.ts` no longer falls back to a constant key in production (throw → generic server-action failure), mirroring `otp.ts`. Set `AFAGH_OTP_SECRET` (or keep `TICKET_TOKEN_SECRET`) in prod.
+- **Staff NC map removed from source**: `src/lib/staff-nc-map.generated.ts` deleted from the repo. Sibling expansion in login/password-reset/account-switch now runs on DB blind indexes (`linkedStaffCodesAsync`, `personLinkage`); the legacy txt-derived map is an optional server-side JSON (`AFAGH_STAFF_NC_MAP_PATH`, produced by `scripts/generate-staff-nc-map.mjs` on the server — never committed).
+- **Secret settings encrypted at rest**: `type=secret` values in `system_settings` are stored via `encryptPii` (both write paths: `settings.ts`, `settings-audit.ts`); decrypt-on-read with legacy-plaintext compatibility; tampered ciphertext is treated as missing (never leaked); audit details mask secret values.
+- **Student finance/transcript reads wired to RLS**: `getStudentFinance(id, {userId})` via `withUserRls` + student finance/transcript pages (owner-pool fallback only when `userId` omitted, for system/verification callers).
+- Verification: `tsc` 0 errors; full test suite 216/216; targeted suites (gov-sso, login-otp, settings, sanjesh, admissions, pii, finance, arch-data-rls, applicant) green.
+- **Deploy prerequisites**: apply 0191 via migrator; ensure `AFAGH_OTP_SECRET` or `TICKET_TOKEN_SECRET` set; optionally generate staff-nc-map JSON on server + set `AFAGH_STAFF_NC_MAP_PATH`; optionally set Gov SSO JWKS/issuer envs. Backfill `admissions_staging.mobileEnc` on prod still pending (post-0190).
+
 Non-destructive status snapshot. Raw plaintext PII columns are **still present** alongside encrypted/blind-index columns; no `DROP COLUMN` has been performed.
 
 ## Progress (2026-12-25)
