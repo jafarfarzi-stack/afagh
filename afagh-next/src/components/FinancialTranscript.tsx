@@ -503,6 +503,7 @@ export default function FinancialTranscript({
       <div className="space-y-3 p-4">
         {/* ── مشخصات فشرده (۳ جفت در هر سطر) + عکس در سمت چپ (درخواست کاربر) ── */}
         <div className="flex items-stretch gap-1.5">
+          <div className="mc-desktop w-full">
           <table className="tr-fin-info w-full border-collapse border border-slate-700 text-3xs rt">
           <caption className="sr-only">مشخصات فردی و تحصیلی دانشجو</caption>
           <tbody>
@@ -586,8 +587,113 @@ export default function FinancialTranscript({
             ) : null}
           </tbody>
           </table>
+          </div>
           {/* عکس دانشجو به سربرگ منتقل شد (ستون چپ سربرگ — الگوی کارنامهٔ تحصیلی)؛
               اینجا دیگر تصویر تکراری چاپ نمی‌شود. */}
+        </div>
+
+        {/* نمای کارتیِ موبایلِ مشخصات — همان اقلامِ جدول بالا با برچسبِ هر فیلد */}
+        <div className="mc-list" aria-label="مشخصات فردی و تحصیلی دانشجو">
+          <div className="mc-card">
+            <div className="mc-card__body">
+              <div className="mc-field">
+                <span className="mc-field__label">نام و نام خانوادگی</span>
+                <span className="mc-field__value font-medium">{student.fullName || '—'}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">کد ملی</span>
+                <span className="mc-field__value">{faDigits(student.nationalCode || '—')}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">شمارهٔ دانشجویی</span>
+                <span className="mc-field__value">{faDigits(student.studentCode || '—')}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">مقطع</span>
+                <span className="mc-field__value">
+                  {student.degreeTitle || '—'}
+                  {student.degreeCode ? <span className="ms-1 whitespace-nowrap font-mono font-bold text-slate-700" dir="ltr">({priceCode(student.degreeCode)})</span> : null}
+                </span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">رشته</span>
+                <span className="mc-field__value">
+                  {student.majorTitle || '—'}
+                  {student.majorCode ? <span className="ms-1 whitespace-nowrap font-mono font-bold text-slate-700" dir="ltr">({priceCode(student.majorCode)})</span> : null}
+                </span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">نیمسال ورود</span>
+                <span className="mc-field__value">
+                  {student.entryTerm
+                    ? `${TERM_FA[student.entryTerm] ?? `نیمسال ${fa(student.entryTerm)}`}${student.entryYear ? ' ' + faYear(student.entryYear) : ''}`
+                    : (student.entryYear ? faYear(student.entryYear) : '—')}
+                </span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">دانشکده</span>
+                <span className="mc-field__value">{student.facultyTitle || '—'}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">سهمیه</span>
+                <span className="mc-field__value">
+                  {quotaLabel(student.quotaType)}
+                  {student.quotaType ? <span className="ms-1 whitespace-nowrap font-mono font-bold text-slate-700" dir="ltr">({priceCode(student.quotaType)})</span> : null}
+                </span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">نوع دوره</span>
+                <span className="mc-field__value">
+                  {courseTypeFa(student.courseType)}
+                  {student.courseType ? <span className="ms-1 whitespace-nowrap font-mono font-bold text-slate-700" dir="ltr">({priceCode(student.courseType)})</span> : null}
+                </span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">تاریخ ورود</span>
+                <span className="mc-field__value">{jdate(student.entryDate)}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">روش پذیرش</span>
+                <span className="mc-field__value">{student.admissionMethod || '—'}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">تاریخ تسویه</span>
+                <span className="mc-field__value">{jdate(student.settlementDate)}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">تاریخ تولد</span>
+                <span className="mc-field__value">{jdate(student.birthDate)}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">شمارهٔ شناسنامه</span>
+                <span className="mc-field__value">{faDigits(student.birthCertNo || '—')}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">وضعیت مالی</span>
+                <span className="mc-field__value">
+                  <span className={`rounded-full border px-2 py-0.5 text-[12px] font-black ${grand.cls}`}>{grand.text}</span>
+                </span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">شمارهٔ سند</span>
+                <span className="mc-field__value font-mono">{student.documentNo || '—'}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">شمارهٔ پرونده</span>
+                <span className="mc-field__value font-mono">{faDigits(student.parvandehNo || student.studentCode || '—')}</span>
+              </div>
+              <div className="mc-field">
+                <span className="mc-field__label">وضعیت</span>
+                <span className="mc-field__value">{(student.status && STATUS_FA[student.status]) || student.status || '—'}</span>
+              </div>
+              {student.originUniversityTitle ? (
+                <div className="mc-field">
+                  <span className="mc-field__label">دانشگاه مبدأ</span>
+                  <span className="mc-field__value">{student.originUniversityTitle}</span>
+                </div>
+              ) : null}
+            </div>
+          </div>
         </div>
 
         {leadBlock}

@@ -165,7 +165,7 @@ export default function EnrollConfirmClient(props: {
           ))}
         </div>
 
-        <div className="enroll-confirm-scroll overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0">
+        <div className="mc-desktop enroll-confirm-scroll overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0">
         <table className="w-full md:min-w-[680px] text-right text-xs rt">
               <caption className="sr-only">جدول تأییدیه انتخاب واحد</caption>
           <colgroup>
@@ -215,6 +215,50 @@ export default function EnrollConfirmClient(props: {
             </tr>
           </tfoot>
         </table>
+        </div>
+
+        {/* نمای کارتیِ موبایل — همان دروسِ جدول بالا؛ جدول رسمی برای دسکتاپ/چاپ دست‌نخورده */}
+        <div className="mc-list" aria-label="دروس انتخاب واحد">
+          {data.courses.length === 0 ? (
+            <div className="mc-empty">درسی در این نیمسال انتخاب نشده است.</div>
+          ) : data.courses.map((c, i) => (
+            <div key={i} className="mc-card">
+              <div className="mc-card__head">
+                <div className="mc-card__head-main">
+                  <p className="mc-card__title" dir="auto">{c.courseTitle}</p>
+                  <p className="mc-card__subtitle">
+                    کد درس: <span className="font-mono" dir="ltr">{c.courseCode}</span>
+                  </p>
+                </div>
+              </div>
+              <div className="mc-card__body">
+                <div className="mc-field">
+                  <span className="mc-field__label">واحد</span>
+                  <span className="mc-field__value font-mono font-bold">{faNum(c.units)}</span>
+                </div>
+                <div className="mc-field">
+                  <span className="mc-field__label">گروه</span>
+                  <span className="mc-field__value font-mono">{faNum(c.groupNumber)}</span>
+                </div>
+                <div className="mc-field">
+                  <span className="mc-field__label">تاریخ امتحان</span>
+                  <span className="mc-field__value">{formatExamDate(c.examDate)}</span>
+                </div>
+                <div className="mc-field">
+                  <span className="mc-field__label">ساعت امتحان</span>
+                  <span className="mc-field__value font-mono" dir="ltr">{formatExamTime(c.examTime)}</span>
+                </div>
+                <div className="mc-field">
+                  <span className="mc-field__label">استاد</span>
+                  <span className="mc-field__value">{c.professorName ?? '—'}</span>
+                </div>
+                <div className="mc-field">
+                  <span className="mc-field__label">وضعیت</span>
+                  <span className="mc-field__value font-bold">{ENROLL_STATUS_FA[c.status] ?? c.status}</span>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
