@@ -54,7 +54,7 @@ t(
   html.includes(`grid-column:2 / span ${HOUR_ROWS}`) || html.includes(`grid-column:2/span ${HOUR_ROWS}`),
 );
 // رگرسیونِ باگ: اگر span حذف شود، این رشته وجود ندارد و کارت‌ها به نوار باریک می‌چسبند
-t('هیچ سلول روزی بدون span باقی نمانده', !/grid-template-columns:88px[^"]*"[^>]*><div class="relative border-l border-t[^"]*" style="height:[^"]*"/.test(html));
+t('هیچ سلول روزی بدون span باقی نمانده', !/grid-template-columns:64px[^"]*"[^>]*><div class="relative border-l border-t[^"]*" style="height:[^"]*"/.test(html));
 
 console.log('— محتوا واقعاً رندر می‌شود —');
 t('عنوان درس اول در HTML هست', html.includes('رياضيات گسسته'));
@@ -62,8 +62,8 @@ t('عنوان درس دوم در HTML هست', html.includes('آمار'));
 t('نام سالن نمایش داده می‌شود', html.includes('کلاس ۱۰۱'));
 t('ساعت جلسه با ارقام فارسی هست', html.includes('۰۸:۰۰'));
 t('هر ۷ روز هفته سطر دارند', PROFESSOR_GRID_DAYS.length === 7 && PROFESSOR_GRID_DAYS.every(d => html.includes(d)));
-t('جدول حداقل عرض دارد (اسکرول افقی موبایل)', html.includes('min-w-[1100px]'));
-t('عرض هر ستون ساعت کافی است (۱۳ ساعت در ≥۱۰۱۲px ⇒ ≥۷۷px)', (1100 - 88) / HOUR_ROWS >= 77);
+t('جدول حداقل‌عرض ندارد (چیدمان کشسان، بدون اسکرول افقی)', !html.includes('min-w-[1100px]') && !html.includes('min-w-[960px]'));
+t('ستون روز ۶۴ پیکسلی و ستون‌های ساعت کشسان‌اند', html.includes('grid-template-columns:64px repeat(13') || html.includes('grid-template-columns: 64px repeat(13'));
 
 console.log('— روزهای خالی نشانهٔ «—» دارند —');
 t('برای روزهای بدون کلاس، «—» رندر می‌شود', html.includes('>—<'));
