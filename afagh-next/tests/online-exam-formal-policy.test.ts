@@ -44,7 +44,9 @@ console.log('\n۲) قفل تلاش/شیوهٔ تحویل/پایان خودکار
   const out = normalizeFormalExamSettings(base, ['FINAL', 'MIDTERM']);
   eq('تعداد تلاش = ۱', out.attemptsAllowed, 1);
   eq('شیوهٔ تحویل = هم‌زمان', out.deliveryMode, 'SCHEDULED');
-  eq('پایان = شروع + مدت', out.endAtText, '1405/10/20 10:30');
+  eq('پایان واردشدهٔ استاد حفظ می‌شود', out.endAtText, '1405/10/20 09:30');
+  eq('اگر پایان خالی باشد = شروع + مدت',
+    normalizeFormalExamSettings({ ...base, endAtText: '' }, ['FINAL', 'MIDTERM']).endAtText, '1405/10/20 10:30');
 
   const quiz = normalizeFormalExamSettings({ ...base, examType: 'QUIZ' }, ['FINAL', 'MIDTERM']);
   eq('کوییز دست‌نخورده می‌ماند', [quiz.attemptsAllowed, quiz.deliveryMode, quiz.endAtText], [3, 'WINDOWED', '1405/10/20 09:30']);

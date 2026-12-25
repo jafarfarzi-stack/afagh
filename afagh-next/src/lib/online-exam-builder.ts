@@ -159,8 +159,9 @@ export function normalizeFormalExamSettings(
   if (!isFormalExamType(input.examType, formalTypes)) return input;
   const startAt = parseJalaliDateTime(input.startAtText);
   const duration = Number(input.durationMinutes);
+  // پایان فقط وقتی خالی باشد از «شروع + مدت» پیش‌پر می‌شود؛ مقدار واردشدهٔ استاد محترم است.
   let endAtText = input.endAtText;
-  if (startAt && Number.isFinite(duration) && duration > 0) {
+  if (!endAtText.trim() && startAt && Number.isFinite(duration) && duration > 0) {
     endAtText = formatJalaliInput(new Date(startAt.getTime() + duration * 60_000));
   }
   return {
@@ -282,6 +283,7 @@ export interface PoolRuleInput {
   difficultyMin?: number | null;
   difficultyMax?: number | null;
   drawCount: number;
+  scoreEach?: number;
   drawMode?: 'FIXED' | 'PER_STUDENT';
 }
 
@@ -325,15 +327,23 @@ export interface PublishCheckInput {
   startAt: Date | null;
   endAt: Date | null;
   durationMinutes: number;
+  /** نمرهٔ کل مطلوب (مجموع بارم) — ۰ یا undefined = بدون بررسی. */
+  targetTotalScore?: number;
 }
 
 export function publishReadiness(input: PublishCheckInput): string[] {
   const errors: string[] = [];
   if (input.questionsCount === 0 && input.pools.length === 0) errors.push('هیچ سؤالی انتخاب نشده است.');
   if (input.totalScore <= 0 && input.questionsCount > 0) errors.push('مجموع بارم سؤال‌ها باید بیشتر از صفر باشد.');
+  if (input.targetTotalScore && input.targetTotalScore > 0 && (input.questionsCount > 0 || input.pools.length > 0)) {
+    const expected = input.totalScore + input.pools.reduce((s, p) => s + p.rule.drawCount * Number(p.rule.scoreEach ?? 0), 0);
+    if (Math.abs(expected - input.targetTotalScore) > 0.001) {
+      errors.push(`مجموع بارم آزمون (${expected}) با نمرهٔ کل (${input.targetTotalScore}) برابر نیست؛ بارم سؤال‌ها را در بخش سؤال‌ها اصلاح کنید.`);
+    }
+  }
   for (const p of input.pools) {
     if (p.eligibleCount < p.rule.drawCount) {
-      errors.push(`استخر «${p.rule.tagFilter || 'بدون برچسب'}» فقط ${p.eligibleCount} سؤال واجد شرایط دارد؛ ${p.rule.drawCount} لازم است.`);
+      errors.push(`قاعدهٔ انتخاب تصادفی «${p.rule.tagFilter || 'بدون برچسب'}» فقط ${p.eligibleCount} سؤال واجد شرایط دارد؛ ${p.rule.drawCount} لازم است.`);
     }
   }
   if (input.startAt && input.endAt) {

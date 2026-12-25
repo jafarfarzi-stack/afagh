@@ -97,7 +97,8 @@ function addMinutesToJalaliField(date: string, time: string, minutes: number): {
 
 export default function ExamBuilderClient({
   exam, sections, questions, pools, bank, courses, canApprove, contentLocked, canPreview = true,
-  formalTypes = ['FINAL', 'MIDTERM'], planningTypes = ['FINAL'], plannedStart = null,
+  formalTypes = ['FINAL', 'MIDTERM'], planningTypes = ['FINAL'], plannedStart = null, maxDurationMinutes = 120,
+  targetTotalScore = 0,
 }: {
   exam: ExamProp; sections: SectionProp[]; questions: QuestionProp[];
   pools: PoolProp[]; bank: BankProp[];
@@ -107,10 +108,14 @@ export default function ExamBuilderClient({
   canPreview?: boolean;
   /** انواع آزمون رسمی (قفل: یک‌بار، هم‌زمان، پایان خودکار) — از تنظیمات مدیر. */
   formalTypes?: string[];
-  /** انواع آزمونی که زمان شروعشان از جدول برنامه‌ریزی خوانده و قفل می‌شود. */
+  /** انواع آزمونی که زمان شروعشان از جدول برنامه‌ریزی پیش‌پر می‌شود. */
   planningTypes?: string[];
   /** زمان شروع برنامه‌ریزی‌شدهٔ این درس (شمسی: YYYY/MM/DD HH:mm) یا null. */
   plannedStart?: string | null;
+  /** حداکثر فاصلهٔ شروع تا پایان آزمون رسمی (دقیقه) — از تنظیمات مدیر. */
+  maxDurationMinutes?: number;
+  /** نمرهٔ کل مطلوب (مجموع بارم سؤالات) — از تنظیمات مدیر؛ ۰ = بدون بررسی. */
+  targetTotalScore?: number;
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
@@ -140,11 +145,11 @@ export default function ExamBuilderClient({
   // تا ساختار «بخش‌دار» انتخاب نشود، مرحلهٔ بخش‌ها/انتخاب تصادفی لزومی ندارد.
   const showSectionsStep = f.structureMode === 'SECTIONED';
   const SEQ = showSectionsStep
-    ? { settings: 0, sections: 1, questions: 2, review: 3 }
-    : { settings: 0, sections: -1, questions: 1, review: 2 };
+    ? { settings: 0, sections: 1, bank: 2, questions: 3, review: 4 }
+    : { settings: 0, sections: -1, bank: 1, questions: 2, review: 3 };
   const BUILDER_STEPS = showSectionsStep
-    ? ['تنظیمات آزمون', 'بخش‌ها و انتخاب تصادفی', 'سؤال‌ها', 'بازبینی و انتشار'] as const
-    : ['تنظیمات آزمون', 'سؤال‌ها', 'بازبینی و انتشار'] as const;
+    ? ['تنظیمات آزمون', 'بخش‌ها و انتخاب تصادفی', 'بانک سؤالات', 'سؤال‌ها', 'بازبینی و انتشار'] as const
+    : ['تنظیمات آزمون', 'بانک سؤالات', 'سؤال‌ها', 'بازبینی و انتشار'] as const;
   const hadSectionsStep = useRef(showSectionsStep);
   useEffect(() => {
     if (hadSectionsStep.current && !showSectionsStep) {
@@ -167,23 +172,24 @@ export default function ExamBuilderClient({
   const [startTime, setStartTime] = useState(splitJalaliDateTime(exam.startAtText).time);
   const [endDate, setEndDate] = useState(splitJalaliDateTime(exam.endAtText).date);
   const [endTime, setEndTime] = useState(splitJalaliDateTime(exam.endAtText).time);
+  const [startTouched, setStartTouched] = useState(false);
+  const [endTouched, setEndTouched] = useState(false);
 
   // ── قواعد آزمون رسمی و زمان برنامه‌ریزی‌شده (تنظیمات مدیر) ──
   const isFormalExam = formalTypes.includes(f.examType);
   const plannedParts = plannedStart ? plannedStart.trim().split(/\s+/) : null;
   const planned = plannedParts && plannedParts.length >= 2 ? { date: plannedParts[0]!, time: plannedParts[1]! } : null;
-  const usesPlanningTime = planningTypes.includes(f.examType) && planned != null;
-  const lockStart = usesPlanningTime;
-  const lockEnd = isFormalExam || usesPlanningTime;
-  const effStartDate = lockStart ? planned!.date : startDate;
-  const effStartTime = lockStart ? planned!.time : startTime;
-  const autoEnd = lockEnd
-    ? addMinutesToJalaliField(effStartDate, effStartTime, Number(normalizeDigits(f.durationMinutes)))
-    : null;
-  const effEndDate = autoEnd ? autoEnd.date : endDate;
-  const effEndTime = autoEnd ? autoEnd.time : endTime;
+  const usesPlanningPrefill = planningTypes.includes(f.examType) && planned != null;
+  // زمان دست استاد است؛ فقط پیش‌فرض از جدول برنامه‌ریزی/مدت پر می‌شود و قابل ویرایش می‌ماند.
+  const effStartDate = usesPlanningPrefill && !startTouched ? planned!.date : startDate;
+  const effStartTime = usesPlanningPrefill && !startTouched ? planned!.time : startTime;
+  const autoEnd = addMinutesToJalaliField(effStartDate, effStartTime, Number(normalizeDigits(f.durationMinutes)));
+  const effEndDate = !endTouched && autoEnd ? autoEnd.date : endDate;
+  const effEndTime = !endTouched && autoEnd ? autoEnd.time : endTime;
 
   const changeExamType = (value: string) => {
+    setStartTouched(false);
+    setEndTouched(false);
     setF(prev => {
       const formal = formalTypes.includes(value);
       return {
@@ -222,7 +228,13 @@ export default function ExamBuilderClient({
   });
 
   const totalScore = useMemo(() => questions.reduce((s, q) => s + q.score, 0), [questions]);
+  const poolScore = useMemo(() => pools.reduce((s, p) => s + p.drawCount * p.scoreEach, 0), [pools]);
+  const expectedTotal = totalScore + poolScore;
+  const totalMismatch = targetTotalScore > 0
+    && (questions.length > 0 || pools.length > 0)
+    && Math.abs(expectedTotal - targetTotalScore) > 0.001;
   const bankById = useMemo(() => new Map(bank.map(b => [b.id, b])), [bank]);
+  const usedBankIds = useMemo(() => new Set(questions.map(q => q.questionId).filter((x): x is number => x != null)), [questions]);
   const pickedList = useMemo(() => {
     const needle = n(pickerQ.trim());
     return bank.filter(b => {
@@ -251,6 +263,20 @@ export default function ExamBuilderClient({
   };
 
   const saveSettings = () => {
+    // اعتبارسنجی سریع سمت کلاینت؛ بررسی تداخل با بقیهٔ آزمون‌ها سمت سرور انجام می‌شود.
+    const sMs = Date.parse(jalaliFieldToIso(effStartDate, effStartTime));
+    const eMs = Date.parse(jalaliFieldToIso(effEndDate, effEndTime));
+    if (Number.isFinite(sMs) && Number.isFinite(eMs)) {
+      if (eMs <= sMs) { setToast('زمان پایان باید بعد از شروع باشد.'); return; }
+      if (isFormalExam && eMs - sMs > maxDurationMinutes * 60_000) {
+        setToast(`فاصلهٔ شروع تا پایان آزمون رسمی نباید بیش از ${maxDurationMinutes} دقیقه باشد.`);
+        return;
+      }
+    }
+    if (isFormalExam && Number(normalizeDigits(f.durationMinutes)) > maxDurationMinutes) {
+      setToast(`مدت آزمون رسمی نباید بیش از ${maxDurationMinutes} دقیقه باشد.`);
+      return;
+    }
     const input: ExamSettingsInput = {
       title: f.title,
       description: f.description,
@@ -391,6 +417,86 @@ export default function ExamBuilderClient({
         : exam.status === 'CLOSED' ? 'bg-slate-200 text-slate-700'
           : 'bg-amber-100 text-amber-800';
 
+  // فهرست و انتخابگر بانک سؤالات — هم در بخش مجزای ویزارد و هم در پنجرهٔ «افزودن از بانک سؤالات»
+  const renderBankPickerPanel = () => (
+    <>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <input value={pickerQ} onChange={e => setPickerQ(e.target.value)} placeholder="جستجو در بانک سؤالات…"
+          className="w-64 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+        <select value={pickerType} onChange={e => setPickerType(e.target.value)}
+          className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
+          <option value="">همهٔ انواع</option>
+          {[...new Set(bank.map(b => b.type))].map(t => (
+            <option key={t} value={t}>{QUESTION_TYPE_LABELS[t] ?? t}</option>
+          ))}
+        </select>
+        <span className="text-2xs text-slate-500">{picked.length} انتخاب</span>
+      </div>
+      <div className="max-h-80 overflow-auto rounded-xl border border-slate-200">
+        <table className="w-full text-right text-2xs">
+          <caption className="sr-only">سؤال‌های بانک سؤالات</caption>
+          <thead className="sticky top-0 bg-slate-100 text-slate-600">
+            <tr>
+              <th scope="col" className="w-8 p-2"> </th>
+              <th scope="col" className="p-2">صورت سؤال</th>
+              <th scope="col" className="p-2">نوع</th>
+              <th scope="col" className="p-2">برچسب</th>
+              <th scope="col" className="p-2">بارم</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pickedList.map(b => {
+              const alreadyInExam = usedBankIds.has(b.id);
+              return (
+                <tr key={b.id} className="border-b border-slate-100 hover:bg-slate-50">
+                  <td className="w-8 p-2">
+                    <input type="checkbox" disabled={alreadyInExam || !editable} checked={alreadyInExam || picked.includes(b.id)}
+                      onChange={e => setPicked(p => e.target.checked ? [...p, b.id] : p.filter(x => x !== b.id))} />
+                  </td>
+                  <td className="p-2">
+                    {b.stem}
+                    {alreadyInExam && <span className="mr-2 rounded bg-emerald-100 px-1.5 py-0.5 text-2xs font-bold text-emerald-800">در آزمون</span>}
+                  </td>
+                  <td className="p-2 text-slate-500">{QUESTION_TYPE_LABELS[b.type] ?? b.type}</td>
+                  <td className="p-2 text-slate-500">{b.topicTags ?? ''}</td>
+                  <td className="p-2 text-slate-500">{b.defaultScore}</td>
+                </tr>
+              );
+            })}
+            {pickedList.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-slate-400">سؤالی پیدا نشد.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {editable && (
+        <div className="mt-3 flex justify-end gap-2">
+          <button type="button" onClick={addPicked} disabled={busy || picked.length === 0}
+            className="rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+            افزودن به آزمون {picked.length > 0 ? `(${picked.length})` : ''}
+          </button>
+        </div>
+      )}
+    </>
+  );
+
+  // هشدار عدم تطابق مجموع بارم با نمرهٔ کل (با پرش مستقیم به مرحلهٔ سؤال‌ها برای اصلاح بارم)
+  const totalMismatchAlert = (withJump: boolean) => (
+    <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2.5 text-xs text-rose-900">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          مجموع بارم سؤال‌ها (<b>{expectedTotal}</b>) با نمرهٔ کل (<b>{targetTotalScore}</b>) برابر نیست.
+          {' '}برو و بارم سؤال‌ها را در ستون «بارم» اصلاح کن تا جمع آن‌ها {targetTotalScore} شود.
+          {' '}تا رفع این اختلاف، آزمون منتشر نمی‌شود.
+        </span>
+        {withJump && (
+          <button type="button" onClick={() => goStep(SEQ.questions)}
+            className="min-h-[40px] rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-800">
+            برو به سؤال‌ها و اصلاح بارم
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-4" dir="rtl">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -474,9 +580,17 @@ export default function ExamBuilderClient({
           <div className="text-2xs text-slate-500">سؤال‌ها</div>
           <div className="text-xl font-black">{questions.length}</div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-3">
-          <div className="text-2xs text-slate-500">مجموع بارم</div>
-          <div className="text-xl font-black">{totalScore}</div>
+        <div className={`rounded-xl border p-3 ${totalMismatch ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-white'}`}>
+          <div className="text-2xs text-slate-500">نمرهٔ کل (از بارم)</div>
+          <div className="text-xl font-black">
+            {expectedTotal}
+            {targetTotalScore > 0 && <span className="mr-1 text-xs font-bold text-slate-500">/ {targetTotalScore}</span>}
+          </div>
+          {totalMismatch && (
+            <button type="button" onClick={() => goStep(SEQ.questions)} className="mt-1 text-2xs font-bold text-rose-700 hover:underline">
+              برو و بارم سؤال‌ها را درست کن ←
+            </button>
+          )}
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <div className="text-2xs text-slate-500">قواعد انتخاب تصادفی</div>
@@ -572,45 +686,49 @@ export default function ExamBuilderClient({
             </select>
           </label>
           <div className="block text-2xs font-bold text-slate-600">
-            شروع آزمون (شمسی)
+            شروع آزمون
             <JalaliDateTimeInput
               value={jalaliFieldToIso(effStartDate, effStartTime)}
               onChange={v => {
                 const p = isoToJalaliField(v);
+                setStartTouched(true);
+                setEndTouched(false);
                 setStartDate(p.date);
                 setStartTime(p.time);
               }}
-              disabled={!editable || lockStart}
-              showPicker={!lockStart}
+              disabled={!editable}
+              showPicker={true}
               placeholder="1405/10/20 09:00"
               className="mt-1"
             />
-            {lockStart
-              ? <span className="mt-1 block text-2xs font-normal text-sky-700">از جدول برنامه‌ریزی خوانده شد و قابل تغییر نیست.</span>
+            {usesPlanningPrefill && !startTouched
+              ? <span className="mt-1 block text-2xs font-normal text-sky-700">از جدول برنامه‌ریزی پیش‌پر شد؛ قابل ویرایش است.</span>
               : planningTypes.includes(f.examType) && !planned
-                ? <span className="mt-1 block text-2xs font-normal text-amber-700">در جدول برنامه‌ریزی برای این درس زمان ثبت نشده؛ موقتاً دستی است.</span>
+                ? <span className="mt-1 block text-2xs font-normal text-amber-700">در جدول برنامه‌ریزی برای این درس زمان ثبت نشده؛ دستی وارد کنید.</span>
                 : null}
           </div>
           <div className="block text-2xs font-bold text-slate-600">
-            پایان آزمون (شمسی)
+            پایان آزمون
             <JalaliDateTimeInput
               value={jalaliFieldToIso(effEndDate, effEndTime)}
               onChange={v => {
                 const p = isoToJalaliField(v);
+                setEndTouched(true);
                 setEndDate(p.date);
                 setEndTime(p.time);
               }}
-              disabled={!editable || lockEnd}
-              showPicker={!lockEnd}
+              disabled={!editable}
+              showPicker={true}
               placeholder="1405/10/20 11:00"
               className="mt-1"
             />
-            {lockEnd && <span className="mt-1 block text-2xs font-normal text-sky-700">خودکار: شروع + مدت آزمون (قابل تغییر نیست).</span>}
+            <span className="mt-1 block text-2xs font-normal text-slate-500">خودکار: شروع + مدت زمان امتحان</span>
           </div>
           <label className="block text-2xs font-bold text-slate-600">
-            مدت (دقیقه)
-            <input value={f.durationMinutes} onChange={e => setF({ ...f, durationMinutes: e.target.value })} disabled={!editable} inputMode="numeric"
+            مدت زمان امتحان (دقیقه)
+            <input value={f.durationMinutes} onChange={e => { setEndTouched(false); setF({ ...f, durationMinutes: e.target.value }); }} disabled={!editable} inputMode="numeric"
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
+            {isFormalExam && <span className="mt-1 block text-2xs font-normal text-amber-700">برای آزمون رسمی حداکثر {maxDurationMinutes} دقیقه.</span>}
           </label>
           {canApprove && (
             <label className="block text-2xs font-bold text-slate-600" title="زمان اضافه برای قطعی اینترنت/ارسال پاسخ‌ها پس از پایان آزمون (به ثانیه). در این مدت سامانه ارسال را می‌پذیرد.">
@@ -637,10 +755,13 @@ export default function ExamBuilderClient({
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             نظارت
-            <select value={f.lockdownLevel} onChange={e => setF({ ...f, lockdownLevel: e.target.value })} disabled={!editable}
+            <select value={f.lockdownLevel} onChange={e => setF({ ...f, lockdownLevel: e.target.value })} disabled={!editable || (isFormalExam && !canApprove)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100">
               {Object.entries(LOCKDOWN_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
+            {isFormalExam && !canApprove && (
+              <span className="mt-1 block text-2xs font-normal text-amber-700">نظارت آزمون رسمی فقط توسط مدیر قابل تغییر است.</span>
+            )}
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             سیاست نتیجه
@@ -769,6 +890,38 @@ export default function ExamBuilderClient({
       </section>
       )}
 
+      {/* بانک سؤالات — مرحلهٔ مجزا، وصل به همان انتخابگر و فهرست سؤال‌های آزمون */}
+      {step === SEQ.bank && (
+      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+          <div>
+            <h2 className="font-black text-slate-900">بانک سؤالات</h2>
+            <p className="mt-1 text-2xs text-slate-500">
+              سؤال‌های مورد نظر را از بانک تیک بزنید و «افزودن به آزمون» را بزنید؛ سؤال‌های انتخاب‌شده به فهرست «سؤال‌ها» همین آزمون اضافه می‌شوند.
+              سؤال‌هایی که قبلاً در آزمون هستند با برچسب «در آزمون» مشخص‌اند.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link prefetch={false} href="/admin/question-bank"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+              صفحهٔ کامل بانک سؤالات ←
+            </Link>
+            {editable && (
+              <button type="button" onClick={() => setCreateOpen(true)}
+                className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
+                + سؤال جدید
+              </button>
+            )}
+            <button type="button" onClick={() => goStep(SEQ.questions)}
+              className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-bold text-white">
+              سؤال‌های آزمون ({questions.length})
+            </button>
+          </div>
+        </div>
+        {renderBankPickerPanel()}
+      </section>
+      )}
+
       {/* سؤال‌ها */}
       {step === SEQ.questions && (
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -779,7 +932,7 @@ export default function ExamBuilderClient({
             فراداده — تعداد، بارم، بخش و ترتیب — قابل مشاهده است؛ پس از سپری‌شدن زمان امتحان متن سؤال‌ها باز می‌شود.
           </div>
         )}
-        <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
           <h2 className="font-black text-slate-900">سؤال‌ها ({questions.length})</h2>
           {editable && (
             <div className="flex flex-wrap gap-2">
@@ -791,11 +944,27 @@ export default function ExamBuilderClient({
                 <span aria-hidden="true">⬆</span> بارگذاری گروهی
               </button>
               <button onClick={() => setPickerOpen(true)} className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-bold text-white">
-                + افزودن از بانک
+                + افزودن از بانک سؤالات
               </button>
             </div>
           )}
         </div>
+        {/* نمرهٔ کل در این بخش از مجموع بارم خوانده می‌شود (نه عدد جداگانه) */}
+        <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+          totalMismatch ? 'border-rose-300 bg-rose-50 text-rose-900' : 'border-slate-200 bg-slate-50 text-slate-700'
+        }`}>
+          <span>
+            نمرهٔ کل (از بارم): <b className="text-base">{expectedTotal}</b>
+            {targetTotalScore > 0 && <> از <b>{targetTotalScore}</b></>}
+            {poolScore > 0 && <span className="mr-2 text-2xs text-slate-500">(سؤال‌های ثابت: {totalScore} + انتخاب تصادفی: {poolScore})</span>}
+          </span>
+          {targetTotalScore > 0 && (
+            totalMismatch
+              ? <span className="rounded bg-rose-100 px-2 py-0.5 text-2xs font-bold text-rose-800">نیاز به اصلاح بارم</span>
+              : <span className="rounded bg-emerald-100 px-2 py-0.5 text-2xs font-bold text-emerald-800">مطابق نمرهٔ کل</span>
+          )}
+        </div>
+        {totalMismatch && <div className="mb-3">{totalMismatchAlert(false)}</div>}
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
             <caption className="sr-only">سؤال‌های آزمون</caption>
@@ -924,10 +1093,11 @@ export default function ExamBuilderClient({
         <h2 className="mb-3 border-b border-slate-100 pb-2 font-black text-slate-900">بازبینی پیش از انتشار</h2>
         <ul className="grid grid-cols-1 gap-2 text-xs text-slate-700 sm:grid-cols-2">
           <li className="rounded-lg bg-slate-50 px-3 py-2">وضعیت آزمون: <b>{STATUS_LABELS[exam.status] ?? exam.status}</b></li>
-          <li className="rounded-lg bg-slate-50 px-3 py-2">سؤال‌ها: <b>{questions.length}</b> سؤال · مجموع بارم: <b>{totalScore}</b></li>
+          <li className="rounded-lg bg-slate-50 px-3 py-2">سؤال‌ها: <b>{questions.length}</b> سؤال · مجموع بارم: <b>{expectedTotal}</b>{targetTotalScore > 0 ? ` / ${targetTotalScore}` : ''}</li>
           <li className="rounded-lg bg-slate-50 px-3 py-2">بخش‌ها: <b>{sections.length}</b> · قواعد انتخاب تصادفی: <b>{pools.length}</b></li>
           <li className="rounded-lg bg-slate-50 px-3 py-2">مدت آزمون: <b>{f.durationMinutes} دقیقه</b> · تلاش مجاز: <b>{f.attemptsAllowed}</b></li>
         </ul>
+        {totalMismatch && <div className="mt-3">{totalMismatchAlert(true)}</div>}
         <p className="mt-2 text-2xs leading-5 text-slate-500">
           اگر چیزی ناقص است، از نوار مراحل بالای صفحه به همان مرحله برگردید.
           انتشار/تأیید آزمون با دکمه‌های بالای صفحه انجام می‌شود و تنظیماتِ ویرایش‌شده پیش از آن باید با «ذخیرهٔ تنظیمات» ثبت شوند.
@@ -1143,44 +1313,10 @@ export default function ExamBuilderClient({
 
       {/* انتخاب سؤال */}
       {pickerOpen && (
-        <Modal open onClose={() => setPickerOpen(false)} title="افزودن سؤال از بانک" size="lg" dismissable={false}>
-            <div className="mb-2 flex gap-2">
-              <input value={pickerQ} onChange={e => setPickerQ(e.target.value)} placeholder="جستجو…"
-                className="w-64 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
-              <select value={pickerType} onChange={e => setPickerType(e.target.value)}
-                className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
-                <option value="">همهٔ انواع</option>
-                {[...new Set(bank.map(b => b.type))].map(t => (
-                  <option key={t} value={t}>{QUESTION_TYPE_LABELS[t] ?? t}</option>
-                ))}
-              </select>
-              <span className="text-2xs text-slate-500">{picked.length} انتخاب</span>
-            </div>
-            <div className="max-h-80 overflow-auto rounded-xl border border-slate-200">
-              <table className="w-full text-right text-2xs">
-                <caption className="sr-only">سؤال‌های بانک سؤال</caption>
-                <tbody>
-                  {pickedList.map(b => (
-                    <tr key={b.id} className="border-b border-slate-100 hover:bg-slate-50">
-                      <td className="w-8 p-2">
-                        <input type="checkbox" checked={picked.includes(b.id)}
-                          onChange={e => setPicked(p => e.target.checked ? [...p, b.id] : p.filter(x => x !== b.id))} />
-                      </td>
-                      <td className="p-2">{b.stem}</td>
-                      <td className="p-2 text-slate-500">{QUESTION_TYPE_LABELS[b.type] ?? b.type}</td>
-                      <td className="p-2 text-slate-500">{b.topicTags ?? ''}</td>
-                      <td className="p-2 text-slate-500">{b.defaultScore}</td>
-                    </tr>
-                  ))}
-                  {pickedList.length === 0 && <tr><td className="p-6 text-center text-slate-400">سؤالی پیدا نشد.</td></tr>}
-                </tbody>
-              </table>
-            </div>
-            <div className="mt-3 flex justify-end gap-2">
+        <Modal open onClose={() => setPickerOpen(false)} title="افزودن سؤال از بانک سؤالات" size="lg" dismissable={false}>
+            {renderBankPickerPanel()}
+            <div className="mt-2 flex justify-end">
               <button onClick={() => setPickerOpen(false)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold">انصراف</button>
-              <button onClick={addPicked} disabled={busy} className="rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
-                افزودن {picked.length > 0 ? `(${picked.length})` : ''}
-              </button>
             </div>
         </Modal>
       )}

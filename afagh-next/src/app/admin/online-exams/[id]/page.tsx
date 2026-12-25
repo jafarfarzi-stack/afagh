@@ -99,6 +99,8 @@ export default async function ExamBuilderPage({ params, searchParams }: {
   const plannedStart = plannedStartText(plannedSlot?.examDate, plannedSlot?.startTime);
   const formalTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_FORMAL_TYPES'));
   const planningTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_PLANNING_TYPES'));
+  const maxDurationMinutes = Number(await getSetting('ONLINE_EXAM_MAX_DURATION_MINUTES')) || 120;
+  const targetTotalScore = Number(await getSetting('ONLINE_EXAM_TARGET_TOTAL_SCORE')) || 0;
 
   // فهرست دروس (همراه کد گروه) برای پیشنهاد کد درسِ قابل تایپ در موتور طرح سؤال
   const courseRows = await db
@@ -317,6 +319,8 @@ export default async function ExamBuilderPage({ params, searchParams }: {
       formalTypes={formalTypes}
       planningTypes={planningTypes}
       plannedStart={plannedStart}
+      maxDurationMinutes={maxDurationMinutes}
+      targetTotalScore={targetTotalScore}
       exam={{
         id: exam.id,
         title: exam.title,

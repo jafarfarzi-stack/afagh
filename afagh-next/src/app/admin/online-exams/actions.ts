@@ -19,7 +19,7 @@ import { canTransitionExamStatus, isExamEditableStatus } from '@/lib/online-exam
 import { copyTargetError, remapPoolGroupId, remapSectionId } from '@/lib/online-exam-copy-core';
 import { normalizeBankQuestion, type BankQuestionInput } from '@/lib/question-bank-core';
 import {
-  buildQuestionSnapshot, formatJalaliInput, normalizeFormalExamSettings, parseFormalExamTypes, parseJalaliDateTime,
+  buildQuestionSnapshot, normalizeFormalExamSettings, parseFormalExamTypes,
   pickPoolCandidates, plannedStartText, poolEligible, publishReadiness, validateExamSettings,
   type ExamSettingsInput, type PoolCandidate,
 } from '@/lib/online-exam-builder';
@@ -122,6 +122,55 @@ export async function createExamAction(input: { offeringId: number; title: strin
 
 // ─────────────────────────── تنظیمات ───────────────────────────
 
+/** تداخل زمانی با آزمون‌های دیگر همان ترم: ارائهٔ مشترک یا استاد مشترک. */
+async function findExamTimeConflict(
+  examId: number, termId: number, startAt: Date, endAt: Date,
+): Promise<{ id: number; title: string } | null> {
+  const res = await db.execute(sql`
+    with src_prof as (
+      select co."professorId" as "staffId"
+      from "online_exam_offerings" eo
+      join "course_offerings" co on co.id = eo."offeringId"
+      where eo."examId" = ${examId} and co."professorId" is not null
+      union
+      select op."staffId"
+      from "online_exam_offerings" eo
+      join "offering_professors" op on op."offeringId" = eo."offeringId"
+      where eo."examId" = ${examId}
+    )
+    select d.id, d.title
+    from "online_exam_defs" d
+    where d.id <> ${examId}
+      and d."termId" = ${termId}
+      and coalesce(d.status, '') <> 'ARCHIVED'
+      and d."startAt" is not null and d."endAt" is not null
+      and d."startAt" < ${endAt} and d."endAt" > ${startAt}
+      and (
+        exists (
+          select 1 from "online_exam_offerings" eo1
+          join "online_exam_offerings" eo2 on eo2."offeringId" = eo1."offeringId"
+          where eo1."examId" = ${examId} and eo2."examId" = d.id
+        )
+        or exists (
+          select 1 from "online_exam_offerings" eo
+          join "course_offerings" co on co.id = eo."offeringId"
+          where eo."examId" = d.id
+            and (
+              co."professorId" in (select "staffId" from src_prof)
+              or exists (
+                select 1 from "offering_professors" op
+                where op."offeringId" = co.id and op."staffId" in (select "staffId" from src_prof)
+              )
+            )
+        )
+      )
+    order by d."startAt"
+    limit 1
+  `);
+  const row = res.rows?.[0] as { id?: unknown; title?: unknown } | undefined;
+  return row ? { id: Number(row.id), title: String(row.title ?? '') } : null;
+}
+
 export async function saveExamSettingsAction(examId: number, input: ExamSettingsInput): Promise<Result> {
   try {
     const user = await requireRole(ALLOWED);
@@ -131,30 +180,41 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
     const formalTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_FORMAL_TYPES'));
     const planningTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_PLANNING_TYPES'));
     let effectiveInput: ExamSettingsInput = input;
-    if (planningTypes.includes(input.examType)) {
+    if (planningTypes.includes(input.examType) && !input.startAtText.trim()) {
       // زمان شروع از جدول برنامه‌ریزی امتحانات همان درس (schedules.scheduleType='EXAM')
       const [slot] = await db.select({ examDate: schedules.examDate, startTime: schedules.startTime })
         .from(schedules)
         .where(and(eq(schedules.offeringId, exam.offeringId), eq(schedules.scheduleType, 'EXAM')))
         .limit(1);
       const planned = plannedStartText(slot?.examDate, slot?.startTime);
-      if (planned) {
-        effectiveInput = { ...effectiveInput, startAtText: planned, endAtText: '' };
-        if (!formalTypes.includes(input.examType)) {
-          const start = parseJalaliDateTime(planned);
-          const dur = Number(input.durationMinutes);
-          if (start && Number.isFinite(dur) && dur > 0) {
-            effectiveInput = {
-              ...effectiveInput,
-              endAtText: formatJalaliInput(new Date(start.getTime() + dur * 60_000)),
-            };
-          }
-        }
-      }
+      if (planned) effectiveInput = { ...effectiveInput, startAtText: planned };
     }
     const normalized = normalizeFormalExamSettings(effectiveInput, formalTypes);
     const v = validateExamSettings(normalized);
     if (!v.ok) return { ok: false, error: v.errors.join(' ') };
+
+    // سقف مدت آزمون رسمی (پیش‌فرض ۱۲۰ دقیقه — از تنظیمات مدیر)
+    const maxDuration = Number(await getSetting('ONLINE_EXAM_MAX_DURATION_MINUTES')) || 120;
+    if (formalTypes.includes(normalized.examType)) {
+      if (Number(normalized.durationMinutes) > maxDuration) {
+        return { ok: false, error: `مدت آزمون رسمی نباید بیش از ${maxDuration} دقیقه باشد.` };
+      }
+      if (v.startAt && v.endAt && (v.endAt.getTime() - v.startAt.getTime()) / 60_000 > maxDuration) {
+        return { ok: false, error: `فاصلهٔ شروع تا پایان آزمون رسمی نباید بیش از ${maxDuration} دقیقه باشد.` };
+      }
+    }
+    // تداخل زمانی با سایر آزمون‌های همان استاد/همان گروه در این ترم
+    if (v.startAt && v.endAt) {
+      const conflict = await findExamTimeConflict(exam.id, exam.termId, v.startAt, v.endAt);
+      if (conflict) {
+        return { ok: false, error: `زمان انتخابی با آزمون «${conflict.title}» تداخل دارد.` };
+      }
+    }
+
+    // نظارت (و وب‌کمِ وابسته) در آزمون رسمی فقط توسط مدیر قابل تغییر است
+    const keepLockdown = formalTypes.includes(normalized.examType) && !isPrivileged(user);
+    const finalLockdown = keepLockdown ? exam.lockdownLevel : normalized.lockdownLevel;
+    const finalWebcam = keepLockdown ? exam.webcamRequired === 1 : normalized.webcamRequired;
 
     await db.transaction(async (tx) => {
       await tx.update(online_exam_defs).set({
@@ -178,9 +238,9 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
         questionsPerPage: Math.round(normalized.questionsPerPage),
         allowBackwardNav: normalized.allowBackwardNav ? 1 : 0,
         allowReviewBeforeSubmit: normalized.allowReviewBeforeSubmit ? 1 : 0,
-        lockdownLevel: normalized.lockdownLevel,
-        webcamRequired: normalized.webcamRequired ? 1 : 0,
-        requireProctor: normalized.lockdownLevel === 'NONE' ? 0 : 1,
+        lockdownLevel: finalLockdown,
+        webcamRequired: finalWebcam ? 1 : 0,
+        requireProctor: finalLockdown === 'NONE' ? 0 : 1,
         resultPolicy: normalized.resultPolicy,
         reviewPolicy: normalized.reviewPolicy,
         reviewMatrix: normalized.reviewMatrix,
@@ -190,7 +250,7 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
         updatedAt: new Date(),
       }).where(eq(online_exam_defs.id, examId));
       await auditChain(tx, user.id, 'ONLINE_EXAM_SETTINGS', 'online_exam_defs', examId, {
-        title: normalized.title.trim(), lockdownLevel: normalized.lockdownLevel,
+        title: normalized.title.trim(), lockdownLevel: finalLockdown,
       });
     });
 
@@ -525,6 +585,7 @@ export async function publishExamAction(examId: number): Promise<Result<{ questi
     if (!isExamEditableStatus(exam.status)) return { ok: false, error: 'این آزمون قبلاً منتشر شده است.' };
     assertEditable(exam.status);
     const examUniversityId = await resolveExamUniversityId(exam);
+    const targetTotalScore = Number(await getSetting('ONLINE_EXAM_TARGET_TOTAL_SCORE')) || 0;
 
     const result = await db.transaction(async (tx) => {
       const pools = await tx.select().from(online_exam_pool_rules).where(eq(online_exam_pool_rules.examId, examId));
@@ -623,6 +684,7 @@ export async function publishExamAction(examId: number): Promise<Result<{ questi
         startAt: exam.startAt,
         endAt: exam.endAt,
         durationMinutes: exam.durationMinutes,
+        targetTotalScore,
       });
       if (errors.length) throw new Error(errors.join(' '));
 

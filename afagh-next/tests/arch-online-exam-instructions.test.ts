@@ -82,26 +82,61 @@ const settingsDefs = read('src/lib/settings.ts');
 const builderLib = read('src/lib/online-exam-builder.ts');
 ok('تنظیم انواع آزمون رسمی در تنظیمات مدیر', /ONLINE_EXAM_FORMAL_TYPES/.test(settingsDefs));
 ok('تنظیم انواع آزمون با زمان از برنامه‌ریزی در تنظیمات مدیر', /ONLINE_EXAM_PLANNING_TYPES/.test(settingsDefs));
+ok('تنظیم حداکثر مدت آزمون رسمی (پیش‌فرض ۱۲۰ دقیقه)', /ONLINE_EXAM_MAX_DURATION_MINUTES/.test(settingsDefs));
 ok('گروه «آزمون آنلاین» در فهرست گروه‌های تنظیمات دیده می‌شود', /'آزمون آنلاین'/.test(settingsDefs));
 ok('اکشن تنظیمات، قواعد رسمی و زمان برنامه‌ریزی را اعمال می‌کند',
   /normalizeFormalExamSettings\(effectiveInput, formalTypes\)/.test(actions)
   && /schedules\.scheduleType, 'EXAM'/.test(actions)
   && /plannedStartText\(slot\?\.examDate, slot\?\.startTime\)/.test(actions));
+ok('اکشن تنظیمات سقف ۱۲۰ دقیقه و تداخل با سایر آزمون‌ها را بررسی می‌کند',
+  /findExamTimeConflict\(exam\.id, exam\.termId, v\.startAt, v\.endAt\)/.test(actions)
+  && /فاصلهٔ شروع تا پایان آزمون رسمی نباید بیش از/.test(actions)
+  && /تداخل دارد/.test(actions));
 ok('اکشن تنظیمات مهلت شبکه/جزء کارنامه را فقط برای مدیر تغییر می‌دهد',
   /isPrivileged\(user\) \? Math\.round\(normalized\.graceSeconds\) : exam\.graceSeconds/.test(actions)
   && /isPrivileged\(user\) \? normalized\.gradeComponent : exam\.gradeComponent/.test(actions));
-ok('صفحهٔ سازنده سیاست‌ها و زمان برنامه‌ریزی را به کلاینت می‌دهد',
-  /formalTypes=\{formalTypes\}/.test(examPage) && /planningTypes=\{planningTypes\}/.test(examPage) && /plannedStart=\{plannedStart\}/.test(examPage));
-ok('کلاینت: نوع رسمی تلاش/تحویل/پایان را قفل می‌کند',
+ok('صفحهٔ سازنده سیاست‌ها، زمان برنامه‌ریزی و سقف مدت را به کلاینت می‌دهد',
+  /formalTypes=\{formalTypes\}/.test(examPage) && /planningTypes=\{planningTypes\}/.test(examPage)
+  && /plannedStart=\{plannedStart\}/.test(examPage) && /maxDurationMinutes=\{maxDurationMinutes\}/.test(examPage));
+ok('کلاینت: نوع رسمی تلاش و شیوهٔ تحویل را قفل می‌کند',
   /const isFormalExam = formalTypes\.includes\(f\.examType\)/.test(examBuilder)
   && /attemptsAllowed: isFormalExam \? 1 : Number\(f\.attemptsAllowed\)/.test(examBuilder)
-  && /disabled=\{!editable \|\| isFormalExam\}/.test(examBuilder)
-  && /disabled=\{!editable \|\| lockEnd\}/.test(examBuilder));
-ok('کلاینت: زمان شروع برنامه‌ریزی‌شده قفل است', /disabled=\{!editable \|\| lockStart\}/.test(examBuilder));
+  && /disabled=\{!editable \|\| isFormalExam\}/.test(examBuilder));
+ok('کلاینت: زمان شروع و پایان دست استاد است (قفل نیست)',
+  /const usesPlanningPrefill = planningTypes\.includes\(f\.examType\) && planned != null/.test(examBuilder)
+  && !/disabled=\{!editable \|\| lock(Start|End)\}/.test(examBuilder));
+ok('کلاینت: متن «قابل تغییر نیست» حذف شده است', !/قابل تغییر نیست/.test(examBuilder));
+ok('کلاینت: عنوان فیلدها بدون «(شمسی)» است', !/شروع آزمون \(شمسی\)/.test(examBuilder) && !/پایان آزمون \(شمسی\)/.test(examBuilder));
+ok('کلاینت: زیر فیلد پایان «خودکار: شروع + مدت زمان امتحان» نوشته شده', /خودکار: شروع \+ مدت زمان امتحان/.test(examBuilder) && /setEndTouched\(true\)/.test(examBuilder));
+ok('کلاینت: برچسب مدت‌زمان «مدت زمان امتحان (دقیقه)» است', /مدت زمان امتحان \(دقیقه\)/.test(examBuilder));
+ok('کلاینت: اعتبارسنجی سقف مدت پیش از ذخیره', /فاصلهٔ شروع تا پایان آزمون رسمی نباید بیش از/.test(examBuilder));
+ok('کلاینت: نظارت در آزمون رسمی برای استاد قفل است (مدیر آزاد)',
+  /disabled=\{!editable \|\| \(isFormalExam && !canApprove\)\}/.test(examBuilder));
+ok('سرور: نظارت/وب‌کم آزمون رسمی برای غیرمدیر تغییر نمی‌کند',
+  /const keepLockdown = formalTypes\.includes\(normalized\.examType\) && !isPrivileged\(user\)/.test(actions)
+  && /lockdownLevel: finalLockdown/.test(actions));
 ok('کلاینت: مهلت شبکه و جزء کارنامه فقط برای مدیر نمایش داده می‌شود',
   /canApprove && \(\s*<label[^>]*title="زمان اضافه/.test(examBuilder)
   && /canApprove && \(\s*<label[^>]*>\s*جزء کارنامه/.test(examBuilder));
 ok('راهنمای تغییر سیاست در تنظیمات مدیر', /href="\/admin\/settings"/.test(examBuilder));
+
+console.log('\n۶) بخش مجزای بانک سؤالات و تطابق مجموع بارم با نمرهٔ کل');
+ok('مرحلهٔ «بانک سؤالات» در SEQ و BUILDER_STEPS تعریف و رندر می‌شود',
+  /bank: 2, questions: 3/.test(examBuilder) && /'بانک سؤالات'/.test(examBuilder) && /step === SEQ\.bank/.test(examBuilder));
+ok('انتخابگر بانک مشترک هم در بخش مجزا و هم در پنجره است',
+  (examBuilder.match(/\{renderBankPickerPanel\(\)\}/g) ?? []).length === 2);
+ok('سؤال‌های موجود در آزمون در بانک علامت «در آزمون» دارند و دوباره انتخاب نمی‌شوند',
+  /alreadyInExam = usedBankIds\.has\(b\.id\)/.test(examBuilder) && /در آزمون/.test(examBuilder));
+ok('دکمهٔ «+ افزودن از بانک سؤالات» تغییر نام یافته است',
+  examBuilder.includes('+ افزودن از بانک سؤالات') && !examBuilder.includes('+ افزودن از بانک\n'));
+ok('نمرهٔ کل در بخش سؤال‌ها از مجموع بارم خوانده می‌شود و هشدار اصلاح دارد',
+  /نمرهٔ کل \(از بارم\):/.test(examBuilder) && /نیاز به اصلاح بارم/.test(examBuilder)
+  && /برو و بارم سؤال‌ها را/.test(examBuilder) && /goStep\(SEQ\.questions\)/.test(examBuilder));
+ok('تنظیم نمرهٔ کل مطلوب در تنظیمات مدیر و بررسی سمت سرور هنگام انتشار',
+  /ONLINE_EXAM_TARGET_TOTAL_SCORE/.test(settingsDefs)
+  && /targetTotalScore=\{targetTotalScore\}/.test(examPage)
+  && /targetTotalScore,/.test(actions)
+  && /targetTotalScore/.test(builderLib));
 
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
 if (fail) process.exit(1);
