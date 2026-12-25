@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
+import { useSwipeToClose } from '@/components/ui/useSwipeToClose';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useFocusTrap } from '@/components/ui/useFocusTrap';
@@ -49,6 +50,7 @@ export default function MobilePortalNav({
   const pathname = strip(usePathname());
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const swipe = useSwipeToClose(open, () => setOpen(false));
   /* شیتِ منو دیالوگ است: دام فوکوس + Escape + قفل اسکرول + بازگشت فوکوس
      به دکمهٔ شناور «منو» (عیناً مثل شیتِ استاد/دانشجو). */
   useFocusTrap(sheetRef, open, () => setOpen(false));
@@ -174,9 +176,11 @@ export default function MobilePortalNav({
       {open && (
         <div ref={sheetRef} className="lg:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={title ?? th.sheetTitle}>
           <div className="absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} />
-          <aside className="absolute top-0 inset-x-0 max-h-[82vh] overflow-y-auto rounded-b-3xl bg-white shadow-2xl flex flex-col pt-[env(safe-area-inset-top,0px)]">
-            {/* دستگیرهٔ کشیدن — نشانهٔ بصریِ «شیت» */}
-            <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+          <aside style={swipe.style} className="absolute top-0 inset-x-0 max-h-[82vh] overflow-y-auto rounded-b-3xl bg-white shadow-2xl flex flex-col pt-[env(safe-area-inset-top,0px)]">
+            {/* دستگیرهٔ کشیدن — نشانهٔ بصریِ «شیت»؛ کشیدن به بالا شیت را می‌بندد */}
+            <div {...swipe.handleProps}>
+              <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+            </div>
             {/* ردیف بالا — عنوان «منوی …» + تم و خروج + بستن (ساختار یکسانِ شیت استاد/دانشجو) */}
             <div className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
               <p className="truncate font-extrabold text-slate-900 dark:text-white">{title ?? th.sheetTitle}</p>

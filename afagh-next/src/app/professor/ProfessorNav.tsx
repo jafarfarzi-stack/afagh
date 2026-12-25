@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useSwipeToClose } from '@/components/ui/useSwipeToClose';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import TermSwitcher from '@/components/TermSwitcher';
@@ -78,28 +79,8 @@ export default function ProfessorNav({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
-  /* بستن شیت با کشیدن دستگیره به بالا (شیت از بالا باز می‌شود): شیت زیر انگشت
-     حرکت می‌کند و با رها شدن در آستانهٔ ۷۰px بسته می‌شود، وگرنه برمی‌گردد. */
-  const [dragY, setDragY] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const touchStartY = useRef<number | null>(null);
-  useEffect(() => { if (open) { setDragY(0); setDragging(false); touchStartY.current = null; } }, [open]);
-  const onHandleTouchStart = (e: React.TouchEvent) => {
-    touchStartY.current = e.touches[0]?.clientY ?? null;
-    setDragging(true);
-  };
-  const onHandleTouchMove = (e: React.TouchEvent) => {
-    if (touchStartY.current == null) return;
-    const dy = (e.touches[0]?.clientY ?? touchStartY.current) - touchStartY.current;
-    setDragY(Math.min(0, dy));
-  };
-  const onHandleTouchEnd = (e: React.TouchEvent) => {
-    const dy = touchStartY.current == null ? 0 : (e.changedTouches[0]?.clientY ?? touchStartY.current) - touchStartY.current;
-    touchStartY.current = null;
-    setDragging(false);
-    if (dy < -70) { setDragY(0); setOpen(false); }
-    else setDragY(0);
-  };
+  /* بستن شیت با کشیدن دستگیره به بالا (هوک مشترک همهٔ کارتابل‌ها) */
+  const swipe = useSwipeToClose(open, () => setOpen(false));
   /* شیتِ منو دیالوگ است: دام فوکوس + Escape + قفل اسکرول + بازگشت فوکوس
      به دکمهٔ شناور «منو» (P0-3). */
   useFocusTrap(sheetRef, open, () => setOpen(false));
@@ -213,19 +194,10 @@ export default function ProfessorNav({
           <div className="absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} />
           <aside
             className="absolute top-0 inset-x-0 max-h-[85vh] overflow-y-auto rounded-b-3xl bg-white shadow-2xl flex flex-col pt-[env(safe-area-inset-top,0px)]"
-            style={{ transform: `translateY(${dragY}px)`, transition: dragging ? 'none' : 'transform 180ms ease-out' }}
+            style={swipe.style}
           >
             {/* دستگیرهٔ کشیدن — نشانهٔ بصریِ «شیت»؛ کشیدن به بالا شیت را می‌بندد */}
-            <div
-              role="presentation"
-              aria-label="بستن منو با کشیدن به بالا"
-              title="برای بستن، به بالا بکشید"
-              onTouchStart={onHandleTouchStart}
-              onTouchMove={onHandleTouchMove}
-              onTouchEnd={onHandleTouchEnd}
-              onTouchCancel={onHandleTouchEnd}
-              className="touch-none cursor-grab active:cursor-grabbing select-none py-2.5 -mt-1"
-            >
+            <div {...swipe.handleProps}>
               <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
             </div>
             {/* ردیف بالا — ساختار یکسان با شیت دانشجو: عنوان «منوی استاد» +

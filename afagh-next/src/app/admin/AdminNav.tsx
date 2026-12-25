@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useSwipeToClose } from '@/components/ui/useSwipeToClose';
 import { groupedModules, navModules } from '@/lib/admin-modules';
 import { normalizeFa, faIncludes } from '@/lib/persian-search';
 import type { UniTheme } from '@/lib/university-theme';
@@ -67,6 +68,7 @@ export default function AdminNav({ roles, permissions, theme, mobileTools, navLa
  };
  const pathname = usePathname();
  const [open, setOpen] = useState(false);
+ const swipe = useSwipeToClose(open, () => setOpen(false));
  const [q, setQ] = useState('');
  const panelRef = useRef<HTMLDivElement>(null);
  const searchInputRef = useRef<HTMLInputElement>(null);
@@ -237,12 +239,15 @@ export default function AdminNav({ roles, permissions, theme, mobileTools, navLa
  {/* پس‌زمینهٔ نیمه‌شفاف (فقط موبایل) */}
  <div className="absolute inset-0 bg-slate-950/60 lg:hidden" onClick={() => setOpen(false)} aria-hidden />
  <aside
+ style={swipe.style}
  className={`absolute top-0 inset-x-0 flex max-h-[82dvh] flex-col overflow-hidden rounded-b-3xl bg-white text-slate-800 shadow-2xl pt-[env(safe-area-inset-top,0px)]
  lg:static lg:inset-x-auto lg:bottom-auto lg:top-auto lg:right-auto lg:min-h-[calc(100dvh_-_var(--app-header-h)_-_1.5rem)] lg:max-h-[calc(100dvh_-_var(--app-header-h)_-_1.5rem)] lg:w-64 xl:w-72 lg:max-w-none lg:sticky lg:top-[var(--app-header-h)]
  lg:rounded-2xl lg:border lg:border-slate-200 lg:shadow-e1 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700`}
  >
- {/* دستگیرهٔ شیت — فقط موبایل؛ در دسکتاپ پنل سایدبار است (الگوی یکسان شیت‌ها) */}
- <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600 lg:hidden" />
+ {/* دستگیرهٔ شیت — فقط موبایل؛ در دسکتاپ پنل سایدبار است (الگوی یکسان شیت‌ها)؛ کشیدن به بالا شیت را می‌بندد */}
+ <div {...swipe.handleProps} className={`${swipe.handleProps.className} lg:hidden`}>
+   <div aria-hidden className="mx-auto h-1 w-10 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" />
+ </div>
  {/* هدر — نوارِ رنگیِ برند (همان توکنِ `navPanel` که مدیرِ دانشگاه تنظیم می‌کند) */}
  <div className={`${th.navPanel} flex items-center justify-between gap-2 px-3 py-2.5 border-b lg:rounded-t-[15px]`}>
  <p className="flex min-w-0 items-center gap-2 text-[13px] font-extrabold">
