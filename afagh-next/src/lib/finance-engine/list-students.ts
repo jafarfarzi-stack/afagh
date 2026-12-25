@@ -144,8 +144,8 @@ function buildWhere(filters: FinanceListFilters, universityId?: number): SQL[] {
     const searchCond = or(
       fullNameCond(users.firstName, users.lastName, q)!,
       ncBlind
-        ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, toEnDigits(q)))
-        : sql`${users.nationalCode} ILIKE ${codeLike} ESCAPE '\\'`,
+        ? eq(users.nationalCodeBlindIndex, ncBlind)
+        : sql`1 = 0`,
       sql`${students.studentCode} ILIKE ${codeLike} ESCAPE '\\'`,
     );
     if (searchCond) where.push(searchCond);
@@ -503,7 +503,6 @@ async function fetchStudentDetails(ids: number[]): Promise<Map<number, {
       studentCode: students.studentCode,
       firstName: users.firstName,
       lastName: users.lastName,
-      nationalCode: users.nationalCode,
       nationalCodeEnc: users.nationalCodeEnc,
       majorTitle: majors.name,
       degreeTitle: degree_level_configs.title,
@@ -515,7 +514,7 @@ async function fetchStudentDetails(ids: number[]): Promise<Map<number, {
     .leftJoin(majors, eq(majors.id, students.majorId))
     .leftJoin(degree_level_configs, eq(degree_level_configs.id, students.degreeLevelId))
     .where(inArray(students.id, ids));
-  for (const r of rows) map.set(r.studentId, { ...r, nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode });
+  for (const r of rows) map.set(r.studentId, { ...r, nationalCode: decryptPii(r.nationalCodeEnc) });
   return map;
 }
 

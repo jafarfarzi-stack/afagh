@@ -277,14 +277,14 @@ export async function executeStepServiceTask(params: {
   if (params.formData?.thesisTitleFa || params.formData?.irandocTracking) {
     // کد ملی واقعی متقاضی (نه مقدار ثابت)
     const [applicant] = await db
-      .select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc })
+      .select({ nationalCodeEnc: users.nationalCodeEnc })
       .from(student_requests)
       .innerJoin(students, eq(students.id, student_requests.studentId))
       .innerJoin(users, eq(users.id, students.userId))
       .where(eq(student_requests.id, params.requestId))
       .limit(1);
     const irandocRes = await executeIrandocCheck({
-      nationalCode: decryptPii(applicant?.nationalCodeEnc) || applicant?.nationalCode || 'UNKNOWN',
+      nationalCode: decryptPii(applicant?.nationalCodeEnc) || 'UNKNOWN',
       trackingCode: params.formData.irandocTracking || req.trackingCode,
       thesisTitle: params.formData.thesisTitleFa || 'پایان‌نامه کارشناسی ارشد',
       docHash: req.digitalStampHash || undefined,

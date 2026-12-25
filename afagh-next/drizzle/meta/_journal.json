@@ -1352,6 +1352,13 @@
       "when": 1800100000000,
       "tag": "0186_fix_user_notification_prefs",
       "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1800200000000,
+      "tag": "0187_drop_users_national_code",
+      "breakpoints": true
     }
   ]
 }

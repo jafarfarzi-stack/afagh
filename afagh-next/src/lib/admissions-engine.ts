@@ -595,7 +595,7 @@ export async function parseAndStageSanjeshData(rawText: string, entryYear = 1405
   // کد ملی‌هایی که قبلاً stage شده‌اند — جلوگیری از ورود تکراری (idempotent)
   const existingCodes = new Set(
     (await db.select({ nationalCode: admissions_staging.nationalCode, nationalCodeEnc: admissions_staging.nationalCodeEnc }).from(admissions_staging))
-      .map(r => decryptPii(r.nationalCodeEnc) || r.nationalCode),
+      .map(r => decryptPii(r.nationalCodeEnc)),
   );
 
   const stagedResults: any[] = [];
@@ -791,8 +791,8 @@ export async function assignStudentNumbers(
           .from(users)
           .where(and(
             ncBlind
-              ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nationalCode))
-              : eq(users.nationalCode, nationalCode),
+              ? eq(users.nationalCodeBlindIndex, ncBlind)
+              : sql`1 = 0`,
             eq(users.universityId, universityId),
           ))
           .limit(1);
@@ -808,7 +808,6 @@ export async function assignStudentNumbers(
           [user] = await tx
             .insert(users)
             .values({
-              nationalCode,
               ...piiUserFields(nationalCode),
               firstName: parsed.firstName || row.fullName?.split(' ')[0] || 'دانشجو',
               lastName: parsed.lastName || row.fullName?.split(' ').slice(1).join(' ') || 'پذیرفته‌شده',
@@ -1167,8 +1166,8 @@ export async function registerManualStudent(params: {
       .from(users)
       .where(and(
         paramsBlind
-          ? or(eq(users.nationalCodeBlindIndex, paramsBlind), eq(users.nationalCode, params.nationalCode))
-          : eq(users.nationalCode, params.nationalCode),
+          ? eq(users.nationalCodeBlindIndex, paramsBlind)
+          : sql`1 = 0`,
         eq(users.universityId, universityId),
       ))
       .limit(1);
@@ -1179,7 +1178,6 @@ export async function registerManualStudent(params: {
       [user] = await tx
         .insert(users)
         .values({
-          nationalCode: params.nationalCode,
           ...piiUserFields(params.nationalCode),
           firstName: params.firstName,
           lastName: params.lastName,
@@ -1255,13 +1253,12 @@ export async function findExistingRecordsForStaging(universityId: number | null)
     .from(admissions_staging)
     .where(inArray(admissions_staging.status, ['RESOLVED', 'REJECTED']));
 
-  const ncs = [...new Set(rows.map(r => decryptPii(r.nationalCodeEnc) || r.nationalCode))];
+  const ncs = [...new Set(rows.map(r => decryptPii(r.nationalCodeEnc)))];
   if (ncs.length === 0) return [];
 
   const ncBlinds = ncs.map((c) => userNcBlindIndex(c)).filter((b): b is string => !!b);
   const found = await db
     .select({
-      nationalCode: users.nationalCode,
       nationalCodeEnc: users.nationalCodeEnc,
       studentCode: students.studentCode,
       majorId: students.majorId,
@@ -1276,15 +1273,13 @@ export async function findExistingRecordsForStaging(universityId: number | null)
     .innerJoin(users, eq(users.id, students.userId))
     .leftJoin(majors, eq(majors.id, students.majorId))
     .where(and(
-      ncBlinds.length
-        ? or(inArray(users.nationalCodeBlindIndex, ncBlinds), inArray(users.nationalCode, ncs))
-        : inArray(users.nationalCode, ncs),
+      ncBlinds.length ? inArray(users.nationalCodeBlindIndex, ncBlinds) : sql`1 = 0`,
       universityId != null ? eq(users.universityId, universityId) : sql`true`,
     ));
 
   const byNc = new Map<string, typeof found>();
   for (const f of found) {
-    const fNc = decryptPii(f.nationalCodeEnc) || f.nationalCode;
+    const fNc = decryptPii(f.nationalCodeEnc);
     const list = byNc.get(fNc) ?? [];
     list.push(f);
     byNc.set(fNc, list);
@@ -1306,7 +1301,7 @@ export async function findExistingRecordsForStaging(universityId: number | null)
 
   return rows
     .map(r => {
-      const allExisting = byNc.get(decryptPii(r.nationalCodeEnc) || r.nationalCode) ?? [];
+      const allExisting = byNc.get(decryptPii(r.nationalCodeEnc)) ?? [];
       const entryYear = r.entryYear || 1405;
 
       // فقط پرونده‌های «همان ورودی» ربطی به این پذیرش دارند. پروندهٔ ۱۴۰۱ یا ۱۳۹۹
@@ -1343,7 +1338,7 @@ export async function findExistingRecordsForStaging(universityId: number | null)
 
       return {
         stagingId: r.id,
-        nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode,
+        nationalCode: decryptPii(r.nationalCodeEnc),
         fullName: r.fullName,
         newMajorId: r.mappedMajorId,
         newMajorName: r.mappedMajorId != null ? (mappedMajorNames.get(r.mappedMajorId) ?? null) : null,

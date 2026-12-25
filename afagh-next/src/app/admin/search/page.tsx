@@ -296,8 +296,8 @@ export default async function AdminAdvancedSearchPage({
         if (plan.nationalIdPattern) {
           const nidBlind = usersNcSearchBlind(plan.nationalId);
           conds.push(nidBlind
-            ? or(eq(users.nationalCodeBlindIndex, nidBlind), eq(users.nationalCode, normalizePiiValue(plan.nationalId)))!
-            : likeCond(normCol(users.nationalCode), plan.nationalIdPattern));
+            ? eq(users.nationalCodeBlindIndex, nidBlind)
+            : sql`1 = 0`);
         }
 
         const qParts: SQL[] = [];
@@ -306,9 +306,7 @@ export default async function AdminAdvancedSearchPage({
         if (plan.qCodePattern) qParts.push(likeCond(normCol(students.studentCode), plan.qCodePattern));
         if (plan.qNationalIdPattern) {
           const qBlind = usersNcSearchBlind(plan.q);
-          qParts.push(qBlind
-            ? or(eq(users.nationalCodeBlindIndex, qBlind), eq(users.nationalCode, normalizePiiValue(plan.q)))!
-            : likeCond(normCol(users.nationalCode), plan.qNationalIdPattern));
+          if (qBlind) qParts.push(eq(users.nationalCodeBlindIndex, qBlind));
         }
         if (qParts.length) conds.push(qParts.length === 1 ? qParts[0] : or(...qParts)!);
 
@@ -323,7 +321,6 @@ export default async function AdminAdvancedSearchPage({
             studentCode: students.studentCode,
             firstName: users.firstName,
             lastName: users.lastName,
-            nationalCode: users.nationalCode,
             nationalCodeEnc: users.nationalCodeEnc,
             entryYear: students.entryYear,
             status: students.status,
@@ -346,7 +343,7 @@ export default async function AdminAdvancedSearchPage({
           id: r.id,
           studentCode: r.studentCode,
           fullName: `${r.firstName || ''} ${r.lastName || ''}`.trim() || '—',
-          nationalCodeMasked: maskNationalCode(decryptPii(r.nationalCodeEnc) || r.nationalCode),
+          nationalCodeMasked: maskNationalCode(decryptPii(r.nationalCodeEnc)),
           majorName: r.majorName,
           facultyName: r.facultyName,
           degreeTitle: r.degreeTitle,
@@ -449,8 +446,8 @@ export default async function AdminAdvancedSearchPage({
         if (plan.nationalIdPattern) {
           const nidBlind = usersNcSearchBlind(plan.nationalId);
           conds.push(nidBlind
-            ? or(eq(users.nationalCodeBlindIndex, nidBlind), eq(users.nationalCode, normalizePiiValue(plan.nationalId)))!
-            : likeCond(normCol(users.nationalCode), plan.nationalIdPattern));
+            ? eq(users.nationalCodeBlindIndex, nidBlind)
+            : sql`1 = 0`);
         }
 
         const qParts: SQL[] = [];
@@ -462,9 +459,7 @@ export default async function AdminAdvancedSearchPage({
         }
         if (plan.qNationalIdPattern) {
           const qBlind = usersNcSearchBlind(plan.q);
-          qParts.push(qBlind
-            ? or(eq(users.nationalCodeBlindIndex, qBlind), eq(users.nationalCode, normalizePiiValue(plan.q)))!
-            : likeCond(normCol(users.nationalCode), plan.qNationalIdPattern));
+          if (qBlind) qParts.push(eq(users.nationalCodeBlindIndex, qBlind));
         }
         if (qParts.length) conds.push(qParts.length === 1 ? qParts[0] : or(...qParts)!);
 
@@ -484,7 +479,6 @@ export default async function AdminAdvancedSearchPage({
             personnelNo: staff.personnelNo,
             firstName: users.firstName,
             lastName: users.lastName,
-            nationalCode: users.nationalCode,
             nationalCodeEnc: users.nationalCodeEnc,
             academicRank: staff.academicRank,
             degree: staff.degree,
@@ -508,7 +502,7 @@ export default async function AdminAdvancedSearchPage({
           staffCode: r.staffCode,
           personnelNo: r.personnelNo,
           fullName: `${r.firstName || ''} ${r.lastName || ''}`.trim() || '—',
-          nationalCodeMasked: maskNationalCode(decryptPii(r.nationalCodeEnc) || r.nationalCode),
+          nationalCodeMasked: maskNationalCode(decryptPii(r.nationalCodeEnc)),
           academicRank: r.academicRank,
           degree: r.degree,
           fieldMain: r.fieldMain,

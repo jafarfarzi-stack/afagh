@@ -25,7 +25,7 @@ export async function getExamCardDataForTerm(userId: number, term: TermRow): Pro
     .select({
       studentId: students.id, studentCode: students.studentCode, entryYear: students.entryYear,
       universityId: students.universityId,
-      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
+      firstName: users.firstName, lastName: users.lastName, nationalCodeEnc: users.nationalCodeEnc,
       majorName: majors.name,
     })
     .from(students)
@@ -85,7 +85,7 @@ export async function getExamCardDataForTerm(userId: number, term: TermRow): Pro
     studentId: stu.studentId,
     studentCode: stu.studentCode,
     fullName: `${stu.firstName} ${stu.lastName}`,
-    nationalIdMasked: maskNationalCode(decryptPii(stu.nationalCodeEnc) || stu.nationalCode),
+    nationalIdMasked: maskNationalCode(decryptPii(stu.nationalCodeEnc)),
     majorName: stu.majorName,
     entryYear: stu.entryYear,
     termTitle: term.title || '—',

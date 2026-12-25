@@ -1534,7 +1534,6 @@ export async function exportBatch(termId?: number) {
     const staffDetail = await db
       .select({
         bankAccountNo: staff.bankAccountNo,
-        nationalCode: users.nationalCode,
         nationalCodeEnc: users.nationalCodeEnc,
         staffCode: staff.staffCode,
       })
@@ -1545,7 +1544,7 @@ export async function exportBatch(termId?: number) {
 
     const detail = staffDetail[0] ?? {};
     const bankAccountNo = detail.bankAccountNo ?? '';
-    const nationalCode = decryptPii(detail.nationalCodeEnc) || detail.nationalCode || '';
+    const nationalCode = decryptPii(detail.nationalCodeEnc) || '';
     const staffCode = detail.staffCode ?? String(x.id);
 
     // محاسبه ساعات تدریس و غیبت از ردیف‌های فیش

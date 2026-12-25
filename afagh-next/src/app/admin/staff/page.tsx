@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { randomBytes } from 'node:crypto';
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
-import { piiUserFields, userNcBlindIndex } from '@/lib/pii';
+import { decryptPii, piiUserFields, userNcBlindIndex } from '@/lib/pii';
 import { departments, roles, staff, user_roles, users } from '@/db/schema';
 import { getSessionUser, hashPassword, requireRole } from '@/lib/auth';
 import { clearPermissionCache } from '@/lib/permissions-enforcer';
@@ -156,8 +156,8 @@ async function createStaffExpertAction(input: {
  const uni = await getCurrentUniversity().catch(() => null);
  const ncBlind = userNcBlindIndex(nc);
  const ncCond = ncBlind
- ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nc))
- : eq(users.nationalCode, nc);
+ ? eq(users.nationalCodeBlindIndex, ncBlind)
+ : sql`1 = 0`;
  const dupNc = uni
  ? await db.select({ id: users.id }).from(users).where(and(ncCond, eq(users.universityId, uni.id))).limit(1)
  : await db.select({ id: users.id }).from(users).where(ncCond).limit(1);
@@ -170,7 +170,7 @@ async function createStaffExpertAction(input: {
  const tempPassword = randomBytes(12).toString('base64url').slice(0, 16);
  const passwordHash = await hashPassword(tempPassword);
  const [u] = await db.insert(users).values({
- nationalCode: nc, ...piiUserFields(nc), firstName: fn, lastName: ln,
+ ...piiUserFields(nc), firstName: fn, lastName: ln,
  fatherName: String(input.fatherName || '').trim() || null,
  birthCertNo: String(input.birthCertNo || '').trim() || null,
  gender: String(input.gender || '').trim() || null,
@@ -219,7 +219,7 @@ export default async function StaffPage() {
  // ── فاز ۲: هر سه فقط به `uni` نیاز دارند ──
  const [rows, headRoles, led, depts] = await Promise.all([
  db
- .select({ staffId: staff.id, userId: users.id, code: users.nationalCode, name: users.firstName, family: users.lastName, staffCode: staff.staffCode, dept: departments.name, rank: staff.academicRank, type: staff.staffType, active: staff.isActive, userActive: users.isActive })
+ .select({ staffId: staff.id, userId: users.id, codeEnc: users.nationalCodeEnc, name: users.firstName, family: users.lastName, staffCode: staff.staffCode, dept: departments.name, rank: staff.academicRank, type: staff.staffType, active: staff.isActive, userActive: users.isActive })
  .from(staff)
  .innerJoin(users, eq(users.id, staff.userId))
  .leftJoin(departments, eq(departments.id, staff.departmentId))
@@ -266,7 +266,7 @@ export default async function StaffPage() {
  <Link prefetch={false} href="/admin/permissions" className="font-bold underline">مدیریت سطوح دسترسی و نقش‌ها</Link> بروید.
  </p>
  <StaffTable
- rows={rows}
+ rows={rows.map(r => ({ ...r, code: decryptPii(r.codeEnc) }))}
  headUserIds={[...heads]}
  ledBy={Object.fromEntries(ledBy)}
  toggleAction={toggleHeadAction}

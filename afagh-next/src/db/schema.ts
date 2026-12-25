@@ -122,7 +122,7 @@ export const identity_resolution_reviews = pgTable('identity_resolution_reviews'
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   personId: integer('personId').references(() => persons.id),
-  nationalCode: varchar('nationalCode', { length: 10 }).notNull(), // یکتا نیست: هویت = (دانشگاه + شماره دانشجویی)؛ یک شخص می‌تواند در دو دانشگاه دو حساب با یک کد ملی داشته باشد
+  // ستون خام nationalCode در مهاجرت 0187 حذف شد (cutover کامل PII)؛ هویت فقط با Enc/BlindIndex
   nationalCodeEnc: text('nationalCodeEnc'),
   nationalCodeBlindIndex: text('nationalCodeBlindIndex'),
   firstName: varchar('firstName', { length: 100 }).notNull(),
@@ -164,9 +164,8 @@ export const users = pgTable('users', {
   universityId: integer('universityId').references((): AnyPgColumn => universities.id),
   createdAt: timestamp('createdAt').defaultNow()
 }, (t) => ({
-  // هویت حساب = (کد ملی + دانشگاه)؛ NULLها (ثبت‌نام ناقص) از یکتایی مستثنا هستند
-  uqNcUni: unique('uq_users_nc_uni').on(t.nationalCode, t.universityId),
-  uqNcBlind: index('idx_users_nc_blind').on(t.nationalCodeBlindIndex, t.universityId),
+  // هویت حساب = (شاخص کور کد ملی + دانشگاه)؛ NULLها (ثبت‌نام ناقص) از یکتایی مستثنا هستند
+  uqNcUni: uniqueIndex('uq_users_nc_blind_uni').on(t.nationalCodeBlindIndex, t.universityId).where(sql`"nationalCodeBlindIndex" IS NOT NULL`),
 }));
 
 export const user_roles = pgTable('user_roles', {

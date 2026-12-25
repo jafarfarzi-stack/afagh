@@ -13,6 +13,7 @@ import { requestClientIp } from '@/lib/request-context';
 import { clearPermissionCache } from '@/lib/permissions-enforcer';
 import { listUserChannels, notifyUserMultichannel, type Channel } from '@/lib/messaging';
 import { normalizeMobile } from '@/lib/login-otp-core';
+import { decryptPii } from '@/lib/pii';
 
 const log = createLogger({ mod: 'password-reset' });
 
@@ -253,7 +254,7 @@ export async function confirmPasswordReset(
   const trimmed = newPassword.trim();
   const policyError = checkNewPassword(trimmed, {
     minLength: isEndUser ? PASSWORD_MIN_LENGTH_STUDENT : PASSWORD_MIN_LENGTH_STAFF,
-    identifiers: [u.nationalCode, clean, u.mobile ?? ''],
+    identifiers: [decryptPii(u.nationalCodeEnc), clean, u.mobile ?? ''],
   });
   if (policyError) return { ok: false, error: policyError };
 

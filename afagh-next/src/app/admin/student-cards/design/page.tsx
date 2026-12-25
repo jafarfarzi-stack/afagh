@@ -60,7 +60,6 @@ export default async function CardDesignPage() {
  firstName: users.firstName,
  lastName: users.lastName,
  studentCode: students.studentCode,
- nationalCode: users.nationalCode,
  nationalCodeEnc: users.nationalCodeEnc,
  majorName: majors.name,
  degreeTitle: degree_level_configs.title,
@@ -83,7 +82,7 @@ export default async function CardDesignPage() {
  sample = {
  ...sample,
  ...row,
- nationalCode: decryptPii(row.nationalCodeEnc) || row.nationalCode,
+ nationalCode: decryptPii(row.nationalCodeEnc),
  hasPhoto: !!row.hasPhoto,
  validUntil: toShamsi(new Date(Date.now() + 365 * 864e5).toISOString()),
  };

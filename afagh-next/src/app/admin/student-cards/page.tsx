@@ -85,8 +85,8 @@ export default async function AdminStudentCardsPage({
  or(
  sql`${students.studentCode} ILIKE ${`%${escapeLikeChars(toEnDigits(q))}%`} ESCAPE '\\'`,
  qNcBlind
- ? or(eq(users.nationalCodeBlindIndex, qNcBlind), eq(users.nationalCode, toEnDigits(q)))
- : sql`${users.nationalCode} ILIKE ${`%${escapeLikeChars(toEnDigits(q))}%`} ESCAPE '\\'`,
+ ? eq(users.nationalCodeBlindIndex, qNcBlind)
+ : sql`1 = 0`,
  fullNameCond(users.firstName, users.lastName, q)!,
  )!,
  );
@@ -128,7 +128,6 @@ export default async function AdminStudentCardsPage({
  studentId: students.id,
  studentCode: students.studentCode,
  fullName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
- nationalCode: users.nationalCode,
  nationalCodeEnc: users.nationalCodeEnc,
  status: students.status,
  entryYear: students.entryYear,
@@ -152,7 +151,7 @@ export default async function AdminStudentCardsPage({
  .orderBy(desc(students.id))
  .limit(PER_PAGE)
  .offset((safePage - 1) * PER_PAGE);
- const decodedRows = rows.map((r) => ({ ...r, nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode }));
+ const decodedRows = rows.map((r) => ({ ...r, nationalCode: decryptPii(r.nationalCodeEnc) }));
 
  // ── آمار کلی (مستقل از صفحه و جستجو) — در Promise.all بالا آمده ──
  const stats = (statsRes.rows?.[0] ?? { total: 0, issued: 0, blocked: 0, expired: 0 }) as {

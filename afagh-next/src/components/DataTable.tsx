@@ -239,10 +239,10 @@ export function ServerTh({
   label, sortKey, activeKey, dir, onSort, filter, onFilter, onApply, filterPlaceholder, className,
 }: {
   label: string;
-  sortKey: string;
-  activeKey: string | null;
-  dir: SortDir;
-  onSort: () => void;
+  sortKey?: string;
+  activeKey?: string | null;
+  dir?: SortDir;
+  onSort?: () => void;
   filter?: string;
   onFilter?: (v: string) => void;
   onApply?: () => void;
@@ -256,12 +256,16 @@ export function ServerTh({
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
       className={`p-2 align-top ${className ?? ''}`}
     >
-      <button onClick={onSort} title="مرتب‌سازی" aria-label={`مرتب‌سازی بر اساس ${label}`} className={`inline-flex min-h-[44px] items-center font-bold hover:text-indigo-700 whitespace-nowrap sm:min-h-[36px] ${active ? 'text-indigo-700' : ''}`}>
-        {label}{' '}
-        <span aria-hidden className="inline-block w-4 text-center">
-          {active ? (dir === 'asc' ? '▲' : '▼') : <span className="opacity-30">⇅</span>}
-        </span>
-      </button>
+      {onSort ? (
+        <button onClick={onSort} title="مرتب‌سازی" aria-label={`مرتب‌سازی بر اساس ${label}`} className={`inline-flex min-h-[44px] items-center font-bold hover:text-indigo-700 whitespace-nowrap sm:min-h-[36px] ${active ? 'text-indigo-700' : ''}`}>
+          {label}{' '}
+          <span aria-hidden className="inline-block w-4 text-center">
+            {active ? (dir === 'asc' ? '▲' : '▼') : <span className="opacity-30">⇅</span>}
+          </span>
+        </button>
+      ) : (
+        <span className="inline-flex min-h-[44px] items-center font-bold whitespace-nowrap sm:min-h-[36px]">{label}</span>
+      )}
       {onFilter && (
         <input
           value={filter ?? ''}

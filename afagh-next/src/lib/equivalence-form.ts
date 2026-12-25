@@ -299,7 +299,7 @@ export async function issueEquivalenceForm(requestId: number): Promise<{ ok: boo
   const [stu] = await db
     .select({
       id: students.id, userId: students.userId, studentCode: students.studentCode,
-      firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
+      firstName: users.firstName, lastName: users.lastName, nationalCodeEnc: users.nationalCodeEnc,
       majorTitle: majors.name, degreeTitle: degree_level_configs.title,
     })
     .from(students)
@@ -309,7 +309,7 @@ export async function issueEquivalenceForm(requestId: number): Promise<{ ok: boo
     .where(eq(students.id, req.studentId))
     .limit(1);
   if (!stu) return { ok: false, error: 'پروندهٔ دانشجو یافت نشد.' };
-  const nationalCode = decryptPii(stu.nationalCodeEnc) || stu.nationalCode || '';
+  const nationalCode = decryptPii(stu.nationalCodeEnc) || '';
 
   const { categoryId, typeId } = await ensureDocType();
 

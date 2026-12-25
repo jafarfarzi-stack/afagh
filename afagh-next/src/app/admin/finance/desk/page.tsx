@@ -118,7 +118,6 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
         studentCode: students.studentCode,
         firstName: users.firstName,
         lastName: users.lastName,
-        nationalCode: users.nationalCode,
         nationalCodeEnc: users.nationalCodeEnc,
         majorTitle: majors.name,
         degreeTitle: degree_level_configs.title,
@@ -132,7 +131,7 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
         .where(and(
           or(
             fullNameCond(users.firstName, users.lastName, q)!,
-            (() => { const b = usersNcSearchBlind(q); return b ? or(eq(users.nationalCodeBlindIndex, b), eq(users.nationalCode, toEnDigits(q)))! : sql`${users.nationalCode} ILIKE ${needle} ESCAPE '\\'`; })(),
+            (() => { const b = usersNcSearchBlind(q); return b ? eq(users.nationalCodeBlindIndex, b) : sql`1 = 0`; })(),
             sql`${students.studentCode} ILIKE ${needle} ESCAPE '\\'`,
           ),
           uniId ? or(eq(students.universityId, uniId), isNull(students.universityId)) : undefined,
@@ -143,7 +142,7 @@ export default async function FinanceDeskPage({ searchParams }: { searchParams: 
         id: r.id,
         studentCode: r.studentCode,
         fullName: `${r.firstName || ''} ${r.lastName || ''}`.trim(),
-        nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode,
+        nationalCode: decryptPii(r.nationalCodeEnc),
         majorTitle: r.majorTitle,
         degreeTitle: r.degreeTitle,
         entryYear: r.entryYear,

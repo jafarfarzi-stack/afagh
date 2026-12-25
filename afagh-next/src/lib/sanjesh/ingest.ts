@@ -352,20 +352,22 @@ export async function matchFileRows(fileId: number): Promise<{
     ? sql` AND (s."universityId" = ${file.universityId} OR s."universityId" IS NULL)`
     : sql``;
 
-  // تطبیق روی users.nationalCode است، نه persons (که در runtime ساخته نمی‌شود).
+  // تطبیق روی شاخص کور users است، نه persons (که در runtime ساخته نمی‌شود).
   const blinds = codes.map((c) => userNcBlindIndex(c)).filter((b): b is string => !!b);
-  const found = await db.execute(sql`
-    SELECT u."nationalCode" AS nc, u."nationalCodeEnc" AS enc, s."id" AS sid
+  const found = blinds.length
+    ? await db.execute(sql`
+    SELECT u."nationalCodeEnc" AS enc, s."id" AS sid
       FROM "users" u
       JOIN "students" s ON s."userId" = u."id"
-     WHERE (u."nationalCode" IN (${sql.join(codes.map((c) => sql`${c}`), sql`, `)})
-       ${blinds.length ? sql`OR u."nationalCodeBlindIndex" IN (${sql.join(blinds.map((b) => sql`${b}`), sql`, `)})` : sql``})
+     WHERE u."nationalCodeBlindIndex" IN (${sql.join(blinds.map((b) => sql`${b}`), sql`, `)})
        ${uniFilter}
-  `);
+  `)
+    : { rows: [] as { enc: string | null; sid: number }[] };
 
   const byCode = new Map<string, number[]>();
-  for (const r of (found.rows ?? []) as { nc: string; enc: string | null; sid: number }[]) {
-    const code = decryptPii(r.enc) || r.nc;
+  for (const r of (found.rows ?? []) as { enc: string | null; sid: number }[]) {
+    const code = decryptPii(r.enc);
+    if (!code) continue;
     const list = byCode.get(code) ?? [];
     list.push(Number(r.sid));
     byCode.set(code, list);

@@ -623,8 +623,8 @@ async function ensureDemoUser(nc: string) {
 
   const ncBlind = userNcBlindIndex(nc);
   let [u] = await db.select().from(users).where(ncBlind
-    ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nc))
-    : eq(users.nationalCode, nc)).limit(1);
+    ? eq(users.nationalCodeBlindIndex, ncBlind)
+    : sql`1 = 0`).limit(1);
   if (!u && demo.isStudent) {
     const [st] = await db
       .select({ user: users })
@@ -660,7 +660,6 @@ async function ensureDemoUser(nc: string) {
   const [created] = await db
     .insert(users)
     .values({
-      nationalCode: nc,
       ...piiUserFields(nc),
       firstName: demo.firstName,
       lastName: demo.lastName,
@@ -989,7 +988,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
   const isEndUser = me.roles.length > 0 && me.roles.every(r => r === 'STUDENT' || r === 'PROFESSOR');
   const policyError = checkNewPassword(trimmed, {
     minLength: isEndUser ? PASSWORD_MIN_LENGTH_STUDENT : PASSWORD_MIN_LENGTH_STAFF,
-    identifiers: [decryptPii(u.nationalCodeEnc) || u.nationalCode],
+    identifiers: [decryptPii(u.nationalCodeEnc)],
   });
   if (policyError) return { ok: false, error: policyError };
   if (trimmed === currentPassword) return { ok: false, error: 'رمز جدید نباید با رمز فعلی یکسان باشد.' };
@@ -1143,8 +1142,8 @@ export async function getStudentByUser(userId: number) {
   // ── خودترمیم: اگر کاربر دمو است ولی رکورد دانشجویی ندارد (مشکل شناخته‌شدهٔ
   //    نصب تازه)، پرونده را همان لحظه می‌سازیم تا صفحه‌ها «پرونده یافت نشد» ندهند.
   try {
-    const [u] = await db.select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, userId)).limit(1);
-    const uNc = decryptPii(u?.nationalCodeEnc) || u?.nationalCode || '';
+    const [u] = await db.select({ nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, userId)).limit(1);
+    const uNc = decryptPii(u?.nationalCodeEnc) || '';
     if (isDemoMode() && u && DEMO_ACCOUNTS[uNc]?.isStudent) {
       await ensureDemoStudentRecord(userId, uNc);
       const [s2] = await db.select().from(students).where(eq(students.userId, userId))

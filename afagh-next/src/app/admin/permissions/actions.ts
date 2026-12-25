@@ -332,8 +332,8 @@ export async function listUserRoleAssignmentsAction(input?: { search?: string; l
           ilike(users.firstName, s),
           ilike(users.lastName, s),
           searchBlind
-            ? or(eq(users.nationalCodeBlindIndex, searchBlind), eq(users.nationalCode, normalizePiiValue(rawSearch)))
-            : or(ilike(users.nationalCode, sLatin), ilike(users.nationalCode, s)),
+            ? eq(users.nationalCodeBlindIndex, searchBlind)
+            : sql`1 = 0`,
         )!,
       );
     }
@@ -343,7 +343,6 @@ export async function listUserRoleAssignmentsAction(input?: { search?: string; l
         userId: users.id,
         firstName: users.firstName,
         lastName: users.lastName,
-        nationalCode: users.nationalCode,
         nationalCodeEnc: users.nationalCodeEnc,
         roleId: roles.id,
         roleCode: roles.code,
@@ -365,8 +364,8 @@ export async function listUserRoleAssignmentsAction(input?: { search?: string; l
       if (!u) {
         u = {
           userId: r.userId,
-          name: `${r.firstName ?? ''} ${r.lastName ?? ''}`.trim() || (decryptPii(r.nationalCodeEnc) || r.nationalCode),
-          nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode,
+          name: `${r.firstName ?? ''} ${r.lastName ?? ''}`.trim() || (decryptPii(r.nationalCodeEnc)),
+          nationalCode: decryptPii(r.nationalCodeEnc),
           roles: [],
         };
         byUser.set(r.userId, u);

@@ -29,7 +29,7 @@ export default async function ArchivePage() {
  qualityStatus: student_documents.qualityStatus,
  qualityScore: student_documents.qualityScore,
  qualityNotes: student_documents.qualityNotes,
- firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
+ firstName: users.firstName, lastName: users.lastName, nationalCodeEnc: users.nationalCodeEnc,
  category: document_categories.title,
  type: document_types.title,
  })
@@ -39,7 +39,7 @@ export default async function ArchivePage() {
  .leftJoin(document_types, eq(document_types.id, student_documents.typeId))
  .where(scopeOf(student_documents.universityId))
  .orderBy(desc(student_documents.id));
- const rows = rowsRaw.map((r) => ({ ...r, nationalCode: decryptPii(r.nationalCodeEnc) || r.nationalCode, nationalCodeEnc: undefined }));
+ const rows = rowsRaw.map((r) => ({ ...r, nationalCode: decryptPii(r.nationalCodeEnc), nationalCodeEnc: undefined }));
 
  const cats = await db.select().from(document_categories).where(scopeOf(document_categories.universityId));
  const types = await db.select().from(document_types).where(scopeOf(document_types.universityId));

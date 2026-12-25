@@ -27,11 +27,11 @@ for (const [code, nc] of Object.entries(STAFF_NC_MAP)) {
 async function personNCs(userId: number): Promise<Set<string>> {
   const out = new Set<string>();
   const [u] = await db
-    .select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc })
+    .select({ nationalCodeEnc: users.nationalCodeEnc })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  const uNc = decryptPii(u?.nationalCodeEnc) || u?.nationalCode || '';
+  const uNc = decryptPii(u?.nationalCodeEnc) || '';
   if (uNc) out.add(uNc.trim());
   const sts = await db.select({ staffCode: staff.staffCode }).from(staff).where(eq(staff.userId, userId));
   for (const s of sts) {
@@ -94,9 +94,7 @@ export async function getSiblingAccounts(): Promise<SiblingAccount[]> {
     .select({ id: users.id })
     .from(users)
     .where(and(
-      ncBlinds.length
-        ? or(inArray(users.nationalCodeBlindIndex, ncBlinds), inArray(users.nationalCode, ncList))
-        : inArray(users.nationalCode, ncList),
+      ncBlinds.length ? inArray(users.nationalCodeBlindIndex, ncBlinds) : sql`1 = 0`,
       eq(users.isActive, 1),
     ));
 

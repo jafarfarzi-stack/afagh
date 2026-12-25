@@ -548,7 +548,7 @@ export async function runIrandoc(auditId: number, params?: { trackingCode?: stri
   }
 
   const [stu] = await db.select({
-    userId: students.userId, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc, studentCode: students.studentCode,
+    userId: students.userId, nationalCodeEnc: users.nationalCodeEnc, studentCode: students.studentCode,
   }).from(students).innerJoin(users, eq(users.id, students.userId)).where(eq(students.id, a.studentId)).limit(1);
 
   const tracking = params?.trackingCode?.trim() || a.irandocTrackingCode || '';
@@ -556,7 +556,7 @@ export async function runIrandoc(auditId: number, params?: { trackingCode?: stri
   const title = params?.thesisTitle?.trim() || a.thesisTitle || 'پایان‌نامه';
   const configuredThreshold = await maxSimilarityThreshold();
 
-  const stuNc = decryptPii(stu?.nationalCodeEnc) || stu?.nationalCode || '';
+  const stuNc = decryptPii(stu?.nationalCodeEnc) || '';
   const r = await executeIrandocCheck({
     nationalCode: stuNc, trackingCode: tracking,
     thesisTitle: title, maxAllowedThreshold: configuredThreshold,
@@ -917,7 +917,7 @@ export async function issueDegree(input: {
   }
   const [s] = await db.select({
     studentCode: students.studentCode, entryYear: students.entryYear,
-    firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
+    firstName: users.firstName, lastName: users.lastName, nationalCodeEnc: users.nationalCodeEnc,
     majorName: majors.name, degreeTitle: degree_level_configs.title,
     universityId: students.universityId,
   }).from(students)
@@ -964,7 +964,7 @@ export async function issueDegree(input: {
 
   const snapshot = {
     fullName: `${s.firstName} ${s.lastName}`,
-    nationalCodeMasked: String(decryptPii(s.nationalCodeEnc) || s.nationalCode || '').replace(/^(\d{3})\d{4}(\d{3})$/, '$1****$2'),
+    nationalCodeMasked: String(decryptPii(s.nationalCodeEnc) || '').replace(/^(\d{3})\d{4}(\d{3})$/, '$1****$2'),
     studentCode: s.studentCode, major: s.majorName, degree: s.degreeTitle,
     gpa: a.gpa, passedUnits: a.passedUnits, entryYear: s.entryYear,
     issuedAtIso: new Date().toISOString(), degreeType: input.degreeType,
@@ -1014,7 +1014,7 @@ export async function requestMinistryCode(auditId: number) {
     throw new Error('ابتدا دانشجو باید در سامانهٔ سجاد درخواست کد صحت ثبت و کد رهگیری را در پرونده وارد کند.');
   }
   const [s] = await db.select({
-    studentCode: students.studentCode, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
+    studentCode: students.studentCode, nationalCodeEnc: users.nationalCodeEnc,
     firstName: users.firstName, lastName: users.lastName,
   }).from(students).innerJoin(users, eq(users.id, students.userId)).where(eq(students.id, a.studentId)).limit(1);
 
@@ -1031,7 +1031,7 @@ export async function requestMinistryCode(auditId: number) {
         method: 'POST', signal: ctrl.signal,
         headers: { 'content-type': 'application/json', authorization: `Bearer ${await getSetting('IRANDOC_TOKEN')}` },
         body: JSON.stringify({
-          national_id: decryptPii(s.nationalCodeEnc) || s.nationalCode, student_code: s.studentCode,
+          national_id: decryptPii(s.nationalCodeEnc), student_code: s.studentCode,
           full_name: `${s.firstName} ${s.lastName}`, request_code: a.sajjadRequestCode ?? null,
         }),
       }, { settingKey: 'SAJJAD_BASE_URL' });
@@ -1279,11 +1279,11 @@ export async function submitThesisTitleAndSupervisor(input: {
   let priorTracking = '', priorSim = 0, priorStatus = 'SKIPPED';
   try {
     const [stu] = await db.select({
-      nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
+      nationalCodeEnc: users.nationalCodeEnc,
     }).from(students).innerJoin(users, eq(users.id, students.userId))
       .where(eq(students.id, tp.studentId)).limit(1);
 
-    const stuNcTitle = decryptPii(stu?.nationalCodeEnc) || stu?.nationalCode || '';
+    const stuNcTitle = decryptPii(stu?.nationalCodeEnc) || '';
     if (stuNcTitle) {
       const r = await executeIrandocCheck({
         nationalCode: stuNcTitle,
@@ -1416,10 +1416,10 @@ export async function submitProposal(input: {
   let reason: string | null = IRANDOC_INCONCLUSIVE_MSG;
   let usedThreshold = configuredThreshold;
   try {
-    const [stu] = await db.select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc })
+    const [stu] = await db.select({ nationalCodeEnc: users.nationalCodeEnc })
       .from(students).innerJoin(users, eq(users.id, students.userId))
       .where(eq(students.id, tp.studentId)).limit(1);
-    const stuNc = decryptPii(stu?.nationalCodeEnc) || stu?.nationalCode || '';
+    const stuNc = decryptPii(stu?.nationalCodeEnc) || '';
     if (!stuNc) {
       log.warn('proposal_similarity_no_national_code', { auditId: input.auditId });
     } else {
@@ -1946,7 +1946,7 @@ export async function runFinalIrandocCheck(input: {
   if (!trackingCode) throw new Error('کد رهگیری استعلام نهایی ایرانداک را وارد کنید.');
 
   const [stu] = await db.select({
-    nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
+    nationalCodeEnc: users.nationalCodeEnc,
   }).from(students).innerJoin(users, eq(users.id, students.userId))
     .where(eq(students.id, tp.studentId)).limit(1);
 
@@ -1960,7 +1960,7 @@ export async function runFinalIrandocCheck(input: {
   let usedThreshold = configuredThreshold;
 
   try {
-    const stuNcFinal = decryptPii(stu?.nationalCodeEnc) || stu?.nationalCode || '';
+    const stuNcFinal = decryptPii(stu?.nationalCodeEnc) || '';
     const r = await executeIrandocCheck({
       nationalCode: stuNcFinal,
       trackingCode,

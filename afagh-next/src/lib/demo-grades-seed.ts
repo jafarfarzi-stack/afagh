@@ -7,7 +7,7 @@
  * ثبت‌نام) را می‌سازد — فقط در isDemoMode()؛ در production داده‌ها از قبل
  * seed شده‌اند و این مسیر هرگز اجرا نمی‌شود.
  */
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { piiUserFields, userNcBlindIndex } from '@/lib/pii';
 import {
@@ -111,14 +111,13 @@ export async function ensureGradePersistence(meta: GradePersistenceMeta): Promis
 
     const syntheticBlind = userNcBlindIndex(syntheticNc);
     const ncCond = syntheticBlind
-      ? or(eq(users.nationalCodeBlindIndex, syntheticBlind), eq(users.nationalCode, syntheticNc))
-      : eq(users.nationalCode, syntheticNc);
+      ? eq(users.nationalCodeBlindIndex, syntheticBlind)
+      : sql`1 = 0`;
     let [u] = await db.select().from(users).where(ncCond).limit(1);
     if (!u) {
       [u] = await db
         .insert(users)
         .values({
-          nationalCode: syntheticNc,
           ...piiUserFields(syntheticNc),
           firstName: st.fullName.split(' ')[0] || 'دانشجو',
           lastName: st.fullName.split(' ').slice(1).join(' ') || st.studentCode,

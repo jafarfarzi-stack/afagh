@@ -116,8 +116,8 @@ function reportConds(
     const blind = usersNcSearchBlind(f.q);
     c.push(
       blind
-        ? sql`(${nameCond} OR ${students.studentCode} ILIKE ${like} ESCAPE '\\' OR ${users.nationalCodeBlindIndex} = ${blind} OR ${users.nationalCode} = ${toEnDigits(f.q)})`
-        : sql`(${nameCond} OR ${students.studentCode} ILIKE ${like} ESCAPE '\\' OR ${users.nationalCode} ILIKE ${like} ESCAPE '\\')`,
+        ? sql`(${nameCond} OR ${students.studentCode} ILIKE ${like} ESCAPE '\\' OR ${users.nationalCodeBlindIndex} = ${blind})`
+        : sql`(${nameCond} OR ${students.studentCode} ILIKE ${like} ESCAPE '\\')`,
     );
   }
   return c;
@@ -132,7 +132,6 @@ const SELECT_COLS = sql`
   ${students.studentCode} AS code,
   ${users.firstName} AS first,
   ${users.lastName} AS last,
-  ${users.nationalCode} AS nc,
   ${users.nationalCodeEnc} AS ncEnc,
   ${majors.name} AS major,
   ${degree_level_configs.title} AS degree,
@@ -161,7 +160,7 @@ function describeFilters(f: StudentReportFilters, degreeTitle?: string | null): 
 function maskReportRow(row: StudentReportRow): StudentReportRow {
   return {
     ...row,
-    nc: maskNationalCode(decryptPii(row.ncEnc) || row.nc),
+    nc: maskNationalCode(decryptPii(row.ncEnc)),
     mobile: maskMobile(row.mobile),
   };
 }

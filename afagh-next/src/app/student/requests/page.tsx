@@ -34,7 +34,7 @@ export default async function StudentRequestsPage({ searchParams }: { searchPara
 
   const [major] = me.majorId ? await db.select().from(majors).where(eq(majors.id, me.majorId)).limit(1) : [null];
   const [level] = me.degreeLevelId ? await db.select().from(degree_level_configs).where(eq(degree_level_configs.id, me.degreeLevelId)).limit(1) : [null];
-  const [identity] = await db.select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, user.id)).limit(1);
+  const [identity] = await db.select({ nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, user.id)).limit(1);
 
   // دریافت فرآیند‌های فعال سیستم
   const rawProcesses = await db
@@ -201,7 +201,7 @@ export default async function StudentRequestsPage({ searchParams }: { searchPara
           id: me.id,
           name: user.name,
           studentCode: me.studentCode,
-          nationalCode: (decryptPii(identity?.nationalCodeEnc) || identity?.nationalCode) ?? null,
+          nationalCode: decryptPii(identity?.nationalCodeEnc) || null,
           majorName: major?.name || '—',
           degreeTitle: level?.title || '—',
         }}

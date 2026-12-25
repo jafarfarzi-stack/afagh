@@ -1,5 +1,5 @@
 import { randomBytes, scryptSync } from 'crypto';
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { decryptPii, piiUserFields, userNcBlindIndex } from '@/lib/pii';
 import {
@@ -331,11 +331,11 @@ export async function dryRun(entity: Entity, tables: Table[], fileName: string, 
   if (entity === 'student') {
     const ncList = rows.map(r => String(r.nationalCode));
     const ncBlinds = ncList.map((c) => userNcBlindIndex(c)).filter((b): b is string => !!b);
-    const exUsers = await db.select({ c: users.nationalCode, cEnc: users.nationalCodeEnc }).from(users).where(ncBlinds.length
-      ? or(inArray(users.nationalCodeBlindIndex, ncBlinds), inArray(users.nationalCode, ncList))
-      : inArray(users.nationalCode, ncList));
+    const exUsers = ncBlinds.length
+      ? await db.select({ cEnc: users.nationalCodeEnc }).from(users).where(inArray(users.nationalCodeBlindIndex, ncBlinds))
+      : [];
     const exStudents = await db.select({ c: students.studentCode }).from(students).where(inArray(students.studentCode, codes));
-    const u = new Set(exUsers.map(x => decryptPii(x.cEnc) || x.c)); const s = new Set(exStudents.map(x => x.c));
+    const u = new Set(exUsers.map(x => decryptPii(x.cEnc))); const s = new Set(exStudents.map(x => x.c));
     for (const r of rows) {
       const dup = u.has(String(r.nationalCode)) || s.has(String(r.studentCode));
       if (dup) { report.existing++; report.warnings.push({ row: 0, msg: `${r.studentCode} از قبل موجود است — نادیده گرفته می‌شود.` }); }
@@ -516,7 +516,7 @@ export async function commit(
       const res = await db.transaction(async tx => {
         let userCreated = false;
         let [u] = await tx.insert(users).values({
-          nationalCode: String(r.nationalCode), ...piiUserFields(String(r.nationalCode)), firstName: String(r.firstName), lastName: String(r.lastName),
+          ...piiUserFields(String(r.nationalCode)), firstName: String(r.firstName), lastName: String(r.lastName),
           birthCertNo: r.birthCertNo as string | null, birthCertSeries: r.birthCertSeries as string | null,
           placeOfBirth: r.placeOfBirth as string | null, placeOfIssue: r.placeOfIssue as string | null,
           birthDate: (r.birthDate as Date | null) ?? null, fatherName: r.fatherName as string | null,
@@ -528,8 +528,8 @@ export async function commit(
         if (!u) {
           const rowBlind = userNcBlindIndex(String(r.nationalCode));
           [u] = await tx.select({ id: users.id }).from(users).where(rowBlind
-            ? or(eq(users.nationalCodeBlindIndex, rowBlind), eq(users.nationalCode, String(r.nationalCode)))
-            : eq(users.nationalCode, String(r.nationalCode))).limit(1);
+            ? eq(users.nationalCodeBlindIndex, rowBlind)
+            : sql`1 = 0`).limit(1);
           if (r.photoFile) {
             await tx.update(users).set({ photoFileName: String(r.photoFile) })
               .where(and(eq(users.id, u.id), isNull(users.photoFileName)));
@@ -833,8 +833,8 @@ export async function commit(
       if (nc) {
         const ncBlind = userNcBlindIndex(nc);
         const [exU] = await db.select({ id: users.id }).from(users).where(ncBlind
-          ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nc))
-          : eq(users.nationalCode, nc)).limit(1);
+          ? eq(users.nationalCodeBlindIndex, ncBlind)
+          : sql`1 = 0`).limit(1);
         if (exU) {
           const [alreadyStaff] = await db.select({ id: staff.id }).from(staff).where(eq(staff.userId, exU.id)).limit(1);
           if (alreadyStaff) {
@@ -847,7 +847,7 @@ export async function commit(
           // 🔐 رمز یکبارمصرف تصادفی — دیگر از کد ملی مشتق نمی‌شود
           const oneTimePassword = randomOneTimePassword();
           const [nu] = await db.insert(users).values({
-            nationalCode: nc, ...piiUserFields(nc), firstName: String(r.firstName), lastName: String(r.lastName),
+            ...piiUserFields(nc), firstName: String(r.firstName), lastName: String(r.lastName),
             ...identityOf(r),
             passwordHash: hashDefault(oneTimePassword),
             mustChangePassword: 1,           // اولین ورود → تغییر اجباری رمز
@@ -862,14 +862,14 @@ export async function commit(
         const placeholder = ('9' + staffCode.replace(/\D/g, '').padStart(9, '0')).slice(0, 10);
         const placeholderBlind = userNcBlindIndex(placeholder);
         const [clash] = await db.select({ id: users.id }).from(users).where(placeholderBlind
-          ? or(eq(users.nationalCodeBlindIndex, placeholderBlind), eq(users.nationalCode, placeholder))
-          : eq(users.nationalCode, placeholder)).limit(1);
+          ? eq(users.nationalCodeBlindIndex, placeholderBlind)
+          : sql`1 = 0`).limit(1);
         if (clash) {
           report.errors.push({ row: 0, msg: `استاد ${staffCode} بدون کد ملی است و شناسهٔ جایگزین «${placeholder}» قبلاً استفاده شده — کد ملی را در فایل کامل کنید.` });
           continue;
         }
         const [nu] = await db.insert(users).values({
-          nationalCode: placeholder, ...piiUserFields(placeholder), firstName: String(r.firstName), lastName: String(r.lastName),
+          ...piiUserFields(placeholder), firstName: String(r.firstName), lastName: String(r.lastName),
           ...identityOf(r),
           passwordHash: hashDefault(randomOneTimePassword()),   // ورود ناممکن تا اصلاح کد ملی
           mustChangePassword: 1,

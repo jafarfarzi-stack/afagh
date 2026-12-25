@@ -1,5 +1,5 @@
 import 'server-only';
-import { asc, eq, or } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { userNcBlindIndex } from '@/lib/pii';
 import { users } from '@/db/schema';
@@ -135,8 +135,8 @@ export async function finishGovSso(codeRaw: unknown, stateRaw: unknown): Promise
     .select({ id: users.id, isActive: users.isActive })
     .from(users)
     .where(ncBlind
-      ? or(eq(users.nationalCodeBlindIndex, ncBlind), eq(users.nationalCode, nc))
-      : eq(users.nationalCode, nc))
+      ? eq(users.nationalCodeBlindIndex, ncBlind)
+      : sql`1 = 0`)
     .orderBy(asc(users.id));
   const active = rows.filter((r) => r.isActive);
 

@@ -60,8 +60,8 @@ export async function loadStaffBundle(opts: {
         fullNameCond(users.firstName, users.lastName, q),
         sql`${normCol(staff.staffCode)} ILIKE ${faLikePattern(qCode)} ESCAPE '\\'`,
         qBlind
-          ? or(eq(users.nationalCodeBlindIndex, qBlind), eq(users.nationalCode, qCode))!
-          : sql`${normCol(users.nationalCode)} ILIKE ${faLikePattern(qCode)} ESCAPE '\\'`,
+          ? eq(users.nationalCodeBlindIndex, qBlind)
+          : sql`1 = 0`,
       ].filter((c): c is SQL => c !== null)
     : [];
 
@@ -97,7 +97,6 @@ export async function loadStaffBundle(opts: {
       facultyName: faculties.name,
       facultyId: staff.facultyId,
       facultyCode: faculties.facultyCode,
-      nationalCode: users.nationalCode,
       nationalCodeEnc: users.nationalCodeEnc,
       firstName: users.firstName,
       lastName: users.lastName,
@@ -137,7 +136,7 @@ export async function loadStaffBundle(opts: {
   const staffList: StaffItem[] = staffRows.map(st => ({
     id: st.id,
     staffCode: st.staffCode ?? '',
-    nationalCode: decryptPii(st.nationalCodeEnc) || st.nationalCode || '',
+    nationalCode: decryptPii(st.nationalCodeEnc) || '',
     firstName: st.firstName ?? '',
     lastName: st.lastName ?? '',
     mobile: st.mobile || '—',

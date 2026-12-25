@@ -371,7 +371,7 @@ async function loadStudentDoc(studentId: number, universityId: number | null) {
   const [row] = await db.select({
     studentCode: students.studentCode, entryYear: students.entryYear, status: students.status,
     universityId: students.universityId, currentTermNo: students.currentTermNo,
-    firstName: users.firstName, lastName: users.lastName, nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc,
+    firstName: users.firstName, lastName: users.lastName, nationalCodeEnc: users.nationalCodeEnc,
     majorName: majors.name, degreeTitle: degree_level_configs.title,
   }).from(students)
     .innerJoin(users, eq(users.id, students.userId))
@@ -445,7 +445,7 @@ export async function buildDocVars(input: DocDataInput): Promise<{
     const loaded = await loadStudentDoc(input.studentId, input.universityId);
     if (!loaded) throw new Error('دانشجو یافت نشد یا به دانشگاه فعال تعلق ندارد.');
     const s = loaded.row;
-    const nationalCode = decryptPii(s.nationalCodeEnc) || s.nationalCode || '';
+    const nationalCode = decryptPii(s.nationalCodeEnc) || '';
     const certNo = input.certificateNumber?.trim() || await latestCertificateNumber(input.studentId);
     Object.assign(base, {
       fullName: `${s.firstName} ${s.lastName}`.trim(),

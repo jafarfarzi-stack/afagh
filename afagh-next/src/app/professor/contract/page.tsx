@@ -28,8 +28,8 @@ export default async function ProfessorContractPage({ embedded = false }: { embe
     );
   }
 
-  const [identity] = await db.select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, user.id)).limit(1);
-  const nationalCode = decryptPii(identity?.nationalCodeEnc) || identity?.nationalCode || '';
+  const [identity] = await db.select({ nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, user.id)).limit(1);
+  const nationalCode = decryptPii(identity?.nationalCodeEnc) || '';
   const demo = await isDemoProfessorUser(user.id);
   const universityId = me.universityId ?? user.universityId ?? null;
   const { term, selectedTerm } = await professorTermFilter(universityId);
@@ -73,7 +73,7 @@ export default async function ProfessorContractPage({ embedded = false }: { embe
     );
   }
 
-  const res = await ensureContractDocument(me.id, term.id, { name: user.name, nationalCode: identity?.nationalCode ?? '' });
+  const res = await ensureContractDocument(me.id, term.id, { name: user.name, nationalCode });
   if (!res.ok) {
     return (
       <div className="space-y-3">

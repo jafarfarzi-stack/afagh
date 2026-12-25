@@ -125,8 +125,8 @@ export default async function AdminStudentsPage({
  or(
  sql`${students.studentCode} ILIKE ${like} ESCAPE '\\'`,
  qNcBlind
- ? or(eq(users.nationalCodeBlindIndex, qNcBlind), eq(users.nationalCode, toEnDigits(q)))
- : sql`${users.nationalCode} ILIKE ${like} ESCAPE '\\'`,
+ ? eq(users.nationalCodeBlindIndex, qNcBlind)
+ : sql`1 = 0`,
  fullNameCond(users.firstName, users.lastName, q)!,
  )!,
  );
@@ -135,9 +135,9 @@ export default async function AdminStudentsPage({
  if (fName) conds.push(fullNameCond(users.firstName, users.lastName, fName)!);
  if (fNc) {
  const fNcBlind = usersNcSearchBlind(fNc);
- conds.push(fNcBlind
- ? or(eq(users.nationalCodeBlindIndex, fNcBlind), eq(users.nationalCode, toEnDigits(fNc)))!
- : sql`${users.nationalCode} ILIKE ${`%${escapeLikeChars(toEnDigits(fNc))}%`} ESCAPE '\\'`);
+ // جستجوی کد ملی فقط دقیقِ ۱۰ رقمی (تصمیم محصول)؛ عبارت جزئی نتیجه‌ای ندارد
+ if (fNcBlind) conds.push(eq(users.nationalCodeBlindIndex, fNcBlind));
+ else conds.push(sql`1 = 0`);
  }
  if (fMajor) conds.push(sql`${normCol(majors.name)} ILIKE ${`%${escapeLikeChars(normalizeFa(fMajor))}%`} ESCAPE '\\'`);
   const fYearEn = toEnDigits(fYear);
@@ -145,8 +145,8 @@ export default async function AdminStudentsPage({
  const where = conds.length ? and(...conds) : undefined;
 
  // ── مرتب‌سازی ستونی (پیش‌فرض: جدیدترین) ──
- const SORTABLE: Record<string, 'studentCode' | 'name' | 'nc' | 'major' | 'degree' | 'year' | 'status'> = {
- studentCode: 'studentCode', name: 'name', nc: 'nc', major: 'major', degree: 'degree', year: 'year', status: 'status',
+ const SORTABLE: Record<string, 'studentCode' | 'name' | 'major' | 'degree' | 'year' | 'status'> = {
+ studentCode: 'studentCode', name: 'name', major: 'major', degree: 'degree', year: 'year', status: 'status',
  };
  const [sortKeyRaw, sortDirRaw] = sortRaw.split(':');
  const sortKey = SORTABLE[sortKeyRaw] ?? null;
@@ -155,8 +155,6 @@ export default async function AdminStudentsPage({
  ? [desc(students.id)]
  : sortKey === 'studentCode' ? (sortDir === 'asc' ? [students.studentCode] : [desc(students.studentCode)])
  : sortKey === 'name' ? (sortDir === 'asc' ? [users.lastName, users.firstName] : [desc(users.lastName), desc(users.firstName)])
- // مرتب‌سازی روی ستون خام: روی Enc/Blind معنا ندارد (انتقالی تا تصمیم محصول دربارهٔ حذف ستون)
- : sortKey === 'nc' ? (sortDir === 'asc' ? [users.nationalCode] : [desc(users.nationalCode)])
  : sortKey === 'major' ? (sortDir === 'asc' ? [majors.name] : [desc(majors.name)])
  : sortKey === 'degree' ? (sortDir === 'asc' ? [degree_level_configs.title] : [desc(degree_level_configs.title)])
  : sortKey === 'year' ? (sortDir === 'asc' ? [students.entryYear] : [desc(students.entryYear)])
@@ -174,7 +172,6 @@ export default async function AdminStudentsPage({
  samaStatusCode: students.samaStatusCode,
  quotaType: students.quotaType,
  currentTermNo: students.currentTermNo,
- nationalCode: users.nationalCode,
  nationalCodeEnc: users.nationalCodeEnc,
  firstName: users.firstName,
  lastName: users.lastName,
@@ -492,7 +489,7 @@ const [head] = await db.select().from(roles).where(eq(roles.code, 'DEP_HEAD')).l
  students={studentRows.map(s => ({
  id: s.id,
  studentCode: s.studentCode,
- nationalCode: decryptPii(s.nationalCodeEnc) || s.nationalCode,
+ nationalCode: decryptPii(s.nationalCodeEnc),
  firstName: s.firstName,
  lastName: s.lastName,
  mobile: s.mobile || '—',

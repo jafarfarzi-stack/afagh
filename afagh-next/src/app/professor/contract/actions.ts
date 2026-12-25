@@ -25,8 +25,8 @@ export type ContractActionState =
   | { ok: false; error: string };
 
 async function identityOf(userId: number): Promise<string> {
-  const [row] = await db.select({ nationalCode: users.nationalCode, nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, userId)).limit(1);
-  return decryptPii(row?.nationalCodeEnc) || row?.nationalCode || '';
+  const [row] = await db.select({ nationalCodeEnc: users.nationalCodeEnc }).from(users).where(eq(users.id, userId)).limit(1);
+  return decryptPii(row?.nationalCodeEnc) || '';
 }
 
 /**
