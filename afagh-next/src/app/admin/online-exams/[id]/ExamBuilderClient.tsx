@@ -139,8 +139,10 @@ export default function ExamBuilderClient({
   });
   const [importOpen, setImportOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
-  const [importPreview, setImportPreview] = useState<{ ok: boolean; error?: string; total?: number; okCount?: number; errorCount?: number; inserted?: number; addedToExam?: number } | null>(null);
+  const [importPreview, setImportPreview] = useState<{ ok: boolean; error?: string; total?: number; okCount?: number; errorCount?: number; inserted?: number; addedToExam?: number; sheetNames?: string[] } | null>(null);
   const [importBusy, setImportBusy] = useState(false);
+  const [importAllSheets, setImportAllSheets] = useState(true);
+  const [importSelectedSheet, setImportSelectedSheet] = useState('');
   const [newSection, setNewSection] = useState({ title: '', minutes: '' });
   const [newPool, setNewPool] = useState({
     tagFilter: '', typeFilter: '', difficultyMin: '', difficultyMax: '',
@@ -257,6 +259,8 @@ export default function ExamBuilderClient({
       fd.append('mode', mode);
       fd.append('examId', String(exam.id));
       fd.append('status', 'DRAFT');
+      fd.append('allSheets', importAllSheets ? '1' : '0');
+      if (!importAllSheets && importSelectedSheet) fd.append('sheet', importSelectedSheet);
       const res = await fetch('/api/admin/question-bank/import', { method: 'POST', body: fd });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -264,7 +268,7 @@ export default function ExamBuilderClient({
         return;
       }
       if (mode === 'preview') {
-        setImportPreview({ ok: true, total: data.total, okCount: data.okCount, errorCount: data.errorCount });
+        setImportPreview({ ok: true, total: data.total, okCount: data.okCount, errorCount: data.errorCount, sheetNames: data.sheetNames });
       } else {
         setImportPreview({ ok: true, inserted: data.inserted, addedToExam: data.addedToExam });
         setToast(`${data.addedToExam ?? 0} سؤال به آزمون اضافه شد.`);
@@ -983,13 +987,32 @@ export default function ExamBuilderClient({
       {importOpen && (
         <Modal open onClose={() => setImportOpen(false)} title="بارگذاری گروهی سؤال" size="lg" dismissable={false}>
             <p className="text-2xs leading-5 text-slate-600">
-              فایل اکسل/CSV را با همان قالب بانک سؤال بارگذاری کنید. سؤالها به درسِ همین آزمون تعلق میگیرند،
+              فایل اکسل/CSV را با همان قالب بانک سؤال بارگذاری کنید (هر نوع سؤال یک شیت جدا، شامل تشریحی) یا XML مودل را مستقیم بدهید تا خودکار تبدیل شود. سؤالها به درسِ همین آزمون تعلق میگیرند،
               بهصورت پیشنویس در بانک ذخیره و مستقیم به آزمون هم اضافه میشوند.
               <a href="/api/admin/question-bank/template" className="mr-1 font-bold text-sky-700 underline">دانلود قالب</a>
             </p>
-            <input type="file" accept=".xlsx,.xlsm,.csv,.txt"
+            <input type="file" accept=".xlsx,.xlsm,.csv,.txt,.xml"
               onChange={e => { setImportFile(e.target.files?.[0] ?? null); setImportPreview(null); }}
               className="mt-3 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+            <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2 text-2xs">
+              <label className="flex items-center gap-2 font-bold text-slate-700">
+                <input type="checkbox" checked={importAllSheets}
+                  onChange={e => { setImportAllSheets(e.target.checked); setImportPreview(null); }}
+                  className="h-3.5 w-3.5 accent-sky-700" />
+                بررسی خودکار همهٔ شیت‌ها (همهٔ سؤال‌ها)
+              </label>
+              {!importAllSheets && (
+                <label className="flex items-center gap-2 font-bold text-slate-600">
+                  فقط شیت/نوع:
+                  <select value={importSelectedSheet}
+                    onChange={e => { setImportSelectedSheet(e.target.value); setImportPreview(null); }}
+                    className="rounded border border-slate-300 bg-white px-2 py-1 text-xs">
+                    <option value="">شیت نخست (پیش‌فرض)</option>
+                    {(importPreview?.sheetNames ?? []).map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
             <div className="mt-3 flex gap-2">
               <button onClick={() => doBulkImport('preview')} disabled={importBusy || !importFile}
                 className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold disabled:opacity-50">پیشنمایش</button>

@@ -10,6 +10,7 @@
  *   جفت‌ها | ترتیب | بارم | نمره منفی | سختی | برچسب‌ها | توضیح | کد درس | وضعیت
  */
 import { headerKey, norm, num } from '@/lib/migration/normalize';
+import { isMoodleXml, parseMoodleXml } from '@/lib/moodle-xml-import';
 import { parseTabular, type Table } from '@/lib/migration/tabular';
 import { normalizeAnswerText } from '@/lib/online-exam-core';
 import type { AnswerKey, QuestionType } from '@/lib/online-exam-types';
@@ -33,6 +34,8 @@ export interface ImportedQuestion {
 
 export interface ImportRowResult {
   line: number;
+  /** در فایل‌های چندشیتی، نام شیتی که سطر از آن آمده است. */
+  sheet: string;
   ok: boolean;
   errors: string[];
   question: ImportedQuestion | null;
@@ -41,10 +44,19 @@ export interface ImportRowResult {
 
 export interface ImportParseResult {
   sheet: string;
+  /** فهرست شیت‌های موجود در فایل (برای انتخاب تک‌شیت در رابط کاربری). */
+  sheetNames: string[];
   headers: string[];
   total: number;
   rows: ImportRowResult[];
   headerErrors: string[];
+}
+
+export interface ParseQuestionImportOptions {
+  /** فقط این شیت خوانده شود؛ در صورت نبود، خطای سرسطر برگردانده می‌شود. */
+  sheet?: string;
+  /** فقط نخستین شیت خوانده شود (رفتار قدیمی، وقتی کاربر «همهٔ شیت‌ها» را خاموش کند). */
+  firstOnly?: boolean;
 }
 
 // ─────────────────────── نگاشت نوع سؤال ───────────────────────
@@ -151,19 +163,7 @@ export function questionDedupeKey(q: Pick<ImportedQuestion, 'type' | 'stem'>): s
 
 // ─────────────────────── پارس ───────────────────────
 
-export function parseQuestionImport(fileName: string, buf: Buffer): ImportParseResult {
-  let tables: Table[] = [];
-  try {
-    tables = parseTabular(fileName, buf);
-  } catch {
-    return { sheet: '', headers: [], total: 0, rows: [], headerErrors: ['فایل قابل خواندن نیست؛ فقط xlsx یا CSV معتبر بفرستید.'] };
-  }
-
-  if (tables.length === 0) {
-    return { sheet: '', headers: [], total: 0, rows: [], headerErrors: ['فایل خالی است.'] };
-  }
-
-  const table = tables[0] as Table;
+function parseTable(table: Table): { headers: string[]; total: number; rows: ImportRowResult[]; headerErrors: string[] } {
   const headers = table.headers;
 
   const idx = {
@@ -189,17 +189,13 @@ export function parseQuestionImport(fileName: string, buf: Buffer): ImportParseR
   if (idx.type < 0) headerErrors.push('ستون «نوع سؤال» پیدا نشد.');
   if (idx.stem < 0) headerErrors.push('ستون «صورت سؤال» پیدا نشد.');
   if (headerErrors.length) {
-    return { sheet: table.sheet, headers, total: 0, rows: [], headerErrors };
+    return { headers, total: 0, rows: [], headerErrors };
   }
 
   const rows: ImportRowResult[] = [];
   const dataRows = table.rows;
 
-  if (dataRows.length > MAX_IMPORT_ROWS) {
-    headerErrors.push(`حداکثر ${MAX_IMPORT_ROWS} سؤال در هر فایل مجاز است؛ فایل ${dataRows.length} سطر دارد.`);
-  }
-
-  dataRows.slice(0, MAX_IMPORT_ROWS).forEach((cells, i) => {
+  dataRows.forEach((cells, i) => {
     const line = i + 2; // سطر ۱ = سرستون
     const at = (col: number) => (col >= 0 ? String(cells[col] ?? '').trim() : '');
     const errors: string[] = [];
@@ -316,6 +312,7 @@ export function parseQuestionImport(fileName: string, buf: Buffer): ImportParseR
 
     rows.push({
       line,
+      sheet: table.sheet,
       ok: errors.length === 0 && question != null,
       errors,
       question,
@@ -327,5 +324,92 @@ export function parseQuestionImport(fileName: string, buf: Buffer): ImportParseR
     });
   });
 
-  return { sheet: table.sheet, headers, total: rows.length, rows, headerErrors };
+  return { headers, total: rows.length, rows, headerErrors };
+}
+
+/**
+ * واردسازی یک یا چند شیت از فایل xlsx (یا تک‌جدول CSV).
+ * قالب استاندارد، هر نوع سؤال را در یک شیت جدا می‌گذارد؛ تمام شیت‌ها پارس
+ * می‌شوند و محدودیت ۵۰۰ سطر روی مجموع کل فایل اعمال می‌شود.
+ */
+export function parseQuestionImport(
+  fileName: string,
+  buf: Buffer,
+  opts?: ParseQuestionImportOptions,
+): ImportParseResult {
+  // مسیر خودکار مودل: خروجی XML ابزار «سازندهٔ سوالات مودل» یا صادرات Moodle
+  // بدون تبدیل دستی به اکسل، مستقیماً به ردیف‌های بانک سؤال آفاق تبدیل می‌شود.
+  if (isMoodleXml(fileName, buf)) {
+    const moodle = parseMoodleXml(buf);
+    const rows = moodle.rows.slice(0, MAX_IMPORT_ROWS);
+    const headerErrors = [...moodle.headerErrors];
+    if (moodle.rows.length > MAX_IMPORT_ROWS) {
+      headerErrors.push(`حداکثر ${MAX_IMPORT_ROWS} سؤال در هر فایل مجاز است؛ فایل ${moodle.rows.length} سطر دارد.`);
+    }
+    return {
+      sheet: 'Moodle XML',
+      sheetNames: ['Moodle XML'],
+      headers: ['نوع سؤال', 'صورت سؤال', 'پاسخ', 'گزینه‌ها', 'بارم', 'توضیح'],
+      total: rows.length,
+      rows,
+      headerErrors,
+    };
+  }
+
+  let tables: Table[] = [];
+  try {
+    tables = parseTabular(fileName, buf);
+  } catch {
+    return { sheet: '', sheetNames: [], headers: [], total: 0, rows: [], headerErrors: ['فایل قابل خواندن نیست؛ فقط xlsx یا CSV معتبر بفرستید.'] };
+  }
+
+  if (tables.length === 0) {
+    return { sheet: '', sheetNames: [], headers: [], total: 0, rows: [], headerErrors: ['فایل خالی است.'] };
+  }
+
+  const sheetNames = tables.map(t => t.sheet);
+  let selected = tables;
+  if (opts?.sheet) {
+    selected = tables.filter(t => t.sheet === opts.sheet);
+    if (selected.length === 0) {
+      return {
+        sheet: '', sheetNames, headers: [], total: 0, rows: [],
+        headerErrors: [`شیت «${opts.sheet}» در فایل پیدا نشد.`],
+      };
+    }
+  } else if (opts?.firstOnly) {
+    selected = tables.slice(0, 1);
+  }
+
+  const rows: ImportRowResult[] = [];
+  const headerErrors: string[] = [];
+  let headers = selected[0]!.headers;
+  let first = true;
+
+  for (const table of selected) {
+    const parsed = parseTable(table);
+    if (first) { headers = parsed.headers; first = false; }
+    for (const e of parsed.headerErrors) {
+      headerErrors.push(selected.length > 1 ? `شیت «${table.sheet}»: ${e}` : e);
+    }
+    rows.push(...parsed.rows);
+  }
+
+  if (rows.length > MAX_IMPORT_ROWS) {
+    headerErrors.push(`حداکثر ${MAX_IMPORT_ROWS} سؤال در هر فایل مجاز است؛ فایل ${rows.length} سطر دارد.`);
+  }
+
+  // وقتی کاربر یک شیت خاص را انتخاب کرده، نام همان شیت هم در پیش‌نمایش نشان داده شود
+  const sheetLabel = opts?.sheet
+    ? (opts.sheet)
+    : (selected.length === 1 ? selected[0]!.sheet : `${selected.length} شیت`);
+
+  return {
+    sheet: sheetLabel,
+    sheetNames,
+    headers,
+    total: Math.min(rows.length, MAX_IMPORT_ROWS),
+    rows: rows.slice(0, MAX_IMPORT_ROWS),
+    headerErrors,
+  };
 }

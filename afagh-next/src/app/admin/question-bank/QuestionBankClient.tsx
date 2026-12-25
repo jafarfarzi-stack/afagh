@@ -136,8 +136,8 @@ function buildAnswerKey(d: Draft) {
   return null;
 }
 
-type PreviewRow = { line: number; ok: boolean; errors: string[]; type: string | null; stem: string; options: string[] };
-type Preview = { ok: boolean; error?: string; total?: number; okCount?: number; errorCount?: number; rows?: PreviewRow[]; sheet?: string };
+type PreviewRow = { line: number; sheet?: string; ok: boolean; errors: string[]; type: string | null; stem: string; options: string[] };
+type Preview = { ok: boolean; error?: string; total?: number; okCount?: number; errorCount?: number; rows?: PreviewRow[]; sheet?: string; sheetNames?: string[] };
 
 export default function QuestionBankClient({ items, courses }: { items: ItemProp[]; courses: CourseProp[] }) {
   const router = useRouter();
@@ -156,6 +156,8 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
   const [preview, setPreview] = useState<Preview | null>(null);
   const [importCourse, setImportCourse] = useState('');
   const [importStatus, setImportStatus] = useState<'DRAFT' | 'APPROVED'>('DRAFT');
+  const [allSheets, setAllSheets] = useState(true);
+  const [selectedSheet, setSelectedSheet] = useState('');
   const [importBusy, setImportBusy] = useState(false);
 
   const courseTitle = (id: number | null) => (id ? courses.find(c => c.id === id)?.title ?? `#${id}` : 'عمومی');
@@ -240,6 +242,8 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
       fd.append('mode', mode);
       if (importCourse) fd.append('courseId', importCourse);
       fd.append('status', importStatus);
+      fd.append('allSheets', allSheets ? '1' : '0');
+      if (!allSheets && selectedSheet) fd.append('sheet', selectedSheet);
       const res = await fetch('/api/admin/question-bank/import', { method: 'POST', body: fd });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -632,7 +636,7 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
             </div>
 
             <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-2xs text-sky-900">
-              فایل اکسل (xlsx) یا CSV با ستون‌های قالب. حداکثر ۵۰۰ سؤال در هر فایل.
+              فایل اکسل (xlsx) با یک شیت برای هر نوع سؤال (شامل تشریحی)، CSV با ستون‌های قالب، یا <b>XML مودل</b> (تبدیل خودکار بدون نیاز به قالب). به‌صورت خودکار همهٔ شیت‌ها بررسی می‌شوند؛ می‌توانید تیک را بردارید و فقط یک شیت/نوع را انتخاب کنید. حداکثر ۵۰۰ سؤال در هر فایل.
               <a href="/api/admin/question-bank/template" className="mx-1 font-bold underline">دانلود قالب</a>
               — پیش از ثبت، پیش‌نمایش خطای هر سطر را نشان می‌دهد.
             </div>
@@ -640,7 +644,7 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
             <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
               <label className="block text-2xs font-bold text-slate-600 md:col-span-2">
                 فایل
-                <input type="file" accept=".xlsx,.xlsm,.csv,.txt"
+                <input type="file" accept=".xlsx,.xlsm,.csv,.txt,.xml"
                   onChange={e => { setFile(e.target.files?.[0] ?? null); setPreview(null); }}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
               </label>
@@ -652,6 +656,29 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
                   {courses.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
                 </select>
               </label>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+              <label className="flex items-center gap-2 text-2xs font-bold text-slate-700">
+                <input type="checkbox" checked={allSheets}
+                  onChange={e => { setAllSheets(e.target.checked); setPreview(null); }}
+                  className="h-3.5 w-3.5 accent-sky-700" />
+                بررسی خودکار همهٔ شیت‌ها (همهٔ سؤال‌ها)
+              </label>
+              {!allSheets && (
+                <label className="flex items-center gap-2 text-2xs font-bold text-slate-600">
+                  فقط شیت/نوع:
+                  <select value={selectedSheet}
+                    onChange={e => { setSelectedSheet(e.target.value); setPreview(null); }}
+                    className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
+                    <option value="">شیت نخست (پیش‌فرض)</option>
+                    {(preview?.sheetNames ?? []).map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+              )}
+              {!allSheets && !(preview?.sheetNames?.length) && (
+                <span className="text-2xs text-slate-500">برای دیدن فهرست شیت‌ها، «پیش‌نمایش» را بزنید.</span>
+              )}
             </div>
 
             <div className="mt-2 flex items-center gap-3">
@@ -696,7 +723,7 @@ export default function QuestionBankClient({ items, courses }: { items: ItemProp
                     <tbody>
                       {(preview.rows ?? []).map(r => (
                         <tr key={r.line} className="border-b border-slate-100">
-                          <td className="p-2">{r.line}</td>
+                          <td className="p-2">{r.sheet ? `${r.sheet}:${r.line}` : r.line}</td>
                           <td className="p-2">{r.type ? TYPE_LABELS[r.type] ?? r.type : '—'}</td>
                           <td className="max-w-xs p-2">{r.stem}</td>
                           <td className="p-2">

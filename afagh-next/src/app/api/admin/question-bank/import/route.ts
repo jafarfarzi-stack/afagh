@@ -62,7 +62,12 @@ export async function POST(req: NextRequest) {
     }
 
     const buf = Buffer.from(await file.arrayBuffer());
-    const parsed = parseQuestionImport(file.name, buf);
+    // پیش‌فرض: بررسی خودکار همهٔ شیت‌ها. در صورت خاموش‌کردن تیک، یا تک‌شیت
+    // انتخاب‌شده یا نخستین شیت (رفتار قدیمی) خوانده می‌شود.
+    const allSheets = String(form.get('allSheets') ?? '1') !== '0';
+    const requestedSheet = String(form.get('sheet') ?? '').trim() || undefined;
+    const parsed = parseQuestionImport(file.name, buf,
+      allSheets ? undefined : (requestedSheet ? { sheet: requestedSheet } : { firstOnly: true }));
 
     if (parsed.headerErrors.length) {
       return NextResponse.json({ ok: false, error: parsed.headerErrors.join(' '), headerErrors: parsed.headerErrors }, { status: 400 });
@@ -72,6 +77,7 @@ export async function POST(req: NextRequest) {
     if (mode === 'preview') {
       const rows = parsed.rows.slice(0, 200).map(r => ({
         line: r.line,
+        sheet: r.sheet,
         ok: r.ok,
         errors: r.errors,
         type: r.preview.type,
@@ -81,6 +87,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         sheet: parsed.sheet,
+        sheetNames: parsed.sheetNames,
+        allSheets,
         total: parsed.total,
         okCount: parsed.rows.filter(r => r.ok).length,
         errorCount: parsed.rows.filter(r => !r.ok).length,
@@ -94,7 +102,7 @@ export async function POST(req: NextRequest) {
         ok: false,
         error: `${bad.length} سطر خطا دارد؛ ابتدا اصلاح کنید.`,
         errorCount: bad.length,
-        rows: bad.slice(0, 100).map(r => ({ line: r.line, errors: r.errors, stem: r.preview.stem })),
+        rows: bad.slice(0, 100).map(r => ({ line: r.line, sheet: r.sheet, errors: r.errors, stem: r.preview.stem })),
       }, { status: 400 });
     }
 
