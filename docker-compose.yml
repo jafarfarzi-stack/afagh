@@ -397,6 +397,8 @@ services:
       MSG_LINK_PURGE_INTERVAL_MIN: ${MSG_LINK_PURGE_INTERVAL_MIN:-1440}
       # پاک‌سازی تصاویر وب‌کم آزمون (نگهداری ۳۰ روز)
       EXAM_WEBCAM_PURGE_INTERVAL_MIN: ${EXAM_WEBCAM_PURGE_INTERVAL_MIN:-60}
+      # فاصلهٔ پویش مهلت درخواست‌های بدون رعایت محدودیت (جایگزین crontab روت)
+      BYPASS_DEADLINES_INTERVAL_MIN: ${BYPASS_DEADLINES_INTERVAL_MIN:-10}
     depends_on:
       app:
         condition: service_started

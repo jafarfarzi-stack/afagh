@@ -203,6 +203,8 @@ try {
   //   MSG_LINK_CRON_SECRET       → پاکسازی لینک اتصال پیام‌رسان
   //   SCHED_WARN_CRON_SECRET     → ارسال هشدارهای زمان‌بندی‌شده
   //   EXAM_WEBCAM_CRON_SECRET    → پاک‌سازی تصاویر وب‌کم آزمون (نگهداری ۳۰ روز)
+  //   ONLINE_EXAM_FINALIZE_CRON_SECRET → خاتمهٔ خودکار تلاش‌های سررسیدشده
+  //   BYPASS_CRON_SECRET         → پویش مهلت درخواست‌های بدون رعایت محدودیت
   // کلید قدیمیِ GRAD_CRON_SECRET (نسل اول: فارغ‌التحصیلی + BI + گردش کار) دیگر
   // هیچ مسیری را باز نمی‌کند؛ فقط برای مهاجرت ارزش خواندن دارد (پایین).
   // رفتار:
@@ -222,6 +224,7 @@ try {
       { key: 'SCHED_WARN_CRON_SECRET', env: process.env.SCHED_WARN_CRON_SECRET },               // هشدارهای زمان‌بندی‌شده
       { key: 'EXAM_WEBCAM_CRON_SECRET', env: process.env.EXAM_WEBCAM_CRON_SECRET },             // پاک‌سازی تصاویر وب‌کم آزمون
       { key: 'ONLINE_EXAM_FINALIZE_CRON_SECRET', env: process.env.ONLINE_EXAM_FINALIZE_CRON_SECRET }, // خاتمهٔ خودکار تلاش‌های سررسیدشده
+      { key: 'BYPASS_CRON_SECRET', env: process.env.BYPASS_CRON_SECRET },                         // پویش مهلت درخواست‌های بدون رعایت محدودیت
     ];
     // مهاجرت: نصب‌های پیشین فقط GRAD_CRON_SECRET دارند. اگر کلید اختصاصیِ
     // همان پویش هنوز ساخته نشده، همان مقدارِ قدیمی را به ارث می‌برد تا بعد از

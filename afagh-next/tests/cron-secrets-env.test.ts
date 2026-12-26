@@ -95,5 +95,30 @@ console.log('\n۲) seed-base دیگر ciphertext را در cron.env نمی‌ن�
     /dec\.ok/.test(seed) && /fail-closed/.test(seed));
 }
 
+console.log('\n۳) پویش bypass-deadlines به scheduler منتقل شده است (نه crontab روت)');
+{
+  const root = `${process.cwd()}/..`;
+  const seed = readFileSync(`${process.cwd()}/scripts/seed-base.mjs`, 'utf8');
+  const scheduler = readFileSync(`${root}/deploy/scheduler.sh`, 'utf8');
+  const compose = readFileSync(`${root}/docker-compose.yml`, 'utf8');
+  const route = readFileSync(`${process.cwd()}/src/app/api/cron/bypass-deadlines/route.ts`, 'utf8');
+
+  ok('seed-base کلید BYPASS_CRON_SECRET را در DB و cron.env می‌سازد',
+    /\{\s*key:\s*'BYPASS_CRON_SECRET',\s*env:\s*process\.env\.BYPASS_CRON_SECRET\s*\}/.test(seed));
+  ok('scheduler کلید BYPASS_CRON_SECRET را از cron.env می‌خواند',
+    /BYPASS_SECRET="\$\{BYPASS_CRON_SECRET:-\}"/.test(scheduler));
+  ok('scheduler پویش /api/cron/bypass-deadlines را فراخوانی می‌کند',
+    /call bypass "\/api\/cron\/bypass-deadlines" "\$BYPASS_SECRET" next_bypass "\$BYPASS_MIN"/.test(scheduler));
+  ok('فاصلهٔ پویش bypass از ENV خوانده می‌شود و پیش‌فرض معقولی دارد',
+    /BYPASS_MIN="\$\(num "\$\{BYPASS_DEADLINES_INTERVAL_MIN:-10\}" 10\)"/.test(scheduler)
+    && /BYPASS_DEADLINES_INTERVAL_MIN: \$\{BYPASS_DEADLINES_INTERVAL_MIN:-10\}/.test(compose));
+  ok('در نبود کلید، scheduler هشدار می‌دهد و فراخوانی نمی‌کند (fail-closed)',
+    /if \[ -z "\$BYPASS_SECRET" \]; then/.test(scheduler)
+    && /if \[ -z "\$_secret" \]; then/.test(scheduler));
+  ok('مسیر API فاقد کلیدهای سخت‌کد شده و fail-closed است',
+    /getSetting\('BYPASS_CRON_SECRET'\)/.test(route) && /status: 401/.test(route)
+    && !/x-cron-secret:\s*[0-9a-f]{16,}/.test(route));
+}
+
 console.log(`\nنتیجه: ${pass} موفق، ${fail} ناموفق`);
 if (fail) process.exit(1);
