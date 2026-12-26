@@ -20,6 +20,7 @@
  */
 import pg from 'pg';
 import { seedPermissions } from './seed-permissions.mjs';
+import { decryptStoredSecret, encryptStoredSecret } from './lib/cron-secrets.mjs';
 import { createRequire } from 'node:module';
 
 const { Pool } = pg;
@@ -235,18 +236,55 @@ try {
     const outLines = [];
     for (const { key, env, legacy } of CRON_SECRETS) {
       const [row] = await q(`SELECT value FROM system_settings WHERE key = $1`, [key]);
-      let value = (row?.value || '').trim();
+      const storedRaw = (row?.value || '').trim();
       const envVal = (env || '').trim();
-      if (!value && envVal) value = envVal;
-      if (!value && legacy) value = legacyGrad;
-      if (!value) value = crypto.randomBytes(24).toString('hex');
-      await q(
-        `INSERT INTO system_settings (key, value) VALUES ($1,$2)
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-        [key, value],
-      );
-      if (writeable) outLines.push(`${key}=${value}`);
-      const from = envVal ? 'از ENV' : value === legacyGrad && legacy ? 'ارثی از GRAD_CRON_SECRET' : 'تصادفی جدید';
+      let plain = '';
+      let dbValue = storedRaw;
+      let from = '';
+
+      if (storedRaw) {
+        // مقدار DB ممکن است پاکت رمزشدهٔ v1: باشد (رمزنگاری در استراحت).
+        // scheduler کلید رمزگشایی ندارد؛ باید متن ساده در cron.env بنشیند.
+        const dec = decryptStoredSecret(storedRaw);
+        if (!dec.ok) {
+          console.error(`  ✖ ${key}: ${dec.error} — این کلید در cron.env نوشته نشد (fail-closed)`);
+          continue;
+        }
+        plain = dec.plain;
+        if (dec.wasEncrypted) {
+          from = 'از DB (رمزگشایی‌شده)';
+        } else {
+          from = 'از DB (متن ساده)';
+          // مهاجرت تدریجی: متن سادهٔ قدیمی را در DB رمز کن (idempotent)
+          const enc = encryptStoredSecret(plain);
+          if (enc !== plain) {
+            dbValue = enc;
+            await q(`UPDATE system_settings SET value = $2 WHERE key = $1`, [key, dbValue]);
+          }
+        }
+      } else {
+        if (envVal) {
+          plain = envVal;
+          from = 'از ENV';
+        } else {
+          const inherited = legacy && legacyGrad ? decryptStoredSecret(legacyGrad) : null;
+          if (inherited?.ok && inherited.plain) {
+            plain = inherited.plain;
+            from = 'ارثی از GRAD_CRON_SECRET';
+          } else {
+            plain = crypto.randomBytes(24).toString('hex');
+            from = 'تصادفی جدید';
+          }
+        }
+        dbValue = encryptStoredSecret(plain);
+        await q(
+          `INSERT INTO system_settings (key, value) VALUES ($1,$2)
+           ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+          [key, dbValue],
+        );
+      }
+
+      if (writeable) outLines.push(`${key}=${plain}`);
       console.log(`  ✓ ${key} (${from} — در DB و ${writeable ? 'فایل secrets' : 'تنظیمات'} ثبت شد)`);
     }
     if (writeable) {
