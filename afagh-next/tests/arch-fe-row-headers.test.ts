@@ -50,7 +50,6 @@ const CHANGED = [
   'src/app/admin/samin/SaminClient.tsx',
   'src/app/admin/sanjesh/[id]/values/page.tsx',
   'src/app/admin/settings/SettingsClient.tsx',
-  'src/app/admin/students/ReportPanel.tsx',
   'src/app/admin/students/StudentsManagerClient.tsx',
   'src/app/admin/thesis-quotas/SupervisionTeamModal.tsx',
   'src/app/admin/thesis-quotas/ThesisQuotasClient.tsx',
