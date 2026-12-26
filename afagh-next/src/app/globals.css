@@ -1733,10 +1733,12 @@ html {
 .print-studio-sheet .prof-print-title { font-size: 8.5pt; line-height: 1.15; font-weight: 800; word-break: break-word; overflow-wrap: anywhere; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
 .print-studio-sheet .prof-print-meta { font-size: 5.8pt; line-height: 1.15; word-break: break-word; overflow-wrap: anywhere; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
 .print-studio-sheet .prof-print-teacher { font-size: 5.8pt; line-height: 1.15; font-weight: 700; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
-/* پوستر سردر برگهٔ کامل A4 با حاشیهٔ صفر است (.ds-sheet با ارتفاع ثابت 210mm و گریدِ فلکسِ پرکننده).
-   در استودیو ارتفاعش ارتفاع قابل‌چاپ برگه (794−60=734px) می‌شود تا گرید فرو نریزد و روی یک صفحه بماند؛
-   زومِ واکنشیِ خودِ پوستر هم خنثی می‌شود تا اندازه‌گیری صفحه‌ها درست باشد. */
-.print-studio-sheet .ds-sheet { width: auto !important; max-width: 100% !important; height: 734px !important; aspect-ratio: 297 / 210; zoom: 1 !important; }
+/* پوستر سردر برگهٔ کامل A4 با حاشیهٔ صفر است (.ds-sheet با ابعاد ذاتی 297×210mm).
+   در استودیو نباید فقط «جعبه» را کوچک کرد (کارت‌ها/متن‌های mm/pt داخلش کوچک نمی‌شدند و بریده/له می‌شدند):
+   کل برگه با یک زومِ یکنواخت مقیاس می‌خورد تا ارتفاعش ارتفاع قابل‌چاپ برگه (794−60=734px) شود.
+   نسبت 734/794 ≈ 0.9245؛ ابعاد ذاتی 297×210mm حفظ می‌شود تا هندسهٔ fitTitlePt و شمارش صفحه درست بماند.
+   زومِ واکنشیِ خودِ پوستر (@media screen) هم خنثی می‌شود تا اندازه‌گیری صفحه‌ها دقیق باشد. */
+.print-studio-sheet .ds-sheet { zoom: 0.9245 !important; width: 297mm !important; height: 210mm !important; max-width: none !important; aspect-ratio: auto !important; }
 
 /* الگو فقط منبعِ کلون است؛ روی نمایشگر دیده نمیشود */
 .report-print-template { display: none; }
