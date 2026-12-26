@@ -872,15 +872,14 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  );
 
  // جدول اساتید: سورت + فیلتر هر ستون (کلاینتی — کل لیست دست مرورگر است)
- // فیلتر ستونیِ جدا ندارد (تکراری با کادر جست‌وجوی اصلی بود و فقط ارتفاع سربرگ را زیاد می‌کرد) — مرتب‌سازی می‌ماند
  const STAFF_COLS: ColumnDef<StaffItem>[] = [
- { key: 'staffCode', label: 'کد استاد', get: s => s.staffCode ?? '', filterable: false },
- { key: 'name', label: 'نام و نام خانوادگی', get: s => `${s.firstName ?? ''} ${s.lastName ?? ''}`.trim(), filterable: false },
- { key: 'nationalCode', label: 'کد ملی', get: s => s.nationalCode ?? '', filterable: false },
- { key: 'department', label: 'گروه آموزشی', get: s => s.departmentName && s.departmentName !== '—' ? s.departmentName : '', filterable: false },
- { key: 'rank', label: 'مرتبه علمی', get: s => s.academicRank, filterable: false },
- { key: 'degree', label: 'مدرک', get: s => s.degree, filterable: false },
- { key: 'coop', label: 'نوع همکاری', get: s => s.staffType, filterable: false },
+ { key: 'staffCode', label: 'کد استاد', get: s => s.staffCode ?? '' },
+ { key: 'name', label: 'نام و نام خانوادگی', get: s => `${s.firstName ?? ''} ${s.lastName ?? ''}`.trim() },
+ { key: 'nationalCode', label: 'کد ملی', get: s => s.nationalCode ?? '' },
+ { key: 'department', label: 'گروه آموزشی', get: s => s.departmentName && s.departmentName !== '—' ? s.departmentName : '' },
+ { key: 'rank', label: 'مرتبه علمی', get: s => s.academicRank },
+ { key: 'degree', label: 'مدرک', get: s => s.degree },
+ { key: 'coop', label: 'نوع همکاری', get: s => s.staffType },
  ];
  const staffTable = useClientTable(staffQueryFiltered, STAFF_COLS);
  const filteredStaff = staffTable.visible;
@@ -1387,6 +1386,16 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
 
 
 
+ <div className="flex flex-wrap items-center gap-2 rounded border border-slate-200 bg-slate-50 px-2 py-1.5">
+ <button
+ onClick={applyStuFilters}
+ className="min-h-[44px] px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold rounded"
+ >
+ اعمال فیلتر ستون‌ها
+ </button>
+ <span className="text-3xs text-slate-500">فیلتر هر ستون با نوشتن و Enter هم اعمال می‌شود.</span>
+ </div>
+
  <div ref={studentsTableWrapRef} style={{ scrollMarginTop: 'calc(var(--app-header-h, 72px) + 8px)' }} className="mc-desktop overflow-x-auto border border-slate-300 rounded">
  <table className="dt-head w-full min-w-[760px] table-fixed text-right text-xs rt rt--scroll">
  <caption className="sr-only">فهرست دانشجویان</caption>
@@ -1401,12 +1410,12 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
   </colgroup>
  <thead className="border-b border-slate-300 text-slate-700 font-bold">
  <tr className="bg-slate-100">
- <ServerTh label="شماره دانشجویی" sortKey="studentCode" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('studentCode')} />
- <ServerTh label="نام و نام خانوادگی" sortKey="name" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('name')} />
- <ServerTh label="کد ملی" />
- <ServerTh label="رشته" sortKey="major" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('major')} />
+ <ServerTh label="شماره دانشجویی" sortKey="studentCode" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('studentCode')} filter={stuFilters.f_code} onFilter={v => setStuFilters(f => ({ ...f, f_code: v }))} onApply={applyStuFilters} />
+ <ServerTh label="نام و نام خانوادگی" sortKey="name" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('name')} filter={stuFilters.f_name} onFilter={v => setStuFilters(f => ({ ...f, f_name: v }))} onApply={applyStuFilters} />
+ <ServerTh label="کد ملی" filter={stuFilters.f_nc} onFilter={v => setStuFilters(f => ({ ...f, f_nc: v }))} onApply={applyStuFilters} filterPlaceholder="۱۰ رقم دقیق" />
+ <ServerTh label="رشته" sortKey="major" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('major')} filter={stuFilters.f_major} onFilter={v => setStuFilters(f => ({ ...f, f_major: v }))} onApply={applyStuFilters} />
  <ServerTh label="مقطع" sortKey="degree" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('degree')} />
- <ServerTh label="سال ورود" sortKey="year" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('year')} />
+ <ServerTh label="سال ورود" sortKey="year" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('year')} filter={stuFilters.f_year} onFilter={v => setStuFilters(f => ({ ...f, f_year: v }))} onApply={applyStuFilters} />
  <ServerTh label="وضعیت" sortKey="status" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('status')} />
  </tr>
  </thead>
