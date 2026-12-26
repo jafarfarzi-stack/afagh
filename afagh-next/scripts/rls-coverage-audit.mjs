@@ -1287,6 +1287,9 @@ export const DOCUMENTED_UNSCOPED_JUSTIFICATIONS = {
   'src/app/student/online-exams/[id]/check/page.tsx::course_offerings':
     'Public course-offering metadata (universityId / courseId via join) used only for the university-mismatch boundary check; student authorization is enforced by the subsequent enrollments query scoped to eq(enrollments.studentId, me.id) before any exam details are returned.',
 
+  'src/app/student/online-exams/[id]/check/page.tsx::online_exam_defs':
+    'Exam check-in metadata only (title/status/duration/lockdown/webcam interval) read by id; the page then queries enrollments scoped to eq(enrollments.studentId, me.id) via online_exam_offerings and returns notFound when the student is not enrolled, so no exam details are shown to non-enrolled students. No question/answer content is selected; the table now has staff-only RLS for afagh_app.',
+
   // ── Shared catalog / public directory lookups (course_offerings, staff+users professor names) ──
   'src/app/api/student/document-requests/upload/route.ts::audit_logs':
     'Reads only the latest append-only chain hash (audit_logs.hash) to link the new audit row; no user-private fields are selected. Actor is the session user from getSessionUser().',

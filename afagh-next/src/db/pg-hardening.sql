@@ -1909,3 +1909,130 @@ USING (
 WITH CHECK (
   current_setting('app.role', true) = ANY (ARRAY['ADMIN', 'EDU_EXPERT', 'VICE_EDU', 'PROFESSOR'])
 );
+
+-- ── آزمون آنلاین — بانک سؤال و محتوای آزمون (0193): دادهٔ محرمانهٔ سؤال/کلید پاسخ ──
+-- چرا RLS: تا اگر مسیری با نقش afagh_app (بدون باگ اپ) کوئری زد، دانشجو نتواند
+-- سؤال/کلید پاسخ آزمون منتشرنشده یا بانک سؤال استاد دیگر را بخواند.
+-- دسترسی: مدیر/کارشناس آموزش همه؛ استاد فقط بانک خودش (owner/سازنده) و آزمون‌های
+-- ارائه‌های خودش. دانشجو هیچ دسترسی مستقیم DB به این جدول‌ها ندارد (رانر با
+-- اتصال اپ و گاردهای خودش کار می‌کند و snapshot سؤال‌ها را سرور-ساید می‌خواند).
+
+ALTER TABLE "question_bank_items" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS qbi_owner_rw ON "question_bank_items";
+CREATE POLICY qbi_owner_rw ON "question_bank_items" FOR ALL TO afagh_app
+  USING (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR "ownerStaffId" IN (SELECT st."id" FROM "staff" st
+                          WHERE st."userId" = nullif(current_setting('app.user_id', true), '')::int)
+    OR "createdByUserId" = nullif(current_setting('app.user_id', true), '')::int
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR "ownerStaffId" IN (SELECT st."id" FROM "staff" st
+                          WHERE st."userId" = nullif(current_setting('app.user_id', true), '')::int)
+    OR "createdByUserId" = nullif(current_setting('app.user_id', true), '')::int
+  );
+
+ALTER TABLE "online_exam_defs" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS oed_staff_rw ON "online_exam_defs";
+CREATE POLICY oed_staff_rw ON "online_exam_defs" FOR ALL TO afagh_app
+  USING (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR EXISTS (
+      SELECT 1 FROM "online_exam_offerings" eo
+      JOIN "course_offerings" o ON o."id" = eo."offeringId"
+      JOIN "staff" s ON s."userId" = nullif(current_setting('app.user_id', true), '')::int
+      WHERE eo."examId" = "online_exam_defs"."id"
+        AND (o."professorId" = s."id"
+             OR EXISTS (SELECT 1 FROM "offering_professors" op
+                        WHERE op."offeringId" = o."id" AND op."staffId" = s."id"))
+    )
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR EXISTS (
+      SELECT 1 FROM "online_exam_offerings" eo
+      JOIN "course_offerings" o ON o."id" = eo."offeringId"
+      JOIN "staff" s ON s."userId" = nullif(current_setting('app.user_id', true), '')::int
+      WHERE eo."examId" = "online_exam_defs"."id"
+        AND (o."professorId" = s."id"
+             OR EXISTS (SELECT 1 FROM "offering_professors" op
+                        WHERE op."offeringId" = o."id" AND op."staffId" = s."id"))
+    )
+  );
+
+ALTER TABLE "online_exam_questions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS oeq_staff_rw ON "online_exam_questions";
+CREATE POLICY oeq_staff_rw ON "online_exam_questions" FOR ALL TO afagh_app
+  USING (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR EXISTS (
+      SELECT 1 FROM "online_exam_defs" d
+      JOIN "online_exam_offerings" eo ON eo."examId" = d."id"
+      JOIN "course_offerings" o ON o."id" = eo."offeringId"
+      JOIN "staff" s ON s."userId" = nullif(current_setting('app.user_id', true), '')::int
+      WHERE d."id" = "online_exam_questions"."examId"
+        AND (o."professorId" = s."id"
+             OR EXISTS (SELECT 1 FROM "offering_professors" op
+                        WHERE op."offeringId" = o."id" AND op."staffId" = s."id"))
+    )
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR EXISTS (
+      SELECT 1 FROM "online_exam_defs" d
+      JOIN "online_exam_offerings" eo ON eo."examId" = d."id"
+      JOIN "course_offerings" o ON o."id" = eo."offeringId"
+      JOIN "staff" s ON s."userId" = nullif(current_setting('app.user_id', true), '')::int
+      WHERE d."id" = "online_exam_questions"."examId"
+        AND (o."professorId" = s."id"
+             OR EXISTS (SELECT 1 FROM "offering_professors" op
+                        WHERE op."offeringId" = o."id" AND op."staffId" = s."id"))
+    )
+  );
+
+ALTER TABLE "online_exam_pool_rules" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS oepr_staff_rw ON "online_exam_pool_rules";
+CREATE POLICY oepr_staff_rw ON "online_exam_pool_rules" FOR ALL TO afagh_app
+  USING (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR EXISTS (
+      SELECT 1 FROM "online_exam_defs" d
+      JOIN "online_exam_offerings" eo ON eo."examId" = d."id"
+      JOIN "course_offerings" o ON o."id" = eo."offeringId"
+      JOIN "staff" s ON s."userId" = nullif(current_setting('app.user_id', true), '')::int
+      WHERE d."id" = "online_exam_pool_rules"."examId"
+        AND (o."professorId" = s."id"
+             OR EXISTS (SELECT 1 FROM "offering_professors" op
+                        WHERE op."offeringId" = o."id" AND op."staffId" = s."id"))
+    )
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR EXISTS (
+      SELECT 1 FROM "online_exam_defs" d
+      JOIN "online_exam_offerings" eo ON eo."examId" = d."id"
+      JOIN "course_offerings" o ON o."id" = eo."offeringId"
+      JOIN "staff" s ON s."userId" = nullif(current_setting('app.user_id', true), '')::int
+      WHERE d."id" = "online_exam_pool_rules"."examId"
+        AND (o."professorId" = s."id"
+             OR EXISTS (SELECT 1 FROM "offering_professors" op
+                        WHERE op."offeringId" = o."id" AND op."staffId" = s."id"))
+    )
+  );
