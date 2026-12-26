@@ -148,8 +148,8 @@ ok(/\.prof-week-screen \{ display: none !important; \}/.test(globals),
   'globals: در چاپ واقعی بخش صفحه‌نمایشی کارت پنهان می‌شود');
 ok(globals.includes('.print-studio-sheet .prof-cal { --cal-hour: 44px !important; }'),
   'globals: پیش‌نمایش استودیو با چگالی چاپ (سطر 44px) رندر می‌شود — جا شدن در یک صفحه');
-ok(globals.includes('.print-studio-sheet .ds-sheet .prof-cal-b { --cal-row: 76px !important; }'),
-  'globals: پوستر سردر در استودیو از فشرده‌سازی مستثناست');
+ok(globals.includes('.print-studio-sheet .ds-sheet') && globals.includes('height: 734px !important'),
+  'globals: پوستر سردر در استودیو ارتفاع قابل‌چاپ دارد (گریدش فرو نمی‌ریزد)');
 
 // ── ۶) هر cloneSelector یک هدف واقعی در کد دارد ─────────────────────────
 const selectorLiterals = new Set<string>();

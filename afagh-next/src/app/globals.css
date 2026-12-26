@@ -1736,10 +1736,10 @@ html {
 .print-studio-sheet .prof-print-title { font-size: 8.5pt; line-height: 1.15; font-weight: 800; word-break: break-word; overflow-wrap: anywhere; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
 .print-studio-sheet .prof-print-meta { font-size: 5.8pt; line-height: 1.15; word-break: break-word; overflow-wrap: anywhere; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
 .print-studio-sheet .prof-print-teacher { font-size: 5.8pt; line-height: 1.15; font-weight: 700; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
-/* پوستر سردر اندازهٔ ذاتی A4 دارد و با چگالی صفحه‌ای خودش رندر می‌شود؛ فقط در عرض برگهٔ استودیو جا می‌شود */
-.print-studio-sheet .ds-sheet { width: 100% !important; height: auto !important; }
-.print-studio-sheet .ds-sheet .prof-cal { --cal-hour: 56px !important; }
-.print-studio-sheet .ds-sheet .prof-cal-b { --cal-row: 76px !important; }
+/* پوستر سردر برگهٔ کامل A4 با حاشیهٔ صفر است (.ds-sheet با ارتفاع ثابت 210mm و گریدِ فلکسِ پرکننده).
+   در استودیو ارتفاعش ارتفاع قابل‌چاپ برگه (794−60=734px) می‌شود تا گرید فرو نریزد و روی یک صفحه بماند؛
+   زومِ واکنشیِ خودِ پوستر هم خنثی می‌شود تا اندازه‌گیری صفحه‌ها درست باشد. */
+.print-studio-sheet .ds-sheet { width: auto !important; max-width: 100% !important; height: 734px !important; aspect-ratio: 297 / 210; zoom: 1 !important; }
 
 /* الگو فقط منبعِ کلون است؛ روی نمایشگر دیده نمیشود */
 .report-print-template { display: none; }
