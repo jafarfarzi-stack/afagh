@@ -163,6 +163,10 @@ x-owner-db-env: &owner-db-env
   #   گردش کلید: مقدار قبلی را در AFAGH_PII_KEY_PREVIOUS بگذارید تا دادهٔ قدیمی خوانده شود.
   AFAGH_PII_KEY: ${AFAGH_PII_KEY:?AFAGH_PII_KEY تنظیم نشده — کلید رمزنگاری PII (۶۴ hex یا عبارت عبور)}
   AFAGH_PII_KEY_PREVIOUS: ${AFAGH_PII_KEY_PREVIOUS:-}
+  # 🔐 نمک هش اعتبارسنجی گواهی/مدرک. بدون آن در production صدور گواهی fail-closed
+  #   می‌شود (certificate-engine.ts). در .env تنظیم می‌شود و این‌جا به کانتینر اپ می‌رسد.
+  #   ⚠ تغییرش هش گواهی‌های صادرشدهٔ قبلی را بی‌اعتبار می‌کند.
+  AFAGH_CERT_SALT: ${AFAGH_CERT_SALT:-}
   # 🔐 کلید اختصاصی امضای بکاپ SQL (حداقل ۳۲ کاراکتر تصادفی). deploy-debian.sh
   #   آن را خودکار میسازد/برای استقرارهای قدیمی backfill میکند. خالی بماند ⇒
   #   همچنان از AFAGH_PII_KEY مشتق میشود؛ تأیید امضا *هر دو* کلید را امتحان
