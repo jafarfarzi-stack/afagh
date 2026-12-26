@@ -62,7 +62,7 @@ ok('موتور طرح سؤال گزینه‌ها را فارسی نشان می�
 ok('راهنمای کلید در موتور طرح سؤال فارسی است (پارس سخت با پیام صریح)', /parseAnswerKeyStrict\(d\.correct\)/.test(authoringLib) && /مثلاً ب یا الف,ب/.test(importLib));
 ok('بانک سؤال گزینه‌ها را فارسی نشان می‌دهد', /optionLabelByIndexFa\(i\)/.test(bankClient));
 ok('صفحهٔ تصحیح کلید را فارسی نشان می‌دهد', /formatAnswerKeyFa\(q\.correctLabels\)/.test(grading));
-ok('گزینه‌های آزمون دانشجو حرف فارسی دارند', /optionLabelFa\(o\.label\)/.test(runner));
+ok('گزینه‌های آزمون دانشجو حرف فارسی دارند', /optionLabelFa\(/.test(runner) && /optionLabelFa\(String\.fromCharCode\(65 \+ oi\)\)/.test(runner));
 ok('تقویم شمسی داخلی در ورودی تاریخ/ساعت', /FA_MONTHS/.test(jalali) && /WEEKDAYS/.test(jalali) && /type="time"/.test(jalali));
 ok('تقویم شمسی دیگر از input تاریخ میلادی مرورگر استفاده نمی‌کند', !/type="date"/.test(jalali));
 
@@ -70,8 +70,8 @@ console.log('\n۴) اصطلاح‌شناسی و ویزارد');
 ok('«استخر» در برچسب ساختار به «انتخاب تصادفی سؤال» تغییر کرد', /POOLED: 'انتخاب تصادفی سؤال'/.test(labels));
 ok('«per دانشجو» حذف شده است', !/per دانشجو/.test(examBuilder));
 ok('حالت کشیدن سؤال به تفکیک هر دانشجو توضیح فارسی دارد', /هر دانشجو جداگانه/.test(examBuilder) && /یکسان برای همه/.test(examBuilder));
-ok('مرحلهٔ بخش‌ها/انتخاب تصادفی فقط با ساختار بخش‌دار نمایش داده می‌شود',
-  /showSectionsStep = f\.structureMode === 'SECTIONED'/.test(examBuilder) && /step === SEQ\.sections/.test(examBuilder));
+ok('مرحلهٔ بخش‌ها/انتخاب تصادفی همیشه نمایان است تا قواعد استخر شبح نشوند',
+  /showSectionsStep = true/.test(examBuilder) && /قواعد شبح/.test(examBuilder));
 ok('پیش‌فرض ماتریس بازخورد تعریف و استفاده شد',
   /DEFAULT_REVIEW_MATRIX/.test(labels) && /DEFAULT_REVIEW_MATRIX/.test(examBuilder));
 ok('گزینهٔ انتخاب گروه در فرم‌ها نام درس + گروه را نشان می‌دهد', /\{g\.courseTitle\} — گروه \{o\.groupNumber\}/.test(examPage));
@@ -148,7 +148,8 @@ const studentExams = read('src/app/student/online-exams/StudentExamsClient.tsx')
 ok('بارم استخرهای «هر دانشجو جداگانه» در کنترل آمادگی انتشار حساب می‌شود',
   /deferredPools/.test(actions) && /pools: deferredPools/.test(actions));
 ok('استاد نمی‌تواند نوع آزمون رسمی را عوض کند (دور زدن قفل‌ها)',
-  /formalTypes\.includes\(exam\.examType as ExamType\) && input\.examType !== exam\.examType/.test(actions)
+  /formalTypes\.includes\(exam\.examType as ExamType\).*input\.examType !== exam\.examType/.test(actions)
+  && /formalTypes\.includes\(input\.examType as ExamType\)/.test(actions)
   && /formalTypes\.includes\(exam\.examType\) && !canApprove/.test(examBuilder));
 ok('انتشار با تغییرات ذخیره‌نشدهٔ فرم هشدار و انتخاب می‌دهد',
   /settingsDirty/.test(examBuilder) && /publishConfirmOpen/.test(examBuilder)
@@ -158,9 +159,10 @@ ok('پیام انتشار بر اساس وضعیت واقعی (در انتظار
 ok('سؤال «توضیح» نمره ندارد و از مخرج نمره حذف می‌شود',
   /isDescription \? 0 : q\.maxScore/.test(gradingLib)
   && /type === 'DESCRIPTION' \? 0 : \(scoreRaw == null \? 1 : scoreRaw\)/.test(importLib));
-ok('نمرهٔ منفی بانک به snapshot می‌رود و در تصحیح چندگزینه‌ای اعمال می‌شود',
+ok('نمرهٔ منفی بانک به snapshot می‌رود و در تصحیح همهٔ انواع عینی اعمال می‌شود',
   /negativeScore: Math\.max\(0, Number\(item\.negativeScore \?\? 0\) \|\| 0\)/.test(builderLib)
-  && /negativeScore: Math\.max\(0, Number\(snapshot\.negativeScore \?\? 0\) \|\| 0\)/.test(gradingLib));
+  && /const negativeOf = \(snapshot: QuestionSnapshot\)/.test(gradingLib)
+  && (gradingLib.match(/negativeScore: negative/g) ?? []).length >= 5);
 ok('روش نمره‌دهی چندتلاش (gradingMethod) در انتشار نتایج اعمال می‌شود',
   /const method = \(exam\.gradingMethod \|\| 'HIGHEST'\) as GradingMethod/.test(gradingEngine)
   && /pickAttemptScore\(method,/.test(gradingEngine));
@@ -174,7 +176,7 @@ ok('آزمون با وضعیت RUNNING برای دانشجو دکمهٔ شروع
   /r\.status === 'PUBLISHED' \|\| r\.status === 'RUNNING'/.test(studentExams));
 ok('اعداد فارسی در ذخیرهٔ تنظیمات و بارم پذیرفته می‌شود',
   /const toNum = \(s: string\) => Number\(normalizeDigits\(s\)\)/.test(examBuilder)
-  && /Number\(normalizeDigits\(e\.target\.value\)\)/.test(examBuilder));
+  && /Number\(normalizeDigits\(raw\)\)/.test(examBuilder));
 ok('زمان پایان ذخیره‌شده در بار اول بازنویسی نمی‌شود',
   /useState\(\(\) => Boolean\(splitJalaliDateTime\(exam\.endAtText\)\.date\)\)/.test(examBuilder));
 

@@ -123,47 +123,23 @@ export async function createExamAction(input: { offeringId: number; title: strin
 
 // ─────────────────────────── تنظیمات ───────────────────────────
 
-/** تداخل زمانی با آزمون‌های دیگر همان ترم: ارائهٔ مشترک یا استاد مشترک. */
+/** تداخل زمانی با آزمون‌های فعال دیگر همان ترم فقط روی ارائهٔ مشترک
+ *  (استاد مشترک روی ارائه‌های موازی جداگانه مانع کپی آزمون به گروه‌های موازی نیست). */
 async function findExamTimeConflict(
   examId: number, termId: number, startAt: Date, endAt: Date,
 ): Promise<{ id: number; title: string } | null> {
   const res = await db.execute(sql`
-    with src_prof as (
-      select co."professorId" as "staffId"
-      from "online_exam_offerings" eo
-      join "course_offerings" co on co.id = eo."offeringId"
-      where eo."examId" = ${examId} and co."professorId" is not null
-      union
-      select op."staffId"
-      from "online_exam_offerings" eo
-      join "offering_professors" op on op."offeringId" = eo."offeringId"
-      where eo."examId" = ${examId}
-    )
     select d.id, d.title
     from "online_exam_defs" d
     where d.id <> ${examId}
       and d."termId" = ${termId}
-      and coalesce(d.status, '') <> 'ARCHIVED'
+      and d.status in ('PUBLISHED', 'PENDING_APPROVAL')
       and d."startAt" is not null and d."endAt" is not null
       and d."startAt" < ${endAt} and d."endAt" > ${startAt}
-      and (
-        exists (
-          select 1 from "online_exam_offerings" eo1
-          join "online_exam_offerings" eo2 on eo2."offeringId" = eo1."offeringId"
-          where eo1."examId" = ${examId} and eo2."examId" = d.id
-        )
-        or exists (
-          select 1 from "online_exam_offerings" eo
-          join "course_offerings" co on co.id = eo."offeringId"
-          where eo."examId" = d.id
-            and (
-              co."professorId" in (select "staffId" from src_prof)
-              or exists (
-                select 1 from "offering_professors" op
-                where op."offeringId" = co.id and op."staffId" in (select "staffId" from src_prof)
-              )
-            )
-        )
+      and exists (
+        select 1 from "online_exam_offerings" eo1
+        join "online_exam_offerings" eo2 on eo2."offeringId" = eo1."offeringId"
+        where eo1."examId" = ${examId} and eo2."examId" = d.id
       )
     order by d."startAt"
     limit 1
@@ -188,6 +164,9 @@ async function validateExamWindowPolicy(input: {
       return `فاصلهٔ شروع تا پایان آزمون رسمی نباید بیش از ${input.maxDuration} دقیقه باشد.`;
     }
   }
+  if (input.endAt && input.endAt.getTime() <= Date.now()) {
+    return 'تاریخ پایان آزمون گذشته است؛ پیش از انتشار، پنجرهٔ آزمون را به‌روزرسانی کنید.';
+  }
   if (input.startAt && input.endAt) {
     const conflict = await findExamTimeConflict(input.examId, input.termId, input.startAt, input.endAt);
     if (conflict) return `زمان انتخابی با آزمون «${conflict.title}» تداخل دارد.`;
@@ -203,8 +182,8 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
 
     const formalTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_FORMAL_TYPES'));
     // استاد نمی‌تواند با تغییر نوع آزمون رسمی، قفل‌های رسمی را دور بزند (فقط مدیر تغییر می‌دهد).
-    if (!isPrivileged(user) && formalTypes.includes(exam.examType as ExamType) && input.examType !== exam.examType) {
-      return { ok: false, error: 'نوع این آزمون رسمی است و توسط استاد قابل تغییر نیست؛ فقط مدیر می‌تواند آن را تغییر دهد.' };
+    if (!isPrivileged(user) && (formalTypes.includes(exam.examType as ExamType) || formalTypes.includes(input.examType as ExamType)) && input.examType !== exam.examType) {
+      return { ok: false, error: 'نوع آزمون رسمی و تبدیل به رسمی فقط توسط مدیر قابل تغییر است.' };
     }
     const planningTypes = parseFormalExamTypes(await getSetting('ONLINE_EXAM_PLANNING_TYPES'));
     let effectiveInput: ExamSettingsInput = input;
@@ -264,7 +243,8 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
         reviewPolicy: normalized.reviewPolicy,
         reviewMatrix: normalized.reviewMatrix,
         gradeComponent: isPrivileged(user) ? normalized.gradeComponent : exam.gradeComponent,
-        requireEduApproval: normalized.requireEduApproval ? 1 : 0,
+        // قفل «نیاز به تأیید آموزش» فقط توسط نقش مجاز مدیریتی قابل تغییر است
+        requireEduApproval: isPrivileged(user) ? (normalized.requireEduApproval ? 1 : 0) : exam.requireEduApproval,
         levelCuts: v.levelCuts.length ? v.levelCuts : null,
         updatedAt: new Date(),
       }).where(eq(online_exam_defs.id, examId));
@@ -314,10 +294,17 @@ export async function saveSectionAction(examId: number, input: {
     const title = (input.title ?? '').trim();
     if (title.length < 1) return { ok: false, error: 'عنوان بخش خالی است.' };
 
+    const timeLimit = input.timeLimitMinutes == null || input.timeLimitMinutes === 0
+      ? null : Math.round(Number(input.timeLimitMinutes));
+    if (timeLimit != null && (!Number.isFinite(timeLimit) || timeLimit < 1)) {
+      return { ok: false, error: 'زمان بخش باید عددی مثبت باشد.' };
+    }
     if (input.id) {
-      await db.update(online_exam_sections)
-        .set({ title, timeLimitMinutes: input.timeLimitMinutes ?? null })
-        .where(and(eq(online_exam_sections.id, input.id), eq(online_exam_sections.examId, examId)));
+      const updated = await db.update(online_exam_sections)
+        .set({ title, timeLimitMinutes: timeLimit })
+        .where(and(eq(online_exam_sections.id, input.id), eq(online_exam_sections.examId, examId)))
+        .returning({ id: online_exam_sections.id });
+      if (!updated.length) return { ok: false, error: 'بخش پیدا نشد.' };
       revalidatePath(`/admin/online-exams/${examId}`);
       return { ok: true, id: input.id };
     }
@@ -344,6 +331,16 @@ export async function deleteSectionAction(id: number): Promise<Result> {
     if (!sec) return { ok: false, error: 'بخش پیدا نشد.' };
     const exam = await loadExamForUser(user, sec.examId);
     assertEditable(exam.status);
+    // جلوگیری از حذف بی‌خبر قواعد استخر وابسته به بخش
+    const [rules] = await db.select({ count: sql<number>`count(*)::int` })
+      .from(online_exam_pool_rules)
+      .where(eq(online_exam_pool_rules.sectionId, id));
+    if (Number(rules?.count ?? 0) > 0) {
+      return { ok: false, error: 'این بخش دارای قاعدهٔ استخر است؛ ابتدا قاعده را حذف کنید.' };
+    }
+    await db.update(online_exam_questions)
+      .set({ sectionId: null })
+      .where(eq(online_exam_questions.sectionId, id));
     await db.delete(online_exam_sections).where(eq(online_exam_sections.id, id));
     revalidatePath(`/admin/online-exams/${sec.examId}`);
     return { ok: true };
@@ -517,7 +514,16 @@ export async function updateExamQuestionAction(id: number, patch: {
       if (!Number.isFinite(patch.score) || patch.score < 0) return { ok: false, error: 'بارم نامعتبر است.' };
       set.score = String(patch.score);
     }
-    if (patch.sectionId !== undefined) set.sectionId = patch.sectionId;
+    if (patch.sectionId !== undefined) {
+      if (patch.sectionId != null) {
+        const [sec] = await db.select({ id: online_exam_sections.id })
+          .from(online_exam_sections)
+          .where(and(eq(online_exam_sections.id, patch.sectionId), eq(online_exam_sections.examId, row.examId)))
+          .limit(1);
+        if (!sec) return { ok: false, error: 'بخش انتخاب‌شده به این آزمون تعلق ندارد.' };
+      }
+      set.sectionId = patch.sectionId;
+    }
     if (patch.order != null) set.order = Math.round(patch.order);
     if (Object.keys(set).length === 0) return { ok: true };
 
@@ -547,7 +553,7 @@ export async function removeExamQuestionAction(id: number): Promise<Result> {
 // ─────────────────────────── استخر ───────────────────────────
 
 export async function savePoolRuleAction(examId: number, input: {
-  id?: number; tagFilter?: string | null; typeFilter?: string | null;
+  id?: number; tagFilter?: string | null; typeFilter?: string | null; sectionId?: number | null;
   difficultyMin?: number | null; difficultyMax?: number | null;
   drawCount: number; scoreEach: number; drawMode?: 'FIXED' | 'PER_STUDENT';
 }): Promise<Result<{ id: number }>> {
@@ -563,8 +569,14 @@ export async function savePoolRuleAction(examId: number, input: {
       return { ok: false, error: 'بازهٔ سختی نامعتبر است.' };
     }
 
+    if (input.sectionId != null) {
+      const [sec] = await db.select({ id: online_exam_sections.id }).from(online_exam_sections)
+        .where(and(eq(online_exam_sections.id, input.sectionId), eq(online_exam_sections.examId, examId))).limit(1);
+      if (!sec) return { ok: false, error: 'بخش انتخاب‌شده به این آزمون تعلق ندارد.' };
+    }
     const values = {
       examId,
+      sectionId: input.sectionId ?? null,
       tagFilter: (input.tagFilter ?? '').trim() || null,
       typeFilter: (input.typeFilter ?? '').trim() || null,
       difficultyMin: input.difficultyMin ?? null,
@@ -696,6 +708,31 @@ async function materializeAndValidateExam(
         score: String(Number(p.scoreEach)),
         poolGroupId: `pool:${p.id}`,
       });
+    }
+  }
+
+  // جلوگیری از استخرهای هم‌پوشان که انتشار را پاس می‌کنند ولی شروع هر دانشجو را می‌شکنند:
+  // مجموع قرعه‌ها نباید از اجتماع کاندیداهای دردسترس بیشتر باشد (شرط لازم و در عمل کافی).
+  const deferredEntries = [...deferredEligible.entries()];
+  const drawByPoolId = new Map(orderedPools.map(p => [p.id, Number(p.drawCount)]));
+  const labelByPoolId = new Map(orderedPools.map(p => [p.id, p.tagFilter || 'بدون برچسب']));
+  const unionAll = new Set<number>();
+  let totalDraws = 0;
+  for (const [poolId, list] of deferredEntries) {
+    totalDraws += drawByPoolId.get(poolId) ?? 0;
+    list.forEach(c => unionAll.add(c.id));
+  }
+  if (unionAll.size < totalDraws) {
+    throw new Error('استخرهای «هر دانشجو جداگانه» هم‌پوشان‌اند و تعداد سؤال‌های یکتای کافی برای قرعهٔ هم‌زمان همهٔ قواعد وجود ندارد.');
+  }
+  for (let i = 0; i < deferredEntries.length; i++) {
+    for (let j = i + 1; j < deferredEntries.length; j++) {
+      const [idA, listA] = deferredEntries[i]!;
+      const [idB, listB] = deferredEntries[j]!;
+      const union = new Set([...listA, ...listB].map(c => c.id));
+      if (union.size < (drawByPoolId.get(idA) ?? 0) + (drawByPoolId.get(idB) ?? 0)) {
+        throw new Error(`دو قاعدهٔ استخر «${labelByPoolId.get(idA)}» و «${labelByPoolId.get(idB)}» هم‌پوشان‌اند و گروهٔ یکتای کافی برای قرعهٔ جداگانه ندارند.`);
+      }
     }
   }
 

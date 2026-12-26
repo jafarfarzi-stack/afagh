@@ -12,6 +12,7 @@ import {
 } from '@/lib/online-exam-authoring';
 import { MAX_AUTHORING_OPTIONS, optionLabelByIndexFa, formatAnswerKeyFa, parseAnswerKeyToCanonical } from '@/lib/option-labels';
 import type { QuestionType } from '@/lib/online-exam-types';
+import { examFileUrl } from '@/lib/exam-file-url';
 
 const inputCls = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900';
 const labelCls = 'block text-2xs font-bold text-slate-600';
@@ -54,6 +55,8 @@ export default function QuestionAuthoringStudio({
   const [toast, setToast] = useState('');
   const [hasInstructions, setHasInstructions] = useState(Boolean(initialInstructions.trim()));
   const [instructions, setInstructions] = useState(initialInstructions);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [mediaError, setMediaError] = useState('');
 
   const stats = useMemo(() => {
     const byType = new Map<string, number>();
@@ -76,10 +79,36 @@ export default function QuestionAuthoringStudio({
   };
 
   const changeType = (type: QuestionType) => {
-    setForm(f => ({ ...emptyDraft(type), score: f.score, negativeScore: f.negativeScore, difficulty: f.difficulty, tags: f.tags, explanation: f.explanation, course: f.course, courseGroup: f.courseGroup, status: f.status }));
+    setForm(f => ({ ...emptyDraft(type), score: f.score, negativeScore: f.negativeScore, difficulty: f.difficulty, tags: f.tags, explanation: f.explanation, course: f.course, courseGroup: f.courseGroup, status: f.status, media: f.media }));
     setOptionCount(4);
     setFormErrors([]);
   };
+
+  const mediaKeys = form.media.split(',').map(k => k.trim()).filter(Boolean);
+
+  const uploadMedia = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingMedia(true);
+    setMediaError('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/admin/question-bank/media', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.key) {
+        setMediaError(data.error ?? 'بارگذاری تصویر ناموفق بود.');
+        return;
+      }
+      setForm(f => ({ ...f, media: [...f.media.split(',').map(k => k.trim()).filter(Boolean), String(data.key)].join(',') }));
+    } catch {
+      setMediaError('بارگذاری تصویر ناموفق بود.');
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const removeMedia = (key: string) =>
+    setForm(f => ({ ...f, media: f.media.split(',').map(k => k.trim()).filter(k => k && k !== key).join(',') }));
 
   const addSingle = () => {
     const errors = validateDraft(form);
@@ -228,8 +257,30 @@ export default function QuestionAuthoringStudio({
               <label className={`${labelCls} md:col-span-2`}>
                 صورت سؤال
                 <textarea rows={2} value={form.stem} onChange={e => setField('stem', e.target.value)}
-                  className={inputCls} placeholder="متن سؤال را بنویسید…" />
+                  className={inputCls} placeholder="متن سؤال را بنویسید… (از $فرمول$ و **پررنگ** هم می‌توانید استفاده کنید)" />
               </label>
+              <div className="md:col-span-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="cursor-pointer rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1 text-2xs font-bold text-sky-800">
+                    {uploadingMedia ? 'در حال بارگذاری…' : '＋ افزودن تصویر به سؤال'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploadingMedia}
+                      onChange={e => { void uploadMedia(e.target.files?.[0]); e.target.value = ''; }} />
+                  </label>
+                  <span className="text-2xs text-slate-500">JPG/PNG/WebP · حداکثر ۲ مگابایت · حداکثر ۸ تصویر</span>
+                </div>
+                {mediaError && <p className="mt-1 text-2xs font-bold text-rose-700">{mediaError}</p>}
+                {mediaKeys.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {mediaKeys.map(key => (
+                      <div key={key} className="relative rounded-lg border border-slate-200 bg-slate-50 p-1">
+                        <img src={examFileUrl(key)} alt="تصویر سؤال" className="h-16 w-16 rounded object-contain" />
+                        <button type="button" onClick={() => removeMedia(key)} aria-label="حذف تصویر"
+                          className="absolute -top-2 -left-2 rounded-full bg-rose-600 px-1.5 text-2xs font-bold text-white">×</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               {(form.type === 'MCQ_SINGLE' || form.type === 'MCQ_MULTI') && (
                 <>
                   <div className="md:col-span-2">

@@ -12,6 +12,7 @@ import { shuffleWithSeed } from '@/lib/online-exam-core';
 import { parseLevelCuts } from '@/lib/online-exam-levels';
 import { toGregorian, toJalali } from '@/lib/calendar';
 import { normalizeExamDate, toLatinDigits } from '@/lib/shamsi';
+import { normalizeQuestionMedia } from '@/lib/question-media';
 import { EXAM_TYPES, GRADING_METHODS, LOCKDOWN_LEVELS } from '@/lib/online-exam-types';
 import type {
   AnswerKey, DeliveryMode, ExamType, GradingMethod, GradingMode, LevelCut, LockdownLevel,
@@ -246,6 +247,7 @@ export interface BankItemLike {
   explanation: string | null;
   partialCreditMode: string | null;
   negativeScore?: string | number | null;
+  mediaJson?: unknown;
 }
 
 export interface BankOptionLike {
@@ -275,6 +277,7 @@ export function buildQuestionSnapshot(item: BankItemLike, options: readonly Bank
     explanation: item.explanation,
     partialCreditMode: (item.partialCreditMode as QuestionSnapshot['partialCreditMode']) ?? 'PROPORTIONAL',
     negativeScore: Math.max(0, Number(item.negativeScore ?? 0) || 0),
+    media: normalizeQuestionMedia(item.mediaJson),
   };
 }
 

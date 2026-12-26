@@ -14,6 +14,7 @@ import { isMoodleXml, parseMoodleXml } from '@/lib/moodle-xml-import';
 import { parseTabular, type Table } from '@/lib/migration/tabular';
 import { normalizeAnswerText } from '@/lib/online-exam-core';
 import { canonicalOptionIndex } from '@/lib/option-labels';
+import { MEDIA_KEY_RE, type QuestionMediaItem } from '@/lib/question-media';
 import type { AnswerKey, QuestionType } from '@/lib/online-exam-types';
 
 export const MAX_IMPORT_ROWS = 500;
@@ -31,6 +32,8 @@ export interface ImportedQuestion {
   /** کد گروه آموزشی (departments.departmentCode) برای تفکیک درس‌های هم‌کد میان گروه‌ها. */
   courseGroupRef: string | null;
   status: 'DRAFT' | 'APPROVED';
+  media?: QuestionMediaItem[];
+  partialCreditMode?: 'ALL_OR_NOTHING' | 'PER_CORRECT' | 'PROPORTIONAL';
   options: { label: string; body: string; isCorrect: boolean; matchKey: string | null }[];
   answerKey: AnswerKey | null;
 }
@@ -102,6 +105,7 @@ const COLS = {
   option6: ['گزینه 6', 'گزینه6', 'option 6', 'option6'],
   option7: ['گزینه 7', 'گزینه7', 'option 7', 'option7'],
   option8: ['گزینه 8', 'گزینه8', 'option 8', 'option8'],
+  option9: ['گزینه 9', 'گزینه9', 'option 9', 'option9'],
   correct: ['پاسخ صحیح', 'کلید', 'correct', 'answer key'],
   answer: ['پاسخ', 'answer', 'پاسخ کوتاه', 'مقدار'],
   tolerance: ['تلورانس', 'خطا', 'tolerance'],
@@ -115,6 +119,7 @@ const COLS = {
   course: ['کد درس', 'درس', 'course'],
   group: ['کد گروه', 'کد گروه آموزشی', 'department_code', 'dept_code'],
   status: ['وضعیت', 'status'],
+  media: ['رسانه', 'تصاویر', 'media'],
 } as const;
 
 function findCol(headers: string[], aliases: readonly string[]): number {
@@ -154,6 +159,35 @@ const tagList = (s: string): string | null => {
   return parts.length ? parts.join(', ') : null;
 };
 
+/** ستون «رسانه»: کلیدهای آرشیو امن را با , / | / ; یا به‌صورت آرایهٔ JSON می‌پذیرد. */
+function parseMediaColumn(raw: string): { items: QuestionMediaItem[]; error?: string } {
+  const s = raw.trim();
+  if (!s) return { items: [] };
+  let keys: string[];
+  let names: Record<string, string> = {};
+  if (s.startsWith('[') || s.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(s) as unknown;
+      const list = Array.isArray(parsed) ? parsed : (parsed as { items?: unknown })?.items;
+      if (!Array.isArray(list)) return { items: [], error: 'ستون «رسانه» قالب معتبری ندارد.' };
+      keys = list.map(x => (x && typeof x === 'object' && 'key' in x ? String((x as { key: unknown }).key) : '')).filter(Boolean);
+      for (const x of list) {
+        if (x && typeof x === 'object' && 'key' in x && 'name' in x) {
+          names[String((x as { key: unknown }).key)] = String((x as { name: unknown }).name).slice(0, 160);
+        }
+      }
+    } catch {
+      return { items: [], error: 'ستون «رسانه» JSON معتبری نیست.' };
+    }
+  } else {
+    keys = s.split(/[,|;،]+/).map(x => x.trim()).filter(Boolean);
+  }
+  if (keys.length > 8) return { items: [], error: 'حداکثر ۸ تصویر برای هر سؤال مجاز است.' };
+  const invalid = keys.find(k => !MEDIA_KEY_RE.test(k));
+  if (invalid) return { items: [], error: `کلید رسانه نامعتبر است: «${invalid.slice(0, 80)}» (فقط تصاویر بارگذاری‌شدهٔ استاد پذیرفته می‌شوند).` };
+  return { items: keys.map(key => ({ key, name: names[key] })) };
+}
+
 /** کلید یکتای تشخیص تکرار در واردسازی (نوع + متن نرمال‌شدهٔ سؤال). */
 export function questionDedupeKey(q: Pick<ImportedQuestion, 'type' | 'stem'>): string {
   return `${q.type}|${normalizeAnswerText(q.stem)}`;
@@ -180,7 +214,8 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
     course: findCol(headers, COLS.course),
     group: findCol(headers, COLS.group),
     status: findCol(headers, COLS.status),
-    options: [COLS.option1, COLS.option2, COLS.option3, COLS.option4, COLS.option5, COLS.option6, COLS.option7, COLS.option8]
+    media: findCol(headers, COLS.media),
+    options: [COLS.option1, COLS.option2, COLS.option3, COLS.option4, COLS.option5, COLS.option6, COLS.option7, COLS.option8, COLS.option9]
       .map(a => findCol(headers, a)),
   };
 
@@ -216,6 +251,9 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
     const statusRaw = norm(at(idx.status)).toUpperCase();
     const status: 'DRAFT' | 'APPROVED' = statusRaw === 'APPROVED' || statusRaw === 'تایید' || statusRaw === 'تأیید'
       ? 'APPROVED' : 'DRAFT';
+
+    const mediaParsed = parseMediaColumn(at(idx.media));
+    if (mediaParsed.error) errors.push(mediaParsed.error);
 
     // گزینه‌ها
     const optionBodies: string[] = [];
@@ -312,6 +350,7 @@ function parseTable(table: Table): { headers: string[]; total: number; rows: Imp
         courseRef: at(idx.course) || null,
         courseGroupRef: at(idx.group) || null,
         status, options, answerKey,
+        media: mediaParsed.items,
       }
       : null;
 

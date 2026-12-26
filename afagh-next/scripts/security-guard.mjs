@@ -150,6 +150,16 @@ check('S06', 'انحصار مالکیت و محرمانگی بانک سؤالا�
       'frozenPoolJson: frozen',
       'validateFrozenExam(tx, exam,',
     ]),
+    // موج ۲/۳: تصاویر سؤال فقط از آرشیو استاد مالک و با بررسی magic bytes
+    ...expectAll('src/app/api/admin/question-bank/media/route.ts', [
+      'isPrivileged(user)', 'matchesUploadMagic', "exam-media/${staff.id}/", 'readBodyWithLimit',
+    ]),
+    ...expectAll('src/app/api/exam/file/route.ts', [
+      'MEDIA_RE', "'Cache-Control': 'no-store'", 'X-Content-Type-Options',
+    ]),
+    ...expectAll('src/lib/question-media.ts', ['MEDIA_KEY_RE', 'normalizeQuestionMedia']),
+    ...expectAll('src/app/admin/question-bank/actions.ts', ['normalizeQuestionMedia(input.mediaJson)', 'ownPrefix']),
+    ...expectAll('src/app/api/admin/question-bank/import/route.ts', ['mediaJson: q.media?.length ? q.media : null', 'courseIdByQ']),
   ];
 });
 
@@ -167,7 +177,20 @@ check('S07', 'قفل پاسخ، تکمیل خودکار و Cron امن تلاش�
     ...expectAll('src/app/api/exam/attempt/[id]/submit/route.ts', ['normalizeStudentSubmitReason']),
     ...expectAll('src/app/api/cron/online-exam-finalize/route.ts', ['ONLINE_EXAM_FINALIZE_CRON_SECRET']),
     ...(scheduler.includes('/api/cron/online-exam-finalize') ? [] : ['deploy/scheduler.sh فاقد فراخوان /api/cron/online-exam-finalize است']),
-    ...expectAll('src/app/admin/online-exams/actions.ts', ['finalizeExamOpenAttempts']),
+    ...expectAll('src/app/admin/online-exams/actions.ts', [
+      'finalizeExamOpenAttempts',
+      'formalTypes.includes(input.examType as ExamType)',
+      'requireEduApproval: isPrivileged(user)',
+      'استخرهای «هر دانشجو جداگانه» هم‌پوشان‌اند',
+    ]),
+    // موج ۲/۳: یکپارچگی نمره و پارس امن Moodle/XML
+    ...expectAll('src/lib/online-exam-grading.ts', ['negativeOf(snapshot)', 'negativeScore: negative']),
+    ...expectAll('src/lib/online-exam-grading-engine.ts', [
+      'notifyStudent: beforePending > 0 && pending === 0',
+      'تصحیح دستی سؤالات عینی فقط توسط استاد',
+      'ONLINE_EXAM_GRADE_SYNC_UPDATE',
+    ]),
+    ...expectAll('src/lib/moodle-xml-import.ts', ['processEntities: false', 'decodeXmlEntities', 'decodeXmlBuffer']),
   ];
 });
 

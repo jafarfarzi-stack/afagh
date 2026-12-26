@@ -47,6 +47,8 @@ export interface Draft {
   course: string;
   courseGroup: string;
   status: 'DRAFT' | 'APPROVED';
+  /** کلیدهای تصاویر بارگذاری‌شده توسط استاد، جدا شده با «,». */
+  media: string;
 }
 
 export const emptyDraft = (type: QuestionType = 'MCQ_SINGLE'): Draft => ({
@@ -54,7 +56,7 @@ export const emptyDraft = (type: QuestionType = 'MCQ_SINGLE'): Draft => ({
   type, stem: '', options: ['', '', '', ''], correct: '',
   answer: '', tolerance: '', pairs: '', order: '',
   score: 1, negativeScore: 0, difficulty: null,
-  tags: '', explanation: '', course: '', courseGroup: '', status: 'DRAFT',
+  tags: '', explanation: '', course: '', courseGroup: '', status: 'DRAFT', media: '',
 });
 
 export const DELIMITERS = [
@@ -229,7 +231,7 @@ export function draftToRow(d: Draft): (string | number)[] {
   return [
     spec.type, d.stem, ...specific,
     d.score, d.negativeScore, d.difficulty ?? '', d.tags,
-    d.explanation, d.course, d.courseGroup, d.status,
+    d.explanation, d.course, d.courseGroup, d.status, d.media,
   ];
 }
 

@@ -98,6 +98,8 @@ export interface QuestionSnapshot {
   negativeScore?: number;
   /** تنظیمات نوع‌محور (تلورانس واحد، چند جای خالی، ناحیه‌ها، …) */
   settings?: Record<string, unknown>;
+  /** تصاویر پیوستِ قفل‌شده در snapshot (کلید آرشیو امن) */
+  media?: { key: string; name?: string }[];
 }
 
 /** پاسخ دانشجو — JSON ذخیره‌شده در `online_exam_attempt_questions.answerJson`. */

@@ -10,6 +10,7 @@ import { optionLabelByIndexFa } from '@/lib/option-labels';
 import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 import Modal from '@/components/ui/Modal';
 import QuestionAuthoringStudio from '@/components/QuestionAuthoringStudio';
+import { askConfirm } from '@/lib/ui-feedback';
 import type { BankQuestionInput } from '@/lib/question-bank-core';
 import type { AnswerKey, ExamType, LevelCut, LockdownLevel, ReviewMatrix } from '@/lib/online-exam-types';
 import {
@@ -106,8 +107,9 @@ export default function ExamBuilderClient({
     allowBackwardNav: exam.allowBackwardNav, allowReviewBeforeSubmit: exam.allowReviewBeforeSubmit,
     webcamRequired: exam.webcamRequired, requireEduApproval: exam.requireEduApproval,
   });
-  // تا ساختار «بخش‌دار» انتخاب نشود، مرحلهٔ بخش‌ها/انتخاب تصادفی لزومی ندارد.
-  const showSectionsStep = f.structureMode === 'SECTIONED';
+  // قواعد استخر در رانر مستقل از structureMode اعمال می‌شوند؛ پنهان‌کردن این مرحله
+  // باعث «قواعد شبح» می‌شد که در بارم حساب می‌شدند ولی قابل مشاهده/حذف نبودند.
+  const showSectionsStep = true;
   const SEQ = showSectionsStep
     ? { settings: 0, sections: 1, bank: 2, questions: 3, review: 4 }
     : { settings: 0, sections: -1, bank: 1, questions: 2, review: 3 };
@@ -182,7 +184,12 @@ export default function ExamBuilderClient({
   const [importOpen, setImportOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
-  const [importPreview, setImportPreview] = useState<{ ok: boolean; error?: string; total?: number; okCount?: number; errorCount?: number; inserted?: number; addedToExam?: number; sheetNames?: string[]; rows?: { line: number; sheet: string; ok: boolean; errors: string[]; type: string | null; stem: string }[] } | null>(null);
+  const [importPreview, setImportPreview] = useState<{
+    ok: boolean; error?: string; total?: number; okCount?: number; errorCount?: number;
+    inserted?: number; addedToExam?: number; sheetNames?: string[];
+    rows?: { line: number; sheet: string; ok: boolean; errors: string[]; type: string | null; stem: string }[];
+    unresolved?: { line: number; message: string }[];
+  } | null>(null);
   const [importBusy, setImportBusy] = useState(false);
   const [importAllSheets, setImportAllSheets] = useState(true);
   const [importSelectedSheet, setImportSelectedSheet] = useState('');
@@ -217,6 +224,21 @@ export default function ExamBuilderClient({
       else list.add(item as never);
       return { ...m, [phase]: [...list] };
     });
+  };
+
+  const [scoreEdits, setScoreEdits] = useState<Record<number, string>>({});
+  const commitPendingScores = async (): Promise<boolean> => {
+    const entries = Object.entries(scoreEdits);
+    for (const [id, raw] of entries) {
+      const v = Number(normalizeDigits(raw));
+      const q = questions.find(x => x.id === Number(id));
+      if (!Number.isFinite(v) || v < 0) { setToast('بارم باید عددی غیرمنفی باشد.'); return false; }
+      if (q && v === q.score) continue;
+      const r = await updateExamQuestionAction(Number(id), { score: v });
+      if (!r.ok) { setToast(r.error ?? 'ذخیرهٔ بارم ناموفق بود.'); return false; }
+    }
+    if (entries.length) setScoreEdits({});
+    return true;
   };
 
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, okMsg?: string) => {
@@ -282,7 +304,8 @@ export default function ExamBuilderClient({
   const currentInputResult = buildSettingsInput();
   const currentInputKey = 'input' in currentInputResult ? JSON.stringify(currentInputResult.input) : null;
   const [savedBaseline, setSavedBaseline] = useState<string | null>(currentInputKey);
-  const settingsDirty = currentInputKey !== null && currentInputKey !== savedBaseline;
+  const settingsDirty = (currentInputKey !== null && currentInputKey !== savedBaseline)
+    || (editable && Object.keys(scoreEdits).length > 0);
 
   const validateClientSettings = (input: ExamSettingsInput): string | null => {
     const sMs = Date.parse(jalaliFieldToIso(effStartDate, effStartTime));
@@ -329,6 +352,8 @@ export default function ExamBuilderClient({
       const saved = await saveSettingsAsync();
       if (!saved) return;
     }
+    const scoresSaved = await commitPendingScores();
+    if (!scoresSaved) return;
     setPublishing(true);
     setPublishConfirmOpen(false);
     try {
@@ -345,6 +370,13 @@ export default function ExamBuilderClient({
 
   const closeExamAsync = async () => {
     if (publishing) return;
+    const ok = await askConfirm({
+      title: 'بستن آزمون',
+      body: 'بستن آزمون تمام تلاش‌های در جریان را با دلیل forced نهایی و تصحیح می‌کند و راه بازگشتی ندارد. آیا مطمئن هستید؟',
+      confirmText: 'بستن آزمون',
+      danger: true,
+    });
+    if (!ok) return;
     setPublishing(true);
     try {
       const r = await closeExamAction(exam.id);
@@ -360,6 +392,13 @@ export default function ExamBuilderClient({
 
   const unpublishAsync = async () => {
     if (publishing) return;
+    const ok = await askConfirm({
+      title: 'لغو انتشار آزمون',
+      body: 'لغو انتشار، تلاش‌های باز را نهایی و وضعیت آزمون را به پیش‌نویس برمی‌گرداند. ادامه می‌دهید؟',
+      confirmText: 'لغو انتشار',
+      danger: true,
+    });
+    if (!ok) return;
     setPublishing(true);
     try {
       const r = await unpublishExamAction(exam.id);
@@ -398,8 +437,8 @@ export default function ExamBuilderClient({
     if (newQ.type === 'NUMERICAL') {
       return {
         kind: 'NUMERIC',
-        accepted: newQ.numericAnswers.split(/[|,]/).map(s => Number(s.trim())).filter(x => Number.isFinite(x)),
-        tolerance: Math.max(0, Number(newQ.tolerance) || 0),
+        accepted: newQ.numericAnswers.split(/[|,]/).map(s => Number(normalizeDigits(s.trim()))).filter(x => Number.isFinite(x)),
+        tolerance: Math.max(0, Number(normalizeDigits(newQ.tolerance)) || 0),
       };
     }
     if (newQ.type === 'ESSAY') return { kind: 'MANUAL' };
@@ -407,15 +446,23 @@ export default function ExamBuilderClient({
   };
 
   const createQuestion = () => {
+    const score = Number(normalizeDigits(newQ.score));
+    if (!Number.isFinite(score) || score < 0) { setToast('بارم باید عددی غیرمنفی باشد.'); return; }
     const payload: BankQuestionInput = {
       type: newQ.type as BankQuestionInput['type'],
       stem: newQ.stem,
-      score: Number(newQ.score),
+      score,
+      difficulty: 3, // پیش‌فرض تعیین‌شده تا سؤال در استخرهای با حداقل سختی ۱ وارد قرعه شود
       options: newQ.options.map(o => ({ body: o.body, isCorrect: o.correct })),
       answerKey: buildAnswerKey() as BankQuestionInput['answerKey'],
     };
-    run(() => createExamQuestionAction(exam.id, payload), 'سؤال ساخته و به آزمون اضافه شد.');
-    setCreateOpen(false);
+    start(async () => {
+      const r = await createExamQuestionAction(exam.id, payload);
+      if (!r.ok) { setToast(r.error ?? 'ساخت سؤال ناموفق بود.'); return; }
+      setCreateOpen(false);
+      setToast('سؤال ساخته و به آزمون اضافه شد.');
+      router.refresh();
+    });
   };
 
   const doBulkImport = async (mode: 'preview' | 'commit') => {
@@ -432,15 +479,22 @@ export default function ExamBuilderClient({
       const res = await fetch('/api/admin/question-bank/import', { method: 'POST', body: fd });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setImportPreview({ ok: false, error: data.error ?? 'واردسازی ناموفق بود.' });
+        setImportPreview({
+          ok: false, error: data.error ?? 'واردسازی ناموفق بود.',
+          rows: (data.rows ?? []).map((r: { line: number; sheet?: string; errors: string[]; stem?: string }) => ({
+            line: r.line, sheet: r.sheet ?? '', ok: false, errors: r.errors ?? [], type: null, stem: r.stem ?? '',
+          })),
+          unresolved: data.unresolved ?? [],
+        });
         return;
       }
       if (mode === 'preview') {
         setImportPreview({
           ok: true, total: data.total, okCount: data.okCount, errorCount: data.errorCount, sheetNames: data.sheetNames,
-          rows: (data.rows ?? []).map((r: { line: number; sheet: string; ok: boolean; errors: string[]; preview: { type: string | null; stem: string } }) => ({
-            line: r.line, sheet: r.sheet, ok: r.ok, errors: r.errors ?? [], type: r.preview?.type ?? null, stem: r.preview?.stem ?? '',
+          rows: (data.rows ?? []).map((r: { line: number; sheet: string; ok: boolean; errors: string[]; type: string | null; stem: string }) => ({
+            line: r.line, sheet: r.sheet, ok: r.ok, errors: r.errors ?? [], type: r.type ?? null, stem: r.stem ?? '',
           })),
+          unresolved: [],
         });
       } else {
         setImportPreview({ ok: true, inserted: data.inserted, addedToExam: data.addedToExam });
@@ -458,7 +512,7 @@ export default function ExamBuilderClient({
     if (!newSection.title.trim()) { setToast('عنوان بخش را وارد کنید.'); return; }
     start(async () => {
       const r = await saveSectionAction(exam.id, {
-        title: newSection.title, timeLimitMinutes: newSection.minutes ? Number(newSection.minutes) : null,
+        title: newSection.title, timeLimitMinutes: newSection.minutes ? Number(normalizeDigits(newSection.minutes)) : null,
       });
       if (!r.ok) { setToast(r.error); return; }
       setNewSection({ title: '', minutes: '' });
@@ -472,10 +526,10 @@ export default function ExamBuilderClient({
       const r = await savePoolRuleAction(exam.id, {
         tagFilter: newPool.tagFilter || null,
         typeFilter: newPool.typeFilter || null,
-        difficultyMin: newPool.difficultyMin ? Number(newPool.difficultyMin) : null,
-        difficultyMax: newPool.difficultyMax ? Number(newPool.difficultyMax) : null,
-        drawCount: Number(newPool.drawCount),
-        scoreEach: Number(newPool.scoreEach),
+        difficultyMin: newPool.difficultyMin ? Number(normalizeDigits(newPool.difficultyMin)) : null,
+        difficultyMax: newPool.difficultyMax ? Number(normalizeDigits(newPool.difficultyMax)) : null,
+        drawCount: Number(normalizeDigits(newPool.drawCount)),
+        scoreEach: Number(normalizeDigits(newPool.scoreEach)),
         drawMode: newPool.drawMode as 'FIXED' | 'PER_STUDENT',
       });
       if (!r.ok) { setToast(r.error); return; }
@@ -650,8 +704,10 @@ export default function ExamBuilderClient({
       {!editable && (
         <div className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-700">
           {exam.status === 'PENDING_APPROVAL'
-            ? 'این آزمون در انتظار تأیید مدیر است و برای حفظ یکپارچگی نسخه قابل ویرایش نیست؛ برای تغییر، ابتدا «لغو انتشار» را بزنید تا به پیش‌نویس برگردد.'
-            : 'این آزمون خارج از وضعیت پیش‌نویس است و قابل ویرایش نیست؛ برای تغییر، ابتدا «لغو انتشار» را بزنید.'}
+            ? 'این آزمون در انتظار تأیید است و برای حفظ یکپارچگی نسخه قابل ویرایش نیست؛ برای تغییر، ابتدا «لغو انتشار» را بزنید تا به پیش‌نویس برگردد.'
+            : exam.status === 'CLOSED' || exam.status === 'ARCHIVED'
+              ? 'این آزمون بسته شده و فقط برای مشاهده و تصحیح در دسترس است.'
+              : 'این آزمون خارج از وضعیت پیش‌نویس است و قابل ویرایش نیست؛ برای تغییر، ابتدا «لغو انتشار» را بزنید.'}
         </div>
       )}
 
@@ -758,6 +814,9 @@ export default function ExamBuilderClient({
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100">
               {Object.entries(STRUCTURE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
+            <span className="mt-1 block text-2xs font-normal leading-4 text-slate-500">
+              برچسب سازمان‌دهی است؛ ترتیب و قرعه واقعی را «ترتیب سؤال»، «به‌هم‌ریختن گزینه‌ها» و «قواعد انتخاب تصادفی» تعیین می‌کنند.
+            </span>
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             رفتار سؤال
@@ -840,6 +899,7 @@ export default function ExamBuilderClient({
             سؤال در هر صفحه
             <input value={f.questionsPerPage} onChange={e => setF({ ...f, questionsPerPage: e.target.value })} disabled={!editable} inputMode="numeric"
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
+            <span className="mt-1 block text-2xs font-normal text-slate-500">رانر فعلی همهٔ سؤال‌ها را در یک صفحه نمایش می‌دهد؛ این مقدار فقط برای گزارش/استفادهٔ آینده نگهداری می‌شود.</span>
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             نظارت
@@ -1083,15 +1143,19 @@ export default function ExamBuilderClient({
                     </select>
                   </td>
                   <td className="p-2">
-                    <input defaultValue={q.score} disabled={!editable} inputMode="decimal"
-                      onBlur={e => {
-                        const v = Number(normalizeDigits(e.target.value));
-                        if (!Number.isFinite(v)) {
-                          setToast('بارم باید عدد معتبر باشد.');
-                          e.target.value = String(q.score);
+                    <input value={scoreEdits[q.id] ?? String(q.score)} disabled={!editable} inputMode="decimal"
+                      onChange={e => setScoreEdits(s => ({ ...s, [q.id]: e.target.value }))}
+                      onBlur={() => {
+                        const raw = scoreEdits[q.id];
+                        if (raw == null) return;
+                        const v = Number(normalizeDigits(raw));
+                        if (!Number.isFinite(v) || v < 0) {
+                          setToast('بارم باید عددی غیرمنفی باشد.');
+                          setScoreEdits(s => { const next = { ...s }; delete next[q.id]; return next; });
                           return;
                         }
-                        if (v !== q.score) run(() => updateExamQuestionAction(q.id, { score: v }), 'بارم ذخیره شد.');
+                        if (v !== q.score) { void commitPendingScores(); }
+                        else setScoreEdits(s => { const next = { ...s }; delete next[q.id]; return next; });
                       }}
                       className="w-16 rounded border border-slate-300 px-1.5 py-1 text-2xs disabled:bg-slate-100" />
                   </td>
@@ -1402,7 +1466,7 @@ export default function ExamBuilderClient({
                       : `پیشنمایش: ${importPreview.total} سطر · سالم ${importPreview.okCount} · خطادار ${importPreview.errorCount}`
                     : importPreview.error}
                 </div>
-                {importPreview.ok && (importPreview.rows ?? []).length > 0 && (
+                {((importPreview.rows ?? []).length > 0 || (importPreview.unresolved ?? []).length > 0) && (
                   <div className="max-h-56 overflow-auto rounded-lg border border-slate-200">
                     <table className="w-full text-right text-2xs">
                       <caption className="sr-only">جزئیات سطرهای واردسازی</caption>
@@ -1421,6 +1485,14 @@ export default function ExamBuilderClient({
                             <td className={`p-1.5 font-bold ${r.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{r.ok ? 'سالم' : 'خطا'}</td>
                             <td className="max-w-[240px] truncate p-1.5">{r.stem}</td>
                             <td className="p-1.5 text-rose-700">{r.errors.join(' · ')}</td>
+                          </tr>
+                        ))}
+                        {(importPreview.unresolved ?? []).map((u, i) => (
+                          <tr key={`unresolved-${u.line}-${i}`} className="border-b border-slate-100 bg-rose-50">
+                            <td className="p-1.5 text-slate-500">سطر {u.line}</td>
+                            <td className="p-1.5 font-bold text-rose-700">ارجاع ناشناخته</td>
+                            <td className="p-1.5">—</td>
+                            <td className="p-1.5 text-rose-700">{u.message}</td>
                           </tr>
                         ))}
                       </tbody>

@@ -8,12 +8,15 @@ import ExamGuard from './ExamGuard';
 import AttemptReviewSheet from './AttemptReviewSheet';
 import { formatJalaliDateTime } from '@/lib/calendar';
 import { optionLabelFa } from '@/lib/option-labels';
+import { QUESTION_TYPE_LABELS } from '@/lib/online-exam-labels';
+import QuestionRichText from '@/components/exam/QuestionRichText';
 import { askConfirm } from '@/lib/ui-feedback';
 
 type Q = {
   id: number; order: number; type: string; stem: string; stemFormat?: string; score: number;
   options: { label: string; body: string }[];
   targets?: { id: string; body: string }[];
+  media?: { key: string; name?: string }[];
 };
 type LevelView = { label: string; minPercent: number; percentage: number } | null;
 type RunPolicy = {
@@ -76,7 +79,7 @@ export default function AttemptRunner({ attemptId }: { attemptId: number }) {
   // بیشترین شمارهٔ سؤالی که دانشجو به آن رسیده — برای قفل بازگشت در allowBackwardNav=false
   const maxReachedIdxRef = useRef(0);
   const [remaining, setRemaining] = useState(0);
-const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
+  const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -104,6 +107,8 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
   // مجاز است؛ در آزمون‌های BASIC/STRICT پاسخ فقط با ذخیرهٔ سرور معتبر است
   // و هیچ نسخهٔ محلیِ قابل‌بازیابی نگه داشته نمی‌شود.
   const localBufferAllowedRef = useRef(false);
+  // ترتیب ابتدایی سؤالات مرتب‌سازی فقط یک‌بار برای هر سؤال ثبت می‌شود
+  const orderingInitRef = useRef<Set<number>>(new Set());
 
   const emptyCount = useMemo(() => {
     if (!data) return 0;
@@ -280,6 +285,27 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
     return () => clearInterval(t);
   }, [flush]);
 
+  // ORDERING: ترتیب نمایش اولیه همواره به‌عنوان پاسخ ثبت شود تا اگر دانشجو آن را تأیید کرد
+  // و جابه‌جایی نکرد، صفر نگیرَد.
+  useEffect(() => {
+    if (!data || statusRef.current !== 'IN_PROGRESS') return;
+    for (const q of data.questions) {
+      if (q.type !== 'ORDERING' || !q.options.length || orderingInitRef.current.has(q.id)) continue;
+      orderingInitRef.current.add(q.id);
+      if (isAnswerEmpty(answersRef.current[q.id])) {
+        answersRef.current = {
+          ...answersRef.current,
+          [q.id]: { kind: 'ORDER', order: q.options.map(o => o.label) },
+        };
+        dirtyRef.current.add(q.id);
+        seqRef.current[q.id] = (seqRef.current[q.id] ?? 0) + 1;
+        setAnswers(answersRef.current);
+        setDirtyCount(dirtyRef.current.size);
+        persistLocal();
+      }
+    }
+  }, [data, persistLocal]);
+
   // ضربان حضور: بدون آن، دانشجویی که فقط مشغول خواندن سؤال است پس از ۴۵ ثانیه
   // در داشبورد مراقب «آفلاین» دیده می‌شد (پنجرهٔ آنلاین در listMonitor).
   useEffect(() => {
@@ -398,6 +424,19 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
     }
   };
 
+  // رضایت داده‌شده در صفحهٔ تست دستگاه را به‌صورت خودکار روی تلاش ثبت می‌کند
+  // تا دانشجو با دیوار تکراری رضایت‌نامه روبه‌رو نشود.
+  const autoConsentRef = useRef(false);
+  useEffect(() => {
+    if (autoConsentRef.current || !data || !data.lockdown.policy.webcam || data.lockdown.webcamConsent) return;
+    let agreed = false;
+    try { agreed = sessionStorage.getItem('afagh-webcam-consent') === '1'; } catch { /* ignore */ }
+    if (agreed) {
+      autoConsentRef.current = true;
+      void grantConsent();
+    }
+  }, [data, grantConsent]);
+
   if (loadErr) {
     return (
       <div className="mx-auto max-w-lg space-y-3 p-6" dir="rtl">
@@ -435,6 +474,7 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
         <div className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-600">
           کد تلاش: #{attemptId} · تاریخ: {formatJalaliDateTime(new Date())}
         </div>
+        <AttemptReviewSheet attemptId={attemptId} />
         <Link prefetch={false} href="/student/online-exams" className="block rounded-lg bg-sky-700 px-4 py-2 text-center text-sm font-bold text-white">
           بازگشت به آزمون‌ها
         </Link>
@@ -673,14 +713,16 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
 
       {/* سؤال */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4">
-        <div className="mb-2 text-sm text-slate-500">نوع: {q.type} · بارم: {q.score}</div>
-        <div className="whitespace-pre-wrap text-sm font-medium text-slate-900">{q.stem}</div>
+        <div className="mb-2 text-sm text-slate-500">نوع: {QUESTION_TYPE_LABELS[q.type] ?? q.type} · بارم: {q.score}</div>
+        <QuestionRichText text={q.stem} media={q.media} className="text-sm font-medium text-slate-900" />
 
         {(q.type === 'MCQ_SINGLE' || q.type === 'TRUE_FALSE') && (
           <div className="mt-3 space-y-1.5">
-            {q.options.map(o => {
+            {q.options.map((o, oi) => {
+              // برچسب نمایش همواره الف..ح بر اساس ترتیب فعلی (حتی وقتی گزینه‌ها به‌هم‌ریخته‌اند)؛
+              // مقدار ذخیره‌شده در پاسخ همان label کاننیک است.
               // درست/غلط برچسب فارسی خودش را دارد؛ اگر متن گزینه با حرف گزینه شروع شود («الف) …») حرف تکراری چاپ نمی‌شود
-              const letter = q.type === 'TRUE_FALSE' ? '' : optionLabelFa(o.label);
+              const letter = q.type === 'TRUE_FALSE' ? '' : optionLabelFa(String.fromCharCode(65 + oi));
               const bodyHasLetter = letter !== '' && new RegExp(`^\\s*${letter}\\s*[\\)\\]\\-\\.:،]`).test(o.body);
               return (
                 <label key={o.label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm hover:bg-slate-50">
@@ -688,7 +730,7 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
                     checked={ans?.kind === 'CHOICE' && ans.selected[0] === o.label}
                     onChange={() => setChoice([o.label])} />
                   {letter !== '' && !bodyHasLetter && <span className="min-w-7 font-bold text-slate-500">{letter}</span>}
-                  <span>{o.body}</span>
+                  <QuestionRichText text={o.body} className="text-sm" />
                 </label>
               );
             })}
@@ -697,9 +739,9 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
 
         {q.type === 'MCQ_MULTI' && (
           <div className="mt-3 space-y-1.5">
-            {q.options.map(o => {
+            {q.options.map((o, oi) => {
               const sel = ans?.kind === 'CHOICE' ? ans.selected : [];
-              const letter = optionLabelFa(o.label);
+              const letter = optionLabelFa(String.fromCharCode(65 + oi));
               const bodyHasLetter = new RegExp(`^\\s*${letter}\\s*[\\)\\]\\-\\.:،]`).test(o.body);
               return (
                 <label key={o.label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm hover:bg-slate-50">
@@ -707,7 +749,7 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
                     checked={sel.includes(o.label)}
                     onChange={e => setChoice(e.target.checked ? [...sel, o.label] : sel.filter(x => x !== o.label))} />
                   {!bodyHasLetter && <span className="min-w-7 font-bold text-slate-500">{letter}</span>}
-                  <span>{o.body}</span>
+                  <QuestionRichText text={o.body} className="text-sm" />
                 </label>
               );
             })}
@@ -831,10 +873,12 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
         ) : <span />}
         <button
           onClick={async () => {
-            if (emptyCount > 0) {
+            if (data.exam.allowReviewBeforeSubmit) {
               const ok = await askConfirm({
-                title: 'ارسال آزمون',
-                body: `${emptyCount} سؤال بی‌پاسخ است؛ ارسال شود؟`,
+                title: 'بازبینی پیش از ارسال',
+                body: emptyCount > 0
+                  ? `${emptyCount} سؤال از ${data.questions.length} بی‌پاسخ است. پس از ارسال امکان تغییر پاسخ نیست؛ آیا ارسال شود؟`
+                  : `همهٔ ${data.questions.length} سؤال پاسخ داده شده است. پس از ارسال امکان تغییر پاسخ نیست؛ آیا ارسال شود؟`,
                 confirmText: 'ارسال آزمون',
                 danger: true,
               });

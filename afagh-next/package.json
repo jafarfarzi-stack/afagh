@@ -56,6 +56,7 @@
     "file-saver": "^2.0.5",
     "ioredis": "6.0.0",
     "jsbarcode": "^3.12.3",
+    "katex": "^0.16.22",
     "minio": "8.0.7",
     "next": "16.5.1",
     "pg": "8.13.1",
@@ -69,6 +70,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.15",
     "@types/file-saver": "^2.0.7",
+    "@types/katex": "^0.16.8",
     "@types/node": "^22.9.0",
     "@types/pg": "^8.11.10",
     "@types/qrcode": "^1.5.6",

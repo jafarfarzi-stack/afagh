@@ -82,7 +82,9 @@ function main() {
   ok(moodle.includes('new XMLParser(') && moodle.includes('processEntities: false'), 'پارس XML مودل گسترش موجودیتها را خاموش کرده است (ضد XXE/Expansion)');
 
   console.log('\n— S17 · امنیت آپلود و سرو فایل —');
-  ok(fileRoute.includes('const KEY_RE =') && fileRoute.includes('const MAX_BYTES ='), 'سرو فایل الگوی کلید و سقف حجم دارد');
+  ok(fileRoute.includes('const ANSWER_RE =') && fileRoute.includes('const WEBCAM_RE =')
+    && fileRoute.includes('const MEDIA_RE =') && fileRoute.includes('const MAX_BYTES ='),
+  'سرو فایل الگوهای کلید تفکیک‌شده و سقف حجم دارد');
   ok(fileRoute.includes("'Cache-Control': 'no-store'"), 'خطاهای سرو فایل کش نمی‌شوند');
   ok(uploadRoute.includes('const MAX_BYTES =') && uploadRoute.includes('const MIME_EXT:'), 'آپلود پاسخ دارای سقف حجم و فهرست MIME مجاز است');
   ok(uploadRoute.includes('checkRunAccess(') && uploadRoute.includes('eq(online_exam_attempts.studentId, student.id)'), 'آپلود به گارد اجرا و مالکیت تلاش مقید است');

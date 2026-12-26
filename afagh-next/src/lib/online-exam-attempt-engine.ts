@@ -1022,8 +1022,12 @@ export async function finalizeExamOpenAttempts(
 // ─────────────────────────── برگهٔ بازبینی دانشجو ───────────────────────────
 
 export interface ReviewItemView {
+  /** شمارهٔ ۱-مبنای سؤال در برگهٔ بازبینی */
   order: number;
   type: string;
+  stem: string;
+  options: { label: string; body: string }[];
+  media?: { key: string; name?: string }[];
   maxScore: number;
   /** پاسخ خود دانشجو — فقط وقتی OWN_ANSWER در ماتریس مجاز است. */
   own: string | null;
@@ -1096,13 +1100,22 @@ export async function getAttemptReview(
 
       const key = snapshot.answerKey ?? null;
       const bodyOf = (label: string) => snapshot.options?.find(o => o.label === label)?.body ?? label;
+      // برچسبهای نمایشی همان الف..ح دیده‌شده توسط دانشجو (بر اساس ترتیب به‌هم‌ریختهٔ تلاش)
+      const optionOrder = render.optionOrder ?? (snapshot.options ?? []).map(o => o.label);
+      const displayLabelOf = (canonical: string) => {
+        const i = optionOrder.indexOf(canonical);
+        return optionLabelFa(i >= 0 ? String.fromCharCode(65 + i) : canonical);
+      };
+      const shownOptions = sanitizeQuestion(snapshot, render).options.map(o => ({
+        label: displayLabelOf(o.label), body: o.body,
+      }));
       let correctView: string | null = null;
       if (showCorrect && key) {
-        if (key.kind === 'CHOICE') correctView = key.correctLabels.map(optionLabelFa).join('، ');
+        if (key.kind === 'CHOICE') correctView = key.correctLabels.map(l => `${displayLabelOf(l)}) ${bodyOf(l)}`).join('، ');
         else if (key.kind === 'TEXT') correctView = key.accepted.join(' | ');
         else if (key.kind === 'NUMERIC') correctView = `${key.accepted.join(' | ')}${key.tolerance > 0 ? ` (تلورانس ±${key.tolerance})` : ''}`;
-        else if (key.kind === 'MATCH') correctView = Object.entries(key.pairs).map(([l, v]) => `${optionLabelFa(l)} → ${v}`).join(' · ');
-        else if (key.kind === 'ORDER') correctView = key.order.map(l => `${optionLabelFa(l)} ${bodyOf(l)}`).join(' → ');
+        else if (key.kind === 'MATCH') correctView = Object.entries(key.pairs).map(([l, v]) => `${displayLabelOf(l)} → ${v}`).join(' · ');
+        else if (key.kind === 'ORDER') correctView = key.order.map(l => `${displayLabelOf(l)}) ${bodyOf(l)}`).join(' → ');
         else correctView = null;
       }
 
@@ -1110,11 +1123,11 @@ export async function getAttemptReview(
       if (showOwn) {
         const a = resolved;
         if (!a || a.kind === 'NONE') ownView = 'بی‌پاسخ';
-        else if (a.kind === 'CHOICE') ownView = a.selected.map(optionLabelFa).join('، ') || 'بی‌پاسخ';
+        else if (a.kind === 'CHOICE') ownView = a.selected.map(l => `${displayLabelOf(l)}) ${bodyOf(l)}`).join('، ') || 'بی‌پاسخ';
         else if (a.kind === 'TEXT') ownView = a.text || 'بی‌پاسخ';
         else if (a.kind === 'NUMERIC') ownView = a.value;
-        else if (a.kind === 'MATCH') ownView = Object.entries(a.pairs).map(([l, v]) => `${optionLabelFa(l)} → ${v}`).join(' · ') || 'بی‌پاسخ';
-        else if (a.kind === 'ORDER') ownView = a.order.map(optionLabelFa).join(' → ');
+        else if (a.kind === 'MATCH') ownView = Object.entries(a.pairs).map(([l, v]) => `${displayLabelOf(l)} → ${v}`).join(' · ') || 'بی‌پاسخ';
+        else if (a.kind === 'ORDER') ownView = a.order.map(l => `${displayLabelOf(l)}) ${bodyOf(l)}`).join(' → ');
         else if (a.kind === 'FILE') ownView = [a.text, (a.files ?? []).length ? `${(a.files ?? []).length} فایل پیوست` : ''].filter(Boolean).join(' — ') || 'بی‌پاسخ';
         else ownView = '—';
       }
@@ -1123,8 +1136,11 @@ export async function getAttemptReview(
       const needsManual = aq.gradingStatus === 'UNGRADED' && snapshot.type !== 'DESCRIPTION';
 
       return {
-        order: aq.order,
+        order: aq.order + 1,
         type: snapshot.type,
+        stem: snapshot.stem,
+        options: shownOptions,
+        media: snapshot.media,
         maxScore: Number(aq.score ?? 0),
         own: ownView,
         correct: correctView,

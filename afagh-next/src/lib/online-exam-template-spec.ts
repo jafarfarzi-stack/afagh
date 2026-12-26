@@ -3,8 +3,8 @@
  */
 export const BASE_HEAD = ['نوع سؤال', 'صورت سؤال'] as const;
 export const BASE_WIDTHS = [14, 48] as const;
-export const COMMON_HEAD = ['بارم', 'نمره منفی', 'سختی', 'برچسب ها', 'توضیح', 'کد درس', 'کد گروه', 'وضعیت'] as const;
-export const COMMON_WIDTHS = [8, 10, 8, 18, 34, 14, 12, 12] as const;
+export const COMMON_HEAD = ['بارم', 'نمره منفی', 'سختی', 'برچسب ها', 'توضیح', 'کد درس', 'کد گروه', 'وضعیت', 'رسانه'] as const;
+export const COMMON_WIDTHS = [8, 10, 8, 18, 34, 14, 12, 12, 30] as const;
 
 export interface TemplateSheetSpec {
   name: string;
@@ -23,7 +23,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['گزینه 1', 'گزینه 2', 'گزینه 3', 'گزینه 4', 'گزینه 5', 'گزینه 6', 'گزینه 7', 'گزینه 8', 'پاسخ صحیح'],
     sample: ['تهران', 'اصفهان', 'شیراز', 'تبریز', '', '', '', '', 'الف'],
     widths: [18, 18, 18, 18, 18, 18, 18, 18, 12],
-    common: [2, 0, 2, 'جغرافیا', 'تهران پایتخت ایران است.', '', '', 'APPROVED'],
+    common: [2, 0, 2, 'جغرافیا', 'تهران پایتخت ایران است.', '', '', 'APPROVED', ''],
   },
   {
     name: 'چندگزینه چند',
@@ -31,7 +31,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['گزینه 1', 'گزینه 2', 'گزینه 3', 'گزینه 4', 'گزینه 5', 'گزینه 6', 'گزینه 7', 'گزینه 8', 'پاسخ صحیح'],
     sample: ['تهران', 'اصفهان', 'پاریس', 'توکیو', '', '', '', '', 'الف,ب'],
     widths: [18, 18, 18, 18, 18, 18, 18, 18, 12],
-    common: [3, 0, 2, 'جغرافیا', 'پاریس و توکیو شهرهای فرانسه و ژاپناند.', '', '', 'APPROVED'],
+    common: [3, 0, 2, 'جغرافیا', 'پاریس و توکیو شهرهای فرانسه و ژاپناند.', '', '', 'APPROVED', ''],
   },
   {
     name: 'درست غلط',
@@ -39,7 +39,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['پاسخ صحیح'],
     sample: ['درست'],
     widths: [12],
-    common: [1, 0, 1, 'فیزیک', 'آب در ۰ درجهٔ سانتی‌گراد یخ می‌زند.', '', '', 'APPROVED'],
+    common: [1, 0, 1, 'فیزیک', 'آب در ۰ درجهٔ سانتی‌گراد یخ می‌زند.', '', '', 'APPROVED', ''],
   },
   {
     name: 'پاسخ کوتاه',
@@ -47,7 +47,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['پاسخ'],
     sample: ['نیوتن|Newton'],
     widths: [26],
-    common: [1, 0, 1, 'فیزیک', 'چند پاسخ پذیرفته‌شده را با | جدا کنید.', '', '', 'APPROVED'],
+    common: [1, 0, 1, 'فیزیک', 'چند پاسخ پذیرفته‌شده را با | جدا کنید.', '', '', 'APPROVED', ''],
   },
   {
     name: 'عددی',
@@ -55,7 +55,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['پاسخ', 'تلورانس'],
     sample: ['36', '0'],
     widths: [16, 10],
-    common: [1, 0, 1, 'ریاضی', 'چند عدد پذیرفته‌شده را با | جدا کنید.', '', '', 'APPROVED'],
+    common: [1, 0, 1, 'ریاضی', 'چند عدد پذیرفته‌شده را با | جدا کنید.', '', '', 'APPROVED', ''],
   },
   {
     name: 'جورکردن',
@@ -63,7 +63,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['جفت ها'],
     sample: ['ایران=تهران;فرانسه=پاریس;ژاپن=توکیو'],
     widths: [42],
-    common: [3, 0, 2, 'جغرافیا', 'جفت‌ها را با ; و چپ=راست بنویسید.', '', '', 'APPROVED'],
+    common: [3, 0, 2, 'جغرافیا', 'جفت‌ها را با ; و چپ=راست بنویسید.', '', '', 'APPROVED', ''],
   },
   {
     name: 'مرتبسازی',
@@ -71,7 +71,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: ['ترتیب صحیح'],
     sample: ['ورود به سامانه|دریافت سؤالات|پاسخ‌دهی|ثبت نهایی'],
     widths: [46],
-    common: [2, 0, 2, 'آموزش', 'موارد را به ترتیب درست با | جدا کنید.', '', '', 'APPROVED'],
+    common: [2, 0, 2, 'آموزش', 'موارد را به ترتیب درست با | جدا کنید.', '', '', 'APPROVED', ''],
   },
   {
     name: 'تشریحی',
@@ -79,7 +79,7 @@ export const QUESTION_BANK_TEMPLATE_SHEETS: TemplateSheetSpec[] = [
     specific: [],
     sample: [],
     widths: [],
-    common: [5, 0, 3, 'فیزیک', 'تصحیح دستی؛ روبیک نمونه: تعریف (۲)، تفاوت (۲)، مثال (۱).', '', '', 'APPROVED'],
+    common: [5, 0, 3, 'فیزیک', 'تصحیح دستی؛ روبیک نمونه: تعریف (۲)، تفاوت (۲)، مثال (۱).', '', '', 'APPROVED', ''],
   },
 ];
 

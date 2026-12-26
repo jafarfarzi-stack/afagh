@@ -16,11 +16,13 @@ import {
   examStudentLabel, examSystemUrl, gradeFinalizedText, resultsPublishedText,
 } from '@/lib/exam-notification-templates';
 import { createLogger } from '@/lib/logger';
+import { formatJalaliDateTime } from '@/lib/calendar';
 import { examFileUrl } from '@/lib/exam-file-url';
 import { gradeQuestion } from '@/lib/online-exam-grading';
 import { analyzeItems, examSummaryOf, scoreDistribution, type AnalysisRow } from '@/lib/online-exam-analysis';
 import { asLevelResult, levelDistribution, resolveLevel } from '@/lib/online-exam-levels';
-import { resolveMatchAnswer } from '@/lib/online-exam-attempt';
+import { resolveMatchAnswer, sanitizeQuestion } from '@/lib/online-exam-attempt';
+import { optionLabelFa } from '@/lib/option-labels';
 import { pickAttemptScore } from '@/lib/online-exam-core';
 import type { GradingMethod, QuestionSnapshot, StudentAnswer } from '@/lib/online-exam-types';
 
@@ -150,6 +152,14 @@ export interface GradingQuestionView {
   selected: string | null;
   correctLabels: string[];
   explanation: string | null;
+  /** گزینه‌ها به همان ترتیب و برچسب نمایشی که دانشجو دیده است. */
+  options: { label: string; body: string; isCorrect: boolean }[];
+  /** پاسخ کامل خوانا (شامل متن گزینه، عدد، جفت‌ها، ترتیب). */
+  answerView: string | null;
+  correctView: string | null;
+  /** درستی پاسخ خودکار؛ برای تشریحی/توضیحی null است. */
+  isCorrect: boolean | null;
+  media: { key: string; name?: string }[];
 }
 
 export interface GradingObjectionView {
@@ -198,7 +208,7 @@ export async function getAttemptForGrading(
     const questions: GradingQuestionView[] = [];
     for (const aq of aqs) {
       const snapshot = aq.snapshotJson as QuestionSnapshot;
-      const render = (aq.renderOptionsJson as { targetKey?: Record<string, string> } | null) ?? {};
+      const render = (aq.renderOptionsJson as { targetKey?: Record<string, string>; optionOrder?: string[] } | null) ?? {};
       const raw = (aq.answerJson as StudentAnswer | null) ?? null;
       const resolved = resolveMatchAnswer(raw, render);
 
@@ -210,6 +220,42 @@ export async function getAttemptForGrading(
           files.push({ id: f.id, name: f.name, url: examFileUrl(f.id) });
         }
       }
+
+      // نمایش کامل پاسخ و کلید، مطابق همان ترتیب گزینه‌هایی که دانشجو دیده است
+      const key = snapshot.answerKey ?? null;
+      const bodyOf = (label: string) => snapshot.options?.find(o => o.label === label)?.body ?? label;
+      const optionOrder = render.optionOrder ?? (snapshot.options ?? []).map(o => o.label);
+      const displayLabelOf = (canonical: string) => {
+        const i = optionOrder.indexOf(canonical);
+        return optionLabelFa(i >= 0 ? String.fromCharCode(65 + i) : canonical);
+      };
+      const shownOptions = sanitizeQuestion(snapshot, render).options.map(o => ({
+        label: displayLabelOf(o.label), body: o.body,
+        isCorrect: key?.kind === 'CHOICE' ? key.correctLabels.includes(o.label) : false,
+      }));
+      let correctView: string | null = null;
+      if (key) {
+        if (key.kind === 'CHOICE') correctView = key.correctLabels.map(l => `${displayLabelOf(l)}) ${bodyOf(l)}`).join('، ');
+        else if (key.kind === 'TEXT') correctView = key.accepted.join(' | ');
+        else if (key.kind === 'NUMERIC') correctView = `${key.accepted.join(' | ')}${key.tolerance > 0 ? ` (تلورانس ±${key.tolerance})` : ''}`;
+        else if (key.kind === 'MATCH') correctView = Object.entries(key.pairs).map(([l, v]) => `${displayLabelOf(l)} → ${v}`).join(' · ');
+        else if (key.kind === 'ORDER') correctView = key.order.map(l => `${displayLabelOf(l)}) ${bodyOf(l)}`).join(' → ');
+      }
+      let answerView: string | null = null;
+      if (resolved) {
+        if (resolved.kind === 'CHOICE') {
+          answerView = resolved.selected.map(l => `${displayLabelOf(l)}) ${bodyOf(l)}`).join('، ') || 'بی‌پاسخ';
+          if (resolved.selected.length === 1 && resolved.selected[0] === 'TRUE') answerView = 'درست';
+          else if (resolved.selected.length === 1 && resolved.selected[0] === 'FALSE') answerView = 'غلط';
+        } else if (resolved.kind === 'TEXT') answerView = resolved.text || 'بی‌پاسخ';
+        else if (resolved.kind === 'NUMERIC') answerView = resolved.value;
+        else if (resolved.kind === 'MATCH') answerView = Object.entries(resolved.pairs).map(([l, v]) => `${displayLabelOf(l)} → ${v}`).join(' · ') || 'بی‌پاسخ';
+        else if (resolved.kind === 'ORDER') answerView = resolved.order.map(l => `${displayLabelOf(l)}) ${bodyOf(l)}`).join(' → ');
+        else if (resolved.kind === 'FILE') answerView = [resolved.text, (resolved.files ?? []).length ? `${(resolved.files ?? []).length} فایل پیوست` : ''].filter(Boolean).join(' — ') || 'بی‌پاسخ';
+      }
+      const graded = gradeQuestion({ snapshot, answer: resolved, maxScore: Number(aq.score ?? 0) });
+      const isCorrect = snapshot.type === 'DESCRIPTION' || snapshot.type === 'ESSAY' || graded.needsManual
+        ? null : graded.correct;
 
       questions.push({
         aqId: aq.id,
@@ -231,6 +277,11 @@ export async function getAttemptForGrading(
         selected: resolved?.kind === 'CHOICE' ? resolved.selected.join(',') : null,
         correctLabels: snapshot.answerKey?.kind === 'CHOICE' ? snapshot.answerKey.correctLabels : [],
         explanation: snapshot.explanation ?? null,
+        options: shownOptions,
+        answerView,
+        correctView,
+        isCorrect,
+        media: snapshot.media ?? [],
       });
     }
 
@@ -287,7 +338,10 @@ export async function saveManualGrade(
   comment: string | null,
 ): Promise<{ ok: true; status: string; score: number; maxScore: number; pending: number; level: string | null; studentUserId: number | null; examTitle: string } | { ok: false; error: string }> {
   try {
-    await loadExamForUser(user, examId);
+    const exam = await loadExamForUser(user, examId);
+    if (isPrivileged(user) && examContentLockedForPrivileged(exam)) {
+      throw new Error('🔒 تا پایان امتحان، تصحیح برای مدیر/کارشناس مجاز نیست (سیاست امنیتی).');
+    }
     if (!Number.isFinite(manualScore) || manualScore < 0) throw new Error('نمره نامعتبر است.');
 
     const result = await db.transaction(async (tx) => {
@@ -305,6 +359,14 @@ export async function saveManualGrade(
       if (!aq) throw new Error('سؤال تلاش پیدا نشد.');
       const maxScore = Number(aq.score ?? 0);
       if (manualScore > maxScore) throw new Error(`نمره نمی‌تواند از بارم سؤال (${maxScore}) بیشتر باشد.`);
+      // مدیر/کارشناس فقط سؤالات تشریحی/دستی را می‌تواند تصحیح کند، نه سؤالات عینی با کلید خودکار.
+      const objectiveTypes = new Set([
+        'MCQ_SINGLE', 'MCQ_MULTI', 'TRUE_FALSE', 'SHORT_ANSWER', 'RANDOM_MATCHING',
+        'NUMERICAL', 'MATCHING', 'ORDERING', 'DESCRIPTION',
+      ]);
+      if (isPrivileged(user) && objectiveTypes.has((aq.snapshotJson as QuestionSnapshot | null)?.type ?? '')) {
+        throw new Error('تصحیح دستی سؤالات عینی فقط توسط استاد/مصحح مجاز است (سیاست امنیتی).');
+      }
 
       await tx.update(online_exam_attempt_questions).set({
         manualScore: String(manualScore),
@@ -318,8 +380,11 @@ export async function saveManualGrade(
         .where(eq(online_exam_attempt_questions.attemptId, attemptId));
       // «توضیح» نمره‌دار نیست و در مخرج یا انتظار تصحیح دستی حساب نمی‌شود
       const gradedRows = all.filter(q => (q.snapshotJson as QuestionSnapshot | null)?.type !== 'DESCRIPTION');
-      const pending = gradedRows.filter(q => q.finalScore == null).length;
-      const score = gradedRows.reduce((s, q) => s + Number(q.finalScore ?? 0), 0);
+      const beforePending = gradedRows.filter(q => q.finalScore == null).length;
+      // تعداد سؤالات باقی‌مانده که هنوز نمره ندارند (مستقل از این‌که aqId قبلاً نمره داشته باشد یا نه)
+      const pending = gradedRows.filter(q => q.id !== aqId && q.finalScore == null).length;
+      // کف صفر حتی وقتی جمع نمره‌های منفی چند سؤال از صفر پایین‌تر برود.
+      const score = Math.round((Math.max(0, gradedRows.reduce((s, q) => s + Number(q.finalScore ?? 0), 0)) + Number.EPSILON) * 100) / 100;
       const max = gradedRows.reduce((s, q) => s + Number(q.score ?? 0), 0);
       const percentage = max > 0 ? Math.round(((score / max) * 100 + Number.EPSILON) * 100) / 100 : 0;
 
@@ -335,12 +400,34 @@ export async function saveManualGrade(
       const status = pending > 0 ? 'GRADING' : (attempt.status === 'PUBLISHED' ? 'PUBLISHED' : 'GRADED');
       await tx.update(online_exam_attempts).set({
         status,
-        score: String(Math.round((score + Number.EPSILON) * 100) / 100),
+        score: String(score),
         maxScore: String(max),
         percentage: String(percentage),
         passed,
         levelResult: level,
       }).where(eq(online_exam_attempts.id, attemptId));
+
+      // وقتی نتایج قبلاً منتشر شده و ردیف هم‌گام‌سازی وجود دارد، تصحیح مجدد
+      // نمرهٔ مقیاس ۲۰ و تلاش مرجع آن را به‌روز می‌کند تا گزارش/کارنامه کهنه نماند.
+      if (pending === 0) {
+        const score20 = Math.round(((percentage / 5) + Number.EPSILON) * 100) / 100;
+        const synced = await tx.update(online_exam_grade_syncs)
+          .set({
+            attemptId,
+            score: String(score20),
+            note: 'به‌روزرسانی پس از تصحیح دستی/بازبینی نمره',
+          })
+          .where(and(
+            eq(online_exam_grade_syncs.examId, examId),
+            eq(online_exam_grade_syncs.enrollmentId, attempt.enrollmentId),
+          ))
+          .returning({ id: online_exam_grade_syncs.id });
+        if (synced.length) {
+          await auditChain(tx, user.id, 'ONLINE_EXAM_GRADE_SYNC_UPDATE', 'online_exam_grade_syncs', synced[0]!.id, {
+            attemptId, score20,
+          });
+        }
+      }
 
       await auditChain(tx, user.id, 'ONLINE_EXAM_MANUAL_GRADE', 'online_exam_attempt_questions', aqId, {
         attemptId, score: manualScore, pending, level: level?.label ?? null,
@@ -363,12 +450,13 @@ export async function saveManualGrade(
         studentUserId: stu?.userId ?? null, examTitle: exam?.title ?? '',
         courseTitle: courseRow?.title ?? '—',
         studentName: stu?.name ? examStudentLabel(stu.name, stu.studentCode) : '—',
+        notifyStudent: beforePending > 0 && pending === 0,
       };
     });
 
-    // P1-E3: وقتی تصحیح کامل شد (از جمله تصحیح مجدد پس از اعتراض)، نمرهٔ نهایی
-    // به دانشجو اعلان می‌شود.
-    if (result.pending === 0 && result.studentUserId != null && (result.status === 'GRADED' || result.status === 'PUBLISHED')) {
+    // P1-E3: فقط نخستین باری که تصحیح به‌طور کامل می‌شود اعلان «نمره نهایی شد»
+    // ارسال می‌شود؛ ویرایش مجدد نمره اعلان تکراری ایجاد نمی‌کند.
+    if (result.notifyStudent && result.studentUserId != null && (result.status === 'GRADED' || result.status === 'PUBLISHED')) {
       void notifyGradePublished({
         userId: result.studentUserId,
         examTitle: result.examTitle,
@@ -594,7 +682,7 @@ export async function getExamAnalysis(
 
       for (const aq of aqs) {
         const snapshot = aq.snapshotJson as QuestionSnapshot;
-        const render = (aq.renderOptionsJson as { targetKey?: Record<string, string> } | null) ?? {};
+        const render = (aq.renderOptionsJson as { targetKey?: Record<string, string>; optionOrder?: string[] } | null) ?? {};
         const raw = (aq.answerJson as StudentAnswer | null) ?? null;
         const resolved = resolveMatchAnswer(raw, render);
         const maxScore = Number(aq.score ?? 0);
@@ -616,7 +704,7 @@ export async function getExamAnalysis(
           maxScore,
           correct: g.correct,
           attemptTotal: totals.get(aq.attemptId) ?? 0,
-          selected: resolved?.kind === 'CHOICE' ? resolved.selected[0] : undefined,
+          selected: resolved?.kind === 'CHOICE' ? resolved.selected : undefined,
         });
       }
     }
@@ -650,27 +738,58 @@ export async function exportResultsCsv(
   examId: number,
 ): Promise<{ ok: true; csv: string } | { ok: false; error: string }> {
   try {
-    await loadExamForUser(user, examId);
+    const exam = await loadExamForUser(user, examId);
     const res = await db.execute(sql`
-      select s."studentCode", trim(concat(u."firstName", ' ', u."lastName")) as "studentName",
+      select a.id, a."enrollmentId", s."studentCode",
+             trim(concat(u."firstName", ' ', u."lastName")) as "studentName",
              a."attemptNo", a.status, a.score, a."maxScore", a."percentage", a.passed,
              a."levelResult", a."submittedAt"
       from "online_exam_attempts" a
       join "students" s on s.id = a."studentId"
       join "users" u on u.id = s."userId"
       where a."examId" = ${examId}
-      order by s."studentCode", a."attemptNo"
+        and a.status in ('GRADED', 'PUBLISHED')
+      order by s."studentCode", a."attemptNo", a.id
     `);
-    const header = 'studentCode,studentName,attemptNo,status,score,maxScore,percentage,passed,level,submittedAt';
-    const lines = (res.rows as unknown as Record<string, unknown>[]).map(r =>
-      [
-        r.studentCode, r.studentName, r.attemptNo, r.status,
-        r.score ?? '', r.maxScore ?? '', r.percentage ?? '',
-        r.passed == null ? '' : (Number(r.passed) === 1 ? 'yes' : 'no'),
-        asLevelResult(r.levelResult)?.label ?? '',
-        r.submittedAt ? new Date(r.submittedAt as string).toISOString() : '',
-      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','),
-    );
+    type CsvRow = Record<string, unknown> & { enrollmentId: number; percentage: unknown };
+    const rawRows = res.rows as unknown as CsvRow[];
+    const method = (exam.gradingMethod || 'HIGHEST') as GradingMethod;
+    const byEnrollment = new Map<number, CsvRow[]>();
+    for (const r of rawRows) {
+      const key = Number(r.enrollmentId);
+      const list = byEnrollment.get(key) ?? [];
+      list.push(r);
+      byEnrollment.set(key, list);
+    }
+    const statusFa: Record<string, string> = {
+      GRADED: 'تصحیح‌شده', PUBLISHED: 'منتشرشده', SUBMITTED: 'در انتظار تصحیح',
+      IN_PROGRESS: 'در جریان', VOIDED: 'باطل‌شده',
+    };
+    const header = 'شماره دانشجویی,نام دانشجو,شماره تلاش,وضعیت,نمره,حداکثر نمره,درصد,قبولی,سطح,زمان ارسال';
+    const lines: string[] = [];
+    for (const list of byEnrollment.values()) {
+      const score20 = pickAttemptScore(method, list.map(r => r.percentage == null ? null : Number(r.percentage) / 5));
+      let chosen = list[list.length - 1]!;
+      if (method === 'FIRST') chosen = list[0]!;
+      else if (method === 'HIGHEST') {
+        for (const r of list) {
+          const best = chosen.percentage == null ? -Infinity : Number(chosen.percentage);
+          const cur = r.percentage == null ? -Infinity : Number(r.percentage);
+          if (cur >= best) chosen = r;
+        }
+      }
+      const pct = method === 'AVERAGE'
+        ? (score20 == null ? '' : String(Math.round(score20 * 5 * 100) / 100))
+        : (chosen.percentage == null ? '' : String(chosen.percentage));
+      const attemptNo = method === 'AVERAGE' ? 'میانگین' : chosen.attemptNo;
+      lines.push([
+        chosen.studentCode, chosen.studentName, attemptNo, statusFa[String(chosen.status)] ?? chosen.status,
+        chosen.score ?? '', chosen.maxScore ?? '', pct,
+        chosen.passed == null ? '' : (Number(chosen.passed) === 1 ? 'قبول' : 'رد'),
+        asLevelResult(chosen.levelResult)?.label ?? '',
+        chosen.submittedAt ? formatJalaliDateTime(new Date(chosen.submittedAt as string)) : '',
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    }
     return { ok: true, csv: '\uFEFF' + header + '\n' + lines.join('\n') };
   } catch (e) {
     return fail(e);

@@ -11,6 +11,7 @@ import { getCurrentUniversity } from '@/lib/university-scope';
 import { auditChain } from '@/lib/audit-chain';
 
 import { normalizeBankQuestion, type BankQuestionInput, type NormalizedBankQuestion } from '@/lib/question-bank-core';
+import { normalizeQuestionMedia } from '@/lib/question-media';
 
 export type { BankQuestionInput, BankOptionInput } from '@/lib/question-bank-core';
 
@@ -62,6 +63,10 @@ export async function saveQuestionAction(input: BankQuestionInput): Promise<Resu
     const difficulty = input.difficulty != null && Number(input.difficulty) >= 1 && Number(input.difficulty) <= 5
       ? Math.round(Number(input.difficulty)) : null;
 
+    // فقط تصاویر بارگذاری‌شده توسط همین استاد قابل attaching است (جلوگیری از حدس کلید همکار)
+    const ownPrefix = `exam-media/${staff.id}/`;
+    const media = normalizeQuestionMedia(input.mediaJson).filter(m => m.key.startsWith(ownPrefix));
+
     const values = {
       universityId,
       courseId,
@@ -69,6 +74,7 @@ export async function saveQuestionAction(input: BankQuestionInput): Promise<Resu
       type: normalized.type,
       stem: (input.stem ?? '').trim(),
       stemFormat: 'MARKDOWN',
+      mediaJson: media.length ? media : null,
       difficulty,
       topicTags: (input.topicTags ?? '').trim() || null,
       defaultScore: String(Number(input.score)),
@@ -76,7 +82,7 @@ export async function saveQuestionAction(input: BankQuestionInput): Promise<Resu
       partialCreditMode: 'PROPORTIONAL',
       answerKeyJson: normalized.key,
       explanation: (input.explanation ?? '').trim() || null,
-      status: input.status === 'APPROVED' ? 'APPROVED' : 'DRAFT',
+      status: input.status === 'APPROVED' ? 'APPROVED' : input.status === 'RETIRED' ? 'RETIRED' : 'DRAFT',
       updatedAt: new Date(),
     };
 

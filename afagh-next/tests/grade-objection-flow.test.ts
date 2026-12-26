@@ -319,7 +319,7 @@ ok('تصحیح مجدد وضعیت PUBLISHED را به GRADED برنمی‌گر�
 const gradingClient = read('src/app/admin/online-exams/[id]/grading/GradingClient.tsx');
 ok('صفحهٔ تصحیح اعتراض را نشان میدهد و همهٔ سؤال‌ها را برای تصحیح مجدد قابل ویرایش می‌کند',
   gradingClient.includes('detail.objection') && gradingClient.includes('OBJECTION_STATUS_FA')
-  && gradingClient.includes('q.finalScore != null ? String(q.finalScore)')
+  && gradingClient.includes('q.manualScore != null ? String(q.manualScore) :')
   && gradingClient.includes('تصحیح مجدد'));
 ok('اعتراض به‌صورت پیام مستقیم در مرکز پیام استاد ارسال میشود',
   reviewCore.includes('createMessageCenterMessage') && reviewCore.includes("audience: 'USER'")

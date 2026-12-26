@@ -85,6 +85,10 @@ export async function POST(req: NextRequest) {
     if (parsed.headerErrors.length) {
       return NextResponse.json({ ok: false, error: parsed.headerErrors.join(' '), headerErrors: parsed.headerErrors }, { status: 400 });
     }
+    // سقف تعداد سطر پیش از پارس/اعتبارسنجی کامل سلولها اعمال میشود.
+    if (parsed.total > MAX_IMPORT_ROWS) {
+      return NextResponse.json({ ok: false, error: `فایل ${parsed.total} سطر دارد؛ حداکثر ${MAX_IMPORT_ROWS} سؤال در هر فایل مجاز است.` }, { status: 400 });
+    }
 
     const mode = String(form.get('mode') ?? 'preview');
     if (mode === 'preview') {
@@ -205,48 +209,63 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: `حداکثر ${MAX_IMPORT_ROWS} سؤال در هر فایل.` }, { status: 400 });
     }
 
+    // حل تمام ارجاع‌های درس/گروه «پیش از» تراکنش: یک سطر نامعتبر کل فایل را بی‌نوشت رد می‌کند
+    // (commit all-or-nothing، نه ثبت خاموش سطرهای سالم و دور ریختن بقیه).
     const unresolved: { line: number; message: string }[] = [];
+    const courseIdByQ = new Map<object, number | null>();
+    for (const q of toInsert) {
+      let courseId = formCourseId;
+      if (q.courseRef) {
+        if (q.courseGroupRef) {
+          // دروس به «کد گروه» هم حساسند: هم‌کدی در گروه‌های مختلف نباید به اشتباه وصل شود
+          const deptIds = deptByCode.get(norm(q.courseGroupRef)) ?? deptByName.get(norm(q.courseGroupRef));
+          if (!deptIds?.size) {
+            unresolved.push({ line: lineOf.get(q) ?? 0, message: `کد گروه «${q.courseGroupRef}» پیدا نشد.` });
+            continue;
+          }
+          const inGroup = courseRows.filter(c => c.departmentId != null && deptIds.has(c.departmentId));
+          const key = norm(q.courseRef);
+          courseId = inGroup.find(c => norm(c.code) === key)?.id
+            ?? inGroup.find(c => norm(c.title) === key)?.id ?? null;
+          if (!courseId) {
+            unresolved.push({ line: lineOf.get(q) ?? 0, message: `درس «${q.courseRef}» در گروه «${q.courseGroupRef}» پیدا نشد.` });
+            continue;
+          }
+        } else {
+          courseId = byCode.get(norm(q.courseRef)) ?? byTitle.get(norm(q.courseRef)) ?? null;
+          if (!courseId) {
+            unresolved.push({ line: lineOf.get(q) ?? 0, message: `درس «${q.courseRef}» پیدا نشد.` });
+            continue;
+          }
+        }
+      }
+      courseIdByQ.set(q as object, courseId);
+    }
+    if (unresolved.length) {
+      return NextResponse.json({
+        ok: false,
+        error: `${unresolved.length} سطر به دلیل درس/گروه ناشناخته رد شد؛ هیچ سطری ثبت نشد.`,
+        unresolved: unresolved.slice(0, 100),
+      }, { status: 400 });
+    }
+
     const result = await db.transaction(async (tx) => {
       let inserted = 0;
       const insertedIds: number[] = [];
       for (const q of toInsert) {
-        let courseId = formCourseId;
-        if (q.courseRef) {
-          if (q.courseGroupRef) {
-            // دروس به «کد گروه» هم حساسند: هم‌کدی در گروه‌های مختلف نباید به اشتباه وصل شود
-            const deptIds = deptByCode.get(norm(q.courseGroupRef)) ?? deptByName.get(norm(q.courseGroupRef));
-            if (!deptIds?.size) {
-              unresolved.push({ line: lineOf.get(q) ?? 0, message: `کد گروه «${q.courseGroupRef}» پیدا نشد.` });
-              continue;
-            }
-            const inGroup = courseRows.filter(c => c.departmentId != null && deptIds.has(c.departmentId));
-            const key = norm(q.courseRef);
-            courseId = inGroup.find(c => norm(c.code) === key)?.id
-              ?? inGroup.find(c => norm(c.title) === key)?.id ?? null;
-            if (!courseId) {
-              unresolved.push({ line: lineOf.get(q) ?? 0, message: `درس «${q.courseRef}» در گروه «${q.courseGroupRef}» پیدا نشد.` });
-              continue;
-            }
-          } else {
-            courseId = byCode.get(norm(q.courseRef)) ?? byTitle.get(norm(q.courseRef)) ?? null;
-            if (!courseId) {
-              unresolved.push({ line: lineOf.get(q) ?? 0, message: `درس «${q.courseRef}» پیدا نشد.` });
-              continue;
-            }
-          }
-        }
         const [item] = await tx.insert(question_bank_items).values({
           universityId,
-          courseId,
+          courseId: courseIdByQ.get(q as object) ?? formCourseId,
           ownerStaffId: ownerStaffId,
           type: q.type,
           stem: q.stem,
           stemFormat: 'MARKDOWN',
+          mediaJson: q.media?.length ? q.media : null,
           difficulty: q.difficulty,
           topicTags: q.topicTags,
           defaultScore: String(q.score),
           negativeScore: String(q.negativeScore),
-          partialCreditMode: 'PROPORTIONAL',
+          partialCreditMode: q.partialCreditMode ?? 'PROPORTIONAL',
           answerKeyJson: q.answerKey,
           explanation: q.explanation,
           status: status ?? q.status,

@@ -228,7 +228,7 @@ const conditionBadges = (r: StudentExamRow) => (
       </div>
 
       <p className="text-xs sm:text-sm text-slate-400">
-        وضعیت آزمون‌ها: {STATUS_LABELS.PUBLISHED} یعنی باز است؛ پس از شروع، صفحه را ببندید و دوباره باز کنید، پاسخ‌ها ذخیره شده‌اند.
+        وضعیت آزمون‌ها: {STATUS_LABELS.PUBLISHED} یعنی باز است؛ حتی اگر صفحه را ببندید و دوباره باز کنید، پاسخ‌های ثبت‌شده حفظ می‌شوند.
       </p>
 
       {/* مودال اعتراض به نمره / درخواست بازبینی */}

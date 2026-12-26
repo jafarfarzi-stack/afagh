@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { QUESTION_TYPE_LABELS, REVIEW_PHASE_LABELS } from '@/lib/online-exam-labels';
+import QuestionRichText from '@/components/exam/QuestionRichText';
 
 type ReviewData = {
   ok: true;
@@ -11,7 +12,8 @@ type ReviewData = {
   needsManual: boolean;
   overall: { score: number; maxScore: number; percentage: number; passed: boolean | null; level: { label: string } | null } | null;
   items: {
-    order: number; type: string; maxScore: number;
+    order: number; type: string; stem: string; options: { label: string; body: string }[];
+    media?: { key: string; name?: string }[]; maxScore: number;
     own: string | null; correct: string | null; correctFlag?: boolean | null;
     score: number | null; explanation: string | null; graderComment: string | null; needsManual: boolean;
   }[];
@@ -84,6 +86,14 @@ export default function AttemptReviewSheet({ attemptId }: { attemptId: number })
                       </span>
                     )}
                   </div>
+                  {it.stem && <QuestionRichText text={it.stem} media={it.media} className="mt-2 text-sm font-medium text-slate-900" />}
+                  {it.options.length > 0 && (
+                    <ul className="mt-2 space-y-0.5 text-xs text-slate-600">
+                      {it.options.map(o => (
+                        <li key={o.label} className="flex gap-1"><b>{o.label})</b><QuestionRichText text={o.body} /></li>
+                      ))}
+                    </ul>
+                  )}
                   {it.own != null && <p className="mt-2 text-xs text-slate-700">پاسخ شما: <b>{it.own}</b></p>}
                   {it.correct != null && <p className="mt-1 text-xs text-emerald-800">پاسخ صحیح: <b>{it.correct}</b></p>}
                   {it.explanation && <p className="mt-1 text-xs text-slate-600">توضیح: {it.explanation}</p>}
