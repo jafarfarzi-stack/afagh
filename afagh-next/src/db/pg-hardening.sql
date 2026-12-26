@@ -2036,3 +2036,56 @@ CREATE POLICY oepr_staff_rw ON "online_exam_pool_rules" FOR ALL TO afagh_app
                         WHERE op."offeringId" = o."id" AND op."staffId" = s."id"))
     )
   );
+
+-- ── آزمون آنلاین — تسهیلات زمان دانشجو (مهاجرت 0194): studentId/grantedByUserId ──
+-- خواندن: مدیر/کارشناس آموزش/معاون آموزش همه؛ دانشجو فقط تسهیلات خودش؛
+-- استادِ یکی از ارائه‌های همان آزمون. نوشتن: فقط مدیر/کارشناس/معاون یا استاد آزمون.
+ALTER TABLE "online_exam_accommodations" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS oea_accommodation_read ON "online_exam_accommodations";
+CREATE POLICY oea_accommodation_read ON "online_exam_accommodations" FOR SELECT TO afagh_app
+  USING (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR "studentId" IN (SELECT st."id" FROM "students" st
+                       WHERE st."userId" = nullif(current_setting('app.user_id', true), '')::int)
+    OR EXISTS (
+      SELECT 1 FROM "online_exam_offerings" eo
+      JOIN "course_offerings" o ON o."id" = eo."offeringId"
+      JOIN "staff" s ON s."userId" = nullif(current_setting('app.user_id', true), '')::int
+      WHERE eo."examId" = "online_exam_accommodations"."examId"
+        AND (o."professorId" = s."id"
+             OR EXISTS (SELECT 1 FROM "offering_professors" op
+                        WHERE op."offeringId" = o."id" AND op."staffId" = s."id"))
+    )
+  );
+DROP POLICY IF EXISTS oea_accommodation_write ON "online_exam_accommodations";
+CREATE POLICY oea_accommodation_write ON "online_exam_accommodations" FOR ALL TO afagh_app
+  USING (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR EXISTS (
+      SELECT 1 FROM "online_exam_offerings" eo
+      JOIN "course_offerings" o ON o."id" = eo."offeringId"
+      JOIN "staff" s ON s."userId" = nullif(current_setting('app.user_id', true), '')::int
+      WHERE eo."examId" = "online_exam_accommodations"."examId"
+        AND (o."professorId" = s."id"
+             OR EXISTS (SELECT 1 FROM "offering_professors" op
+                        WHERE op."offeringId" = o."id" AND op."staffId" = s."id"))
+    )
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR EXISTS (
+      SELECT 1 FROM "online_exam_offerings" eo
+      JOIN "course_offerings" o ON o."id" = eo."offeringId"
+      JOIN "staff" s ON s."userId" = nullif(current_setting('app.user_id', true), '')::int
+      WHERE eo."examId" = "online_exam_accommodations"."examId"
+        AND (o."professorId" = s."id"
+             OR EXISTS (SELECT 1 FROM "offering_professors" op
+                        WHERE op."offeringId" = o."id" AND op."staffId" = s."id"))
+    )
+  );

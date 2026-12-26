@@ -61,5 +61,17 @@ ok('آزمون/سؤال/استخر: استاد از مسیر ارائهٔ درس
 ok('جدول‌های محتوای آزمون پیش از این در RLS_TABLES نبودند و اکنون هر چهارتا اضافه شده‌اند',
   TABLES.every(t => hardening.split('\n').some(l => l.includes(`'${t}'`))));
 
+// تسهیلات زمان آزمون (0194): studentId/grantedByUserId ⇒ RLS اجباری
+const accBlock = blockOf('online_exam_accommodations');
+ok('online_exam_accommodations: RLS فعال است', accBlock.length > 0);
+ok('online_exam_accommodations: سیاست خواندن oea_accommodation_read تعریف شده',
+  accBlock.includes('CREATE POLICY oea_accommodation_read ON "online_exam_accommodations" FOR SELECT TO afagh_app'));
+ok('online_exam_accommodations: سیاست نوشتن oea_accommodation_write تعریف شده',
+  accBlock.includes('CREATE POLICY oea_accommodation_write ON "online_exam_accommodations" FOR ALL TO afagh_app'));
+ok('online_exam_accommodations: دانشجو فقط ردیف خودش را می‌خواند',
+  accBlock.includes('"studentId" IN (SELECT st."id" FROM "students" st'));
+ok('online_exam_accommodations: در فهرست RLS_TABLES گارد سخت‌سازی هست',
+  hardening.split('\n').some(l => l.includes("'online_exam_accommodations'")));
+
 console.log(`\nنتیجه: ${pass} گذشت، ${fail} شکست`);
 if (fail) process.exit(1);
