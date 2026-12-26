@@ -101,15 +101,19 @@ export default function PrintStudio({
     if (natural > 0) setContentH(Math.round(natural));
   }, [sheet.h, sheet.w, zoomMode]);
 
+  // ریستِ شروع فقط هنگام بازشدن/تغییر جهت اولیه — وابستگی به recompute ممنوع است:
+  // recompute با هر تغییر زوم عوض می‌شود و آن‌وقت این افکت زوم کاربر را به برازش عرض برمی‌گرداند.
+  const recomputeRef = useRef(recompute);
+  recomputeRef.current = recompute;
   useEffect(() => {
     if (!open) return;
     setZoomMode('fit-width');
     setPaperOrientation(orientation);
     setCurrentPage(1);
     setPageInput('۱');
-    const id = window.setTimeout(recompute, 60);
+    const id = window.setTimeout(() => recomputeRef.current(), 60);
     return () => window.clearTimeout(id);
-  }, [open, orientation, recompute]);
+  }, [open, orientation]);
 
   useEffect(() => {
     if (!open) return;
