@@ -1,9 +1,9 @@
 /**
- * پنلِ «گزارش‌گیری از فهرست دانشجویان» — بالای لیست، در کارتابل ادمین.
+ * پنلِ «گزارش‌گیری از فهرست دانشجویان» — در ماژول گزارش‌ها (منتقل‌شده از صفحهٔ دانشجویان).
  *
  * دو نکتهٔ طراحی:
  *   ۱) تا «اجرای گزارش» زده نشود هیچ کوئری‌ای اجرا نمی‌شود (بارِ ۴۲هزار رکوردی).
- *   ۲) کامپوننت سروری است و JS ندارد؛ فرم با GET به همان صفحه می‌رود.
+ *   ۲) کامپوننت سروری است و JS ندارد؛ فرم با GET به صفحهٔ گزارش‌ها می‌رود.
  */
 import { studentStatusFa } from '@/lib/student-labels';
 import type { StudentReportFilters, StudentReportResult } from './report-data';
@@ -57,7 +57,7 @@ export default function ReportPanel({
       </summary>
 
       <div className="border-t border-slate-200 p-4 space-y-3">
-        <form method="get" action="/admin/students" className="flex flex-wrap items-end gap-2">
+        <form method="get" action="/admin/reports" className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="rep" value="1" />
 
           <label className="flex flex-col gap-1">
@@ -150,7 +150,7 @@ export default function ReportPanel({
 
           {ran && activeCount > 0 && (
             <a
-              href="/admin/students?rep=1"
+              href="/admin/reports?rep=1"
               className="min-h-9 px-3 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs rounded flex items-center"
             >
               

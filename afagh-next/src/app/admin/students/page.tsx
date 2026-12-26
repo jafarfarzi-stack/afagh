@@ -11,13 +11,6 @@ import { decryptPii, usersNcSearchBlind } from '@/lib/pii';
 import { getSetting } from '@/lib/settings';
 import { PRINT_FORM_ROLES } from '@/lib/print-forms-core';
 import StudentsManagerClient from './StudentsManagerClient';
-import ReportPanel from './ReportPanel';
-import {
- getStudentReportOptions,
- parseStudentReportFilters,
- reportWasRun,
- runStudentReport,
-} from './report-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -431,32 +424,6 @@ export default async function AdminStudentsPage({
 const [head] = await db.select().from(roles).where(eq(roles.code, 'DEP_HEAD')).limit(1);
  const roleRows = await db.select({ id: roles.id, code: roles.code, title: roles.title, isSystem: roles.isSystem }).from(roles).orderBy(roles.id);
 
- // ── گزارش‌گیری از همین فهرست (گیت‌دار: بدون rep=1 هیچ کوئری‌ای اجرا نمی‌شود) ──
- const repFilters = parseStudentReportFilters(sp as unknown as Record<string, unknown>);
- const repRan = reportWasRun(sp as unknown as Record<string, unknown>);
- const repScope = user.roles.includes('EDU_EXPERT')
- ? await scopedMajorIds(await currentExpertFilters().catch(() => null), currentUniversityId).catch(() => null)
- : null;
- const [repOptions, repResult] = await Promise.all([
- getStudentReportOptions(currentUniversityId).catch(() => ({ years: [] as number[], majorNames: [] as string[] })),
- repRan
- ? runStudentReport(
- repFilters,
- currentUniversityId,
- repScope,
- 200,
- degrees.find(d => d.id === repFilters.degreeLevelId)?.title ?? null,
- ).catch(() => null)
- : Promise.resolve(null),
- ]);
- const csvParams = new URLSearchParams();
- if (repFilters.year) csvParams.set('rep_year', String(repFilters.year));
- if (repFilters.major) csvParams.set('rep_major', repFilters.major);
- if (repFilters.degreeLevelId) csvParams.set('rep_degree', String(repFilters.degreeLevelId));
- if (repFilters.status) csvParams.set('rep_status', repFilters.status);
- if (repFilters.q) csvParams.set('rep_q', repFilters.q);
- const csvQs = csvParams.toString();
- const csvHref = `/admin/students/report${csvQs ? `?${csvQs}` : ''}`;
 
  return (
  <div className="space-y-4">
@@ -468,17 +435,6 @@ const [head] = await db.select().from(roles).where(eq(roles.code, 'DEP_HEAD')).l
  </p>
  </div>
  </div>
-
- <ReportPanel
- years={repOptions.years}
- majorNames={repOptions.majorNames}
- degrees={degrees}
- statuses={statusCounts.map(r => ({ status: r.status, n: Number(r.n) }))}
- filters={repFilters}
- ran={repRan}
- result={repResult}
- csvHref={csvHref}
- />
 
  <StudentsManagerClient
  key={currentUniversity?.code ?? 'AFAGH'}
