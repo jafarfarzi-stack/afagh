@@ -717,7 +717,7 @@ export default async function TranscriptView({
             </div>
             
             {/* ترم‌های این سال */}
-            <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-[repeat(2,minmax(0,1fr))] 2xl:grid-cols-[repeat(3,minmax(0,1fr))] gap-4">
               {yearGroup.terms.map((termItem, idx) => {
                 let termUnits = 0;
                 let termPassed = 0;
@@ -797,7 +797,7 @@ export default async function TranscriptView({
                 });
 
                 return (
-                  <div key={`${yearGroup.academicYear}-${idx}`} className="border border-slate-700 overflow-hidden flex flex-col justify-between bg-white">
+                  <div key={`${yearGroup.academicYear}-${idx}`} className="border border-slate-700 overflow-hidden flex flex-col justify-between bg-white min-w-0">
                     <div>
                       {/* هدر نیمسال */}
                       <div className="bg-slate-200/90 px-3 py-1.5 flex items-center justify-between border-b border-slate-700 font-bold">
@@ -834,7 +834,7 @@ export default async function TranscriptView({
                     <caption className="sr-only">دروس ترم</caption>
                     <colgroup>
                       <col className="w-6" />
-                      <col className="w-[54px]" />
+                      <col className="w-[62px]" />
                       <col />
                       <col className="w-8" />
                       <col className="w-11" />
@@ -854,7 +854,7 @@ export default async function TranscriptView({
                       {rowsView.map(({ row, rIdx, totalU, gradeDisplay, resultDisplay }) => (
                           <tr key={row.id} className="border-b border-slate-200 hover:bg-slate-50">
                             <td className="p-1 border-l border-slate-200 text-center text-slate-600">{rIdx + 1}</td>
-                            <td className="p-1 border-l border-slate-200 text-center font-mono text-3xs break-all leading-tight" dir="ltr">{row.code}</td>
+                            <td className="p-1 border-l border-slate-200 text-center font-mono text-[10px] break-all leading-tight tabular-nums overflow-hidden" dir="ltr">{row.code}</td>
                             <td className="p-1 border-l border-slate-200 font-semibold text-slate-900 break-words leading-snug" dir="auto">
                               {row.title}
                             </td>
@@ -903,12 +903,12 @@ export default async function TranscriptView({
                     ))}
                   </div>
 
-                <div className="bg-slate-100 p-2 border-t border-slate-700 flex items-center justify-between font-bold text-3xs text-slate-800 mt-auto">
-                  <div className="flex gap-2">
+                <div className="bg-slate-100 p-2 border-t border-slate-700 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-bold text-3xs text-slate-800 mt-auto">
+                  <div className="flex flex-wrap gap-x-2 gap-y-0.5">
                     <span>اخذ: <b className="font-mono">{termUnits}</b></span>
                     <span>گذرانده: <b className="text-emerald-800 font-mono">{termPassed}</b></span>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-x-2 gap-y-0.5">
                     <span>مؤثر: <b className="font-mono">{termEffectiveUnits}</b></span>
                     <span>معدل: <b className="text-slate-950 font-mono">{termGpa}</b></span>
                   </div>
