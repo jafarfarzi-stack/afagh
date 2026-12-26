@@ -558,6 +558,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
     z-index: 30;
     background-color: var(--bg-tertiary, #f8fafc);
   }
+  /* ظرف اسکرول افقی (جدول‌های پهنِ min-w): سرستون به همین ظرف می‌چسبد و آفستِ
+     هدر، آن را از ابتدا به‌اندازهٔ ارتفاع هدر جابه‌جا و روی ردیف اول می‌انداخت
+     (ردیف اول زیر سرستون قایم می‌شد). این ظرف عمودی اسکرول نمی‌شود، پس top:0
+     سرستون را سر جای طبیعی‌اش نگه می‌دارد. */
+  body div.overflow-x-auto table.dt-head[class] > thead > tr > th {
+    top: 0;
+  }
 }
 
 /* P2-2 دسکتاپ: تراز یکسان ارقام در جدول‌ها (tabular numerals) */
