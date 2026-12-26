@@ -170,6 +170,9 @@ export default function StudentsManagerClient(props: {
  const [staffQuery, setStaffQuery] = useState('');
  const [staffTotal, setStaffTotal] = useState<number | null>(null);
  const staffRequestedRef = useRef(false);
+ // اسکرول جدول نتیجه به دید کاربر بعد از جستجو (نتیجه زیر فولد گم نشود)
+ const staffTableWrapRef = useRef<HTMLDivElement | null>(null);
+ const studentsTableWrapRef = useRef<HTMLDivElement | null>(null);
  const [searchQuery, setSearchQuery] = useState<string>(props.pagination?.q ?? '');
  const [toastMsg, setToastMsg] = useState<string>('');
  /* دیالوگ تأییدِ استایل‌دار به‌جای `window.confirm` بومی — برای عملیات
@@ -869,17 +872,45 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  );
 
  // جدول اساتید: سورت + فیلتر هر ستون (کلاینتی — کل لیست دست مرورگر است)
+ // فیلتر ستونیِ جدا ندارد (تکراری با کادر جست‌وجوی اصلی بود و فقط ارتفاع سربرگ را زیاد می‌کرد) — مرتب‌سازی می‌ماند
  const STAFF_COLS: ColumnDef<StaffItem>[] = [
- { key: 'staffCode', label: 'کد استاد', get: s => s.staffCode ?? '' },
- { key: 'name', label: 'نام و نام خانوادگی', get: s => `${s.firstName ?? ''} ${s.lastName ?? ''}`.trim() },
- { key: 'nationalCode', label: 'کد ملی', get: s => s.nationalCode ?? '' },
- { key: 'department', label: 'گروه آموزشی', get: s => s.departmentName && s.departmentName !== '—' ? s.departmentName : '' },
- { key: 'rank', label: 'مرتبه علمی', get: s => s.academicRank },
- { key: 'degree', label: 'مدرک', get: s => s.degree },
- { key: 'coop', label: 'نوع همکاری', get: s => s.staffType },
+ { key: 'staffCode', label: 'کد استاد', get: s => s.staffCode ?? '', filterable: false },
+ { key: 'name', label: 'نام و نام خانوادگی', get: s => `${s.firstName ?? ''} ${s.lastName ?? ''}`.trim(), filterable: false },
+ { key: 'nationalCode', label: 'کد ملی', get: s => s.nationalCode ?? '', filterable: false },
+ { key: 'department', label: 'گروه آموزشی', get: s => s.departmentName && s.departmentName !== '—' ? s.departmentName : '', filterable: false },
+ { key: 'rank', label: 'مرتبه علمی', get: s => s.academicRank, filterable: false },
+ { key: 'degree', label: 'مدرک', get: s => s.degree, filterable: false },
+ { key: 'coop', label: 'نوع همکاری', get: s => s.staffType, filterable: false },
  ];
  const staffTable = useClientTable(staffQueryFiltered, STAFF_COLS);
  const filteredStaff = staffTable.visible;
+
+ // نتیجهٔ جستجو را به دید بیاور: اگر جدول زیر فولد بود، بالای جدول اسکرول کن
+ // (گزارش کاربر: «میاره بعد پایین صفحه گم میشه» — ردیف زیر viewport می‌افتاد).
+ useEffect(() => {
+   if (!staffQuery.trim() || staffLoading || filteredStaff.length === 0) return;
+   const el = staffTableWrapRef.current;
+   if (!el) return;
+   const r = el.getBoundingClientRect();
+   if (r.top > window.innerHeight * 0.55) {
+     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+   }
+   // فقط وقتی عبارت جستجو تثبیت شد (پایان debounce/واکشی)؛ تغییر طول نتایج هم کافی است
+   // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, [staffQuery, staffLoading, filteredStaff.length]);
+
+ // بازگشت از جست‌وجوی دانشجویان (پارامترهای URL) هم جدول نتیجه را به دید می‌آورد
+ useEffect(() => {
+   const sp = new URLSearchParams(window.location.search);
+   const hasQuery = ['q', 'f_name', 'f_code', 'f_major', 'f_year'].some(k => (sp.get(k) ?? '').trim() !== '');
+   if (!hasQuery) return;
+   const el = studentsTableWrapRef.current;
+   if (!el) return;
+   const r = el.getBoundingClientRect();
+   if (r.top > window.innerHeight * 0.55) {
+     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+   }
+ }, []);
 
  return (
  <div className="space-y-4 font-sans text-xs text-slate-900">
@@ -1354,17 +1385,9 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  </select>
  </div>
 
- <div className="flex flex-wrap items-center gap-2 rounded border border-slate-200 bg-slate-50 px-2 py-1.5">
- <button
- onClick={applyStuFilters}
- className="min-h-[44px] px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold rounded"
- >
- اعمال فیلتر ستون‌ها
- </button>
- <span className="text-3xs text-slate-500">فیلتر هر ستون با نوشتن و Enter هم اعمال می‌شود.</span>
- </div>
 
- <div className="mc-desktop overflow-x-auto border border-slate-300 rounded">
+
+ <div ref={studentsTableWrapRef} style={{ scrollMarginTop: 'calc(var(--app-header-h, 72px) + 8px)' }} className="mc-desktop overflow-x-auto border border-slate-300 rounded">
  <table className="dt-head w-full min-w-[760px] table-fixed text-right text-xs rt rt--scroll">
  <caption className="sr-only">فهرست دانشجویان</caption>
    <colgroup>
@@ -1378,12 +1401,12 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
   </colgroup>
  <thead className="border-b border-slate-300 text-slate-700 font-bold">
  <tr className="bg-slate-100">
- <ServerTh label="شماره دانشجویی" sortKey="studentCode" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('studentCode')} filter={stuFilters.f_code} onFilter={v => setStuFilters(f => ({ ...f, f_code: v }))} onApply={applyStuFilters} />
- <ServerTh label="نام و نام خانوادگی" sortKey="name" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('name')} filter={stuFilters.f_name} onFilter={v => setStuFilters(f => ({ ...f, f_name: v }))} onApply={applyStuFilters} />
- <ServerTh label="کد ملی" filter={stuFilters.f_nc} onFilter={v => setStuFilters(f => ({ ...f, f_nc: v }))} onApply={applyStuFilters} filterPlaceholder="۱۰ رقم دقیق" />
- <ServerTh label="رشته" sortKey="major" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('major')} filter={stuFilters.f_major} onFilter={v => setStuFilters(f => ({ ...f, f_major: v }))} onApply={applyStuFilters} />
+ <ServerTh label="شماره دانشجویی" sortKey="studentCode" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('studentCode')} />
+ <ServerTh label="نام و نام خانوادگی" sortKey="name" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('name')} />
+ <ServerTh label="کد ملی" />
+ <ServerTh label="رشته" sortKey="major" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('major')} />
  <ServerTh label="مقطع" sortKey="degree" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('degree')} />
- <ServerTh label="سال ورود" sortKey="year" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('year')} filter={stuFilters.f_year} onFilter={v => setStuFilters(f => ({ ...f, f_year: v }))} onApply={applyStuFilters} />
+ <ServerTh label="سال ورود" sortKey="year" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('year')} />
  <ServerTh label="وضعیت" sortKey="status" activeKey={stuSortKey || null} dir={(stuSortDir as 'asc' | 'desc') ?? 'asc'} onSort={() => toggleStuSort('status')} />
  </tr>
  </thead>
@@ -1568,7 +1591,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  </div>
  </div>
 
- <div className="mc-desktop overflow-x-auto border border-slate-300 rounded">
+ <div ref={staffTableWrapRef} style={{ scrollMarginTop: 'calc(var(--app-header-h, 72px) + 8px)' }} className="mc-desktop overflow-x-auto border border-slate-300 rounded">
  <table className="dt-head w-full min-w-[900px] table-fixed text-right text-xs rt rt--scroll">
  <caption className="sr-only">فهرست استادان و کارکنان</caption>
    <colgroup>
