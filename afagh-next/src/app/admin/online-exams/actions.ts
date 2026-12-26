@@ -12,7 +12,7 @@ import {
   online_exam_questions, online_exam_sections, question_bank_items, question_bank_options, schedules,
 } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
-import { ALLOWED, PRIVILEGED, examContentLockedForPrivileged, isPrivileged, loadExamForUser, offeringOfProfessor, resolveExamUniversityId } from '@/lib/online-exam-access';
+import { ALLOWED, PRIVILEGED, examContentLockedForPrivileged, isPrivileged, loadExamForUser, offeringOfProfessor, resolveExamBankOwnerStaffId, resolveExamUniversityId } from '@/lib/online-exam-access';
 import { canActOnUniversity, getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope';
 import { auditChain } from '@/lib/audit-chain';
 import { canTransitionExamStatus, isExamEditableStatus } from '@/lib/online-exam-status';
@@ -20,12 +20,12 @@ import { copyTargetError, remapPoolGroupId, remapSectionId } from '@/lib/online-
 import { normalizeBankQuestion, type BankQuestionInput } from '@/lib/question-bank-core';
 import {
   buildQuestionSnapshot, normalizeFormalExamSettings, parseFormalExamTypes,
-  pickPoolCandidates, plannedStartText, poolEligible, publishReadiness, validateExamSettings,
-  type ExamSettingsInput, type PoolCandidate,
+  parseFrozenPoolItems, pickPoolCandidates, plannedStartText, poolEligible, publishReadiness, validateExamSettings,
+  type ExamSettingsInput, type FrozenPoolSnapshot, type PoolCandidate,
 } from '@/lib/online-exam-builder';
 import { getSetting } from '@/lib/settings';
 import { finalizeExamOpenAttempts } from '@/lib/online-exam-attempt-engine';
-import type { AnswerKey, ExamType } from '@/lib/online-exam-types';
+import type { AnswerKey, ExamType, QuestionSnapshot } from '@/lib/online-exam-types';
 
 type Ok<T = Record<string, unknown>> = { ok: true } & T;
 type Result<T = Record<string, unknown>> = Ok<T> | { ok: false; error: string };
@@ -357,6 +357,13 @@ export async function deleteSectionAction(id: number): Promise<Result> {
 export async function addExamQuestionsAction(examId: number, questionIds: number[]): Promise<Result<{ added: number }>> {
   try {
     const user = await requireRole(ALLOWED);
+    // سیاست امنیتی سؤال‌ها: مدیر/کارشناس متن بانک استاد را نمی‌بیند و نباید بتواند
+    // با شناسهٔ حدس‌زده‌شده سؤالِ بانک خصوصی استاد دیگر را به آزمون بی‌افزاید (IDOR).
+    if (isPrivileged(user)) {
+      return { ok: false, error: 'افزودن سؤال بانک فقط توسط استاد و از بانک خودش امکان‌پذیر است (سیاست امنیتی سؤال‌ها).' };
+    }
+    const staff = await getStaffByUser(user.id);
+    if (!staff) return { ok: false, error: 'پروندهٔ استاد پیدا نشد.' };
     const exam = await loadExamForUser(user, examId);
     assertEditable(exam.status);
     const examUniversityId = await resolveExamUniversityId(exam);
@@ -367,12 +374,13 @@ export async function addExamQuestionsAction(examId: number, questionIds: number
       .from(question_bank_items)
       .where(and(
         inArray(question_bank_items.id, ids),
+        eq(question_bank_items.ownerStaffId, staff.id),
         ne(question_bank_items.status, 'RETIRED'),
         examUniversityId != null
           ? or(eq(question_bank_items.universityId, examUniversityId), isNull(question_bank_items.universityId))
           : undefined,
       ));
-    if (items.length === 0) return { ok: false, error: 'سؤال معتبری پیدا نشد.' };
+    if (items.length === 0) return { ok: false, error: 'سؤال معتبری در بانک شما پیدا نشد.' };
 
     const existing = await db.select({ questionId: online_exam_questions.questionId })
       .from(online_exam_questions)
@@ -567,7 +575,7 @@ export async function savePoolRuleAction(examId: number, input: {
     };
 
     if (input.id) {
-      await db.update(online_exam_pool_rules).set(values)
+      await db.update(online_exam_pool_rules).set({ ...values, frozenPoolJson: null })
         .where(and(eq(online_exam_pool_rules.id, input.id), eq(online_exam_pool_rules.examId, examId)));
       revalidatePath(`/admin/online-exams/${examId}`);
       return { ok: true, id: input.id };
@@ -608,16 +616,17 @@ type ExamTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 async function materializeAndValidateExam(
   tx: ExamTx,
   exam: { id: number; startAt: Date | null; endAt: Date | null; durationMinutes: number },
-  ctx: { targetTotalScore: number; examUniversityId: number | null },
+  ctx: { targetTotalScore: number; examUniversityId: number | null; poolOwnerStaffId: number | null },
 ): Promise<{ questions: number; totalScore: number }> {
   const examId = exam.id;
   const pools = await tx.select().from(online_exam_pool_rules).where(eq(online_exam_pool_rules.examId, examId));
 
-  // ۱) پاک‌کردن سؤال‌های استخریِ قبلی (انتشار مجدد پس از لغو / تأیید)
+  // ۱) پاک‌کردن سؤال‌های استخریِ قبلی (انتشار مجدد پس از لغو)
   await tx.delete(online_exam_questions)
     .where(and(eq(online_exam_questions.examId, examId), sql`${online_exam_questions.poolGroupId} is not null`));
 
-  // ۲) بررسی کفایت استخرها (همهٔ حالت‌ها) و ماده‌سازی استخرهای FIXED
+  // ۲) بررسی کفایت استخرها و ماده‌سازی FIXED — فقط از بانکِ استادِ مالکِ آزمون
+  // (هرگز از بانک خصوصی همکاران؛ بدون مالک معتبر = بدون کاندیدا)
   const candidates: PoolCandidate[] = await tx.select({
     id: question_bank_items.id,
     type: question_bank_items.type,
@@ -625,6 +634,7 @@ async function materializeAndValidateExam(
     topicTags: question_bank_items.topicTags,
     courseId: question_bank_items.courseId,
   }).from(question_bank_items).where(and(
+    eq(question_bank_items.ownerStaffId, ctx.poolOwnerStaffId ?? -1),
     ne(question_bank_items.status, 'RETIRED'),
     ctx.examUniversityId != null
       ? or(eq(question_bank_items.universityId, ctx.examUniversityId), isNull(question_bank_items.universityId))
@@ -638,25 +648,37 @@ async function materializeAndValidateExam(
       .map(r => r.questionId)
       .filter((x): x is number => x != null),
   );
+  // اول استخرهای FIXED ماده‌سازی شوند تا استخرهای PER_STUDENT فقط سؤال‌های ثابتِ نهایی را مستثنی کنند
+  const orderedPools = [...pools].sort((a, b) =>
+    (a.drawMode === 'FIXED' ? 0 : 1) - (b.drawMode === 'FIXED' ? 0 : 1) || a.id - b.id);
+  const fixedUsedIds = new Set(usedIds);
   const deferredPools: { rule: { drawCount: number; scoreEach: number; tagFilter?: string | null }; eligibleCount: number }[] = [];
+  const deferredEligible = new Map<number, PoolCandidate[]>();
 
-  for (const p of pools) {
+  for (const p of orderedPools) {
     const rule = {
       tagFilter: p.tagFilter, typeFilter: p.typeFilter,
       difficultyMin: p.difficultyMin, difficultyMax: p.difficultyMax,
       drawCount: p.drawCount,
     };
-    const eligible = poolEligible(candidates, rule, usedIds);
-    if (eligible.length < p.drawCount) {
-      throw new Error(`قاعدهٔ «${p.tagFilter || 'بدون برچسب'}» فقط ${eligible.length} سؤال واجد شرایط دارد؛ ${p.drawCount} لازم است.`);
-    }
     if (p.drawMode !== 'FIXED') {
-      // قواعد «هر دانشجو جداگانه» هنگام شروع تلاش کشیده می‌شوند؛ بارم آن‌ها در کنترل آمادگی حساب شود.
+      // قواعد «هر دانشجو جداگانه»: مجموعهٔ واجدشرایط و snapshot آن‌ها منجمد می‌شود
+      // تا ویرایش بعدی بانک، آزمون منتشرشده را تغییر ندهد.
+      const eligible = poolEligible(candidates, rule, fixedUsedIds);
+      if (eligible.length < p.drawCount) {
+        throw new Error(`قاعدهٔ «${p.tagFilter || 'بدون برچسب'}» فقط ${eligible.length} سؤال واجد شرایط دارد؛ ${p.drawCount} لازم است.`);
+      }
       deferredPools.push({
         rule: { tagFilter: p.tagFilter, drawCount: p.drawCount, scoreEach: Number(p.scoreEach ?? 0) },
         eligibleCount: eligible.length,
       });
+      deferredEligible.set(p.id, eligible);
       continue;
+    }
+
+    const eligible = poolEligible(candidates, rule, usedIds);
+    if (eligible.length < p.drawCount) {
+      throw new Error(`قاعدهٔ «${p.tagFilter || 'بدون برچسب'}» فقط ${eligible.length} سؤال واجد شرایط دارد؛ ${p.drawCount} لازم است.`);
     }
 
     const picked = pickPoolCandidates(candidates, rule, `exam:${examId}:pool:${p.id}`, usedIds);
@@ -666,6 +688,7 @@ async function materializeAndValidateExam(
     for (const q of picked) {
       order++;
       usedIds.add(q.id);
+      fixedUsedIds.add(q.id);
       await tx.insert(online_exam_questions).values({
         examId,
         questionId: q.id,
@@ -676,14 +699,17 @@ async function materializeAndValidateExam(
     }
   }
 
-  // ۳) snapshot همهٔ سؤال‌ها
+  // ۳) snapshot همهٔ سؤال‌های ثابت + سؤال‌های منجمدشدهٔ استخرهای PER_STUDENT
   const rows = await tx.select().from(online_exam_questions).where(eq(online_exam_questions.examId, examId));
-  const qIds = rows.map(r => r.questionId).filter((x): x is number => x != null);
-  const items = qIds.length
-    ? await tx.select().from(question_bank_items).where(inArray(question_bank_items.id, qIds))
+  const allItemIds = [...new Set<number>([
+    ...rows.map(r => r.questionId).filter((x): x is number => x != null),
+    ...[...deferredEligible.values()].flat().map(c => c.id),
+  ])];
+  const items = allItemIds.length
+    ? await tx.select().from(question_bank_items).where(inArray(question_bank_items.id, allItemIds))
     : [];
-  const opts = qIds.length
-    ? await tx.select().from(question_bank_options).where(inArray(question_bank_options.questionId, qIds)).orderBy(asc(question_bank_options.order))
+  const opts = allItemIds.length
+    ? await tx.select().from(question_bank_options).where(inArray(question_bank_options.questionId, allItemIds)).orderBy(asc(question_bank_options.order))
     : [];
   const itemById = new Map(items.map(i => [i.id, i]));
   const optsByQ = new Map<number, typeof opts>();
@@ -692,19 +718,35 @@ async function materializeAndValidateExam(
     list.push(o);
     optsByQ.set(o.questionId, list);
   }
+  const snapshotOf = (id: number): QuestionSnapshot => {
+    const item = itemById.get(id);
+    if (!item) throw new Error('یکی از سؤال‌های آزمون در بانک پیدا نشد.');
+    return buildQuestionSnapshot(item, optsByQ.get(id) ?? []);
+  };
 
   let totalScore = 0;
   for (const r of rows) {
-    const item = r.questionId != null ? itemById.get(r.questionId) : null;
-    if (!item) throw new Error('یکی از سؤال‌های آزمون در بانک پیدا نشد.');
-    const snapshot = buildQuestionSnapshot(item, optsByQ.get(item.id) ?? []);
+    const snapshot = snapshotOf(r.questionId as number);
     await tx.update(online_exam_questions)
       .set({ snapshotJson: snapshot })
       .where(eq(online_exam_questions.id, r.id));
     totalScore += Number(r.score ?? 0);
     await tx.update(question_bank_items)
       .set({ usageCount: sql`${question_bank_items.usageCount} + 1`, lastUsedAt: new Date() })
-      .where(eq(question_bank_items.id, item.id));
+      .where(eq(question_bank_items.id, r.questionId as number));
+  }
+
+  // ذخیرهٔ استخر منجمد PER_STUDENT روی قاعدهٔ استخر
+  const nowIso = new Date().toISOString();
+  for (const [poolId, list] of deferredEligible) {
+    const frozen: FrozenPoolSnapshot = {
+      ownerStaffId: ctx.poolOwnerStaffId,
+      frozenAt: nowIso,
+      items: list.map(c => ({ ...c, snapshot: snapshotOf(c.id) })),
+    };
+    await tx.update(online_exam_pool_rules)
+      .set({ frozenPoolJson: frozen })
+      .where(eq(online_exam_pool_rules.id, poolId));
   }
 
   // ۴) آمادگی نهایی
@@ -720,6 +762,102 @@ async function materializeAndValidateExam(
   if (errors.length) throw new Error(errors.join(' '));
 
   return { questions: rows.length, totalScore };
+}
+
+/**
+ * اعتبارسنجی آزمون در انتظار تأیید «بدون» بازنویسی snapshot از بانک زنده.
+ *
+ * مسئلهٔ پیش‌تر: approveExamAction همان تابع انتشار را صدا می‌زد که سؤال‌های
+ * استخری FIXED را دوباره می‌ساخت و snapshot همهٔ سؤال‌ها را از بانکِ زندهٔ لحظهٔ
+ * تأیید بازنویسی می‌کرد — بنابراین نسخهٔ تغییرکردهٔ بانک پس از تأیید می‌نشست و
+ * usageCount هم دو بار شمرده می‌شد. اینجا فقط snapshotهای موجود و استخرهای
+ * منجمدشده اعتبارسنجی می‌شوند (و اگر آزمون قدیمیِ پیش از این اصلاح باشد، فقط
+ * استخر منجمدِ خالیِ آن یک‌بار ساخته می‌شود، بدون دست خوردن به snapshot ثابت‌ها).
+ */
+async function validateFrozenExam(
+  tx: ExamTx,
+  exam: { id: number; startAt: Date | null; endAt: Date | null; durationMinutes: number },
+  ctx: { targetTotalScore: number; examUniversityId: number | null; poolOwnerStaffId: number | null },
+): Promise<{ questions: number; totalScore: number }> {
+  const examId = exam.id;
+  const rows = await tx.select().from(online_exam_questions).where(eq(online_exam_questions.examId, examId));
+  for (const r of rows) {
+    if (!r.snapshotJson || typeof r.snapshotJson !== 'object') {
+      throw new Error('سنپ‌شات یکی از سؤال‌ها ساخته نشده است؛ آزمون را به پیش‌نویس برگردانید و دوباره ارسال کنید.');
+    }
+  }
+
+  const pools = await tx.select().from(online_exam_pool_rules).where(eq(online_exam_pool_rules.examId, examId));
+  const deferredPools: { rule: { drawCount: number; scoreEach: number; tagFilter?: string | null }; eligibleCount: number }[] = [];
+  const usedIds = new Set<number>(rows.map(r => r.questionId).filter((x): x is number => x != null));
+
+  // فقط در صورت نیاز (آزمون PENDING_APPROVAL ثبت‌شده پیش از مهاجرت) کاندیداهای بانک مالک خوانده می‌شوند
+  const needsFallback = pools.some(p => p.drawMode !== 'FIXED' && parseFrozenPoolItems(p.frozenPoolJson).length === 0);
+  const bankCandidates: PoolCandidate[] = needsFallback
+    ? await tx.select({
+      id: question_bank_items.id,
+      type: question_bank_items.type,
+      difficulty: question_bank_items.difficulty,
+      topicTags: question_bank_items.topicTags,
+      courseId: question_bank_items.courseId,
+    }).from(question_bank_items).where(and(
+      eq(question_bank_items.ownerStaffId, ctx.poolOwnerStaffId ?? -1),
+      ne(question_bank_items.status, 'RETIRED'),
+      ctx.examUniversityId != null
+        ? or(eq(question_bank_items.universityId, ctx.examUniversityId), isNull(question_bank_items.universityId))
+        : undefined,
+    ))
+    : [];
+
+  for (const p of pools) {
+    if (p.drawMode === 'FIXED') continue;
+    const frozenItems = parseFrozenPoolItems(p.frozenPoolJson);
+    if (frozenItems.length > 0) {
+      deferredPools.push({
+        rule: { tagFilter: p.tagFilter, drawCount: p.drawCount, scoreEach: Number(p.scoreEach ?? 0) },
+        eligibleCount: frozenItems.length,
+      });
+      continue;
+    }
+    const rule = {
+      tagFilter: p.tagFilter, typeFilter: p.typeFilter,
+      difficultyMin: p.difficultyMin, difficultyMax: p.difficultyMax,
+      drawCount: p.drawCount,
+    };
+    const eligible = poolEligible(bankCandidates, rule, usedIds);
+    if (eligible.length < p.drawCount) {
+      throw new Error(`قاعدهٔ «${p.tagFilter || 'بدون برچسب'}» فقط ${eligible.length} سؤال واجد شرایط در بانک استاد دارد؛ ${p.drawCount} لازم است.`);
+    }
+    deferredPools.push({
+      rule: { tagFilter: p.tagFilter, drawCount: p.drawCount, scoreEach: Number(p.scoreEach ?? 0) },
+      eligibleCount: eligible.length,
+    });
+    for (const c of eligible) usedIds.add(c.id);
+  }
+
+  const errors = publishReadiness({
+    questionsCount: rows.length,
+    totalScore: rows.reduce((s, r) => s + Number(r.score ?? 0), 0),
+    pools: deferredPools,
+    startAt: exam.startAt,
+    endAt: exam.endAt,
+    durationMinutes: exam.durationMinutes,
+    targetTotalScore: ctx.targetTotalScore,
+  });
+  if (errors.length) throw new Error(errors.join(' '));
+
+  return {
+    questions: rows.length,
+    totalScore: rows.reduce((s, r) => s + Number(r.score ?? 0), 0),
+  };
+}
+
+/** مالک بانکِ استخر برای انتشار/تأیید: استاد اصلی ارائه یا (برای استاد بازیگر) خودش. */
+async function resolvePoolOwnerForAction(
+  exam: { offeringId: number },
+  actorStaffId: number | null,
+): Promise<number | null> {
+  return (await resolveExamBankOwnerStaffId(exam)) ?? actorStaffId;
 }
 
 export async function publishExamAction(examId: number): Promise<Result<{ questions: number; totalScore: number; status: string }>> {
@@ -742,14 +880,18 @@ export async function publishExamAction(examId: number): Promise<Result<{ questi
     });
     if (windowError) return { ok: false, error: windowError };
 
+    const actorStaff = isPrivileged(user) ? null : await getStaffByUser(user.id);
+    const poolOwnerStaffId = await resolvePoolOwnerForAction(exam, actorStaff?.id ?? null);
+
     const result = await db.transaction(async (tx) => {
-      const out = await materializeAndValidateExam(tx, exam, { targetTotalScore, examUniversityId });
+      const out = await materializeAndValidateExam(tx, exam, { targetTotalScore, examUniversityId, poolOwnerStaffId });
       const needsApproval = exam.requireEduApproval === 1 && !isPrivileged(user);
       const nextStatus = needsApproval ? 'PENDING_APPROVAL' : 'PUBLISHED';
       await tx.update(online_exam_defs).set({
         status: nextStatus,
         publishedAt: needsApproval ? null : new Date(),
-        publishedByUserId: needsApproval ? null : user.id,
+        // ارسال‌کننده برای تأیید ثبت می‌شود و در تأیید مدیر بازنویسی نمی‌شود.
+        publishedByUserId: user.id,
         updatedAt: new Date(),
       }).where(eq(online_exam_defs.id, examId));
 
@@ -817,11 +959,16 @@ export async function approveExamAction(examId: number): Promise<Result> {
       formalTypes, maxDuration,
     });
     if (windowError) return { ok: false, error: windowError };
+    const poolOwnerStaffId = await resolvePoolOwnerForAction(exam, null);
     await db.transaction(async (tx) => {
-      // همان مسیر کامل انتشار: بازسازی snapshot استخرها/سؤال‌ها + publishReadiness قبل از تغییر وضعیت
-      const out = await materializeAndValidateExam(tx, exam, { targetTotalScore, examUniversityId });
+      // قفل ردیف آزمون تا لغو انتشار هم‌زمان با تأیید رقابت نکند
+      const [locked] = await tx.select({ status: online_exam_defs.status })
+        .from(online_exam_defs).where(eq(online_exam_defs.id, examId)).for('update').limit(1);
+      if (!locked || locked.status !== 'PENDING_APPROVAL') throw new Error('این آزمون دیگر در انتظار تأیید نیست.');
+      // انجماد تأیید: snapshot و استخر منجمدِ نسخهٔ استاد بازنویسی نمی‌شوند
+      const out = await validateFrozenExam(tx, exam, { targetTotalScore, examUniversityId, poolOwnerStaffId });
       await tx.update(online_exam_defs).set({
-        status: 'PUBLISHED', publishedAt: new Date(), publishedByUserId: user.id, updatedAt: new Date(),
+        status: 'PUBLISHED', publishedAt: new Date(), publishedByUserId: exam.publishedByUserId ?? user.id, updatedAt: new Date(),
       }).where(eq(online_exam_defs.id, examId));
       await auditChain(tx, user.id, 'ONLINE_EXAM_APPROVE', 'online_exam_defs', examId, {
         questions: out.questions, totalScore: out.totalScore,

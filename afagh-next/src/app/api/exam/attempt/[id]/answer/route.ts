@@ -4,7 +4,8 @@ import { assertCsrf } from '@/lib/security';
 import { checkRunAccess } from '@/lib/online-exam-proctor';
 import { saveAnswer } from '@/lib/online-exam-attempt-engine';
 import { z } from 'zod';
-import { parseJsonBody } from '@/lib/api-validation';
+import { parseJsonBody, readBodyWithLimit } from '@/lib/api-validation';
+import { rateLimit } from '@/lib/rateLimit';
 import { examError } from '../../../_lib';
 
 export const runtime = 'nodejs';
@@ -59,7 +60,20 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       return examError('VALIDATION', { message: 'شناسهٔ تلاش نامعتبر است.', nextStep: 'صفحهٔ آزمون را تازه‌سازی کنید.', code: 'VALIDATION', status: 400 });
     }
 
-    const raw = await req.text();
+    const rl = await rateLimit(`exam:answer:u${user.id}:a${attemptId}`, 600, 60);
+    if (!rl.ok) {
+      return NextResponse.json(
+        { ok: false, error: 'تعداد درخواست‌های ذخیره بیش از حد مجاز است؛ ذخیرهٔ خودکار به‌زودی ادامه می‌یابد.', retryAfterSec: rl.retryAfterSec },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } },
+      );
+    }
+
+    // متن خام برای امضای SEB با سقف سخت بایت خوانده می‌شود تا پیش از مصرف حافظه محدود شود.
+    const rawRes = await readBodyWithLimit(req, 256 * 1024);
+    if (!rawRes.ok) {
+      return NextResponse.json({ ok: false, error: rawRes.error }, { status: rawRes.status });
+    }
+    const raw = rawRes.buffer.toString('utf8');
     const access = await checkRunAccess(user.id, attemptId, { headers: req.headers, url: req.url, body: raw });
     if (!access.ok) {
       return examError(access.error, { message: access.error || 'دسترسی به این آزمون مجاز نیست.', nextStep: 'شرایط دسترسی آزمون را بررسی کنید یا با مراقب/استاد تماس بگیرید.', status: access.status }, { reason: (access as any).reason });
@@ -68,6 +82,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     // متن خام برای امضای SEB خوانده شد؛ اعتبارسنجی JSON/schema روی همان متن بدون مصرف دوبارهٔ بدنه.
     const parsed = await parseJsonBody(req, attemptAnswerBodySchema, {
       rawText: raw,
+      maxBytes: 256 * 1024,
       message: 'ساختار درخواست ذخیرهٔ پاسخ معتبر نیست.',
     });
     if (!parsed.ok) return parsed.response;
@@ -85,7 +100,10 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       },
     );
     if (!r.ok) {
-      return NextResponse.json({ ...r, error: (r as any).error || 'ذخیرهٔ پاسخ انجام نشد.', nextStep: (r as any).nextStep || 'دوباره تلاش کنید. اگر مشکل ادامه داشت با مراقب تماس بگیرید.' }, { status: 400 });
+      return NextResponse.json(
+        { ...r, error: (r as any).error || 'ذخیرهٔ پاسخ انجام نشد.', nextStep: (r as any).nextStep || 'دوباره تلاش کنید. اگر مشکل ادامه داشت با مراقب تماس بگیرید.' },
+        { status: r.code === 'STALE_ANSWER' ? 409 : 400 },
+      );
     }
     return NextResponse.json(r, { status: 200 });
   } catch (e) {

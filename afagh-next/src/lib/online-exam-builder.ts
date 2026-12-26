@@ -299,6 +299,47 @@ export interface PoolRuleInput {
   drawMode?: 'FIXED' | 'PER_STUDENT';
 }
 
+/** یک سؤال واجد شرایطِ استخر که در لحظهٔ انتشار با snapshot خودش منجمد شده است. */
+export interface FrozenPoolItem {
+  id: number;
+  type: string;
+  difficulty: number | null;
+  topicTags: string | null;
+  courseId: number | null;
+  snapshot: QuestionSnapshot;
+}
+
+export interface FrozenPoolSnapshot {
+  ownerStaffId: number | null;
+  frozenAt: string;
+  items: FrozenPoolItem[];
+}
+
+/**
+ * خواندن امن `frozenPoolJson` از DB — ساختار نامعتبر ⇒ آرایهٔ خالی (نه throw در میان آزمون).
+ */
+export function parseFrozenPoolItems(raw: unknown): FrozenPoolItem[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const list = (raw as { items?: unknown }).items;
+  if (!Array.isArray(list)) return [];
+  const out: FrozenPoolItem[] = [];
+  for (const x of list) {
+    if (!x || typeof x !== 'object') continue;
+    const o = x as Partial<FrozenPoolItem>;
+    if (typeof o.id !== 'number' || !Number.isInteger(o.id) || o.id <= 0) continue;
+    if (typeof o.type !== 'string' || !o.snapshot || typeof o.snapshot !== 'object') continue;
+    out.push({
+      id: o.id,
+      type: o.type,
+      difficulty: typeof o.difficulty === 'number' ? o.difficulty : null,
+      topicTags: typeof o.topicTags === 'string' ? o.topicTags : null,
+      courseId: typeof o.courseId === 'number' ? o.courseId : null,
+      snapshot: o.snapshot as QuestionSnapshot,
+    });
+  }
+  return out;
+}
+
 const tagsOf = (s: string | null | undefined): string[] =>
   (s ?? '').split(/[,،]/).map(x => x.trim().toLowerCase()).filter(Boolean);
 

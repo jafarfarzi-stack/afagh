@@ -404,6 +404,14 @@ export async function chargeTermTuition(
   termId: number,
   opts?: { includeFixed?: boolean },
 ): Promise<{ charged: number; totalTuition: number }> {
+  // وضعیت مرخصی/انصراف: فرمولِ تعریف‌شده در پنل مالی، تک‌منبعِ صدور فاکتور است.
+  // (پیش از محاسبهٔ عادی، چون ترم مرخصی/انصراف معمولاً درس ثبت‌شده ندارد...)
+  const { resolveSpecialTermCharge, chargeLeaveWithdrawalTuition } = await import('./leave-tuition-charge');
+  if (await resolveSpecialTermCharge(studentId, termId)) {
+    const special = await chargeLeaveWithdrawalTuition(studentId, termId);
+    return { charged: special.charged, totalTuition: special.totalTuition };
+  }
+
   const t = await computeTermTuition(studentId, termId, opts);
   // 🔒 منفی هرگز بی‌صدا صفر نمی‌شود: هشدار می‌ماند تا علت (تخفیف/پوششِ بیش‌ازحد) بررسی شود.
   if (t.totalTuition < 0) {

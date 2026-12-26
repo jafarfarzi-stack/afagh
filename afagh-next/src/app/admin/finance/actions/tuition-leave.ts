@@ -4,6 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth';
 import { saveSettings } from '@/lib/settings';
 import { parseLeaveRule, parseWithdrawalRules, type LeaveRule, type WithdrawalRule } from '@/lib/leave-tuition';
+import { chargeLeaveWithdrawalTuition, resolveSpecialTermCharge } from '@/lib/leave-tuition-charge';
+import { getSessionUser } from '@/lib/auth';
+import { assertServerActionOrigin, requireStudentScope } from '@/lib/security';
+import { requireStudentUni } from './shared';
 
 const FINANCE = ['ADMIN', 'FINANCE_EXPERT', 'FINANCE'];
 
@@ -35,5 +39,85 @@ export async function saveLeaveWithdrawalRulesAction(input: {
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : 'ذخیرهٔ قاعدهٔ مرخصی/انصراف ناموفق بود.' };
+  }
+}
+
+/**
+ * پیش‌نمایشِ فاکتور مرخصی/انصراف — بدون نوشتن در دفتر مالی.
+ * کارشناس پیش از صدور، مبلغ و فرمول را می‌بیند.
+ */
+export async function previewSpecialTermChargeAction(input: {
+  studentId: number;
+  termId: number;
+}): Promise<{
+  ok: boolean;
+  error?: string;
+  preview?: {
+    kind: 'LEAVE' | 'WITHDRAWAL';
+    statusTitle: string;
+    formula: string;
+    fixed: number;
+    variable: number;
+    total: number;
+    units?: { theory: number; practical: number; general: number };
+  } | null;
+}> {
+  try {
+    await requireRole(FINANCE);
+    const og = await assertServerActionOrigin();
+    if (!og.ok) return { ok: false, error: og.error };
+    const sc = await requireStudentScope(input.studentId);
+    if (!sc.ok) return { ok: false, error: sc.error };
+    const su = await requireStudentUni(input.studentId);
+    if (!su.ok) return { ok: false, error: su.error };
+
+    const special = await resolveSpecialTermCharge(input.studentId, input.termId);
+    if (!special) return { ok: true, preview: null };
+    return {
+      ok: true,
+      preview: {
+        kind: special.kind,
+        statusTitle: special.statusTitle,
+        formula: special.charge.formula,
+        fixed: special.charge.fixed,
+        variable: special.charge.variable,
+        total: special.charge.total,
+        units: special.units,
+      },
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'خطا در پیش‌نمایش فاکتور.' };
+  }
+}
+
+/**
+ * صدور واقعی فاکتور شهریهٔ مرخصی/انصراف در دفتر مالی (`TUITION_CHARGE`).
+ * همان اکشنی است که کارشناس مالی از صفحهٔ پروندهٔ دانشجو می‌زند.
+ */
+export async function chargeSpecialTermTuitionAction(input: {
+  studentId: number;
+  termId: number;
+}): Promise<{ ok: boolean; error?: string; amount?: number; formula?: string; statusTitle?: string }> {
+  try {
+    await requireRole(FINANCE);
+    const og = await assertServerActionOrigin();
+    if (!og.ok) return { ok: false, error: og.error };
+    const sc = await requireStudentScope(input.studentId);
+    if (!sc.ok) return { ok: false, error: sc.error };
+    const su = await requireStudentUni(input.studentId);
+    if (!su.ok) return { ok: false, error: su.error };
+
+    const user = await getSessionUser();
+    const res = await chargeLeaveWithdrawalTuition(input.studentId, input.termId, user?.id ?? null);
+    revalidatePath('/admin/finance/student/' + input.studentId);
+    revalidatePath('/admin/finance/desk');
+    return {
+      ok: true,
+      amount: res.charged,
+      formula: res.special.charge.formula,
+      statusTitle: res.special.statusTitle,
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'خطا در صدور فاکتور.' };
   }
 }

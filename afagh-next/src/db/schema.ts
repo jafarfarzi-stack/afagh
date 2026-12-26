@@ -5040,6 +5040,8 @@ export const online_exam_pool_rules = pgTable('online_exam_pool_rules', {
   drawCount: integer('drawCount').notNull(),
   scoreEach: numeric('scoreEach', { precision: 6, scale: 2 }).notNull().default('1'),
   drawMode: varchar('drawMode', { length: 20 }).notNull().default('PER_STUDENT'),
+  /** استخر بستهٔ PER_STUDENT که هنگام انتشار از بانک مالک منجمد می‌شود (شناسه + فراداده + snapshot). */
+  frozenPoolJson: jsonb('frozenPoolJson'),
 }, (t) => [
   index('idx_oepr_exam').on(t.examId, t.sectionId),
 ]);
@@ -5113,6 +5115,8 @@ export const online_exam_attempt_questions = pgTable('online_exam_attempt_questi
   renderOptionsJson: jsonb('renderOptionsJson'),
   answerJson: jsonb('answerJson'),
   answerUpdatedAt: timestamp('answerUpdatedAt', { withTimezone: true }),
+  /** شمارهٔ توالی یکنواخت پاسخ برای جلوگیری از بازنویسی نسخهٔ کهنه در سطح DB. */
+  answerSeq: integer('answerSeq').notNull().default(0),
   autoScore: numeric('autoScore', { precision: 6, scale: 2 }),
   manualScore: numeric('manualScore', { precision: 6, scale: 2 }),
   finalScore: numeric('finalScore', { precision: 6, scale: 2 }),

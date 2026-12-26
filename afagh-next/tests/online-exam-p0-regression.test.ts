@@ -32,8 +32,10 @@ ok('ورودی میلادی قدیمی هم سازگار است', (plannedStartT
 console.log('\n۲) انجماد آزمون در انتظار تأیید و یکی شدن انتشار/تأیید');
 ok('فقط DRAFT قابل ویرایش است', isExamEditableStatus('DRAFT') && !isExamEditableStatus('PENDING_APPROVAL') && !isExamEditableStatus('PUBLISHED'));
 const actions = read('src/app/admin/online-exams/actions.ts');
-ok('publishExamAction و approveExamAction هر دو هستهٔ مشترک snapshot/اعتبارسنجی را صدا می‌زنند',
-  (actions.match(/materializeAndValidateExam\(tx, exam,/g) ?? []).length === 2);
+ok('publishExamAction ماده‌سازی و انجماد snapshot را انجام می‌دهد',
+  (actions.match(/materializeAndValidateExam\(tx, exam,/g) ?? []).length === 1);
+ok('approveExamAction snapshotهای منجمد را بدون بازنویسی از بانک زنده اعتبارسنجی می‌کند',
+  /validateFrozenExam\(tx, exam,/.test(actions) && !/materializeAndValidateExam/.test(actions.split('export async function approveExamAction')[1]?.split('export async function closeExamAction')[0] ?? ''));
 ok('کلاینت سازنده فقط در DRAFT قابل ویرایش است',
   /const editable = exam\.status === 'DRAFT';/.test(read('src/app/admin/online-exams/[id]/ExamBuilderClient.tsx')));
 

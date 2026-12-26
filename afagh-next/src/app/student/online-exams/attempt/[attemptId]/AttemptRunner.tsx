@@ -32,7 +32,7 @@ type ApiState = {
   serverNow: string; remainingMs: number; graceEndsMs: number;
   questions: Q[];
   answers: Record<number, StudentAnswer>;
-  answerMeta: Record<number, { updatedAt: string | null }>;
+  answerMeta: Record<number, { updatedAt: string | null; seq?: number }>;
   resultVisible: boolean;
 };
 type DoneResult = { status: string; resultVisible: boolean; score: number | null; maxScore: number | null; percentage: number | null; passed: boolean | null; level: LevelView; needsManual: boolean };
@@ -95,7 +95,9 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
   const seqRef = useRef<Record<number, number>>({});
   const atsRef = useRef<Record<number, string>>({});
   const skewRef = useRef(0);
-  const deadlineRef = useRef<number>(0);
+  /** deadline مبنای ساعت یکنواخت مرورگر (performance.now) — مقاوم در برابر دست‌کاری ساعت سیستم و پشتیبانی از تمدید مراقب. */
+  const deadlineMonoRef = useRef<number>(0);
+  const flushPromiseRef = useRef<Promise<boolean> | null>(null);
   const submittingRef = useRef(false);
   const statusRef = useRef<string>('');
   // P2-E4 (منع): بافر محلی پاسخ‌ها فقط برای آزمون‌های بدون نظارت (level=NONE)
@@ -119,39 +121,82 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
     } catch { /* ignore */ }
   }, [lsKey]);
 
-  const flush = useCallback(async (): Promise<boolean> => {
-    const ids = [...dirtyRef.current];
-    if (ids.length === 0 || statusRef.current !== 'IN_PROGRESS') return true;
-    setSaving(true);
+  const syncDeadline = useCallback((remainingMs: number) => {
+    const safe = Math.max(0, Number(remainingMs) || 0);
+    deadlineMonoRef.current = performance.now() + safe;
+    setRemaining(safe);
+  }, []);
+
+  const runFlush = useCallback(async (): Promise<boolean> => {
     let okAll = true;
-    for (const id of ids) {
-      try {
-        const res = await fetch(`/api/exam/attempt/${attemptId}/answer`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            attemptQuestionId: id,
-            answer: answersRef.current[id] ?? { kind: 'NONE' },
-            // P1-E2: شمارهٔ توالی + زمان اقدام (ساعت سرور) برای حل تعارض سؤالبهسؤال
-            seq: seqRef.current[id] ?? 0,
-            actionAt: atsRef.current[id],
-          }),
-        });
-        const d = await res.json();
-        if (d.ok) { dirtyRef.current.delete(id); setSavedAt(d.savedAt); }
-        else if (d.code === 'STALE_ANSWER') {
-          // نسخهٔ سرور تازهتر است — از صف خارج میشود تا پخش مجدد بازنویسی نکند
-          dirtyRef.current.delete(id);
-          setToast('پاسخ محلی این سؤال کهنه بود؛ نسخهٔ ذخیره‌شدهٔ سرور حفظ شد.');
-        }
-        else { okAll = false; setToast((d.error ?? 'ذخیرهٔ پاسخ انجام نشد.') + (d.nextStep ? ` ${d.nextStep}` : '')); }
-      } catch { okAll = false; }
+    // چند گذر کوتاه تا پاسخ‌هایی که حین ارسال بستهٔ قبلی ویرایش شده‌اند هم بروند
+    for (let pass = 0; pass < 3; pass++) {
+      const ids = [...dirtyRef.current];
+      if (ids.length === 0 || statusRef.current !== 'IN_PROGRESS') break;
+      setSaving(true);
+      let passFailed = false;
+      await Promise.all(ids.map(async (id) => {
+        const sentSeq = seqRef.current[id] ?? 0;
+        const sentAnswer = answersRef.current[id] ?? { kind: 'NONE' };
+        try {
+          const res = await fetch(`/api/exam/attempt/${attemptId}/answer`, {
+            method: 'PATCH',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              attemptQuestionId: id,
+              answer: sentAnswer,
+              seq: sentSeq,
+              actionAt: atsRef.current[id],
+            }),
+          });
+          if (res.status === 429) {
+            // سقف نرخ: بدون توست مزاحم، در تیک بعدی دوباره ارسال می‌شود
+            okAll = false; passFailed = true;
+            return;
+          }
+          const d = await res.json();
+          if (d.ok) {
+            if (typeof d.remainingMs === 'number') syncDeadline(d.remainingMs);
+            // فقط اگر کاربر حین پرواز درخواست ویرایش تازه نکرده، از صف کثیف خارج شود
+            if ((seqRef.current[id] ?? 0) === sentSeq) {
+              dirtyRef.current.delete(id);
+              setSavedAt(d.savedAt);
+            }
+          } else if (d.code === 'STALE_ANSWER') {
+            const currentSeq = seqRef.current[id] ?? 0;
+            seqRef.current[id] = Math.max(currentSeq, Number(d.serverSeq ?? 0));
+            // اگر حین پرواز ویرایش محلی تازه‌تری رخ نداده، UI هم به نسخهٔ معتبر سرور هماهنگ شود
+            if (currentSeq === sentSeq) {
+              answersRef.current = { ...answersRef.current, [id]: (d.serverAnswer as StudentAnswer | null) ?? { kind: 'NONE' } };
+              setAnswers(answersRef.current);
+              dirtyRef.current.delete(id);
+            }
+            setToast('نسخهٔ تازه‌تر سرور برای این سؤال حفظ شد.');
+          } else if (d.code === 'ATTEMPT_CLOSED') {
+            dirtyRef.current.delete(id);
+            okAll = false; passFailed = true;
+          } else {
+            okAll = false; passFailed = true;
+            setToast((d.error ?? 'ذخیرهٔ پاسخ انجام نشد.') + (d.nextStep ? ` ${d.nextStep}` : ''));
+          }
+        } catch { okAll = false; passFailed = true; }
+      }));
+      setDirtyCount(dirtyRef.current.size);
+      persistLocal();
+      if (dirtyRef.current.size === 0 || passFailed) break;
     }
     setSaving(false);
-    setDirtyCount(dirtyRef.current.size);
-    persistLocal();
-    return okAll;
-  }, [attemptId, persistLocal]);
+    return okAll && dirtyRef.current.size === 0;
+  }, [attemptId, persistLocal, syncDeadline]);
+
+  /** قفل تک‌پروازی: فراخوانی‌های هم‌زمان flush (تیک دوره‌ای، تعویض سؤال، خروج و submit) یکدیگر را بازنویسی نمی‌کنند. */
+  const flush = useCallback(async (): Promise<boolean> => {
+    if (flushPromiseRef.current) return flushPromiseRef.current;
+    const p = runFlush().finally(() => { flushPromiseRef.current = null; });
+    flushPromiseRef.current = p;
+    return p;
+  }, [runFlush]);
 
   // بارگذاری اولیه
   useEffect(() => {
@@ -162,8 +207,8 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
         if (!d.ok) { setLoadErr(d.error ?? 'تلاش پیدا نشد.'); return; }
         setData(d);
         statusRef.current = d.attempt.status;
-        deadlineRef.current = Date.now() + d.remainingMs;
-        setRemaining(d.remainingMs);
+        deadlineMonoRef.current = performance.now() + Math.max(0, Number(d.remainingMs) || 0);
+        setRemaining(Math.max(0, Number(d.remainingMs) || 0));
         // P1-E2: انحراف ساعت کلاینت نسبت به سرور — زمان اقدام با ساعت سرور ثبت میشود
         skewRef.current = new Date(d.serverNow).getTime() - Date.now();
         // P2-E4: فقط آزمون بدون نظارت بافر محلی دارد؛ بافرِ کهنهٔ آزمون
@@ -175,6 +220,9 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
 
         const ans: Record<number, StudentAnswer> = { ...d.answers };
         const dirty = new Set<number>();
+        for (const q of d.questions as Q[]) {
+          seqRef.current[q.id] = Number(d.answerMeta?.[q.id]?.seq ?? 0);
+        }
         try {
           const local = JSON.parse(localStorage.getItem(lsKey) ?? 'null') as {
             answers?: Record<number, StudentAnswer>;
@@ -182,19 +230,20 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
             ats?: Record<number, string>;
           } | null;
           if (localBufferAllowedRef.current && local?.answers) {
-            for (const q of d.questions) {
+            for (const q of d.questions as Q[]) {
               const server = d.answers[q.id];
               const loc = local.answers[q.id];
               const serverAt = d.answerMeta?.[q.id]?.updatedAt ?? null;
               const localAt = local.ats?.[q.id] ?? null;
-              // P1-E2: پاسخ محلی فقط وقتی بر سرور میچربد که سرور خالی باشد
-              // یا زمان اقدام محلی بیش از ۱۰ ثانیه تازهتر از آخرین ذخیرهٔ سرور باشد
-              const localNewer = !isAnswerEmpty(loc) && !!localAt
-                && (!serverAt || new Date(localAt).getTime() > new Date(serverAt).getTime() + 10_000);
+              // پاسخ محلی فقط وقتی بر سرور می‌چربد که سرور خالی باشد یا seq محلی
+              // از seq ذخیره‌شدهٔ سرور جلوتر باشد و زمان آن کهنه نباشد.
+              const localSeq = local.seqs?.[q.id] ?? 0;
+              const serverSeq = d.answerMeta?.[q.id]?.seq ?? 0;
+              const localNewer = !isAnswerEmpty(loc) && localSeq > serverSeq;
               if ((isAnswerEmpty(server) || localNewer) && !isAnswerEmpty(loc)) {
                 ans[q.id] = loc;
                 dirty.add(q.id);
-                if (local.seqs?.[q.id]) seqRef.current[q.id] = local.seqs[q.id];
+                seqRef.current[q.id] = Math.max(seqRef.current[q.id], localSeq);
                 if (localAt) atsRef.current[q.id] = localAt;
               }
             }
@@ -211,11 +260,11 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
     void load();
   }, [attemptId, lsKey]);
 
-  // تایمر + ارسال خودکار
+  // تایمر + ارسال خودکار (ساعت یکنواخت performance.now — تغییر ساعت ویندوز تایمر را عقب نمی‌اندازد)
   useEffect(() => {
     const t = setInterval(() => {
-      if (deadlineRef.current <= 0) return;
-      const rem = deadlineRef.current - Date.now();
+      if (deadlineMonoRef.current <= 0) return;
+      const rem = deadlineMonoRef.current - performance.now();
       setRemaining(Math.max(0, rem));
       if (rem <= 0 && statusRef.current === 'IN_PROGRESS' && !submittingRef.current) {
         void doSubmit('TIMEOUT');
@@ -236,7 +285,13 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
   useEffect(() => {
     const ping = async () => {
       if (statusRef.current !== 'IN_PROGRESS') return;
-      try { await fetch(`/api/exam/attempt/${attemptId}/heartbeat`, { method: 'POST' }); } catch { /* نوبت بعد */ }
+      try {
+        const res = await fetch(`/api/exam/attempt/${attemptId}/heartbeat`, { method: 'POST' });
+        if (!res.ok) return;
+        const d = await res.json();
+        // اگر مراقب زمان اضافه کرده باشد، تایمر کلاینت در نخستین ضربان هماهنگ می‌شود
+        if (d?.ok && typeof d.remainingMs === 'number') syncDeadline(d.remainingMs);
+      } catch { /* نوبت بعد */ }
     };
     void ping();
     // 🚀 فاز ۶: ضربان ۴۰ ثانیه — پنجرهٔ حضور سرور ۶۰ ثانیه است (حاشیهٔ ۱.۵×).
@@ -244,7 +299,7 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
     //    بدون هیچ تغییر رفتاری قابل مشاهده برای دانشجو.
     const t = setInterval(() => { void ping(); }, 40_000);
     return () => clearInterval(t);
-  }, [attemptId]);
+  }, [attemptId, syncDeadline]);
 
   // رخداد جابه‌جایی تب — خودِ رخداد را ExamGuard می‌فرستد؛ این‌جا فقط ذخیرهٔ فوری
   useEffect(() => {
@@ -279,7 +334,14 @@ const [sebBypassConfirm, setSebBypassConfirm] = useState(false);
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      await flush();
+      const flushed = await flush();
+      // ارسال دستی با پاسخ ذخیره‌نشده انجام نمی‌شود تا پاسخ آخرین لحظه از دست نرود
+      if (reason === 'MANUAL' && (!flushed || dirtyRef.current.size > 0)) {
+        const msg = 'برخی پاسخ‌های شما هنوز روی سرور ذخیره نشده‌اند؛ ارسال متوقف شد تا پاسخ‌ها از دست نروند. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.';
+        setToast(msg);
+        setSubmitFail(p => ({ attempts: (p?.attempts ?? 0) + 1, message: msg }));
+        return;
+      }
       const res = await fetch(`/api/exam/attempt/${attemptId}/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
