@@ -977,6 +977,9 @@ table td {
     box-sizing: border-box !important;
   }
   .prof-week-print .prof-week-card > div { background: transparent !important; color: #000000 !important; border-color: #000 !important; width: 100% !important; }
+  /* بخش‌های صرفاً صفحه‌نمایشی کارت کلاس در چاپ پنهان‌اند (نسخهٔ چاپیِ .prof-print-inner جای آن‌هاست).
+     عمداً با کلاس اختصاصی است نه print:hidden تا پاک‌سازیِ کلونِ استودیو چاپ آن‌ها را حذف نکند و پیش‌نمایش خالی نماند. */
+  .prof-week-screen { display: none !important; }
   .prof-week-print .prof-print-inner {
     display: flex !important;
     flex-direction: column !important;

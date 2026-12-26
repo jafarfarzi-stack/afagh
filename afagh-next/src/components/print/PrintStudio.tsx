@@ -190,9 +190,9 @@ export default function PrintStudio({
           </button>
         </div>
 
-        {/* ناوبری صفحه */}
-        <div className="flex shrink-0 items-center gap-0.5" aria-label="ناوبری صفحه‌ها">
-          <button type="button" onClick={() => goToPage(1)} disabled={currentPage <= 1} aria-label="صفحه اول" title="صفحه اول" className={toolBtn}><span aria-hidden="true">⏮</span></button>
+        {/* ناوبری صفحه — در عرض‌های کم دکمه‌های اول/آخر پنهان می‌شوند تا نوار بیرون نزند */}
+        <div className="flex min-w-0 items-center gap-0.5" aria-label="ناوبری صفحه‌ها">
+          <button type="button" onClick={() => goToPage(1)} disabled={currentPage <= 1} aria-label="صفحه اول" title="صفحه اول" className={`${toolBtn} hidden min-[560px]:inline-flex`}><span aria-hidden="true">⏮</span></button>
           <button type="button" onClick={() => goToPage(currentPage - 1)} disabled={currentPage <= 1} aria-label="صفحه قبلی" title="صفحه قبلی" className={toolBtn}><span aria-hidden="true">◀</span></button>
           <input
             value={pageInput}
@@ -205,11 +205,11 @@ export default function PrintStudio({
             }}
             inputMode="numeric"
             aria-label="شماره صفحه"
-            className="h-9 w-14 rounded-md bg-white/10 px-1 text-center text-xs font-bold text-white outline-none focus:ring-2 focus:ring-white/70"
+            className="h-9 w-10 rounded-md bg-white/10 px-1 text-center text-xs font-bold text-white outline-none focus:ring-2 focus:ring-white/70 min-[560px]:w-14"
           />
-          <span className="px-1 text-xs text-white/80">از {fa(pages)}</span>
+          <span className="hidden px-1 text-xs whitespace-nowrap text-white/80 min-[560px]:inline">از {fa(pages)}</span>
           <button type="button" onClick={() => goToPage(currentPage + 1)} disabled={currentPage >= pages} aria-label="صفحه بعدی" title="صفحه بعدی" className={toolBtn}><span aria-hidden="true">▶</span></button>
-          <button type="button" onClick={() => goToPage(pages)} disabled={currentPage >= pages} aria-label="صفحه آخر" title="صفحه آخر" className={toolBtn}><span aria-hidden="true">⏭</span></button>
+          <button type="button" onClick={() => goToPage(pages)} disabled={currentPage >= pages} aria-label="صفحه آخر" title="صفحه آخر" className={`${toolBtn} hidden min-[560px]:inline-flex`}><span aria-hidden="true">⏭</span></button>
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
@@ -238,7 +238,7 @@ export default function PrintStudio({
               else setZoomMode(Number(v) / 100);
             }}
             aria-label="مقیاس نمایش"
-            className="h-9 rounded-md bg-white/10 px-1 text-xs font-bold text-white outline-none focus:ring-2 focus:ring-white/70 [&>option]:text-slate-900"
+            className="hidden h-9 rounded-md bg-white/10 px-1 text-xs font-bold text-white outline-none focus:ring-2 focus:ring-white/70 md:block [&>option]:text-slate-900"
           >
             <option value="fit-width">برازش عرض</option>
             <option value="fit-page">برازش صفحه</option>
@@ -251,7 +251,7 @@ export default function PrintStudio({
             {typeof zoomMode === 'number' && <option value="custom">{fa(Math.round(zoomMode * 100))}٪</option>}
           </select>
           <button type="button" onClick={() => setZoomMode(z => Math.min(3, (typeof z === 'number' ? z : scale) + 0.25))} aria-label="بزرگ‌نمایی" title="بزرگ‌نمایی" className={toolBtn}><span aria-hidden="true" className="text-base">＋</span></button>
-          <button type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? 'خروج از تمام‌صفحه' : 'تمام‌صفحه'} title={isFullscreen ? 'خروج از تمام‌صفحه' : 'تمام‌صفحه'} className={toolBtn}>
+          <button type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? 'خروج از تمام‌صفحه' : 'تمام‌صفحه'} title={isFullscreen ? 'خروج از تمام‌صفحه' : 'تمام‌صفحه'} className={`${toolBtn} hidden min-[560px]:inline-flex`}>
             <span aria-hidden="true" className="text-base">{isFullscreen ? '🗗' : '⛶'}</span>
           </button>
         </div>

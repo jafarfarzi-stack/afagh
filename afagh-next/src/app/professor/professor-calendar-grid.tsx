@@ -150,44 +150,44 @@ function ProfessorCalendarCard({
             </>
           )}
         </div>
-        <div className="prof-week-title print:hidden font-extrabold text-2xs text-slate-900 leading-5 truncate" title={e.title}>
+        <div className="prof-week-title prof-week-screen font-extrabold text-2xs text-slate-900 leading-5 truncate" title={e.title}>
           {e.title}
         </div>
-        <div className="prof-week-code print:hidden font-mono text-3xs font-bold text-indigo-900 whitespace-nowrap truncate" title={showCode ? `${e.code} · گروه ${professorCalendarEntryGroup(e)}` : `گروه ${professorCalendarEntryGroup(e)}`}>
+        <div className="prof-week-code prof-week-screen font-mono text-3xs font-bold text-indigo-900 whitespace-nowrap truncate" title={showCode ? `${e.code} · گروه ${professorCalendarEntryGroup(e)}` : `گروه ${professorCalendarEntryGroup(e)}`}>
           {showCode ? `${e.code} · ` : ''}گروه {professorCalendarEntryGroup(e)}{e.enrolledCount != null ? ` · 👥 ${faNum(e.enrolledCount)}${e.capacity != null ? `/${faNum(e.capacity)}` : ''}` : ''}
         </div>
         {showTime ? (
-          <div className="prof-week-essential print:hidden text-3xs font-mono font-bold text-slate-600 whitespace-nowrap">
+          <div className="prof-week-essential prof-week-screen text-3xs font-mono font-bold text-slate-600 whitespace-nowrap">
             {professorCalendarEntryTime(e)}
           </div>
         ) : null}
         <div
-          className="prof-week-essential print:hidden text-3xs font-bold text-slate-700 whitespace-nowrap truncate"
+          className="prof-week-essential prof-week-screen text-3xs font-bold text-slate-700 whitespace-nowrap truncate"
           title={placeTitle}
         >
           {byPlace}{placeMode === 'room' && e.buildingName ? <span className="prof-week-detail"> · {e.buildingName}</span> : null}
         </div>
         {e.merged && (
-          <div className="prof-week-badge print:hidden mt-0.5 inline-block px-1.5 py-0.5 rounded bg-teal-100 text-teal-950 font-bold border border-teal-300 text-3xs whitespace-nowrap">
+          <div className="prof-week-badge prof-week-screen mt-0.5 inline-block px-1.5 py-0.5 rounded bg-teal-100 text-teal-950 font-bold border border-teal-300 text-3xs whitespace-nowrap">
             
             <span aria-hidden="true">🔗</span> کلاس ادغامی
           </div>
         )}
         {e.professorName && !hideProfessorPill ? (
           <div
-            className="prof-week-detail print:hidden mt-0.5 px-1 py-0.5 rounded bg-slate-100 text-slate-800 text-3xs font-bold border border-slate-200 leading-4 truncate"
+            className="prof-week-detail prof-week-screen mt-0.5 px-1 py-0.5 rounded bg-slate-100 text-slate-800 text-3xs font-bold border border-slate-200 leading-4 truncate"
             title={`استاد: ${e.professorName}`}
           >
             استاد: {e.professorName}
           </div>
         ) : null}
         {e.isCoTaught && (
-          <div className="prof-week-detail print:hidden mt-0.5 px-1 py-0.5 rounded bg-purple-100 text-purple-900 text-3xs font-bold border border-purple-200 leading-4 truncate" title={e.coPartnerName ? `مشترک · ${e.coPartnerName}` : 'مشترک'}>
+          <div className="prof-week-detail prof-week-screen mt-0.5 px-1 py-0.5 rounded bg-purple-100 text-purple-900 text-3xs font-bold border border-purple-200 leading-4 truncate" title={e.coPartnerName ? `مشترک · ${e.coPartnerName}` : 'مشترک'}>
             
             <span aria-hidden="true">👥</span> مشترک{e.coPartnerName ? ` · ${e.coPartnerName}` : ''}
           </div>
         )}
-        <div className="print:hidden flex items-center justify-between gap-1 text-3xs pt-0.5 mt-0.5 border-t border-slate-200/60">
+        <div className="prof-week-screen flex items-center justify-between gap-1 text-3xs pt-0.5 mt-0.5 border-t border-slate-200/60">
           <span className="prof-week-detail font-bold text-slate-600 whitespace-nowrap">
             {e.enrolledCount != null ? `👥 ${faNum(e.enrolledCount)}/${faNum(e.capacity)}` : <><span aria-hidden="true">{"👥"}</span></>}
           </span>
