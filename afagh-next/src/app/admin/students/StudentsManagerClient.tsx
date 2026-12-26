@@ -1587,12 +1587,21 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  className="w-full max-w-md min-h-[44px] bg-slate-50 border border-slate-300 rounded px-3 py-1.5 text-xs"
  />
  <div className="flex items-center gap-2">
- <select value={staffTypeFilter} onChange={e => { setStaffTypeFilter(e.target.value); setStaffVisible(100); }} className="min-h-[44px] bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs">
+ {/* فیلتر سمت به‌صورت منوی جمع‌شونده — فقط وقتی لازم است باز می‌شود تا ردیف کنترل‌ها جا نگیرد */}
+ <details className="relative">
+ <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 rounded bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 [&::-webkit-details-marker]:hidden">
+ فیلتر سمت‌ها: {{ ALL: 'همه', EDU: 'استاد / هیئت علمی', ADMIN: 'کارشناس / اداری', OTHER: 'سایر سمت‌ها' }[staffTypeFilter] ?? 'همه'}
+ <span aria-hidden="true">▾</span>
+ </summary>
+ <div className="absolute inset-inline-start-0 top-full z-30 mt-1 min-w-[190px] rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+ <select value={staffTypeFilter} onChange={e => { setStaffTypeFilter(e.target.value); setStaffVisible(100); }} className="min-h-[44px] w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs" aria-label="فیلتر بر اساس سمت">
  <option value="ALL">همهٔ سمت‌ها</option>
  <option value="EDU">استاد / هیئت علمی</option>
  <option value="ADMIN">کارشناس / اداری</option>
  <option value="OTHER">سایر سمت‌ها</option>
  </select>
+ </div>
+ </details>
  <button
  onClick={() => { setCsf({ nc: '', fn: '', ln: '', father: '', bcn: '', gender: '', mobile: '', email: '', code: '', type: '' }); setCreateStaffMsg(''); setCreateStaffOpen(true); }}
  className="min-h-[44px] px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold whitespace-nowrap"
