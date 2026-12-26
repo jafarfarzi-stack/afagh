@@ -898,10 +898,13 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
    // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [staffQuery, staffLoading, filteredStaff.length]);
 
- // بازگشت از جست‌وجوی دانشجویان (پارامترهای URL) هم جدول نتیجه را به دید می‌آورد
+ // هر تغییر فیلتر/جست‌وجوی دانشجویان (چیپ وضعیت، مقطع، فیلتر ستون، جست‌وجو) جدول نتیجه را به دید می‌آورد
  useEffect(() => {
-   const sp = new URLSearchParams(window.location.search);
-   const hasQuery = ['q', 'f_name', 'f_code', 'f_major', 'f_year'].some(k => (sp.get(k) ?? '').trim() !== '');
+   const hasQuery = Boolean(
+     (pg?.q ?? '').trim() || (pg?.f_name ?? '').trim() || (pg?.f_code ?? '').trim() ||
+     (pg?.f_major ?? '').trim() || (pg?.f_year ?? '').trim() ||
+     (pg?.status && pg.status !== 'ALL') || (pg?.degree && pg.degree !== '0'),
+   );
    if (!hasQuery) return;
    const el = studentsTableWrapRef.current;
    if (!el) return;
@@ -909,7 +912,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
    if (r.top > window.innerHeight * 0.55) {
      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
    }
- }, []);
+ }, [pg]);
 
  return (
  <div className="space-y-4 font-sans text-xs text-slate-900">
