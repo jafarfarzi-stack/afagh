@@ -1,12 +1,12 @@
 // ══════════════════════════════════════════════════════════════════════
 //  آفاق ERP — کالبد Drizzle/PostgreSQL — نگاشت ۱:۱ از کالبد فاز صفر + تکمیلی‌ها
 //  شمارش واقعی (اندازه‌گیری‌شده در 2026-12-24):
-//    • همین فایل (schema.ts): 259 جدول pgTable
+//    • همین فایل (schema.ts): 260 جدول pgTable
 //    • 8 قطعهٔ schema-*.ts (schema-council, discipline, dorm, enrollment-approvals,
 //      payroll-plus, timecontrol, warnings, welfare): 25 جدول pgTable
-//    • مجموع جداول Drizzle: 284 جدول (نام‌های جدول یکتا؛ schema.ts این قطعه‌ها را
+//    • مجموع جداول Drizzle: 285 جدول (نام‌های جدول یکتا؛ schema.ts این قطعه‌ها را
 //      re-export نمی‌کند، ولی drizzle.config.ts هر دو را در schema دارد)
-//    • patches.sql: 9 دستور CREATE TABLE (هر 9 مورد هم‌پوشان با همین 284 جدول) و
+//    • patches.sql: 9 دستور CREATE TABLE (هر 9 مورد هم‌پوشان با همین 285 جدول) و
 //      121 دستور ALTER TABLE برای افزودن ستون/قیدهای تکمیلی؛ بنابراین جدولِ
 //      «فقط-در-patches» وجود ندارد (اما document_verify_codes و
 //      student_course_tuition_overrides فعلاً CREATE TABLE در drizzle/*.sql یا

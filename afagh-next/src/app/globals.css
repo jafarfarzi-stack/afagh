@@ -566,7 +566,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
      هدر، آن را از ابتدا به‌اندازهٔ ارتفاع هدر جابه‌جا و روی ردیف اول می‌انداخت
      (ردیف اول زیر سرستون قایم می‌شد). این ظرف عمودی اسکرول نمی‌شود، پس top:0
      سرستون را سر جای طبیعی‌اش نگه می‌دارد. */
-  body div.overflow-x-auto table.dt-head[class] > thead > tr > th {
+  body div.overflow-x-auto:has(> table[class*="min-w-"]) table.dt-head[class] > thead > tr > th {
     top: 0;
   }
 }
