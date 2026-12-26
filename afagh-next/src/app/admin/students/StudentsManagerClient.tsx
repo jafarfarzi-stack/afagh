@@ -903,7 +903,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
    const hasQuery = Boolean(
      (pg?.q ?? '').trim() || (pg?.f_name ?? '').trim() || (pg?.f_code ?? '').trim() ||
      (pg?.f_major ?? '').trim() || (pg?.f_year ?? '').trim() ||
-     (pg?.status && pg.status !== 'ALL') || (pg?.degree && pg.degree !== '0'),
+     (pg?.status && pg.status !== 'ALL') || Number(pg?.degree ?? 0) !== 0,
    );
    if (!hasQuery) return;
    const el = studentsTableWrapRef.current;
