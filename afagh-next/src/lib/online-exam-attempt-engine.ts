@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { randomUUID, createHash } from 'node:crypto';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   course_offerings, courses,
@@ -13,11 +13,13 @@ import { getStudentByUser } from '@/lib/auth';
 import {
   examStudentLabel, examSubmittedText, examSystemUrl, gradeFinalizedText,
 } from '@/lib/exam-notification-templates';
-import { resolveExamUniversityId, universityMismatch } from '@/lib/online-exam-access';
+import { resolveExamBankOwnerStaffId, resolveExamUniversityId, universityMismatch } from '@/lib/online-exam-access';
 import { computeExamWindow, remainingMs, shuffleWithSeed, isReviewVisible, reviewPhaseOf } from '@/lib/online-exam-core';
 import { gradeAttempt, gradeQuestion } from '@/lib/online-exam-grading';
 import { asLevelResult, resolveLevel } from '@/lib/online-exam-levels';
-import { buildQuestionSnapshot, pickPoolCandidates, type PoolCandidate } from '@/lib/online-exam-builder';
+import {
+  buildQuestionSnapshot, parseFrozenPoolItems, pickPoolCandidates, type PoolCandidate,
+} from '@/lib/online-exam-builder';
 import {
   buildRenderMap, isResultVisible, isValidAnswerShape, resolveMatchAnswer, sanitizeQuestion,
   type RenderMap, type StudentQuestion,
@@ -26,8 +28,11 @@ import {
   deriveExamKeys, generateQuitPassword, hashKey, looksLikeSeb, quitPasswordHash,
 } from '@/lib/online-exam-seb';
 import {
-  integrityScore, normalizeEventType, resolveRunPolicy, severityFor, type RunPolicy,
+  integrityScore, prepareClientEventBatch, resolveRunPolicy, severityFor, type RunPolicy,
 } from '@/lib/online-exam-integrity';
+import {
+  EXAM_ENROLL_STATUSES, isEarlyStudentTimeout, normalizeAnswerSeq,
+} from '@/lib/online-exam-wave1-policy';
 import { auditChain } from '@/lib/audit-chain';
 import { notifyUserMultichannel } from '@/lib/messaging';
 import { isExamAcceptingAttempts } from '@/lib/online-exam-status';
@@ -108,11 +113,12 @@ export async function startAttempt(
       from "enrollments" en
       join "online_exam_offerings" eo on eo."offeringId" = en."offeringId"
       where eo."examId" = ${examId} and en."studentId" = ${student.id}
+        and en."status" in (${sql.join(EXAM_ENROLL_STATUSES.map(s => sql`${s}`), sql`, `)})
       order by en.id
       limit 1
     `);
   const enr = (enrRes.rows as { id: number }[])[0];
-  if (!enr) return { ok: false, error: 'شما در این درس ثبت‌نام نشده‌اید.' };
+  if (!enr) return { ok: false, error: 'ثبت‌نام فعالی برای شما در این درس یافت نشد (حذف‌شده یا لیست انتظار مجاز نیست).' };
 
   // ⏰ خاتمهٔ تنبل تلاش‌های سررسیدشدهٔ خود دانشجو پیش از شمارش سهمیه/ایجاد تلاش نو
   await finalizeExpiredAttempts({ studentId: student.id, limit: 20 }).catch(() => { /* شروع نباید به‌خاطر خاتمه بشکند */ });
@@ -202,30 +208,61 @@ export async function startAttempt(
         .where(and(eq(online_exam_pool_rules.examId, examId), eq(online_exam_pool_rules.drawMode, 'PER_STUDENT')));
 
       if (poolRules.length) {
-        const candidates: PoolCandidate[] = await tx.select({
-          id: question_bank_items.id,
-          type: question_bank_items.type,
-          difficulty: question_bank_items.difficulty,
-          topicTags: question_bank_items.topicTags,
-          courseId: question_bank_items.courseId,
-        }).from(question_bank_items).where(
-          and(
-            sql`${question_bank_items.status} <> 'RETIRED'`,
-            examUniversityId != null
-              ? sql`(${question_bank_items.universityId} = ${examUniversityId} or ${question_bank_items.universityId} is null)`
-              : undefined,
-          ),
-        );
+        // استخرهایی که در انتشار منجمد شده‌اند فقط از مجموعه و snapshot همان لحظه
+        // قرعه‌کشی می‌شوند. برای آزمون‌های منتشرشده پیش از این اصلاح (fallback)،
+        // فقط بانکِ استادِ مالکِ ارائه (نه کل بانک) کوئری می‌شود.
+        const poolOwnerStaffId = await resolveExamBankOwnerStaffId(exam).catch(() => null);
+        let legacyCandidates: PoolCandidate[] | null = null;
 
         for (const p of poolRules) {
-          const picked = pickPoolCandidates(candidates, {
+          const rule = {
             tagFilter: p.tagFilter, typeFilter: p.typeFilter,
             difficultyMin: p.difficultyMin, difficultyMax: p.difficultyMax,
             drawCount: p.drawCount,
-          }, `${seed}:pool:${p.id}`, usedBankIds);
+          };
+          const drawSeed = `${seed}:pool:${p.id}`;
+          const frozenItems = parseFrozenPoolItems(p.frozenPoolJson);
+          if (frozenItems.length > 0) {
+            const picked = pickPoolCandidates(frozenItems, rule, drawSeed, usedBankIds);
+            if (picked.length < p.drawCount) {
+              throw new Error(`استخر منجمد آزمون به اندازهٔ کافی سؤال واجد شرایط ندارد (${picked.length}/${p.drawCount}).`);
+            }
+            picked.forEach(q => usedBankIds.add(q.id));
+            const frozenById = new Map(frozenItems.map(f => [f.id, f]));
+            for (const q of picked) {
+              const item = frozenById.get(q.id);
+              if (!item) continue;
+              built.push({
+                examQuestionId: null,
+                questionId: item.id,
+                score: Number(p.scoreEach ?? 0),
+                snapshot: item.snapshot,
+              });
+            }
+            continue;
+          }
 
+          if (!legacyCandidates) {
+            legacyCandidates = await tx.select({
+              id: question_bank_items.id,
+              type: question_bank_items.type,
+              difficulty: question_bank_items.difficulty,
+              topicTags: question_bank_items.topicTags,
+              courseId: question_bank_items.courseId,
+            }).from(question_bank_items).where(
+              and(
+                eq(question_bank_items.ownerStaffId, poolOwnerStaffId ?? -1),
+                ne(question_bank_items.status, 'RETIRED'),
+                examUniversityId != null
+                  ? sql`(${question_bank_items.universityId} = ${examUniversityId} or ${question_bank_items.universityId} is null)`
+                  : undefined,
+              ),
+            );
+          }
+
+          const picked = pickPoolCandidates(legacyCandidates, rule, drawSeed, usedBankIds);
           if (picked.length < p.drawCount) {
-            throw new Error(`استخر آزمون به اندازهٔ کافی سؤال واجد شرایط ندارد (${picked.length}/${p.drawCount}).`);
+            throw new Error(`استخر آزمون به اندازهٔ کافی سؤال واجد شرایط در بانک استاد ندارد (${picked.length}/${p.drawCount}).`);
           }
           picked.forEach(q => usedBankIds.add(q.id));
 
@@ -243,7 +280,7 @@ export async function startAttempt(
 
           for (const q of picked) {
             const item = itemById.get(q.id);
-            if (!item) continue;
+            if (!item || item.ownerStaffId !== poolOwnerStaffId) continue;
             built.push({
               examQuestionId: null,
               questionId: item.id,
@@ -330,8 +367,8 @@ export interface AttemptState {
   graceEndsMs: number;
   questions: StudentQuestion[];
   answers: Record<number, StudentAnswer>;
-  /** P1-E2: زمان آخرین ذخیرهٔ سرور برای هر سؤال — کلاینت برای حل تعارض بافر محلی استفاده میکند. */
-  answerMeta: Record<number, { updatedAt: string | null }>;
+  /** P1-E2: زمان آخرین ذخیرهٔ سرور و seq ذخیره‌شده برای هر سؤال. */
+  answerMeta: Record<number, { updatedAt: string | null; seq: number }>;
   resultVisible: boolean;
 }
 
@@ -346,20 +383,32 @@ export interface AttemptState {
 export async function touchAttemptHeartbeat(
   userId: number,
   attemptId: number,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; serverNow: string; expiresAt: string; remainingMs: number }
+  | { ok: false; error: string }
+> {
   const student = await getStudentByUser(userId);
   if (!student) return { ok: false, error: 'پروندهٔ دانشجو پیدا نشد.' };
 
+  const now = new Date();
   const r = await db.update(online_exam_attempts)
-    .set({ lastHeartbeatAt: new Date() })
+    .set({ lastHeartbeatAt: now })
     .where(and(
       eq(online_exam_attempts.id, attemptId),
       eq(online_exam_attempts.studentId, student.id),
       eq(online_exam_attempts.status, 'IN_PROGRESS'),
     ))
-    .returning({ id: online_exam_attempts.id });
+    .returning({ id: online_exam_attempts.id, expiresAt: online_exam_attempts.expiresAt });
 
-  return r.length > 0 ? { ok: true } : { ok: false, error: 'این تلاش در حال اجرا نیست.' };
+  const row = r[0];
+  if (!row) return { ok: false, error: 'این تلاش در حال اجرا نیست.' };
+  // بازگرداندن زمان پایان به کلاینت تا تمدید زمانی مراقب بی‌درنگ روی تایمر دانشجو اثر بگذارد
+  return {
+    ok: true,
+    serverNow: now.toISOString(),
+    expiresAt: row.expiresAt.toISOString(),
+    remainingMs: Math.max(0, row.expiresAt.getTime() - now.getTime()),
+  };
 }
 
 export async function getAttemptState(
@@ -411,10 +460,13 @@ export async function getAttemptState(
   });
 
   const answers: Record<number, StudentAnswer> = {};
-  const answerMeta: Record<number, { updatedAt: string | null }> = {};
+  const answerMeta: Record<number, { updatedAt: string | null; seq: number }> = {};
   for (const aq of aqs) {
     if (aq.answerJson) answers[aq.id] = aq.answerJson as StudentAnswer;
-    answerMeta[aq.id] = { updatedAt: aq.answerUpdatedAt ? aq.answerUpdatedAt.toISOString() : null };
+    answerMeta[aq.id] = {
+      updatedAt: aq.answerUpdatedAt ? aq.answerUpdatedAt.toISOString() : null,
+      seq: Number(aq.answerSeq ?? 0),
+    };
   }
 
   const now = new Date();
@@ -502,8 +554,11 @@ export async function saveAnswer(
    *  رد میشود تا پخش مجدد بافر محلی پاسخ تازهٔ سرور را بازنویسی نکند. */
   clientMeta?: { seq?: number; actionAt?: string },
 ): Promise<
-  | { ok: true; savedAt: string; remainingMs: number; acceptedSeq: number | null }
-  | { ok: false; error: string; code?: string }
+  | { ok: true; savedAt: string; serverNow: string; expiresAt: string; remainingMs: number; acceptedSeq: number | null }
+  | {
+    ok: false; error: string; code?: string;
+    serverSeq?: number; serverAnswer?: unknown;
+  }
 > {
   try {
     let studentId: number;
@@ -542,12 +597,14 @@ export async function saveAnswer(
     if (answerText.length > 20_000) return { ok: false, error: 'پاسخ بیش از حد بزرگ است.' };
 
     const now = new Date();
+    const seqVal = normalizeAnswerSeq(clientMeta?.seq);
     const actionAtTs = clientMeta?.actionAt ?? null;
     // یک رفت‌وبرگشت: CTE دو UPDATE را در یک statement پارامتری اجرا میکند —
     // سؤالِ خارج از این تلاش هرگز تغییر نمیکند (شرط attemptId در هر دو).
-    // P1-E2: گارد نسخهٔ کهنه — اگر answerUpdatedAt سرور بیش از ۱۰ ثانیه (حاشیهٔ
-    // شبکه/ساعت) از actionAt کلاینت جلوتر باشد، نوشتن رد میشود.
-    // 🔒 قفل سری‌سازی روی ردیف تلاش (همان ردیفی که submitCore با .for('update') قفل می‌کند) +
+    // گارد نسخهٔ کهنه در سطح DB: وقتی کلاینت seq بفرستد، فقط نوشتاری که seq آن
+    // کمتر از answerSeq ذخیره‌شده نیست پذیرفته می‌شود (seq یکنواخت). اگر seq نباشد
+    // (کلاینت قدیمی)، گارد زمانی actionAt جایگزین می‌شود.
+    // قفل سری‌سازی روی ردیف تلاش (همان ردیفی که submitCore با .for('update') قفل می‌کند) +
     // شرط IN_PROGRESS داخل خودِ CTE: در PostgreSQL آپدیت CTE حتی وقتی UPDATE بیرونی ۰ ردیف دارد commit می‌شود،
     // پس بدون این قفل، تغییر پاسخ پس از submit (یا در رقابت هم‌زمان با submit) ممکن بود.
     const upd = await db.execute(sql`
@@ -560,13 +617,24 @@ export async function saveAnswer(
       ),
       aq_upd as (
         update "online_exam_attempt_questions" aq
-          set "answerJson" = ${answerText}::jsonb, "answerUpdatedAt" = ${now}::timestamptz
+          set "answerJson" = ${answerText}::jsonb, "answerUpdatedAt" = ${now}::timestamptz,
+              "answerSeq" = coalesce(${seqVal}::int, aq."answerSeq", 0)
           where aq."id" = ${attemptQuestionId} and aq."attemptId" = ${attemptId}
             and exists (select 1 from att_lock)
             and (
-              ${actionAtTs}::timestamptz is null
-              or aq."answerUpdatedAt" is null
-              or aq."answerUpdatedAt" <= ${actionAtTs}::timestamptz + interval '10 seconds'
+              (
+                ${seqVal}::int is not null
+                and coalesce(aq."answerSeq", 0) <= ${seqVal}::int
+              )
+              or
+              (
+                ${seqVal}::int is null
+                and (
+                  ${actionAtTs}::timestamptz is null
+                  or aq."answerUpdatedAt" is null
+                  or aq."answerUpdatedAt" <= ${actionAtTs}::timestamptz + interval '10 seconds'
+                )
+              )
             )
         returning 1 as ok
       )
@@ -582,24 +650,40 @@ export async function saveAnswer(
     if (updated === 0) {
       // تشخیص «تلاش بسته‌شده» از «نسخهٔ کهنه» و «سؤال ناموجود»
       const probeRes = await db.execute(sql`
-        select a."status" as "attemptStatus", aq."id" as "aqId"
+        select a."status" as "attemptStatus", aq."id" as "aqId",
+               aq."answerSeq" as "answerSeq", aq."answerJson" as "answerJson"
         from "online_exam_attempts" a
         left join "online_exam_attempt_questions" aq
           on aq."id" = ${attemptQuestionId} and aq."attemptId" = a."id"
         where a."id" = ${attemptId} and a."studentId" = ${studentId}
         limit 1
       `);
-      const probe = (probeRes.rows ?? [])[0] as { attemptStatus?: string; aqId?: number | null } | undefined;
+      const probe = (probeRes.rows ?? [])[0] as {
+        attemptStatus?: string; aqId?: number | null; answerSeq?: number | null; answerJson?: unknown;
+      } | undefined;
       if (probe?.attemptStatus && probe.attemptStatus !== 'IN_PROGRESS') {
         return { ok: false, error: 'این تلاش بسته شده است و دیگر قابل تغییر نیست.', code: 'ATTEMPT_CLOSED' };
       }
       if (probe?.aqId != null) {
-        return { ok: false, error: 'این پاسخ قدیمی‌تر از نسخهٔ ذخیره‌شدهٔ سرور است و نادیده گرفته شد.', code: 'STALE_ANSWER' };
+        return {
+          ok: false,
+          error: 'این پاسخ قدیمی‌تر از نسخهٔ ذخیره‌شدهٔ سرور است و نادیده گرفته شد.',
+          code: 'STALE_ANSWER',
+          serverSeq: Number(probe.answerSeq ?? 0),
+          serverAnswer: probe.answerJson ?? null,
+        };
       }
       return { ok: false, error: 'سؤال تلاش پیدا نشد.' };
     }
 
-    return { ok: true, savedAt: now.toISOString(), remainingMs: Math.max(0, expiresAt.getTime() - now.getTime()), acceptedSeq: clientMeta?.seq ?? null };
+    return {
+      ok: true,
+      savedAt: now.toISOString(),
+      serverNow: now.toISOString(),
+      expiresAt: expiresAt.toISOString(),
+      remainingMs: Math.max(0, expiresAt.getTime() - now.getTime()),
+      acceptedSeq: seqVal ?? clientMeta?.seq ?? null,
+    };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : 'ذخیرهٔ پاسخ ناموفق بود.' };
   }
@@ -675,6 +759,11 @@ async function submitCore(
         };
       }
 
+      // قفل سمت سرور: دانشجو نمی‌تواند با ادعای TIMEOUT، آزمون را ساعت‌ها زودتر ببندد.
+      if (isEarlyStudentTimeout(reason, actor.studentId, Date.now(), attempt.expiresAt.getTime())) {
+        return { ok: false as const, error: 'زمان آزمون هنوز به پایان نرسیده است؛ تا پایان تایمر می‌توانید به پاسخ‌دهی ادامه دهید.' };
+      }
+
       const aqs = await tx.select().from(online_exam_attempt_questions)
         .where(eq(online_exam_attempt_questions.attemptId, attemptId))
         .orderBy(asc(online_exam_attempt_questions.order));
@@ -733,7 +822,7 @@ async function submitCore(
 
       await tx.insert(online_exam_events).values({
         attemptId,
-        type: reason === 'TIMEOUT' || reason === 'FORCED' || reason === 'PROCTOR' ? 'FORCE_SUBMIT' : 'SUBMIT',
+        type: actor.studentId == null && reason !== 'MANUAL' ? 'FORCE_SUBMIT' : 'SUBMIT',
         severity: 'INFO',
         payloadJson: {
           reason, score: graded.score, max: graded.max, needsManual: graded.needsManual,
@@ -840,7 +929,9 @@ export async function submitAttempt(
 ): Promise<SubmitResult | { ok: false; error: string }> {
   const student = await getStudentByUser(userId);
   if (!student) return { ok: false, error: 'پروندهٔ دانشجو پیدا نشد.' };
-  return submitCore(attemptId, reason, { userId, studentId: student.id });
+  // دفاع در عمق: دانشجو هرگز نمی‌تواند دلیل ارسال مراقب (FORCED/PROCTOR) ثبت کند.
+  const safeReason: 'MANUAL' | 'TIMEOUT' = reason === 'TIMEOUT' ? 'TIMEOUT' : 'MANUAL';
+  return submitCore(attemptId, safeReason, { userId, studentId: student.id });
 }
 
 /**
@@ -1076,55 +1167,35 @@ export async function logEvents(
   userId: number,
   attemptId: number,
   events: { type: string; severity?: string; payload?: unknown }[],
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true; ignored?: boolean } | { ok: false; error: string }> {
   try {
     const student = await getStudentByUser(userId);
     if (!student) return { ok: false, error: 'پروندهٔ دانشجو پیدا نشد.' };
-    const [attempt] = await db.select({ id: online_exam_attempts.id, deviceHash: online_exam_attempts.deviceHash })
+    const [attempt] = await db.select({
+      id: online_exam_attempts.id,
+      status: online_exam_attempts.status,
+      deviceHash: online_exam_attempts.deviceHash,
+    })
       .from(online_exam_attempts)
       .where(and(eq(online_exam_attempts.id, attemptId), eq(online_exam_attempts.studentId, student.id)))
       .limit(1);
     if (!attempt) return { ok: false, error: 'تلاش پیدا نشد.' };
+    // تلاش بسته‌شده دیگر نباید رخداد جدید، ضربان یا امتیاز یکپارچگی را تغییر دهد.
+    // پاسخ ok (با ignored) تا صف تلاش مجدد کلاینت بیهوده تکرار نشود.
+    if (attempt.status !== 'IN_PROGRESS') return { ok: true, ignored: true };
 
-    // شدت را سرور تعیین می‌کند، نه کلاینت: کلاینت می‌تواند `INFO` بفرستد برای
-    // رخدادی که واقعاً HIGH است (تا امتیاز یکپارچگی را بالا نگه دارد). نوع هم
-    // نرمال می‌شود تا جدول با رشتهٔ دلخواه پر نشود.
-    const clean: {
-      attemptId: number; type: string; severity: string; payloadJson: unknown;
-    }[] = events
-      .filter(e => typeof e.type === 'string')
-      .slice(0, 20)
-      .map(e => {
-        const type = normalizeEventType(e.type);
-        return { attemptId, type, severity: severityFor(type), payloadJson: (e.payload ?? null) as unknown };
-      });
+    // فیلتر انواع مجاز کلاینت + سقف سخت ۲۰ ردیف در خروجی نهایی (حتی با DEVICE_CHANGE)
+    // و شدت تعیین‌شده توسط سرور + سقف حجم payload انجام می‌شود.
+    const prepared = prepareClientEventBatch(events, attemptId, attempt.deviceHash);
 
-    // ── قید دستگاه (سند §۷ «اشتراک حساب») ──
-    // هش دستگاه در payload رخداد می‌آید. اولین هش «قید» می‌شود؛ هش متفاوت
-    // رخداد DEVICE_CHANGE می‌سازد (بلوکه نمی‌کنیم — مرورگر عوض‌کردن جرم نیست؛
-    // تصمیم با مراقب است و رخداد مدرک می‌شود).
-    let boundDevice = attempt.deviceHash;
-    for (const e of events) {
-      const raw = (e.payload as { deviceHash?: unknown } | null | undefined)?.deviceHash;
-      if (typeof raw !== 'string') continue;
-      const hash = raw.trim().toLowerCase().slice(0, 64);
-      if (!/^[a-f0-9]{16,64}$/.test(hash)) continue;
-      if (!boundDevice) {
-        boundDevice = hash;
-        await db.update(online_exam_attempts).set({ deviceHash: hash })
-          .where(eq(online_exam_attempts.id, attemptId));
-        continue;
-      }
-      if (hash !== boundDevice) {
-        clean.push({
-          attemptId, type: 'DEVICE_CHANGE', severity: severityFor('DEVICE_CHANGE'),
-          payloadJson: { from: boundDevice.slice(0, 8), to: hash.slice(0, 8) },
-        });
-      }
+    if (prepared.deviceHashToBind) {
+      await db.update(online_exam_attempts)
+        .set({ deviceHash: prepared.deviceHashToBind })
+        .where(eq(online_exam_attempts.id, attemptId));
     }
 
-    if (clean.length) {
-      await db.insert(online_exam_events).values(clean as never);
+    if (prepared.rows.length) {
+      await db.insert(online_exam_events).values(prepared.rows as never);
       // امتیاز یکپارچگی همین‌جا تازه می‌شود تا داشبورد مراقب یک ستون ساده
       // بخواند و لازم نباشد برای هر دانشجو کل رخدادها را دوباره حساب کند.
       const typeRows = await db.select({ type: online_exam_events.type })
@@ -1231,6 +1302,7 @@ export async function listStudentExams(userId: number): Promise<StudentExamRow[]
       join "course_offerings" o3 on o3.id = en3."offeringId"
       join "courses" c2 on c2.id = o3."courseId"
       where en3."studentId" = ${student.id}
+        and en3."status" in ('REGISTERED', 'FINALIZED', 'PENDING_COUNCIL')
       order by en3.id
       limit 1
     ) so on true

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { course_offerings, courses, departments, online_exam_questions, question_bank_items, question_bank_options } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
 import { ALLOWED, isPrivileged, loadExamForUser, resolveExamUniversityId } from '@/lib/online-exam-access';
+import { isExamEditableStatus } from '@/lib/online-exam-status';
+import { readBodyWithLimit } from '@/lib/api-validation';
+import { guardedRateLimit } from '@/lib/rateLimit';
 import { assertCsrf } from '@/lib/security';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { auditChain } from '@/lib/audit-chain';
@@ -28,23 +31,35 @@ export async function POST(req: NextRequest) {
   try {
     const csrf = assertCsrf(req);
     if (csrf) return csrf;
-    const form = await req.formData();
 
+    // احراز و بررسی نقش پیش از خواندن بدنهٔ چندمگابایتی در حافظه
+    const user = await requireRole(ALLOWED);
     // 🔒 سیاست امنیتی سؤال‌ها: واردسازی سؤال فقط برای استاد است و سؤال‌های ساخته‌شده
     // متعلق به خودِ استاد ثبت می‌شوند — مدیر/کارشناس سؤال استاد را نمی‌سازد و نمی‌بیند.
-    const user = await requireRole(ALLOWED);
     if (isPrivileged(user)) {
       return NextResponse.json({ ok: false, error: 'واردسازی سؤال فقط برای استاد در دسترس است (سیاست امنیتی سؤال‌ها).' }, { status: 403 });
     }
     const staff = await getStaffByUser(user.id);
     if (!staff) return NextResponse.json({ ok: false, error: 'پروندهٔ استاد پیدا نشد.' }, { status: 400 });
+
+    const rl = await guardedRateLimit(`exam:import:u${user.id}`, 30, 60);
+    if (!rl.ok) return NextResponse.json({ ok: false, error: rl.error }, { status: 429 });
+    const rawBody = await readBodyWithLimit(req, MAX_BYTES + 512 * 1024);
+    if (!rawBody.ok) {
+      return NextResponse.json({ ok: false, error: rawBody.error }, { status: rawBody.status });
+    }
+    const form = await new Response(new Uint8Array(rawBody.buffer), {
+      headers: { 'content-type': req.headers.get('content-type') ?? '' },
+    }).formData();
+
     const ownerStaffId: number | null = staff.id;
     const examId = Number(form.get('examId') ?? '') || null;
     let exam: Awaited<ReturnType<typeof loadExamForUser>> | null = null;
     if (examId) {
       exam = await loadExamForUser(user, examId);
-      if (exam.status !== 'DRAFT' && exam.status !== 'PENDING_APPROVAL') {
-        return NextResponse.json({ ok: false, error: 'آزمون منتشرشده قابل ویرایش نیست.' }, { status: 400 });
+      // فقط DRAFT قابل ویرایش است — PENDING_APPROVAL نیز منجمد است و نباید از مسیر ایمپورت تغییر کند.
+      if (!isExamEditableStatus(exam.status)) {
+        return NextResponse.json({ ok: false, error: 'فقط آزمون در وضعیت پیش‌نویس قابل ویرایش است؛ آزمون در انتظار تأیید یا منتشرشده منجمد است.' }, { status: 400 });
       }
     }
 
@@ -163,12 +178,11 @@ export async function POST(req: NextRequest) {
     });
     const duplicateInFile = valid.length - deduped.length;
 
-    // تکرار نسبت به بانک موجود (در حالت آزمون: همان دانشگاه + آیتم‌های مشترک NULL)
-    const bankScope = exam
-      ? (universityId != null
-          ? or(eq(question_bank_items.universityId, universityId), isNull(question_bank_items.universityId))
-          : isNull(question_bank_items.universityId))
-      : (universityId ? eq(question_bank_items.universityId, universityId) : isNull(question_bank_items.universityId));
+    // تکرار فقط نسبت به بانکِ خودِ همین استاد (هرگز dedup نباید سؤال همکار دیگر را
+    // به جای ساخت سؤال خودی به آزمون استاد وصل کند).
+    const bankScope = universityId
+      ? or(eq(question_bank_items.universityId, universityId), isNull(question_bank_items.universityId))
+      : isNull(question_bank_items.universityId);
     const stems = deduped.map(q => q.stem);
     const existing = stems.length
       ? await db
@@ -176,6 +190,8 @@ export async function POST(req: NextRequest) {
         .from(question_bank_items)
         .where(and(
           bankScope,
+          eq(question_bank_items.ownerStaffId, staff.id),
+          ne(question_bank_items.status, 'RETIRED'),
           inArray(question_bank_items.stem, stems),
         ))
       : [];
@@ -270,7 +286,10 @@ export async function POST(req: NextRequest) {
           const scores = await tx
             .select({ id: question_bank_items.id, defaultScore: question_bank_items.defaultScore })
             .from(question_bank_items)
-            .where(inArray(question_bank_items.id, wantedIds));
+            .where(and(
+              inArray(question_bank_items.id, wantedIds),
+              eq(question_bank_items.ownerStaffId, staff.id),
+            ));
           const scoreById = new Map(scores.map(s => [s.id, String(s.defaultScore ?? 1)]));
           const [maxRow] = await tx
             .select({ max: sql<number>`coalesce(max(${online_exam_questions.order}), -1)` })
@@ -278,7 +297,7 @@ export async function POST(req: NextRequest) {
             .where(eq(online_exam_questions.examId, exam.id));
           let order = Number(maxRow?.max ?? -1);
           for (const id of wantedIds) {
-            if (have.has(id)) continue;
+            if (have.has(id) || !scoreById.has(id)) continue;
             order++;
             await tx.insert(online_exam_questions).values({
               examId: exam.id, questionId: id, order, score: scoreById.get(id) ?? '1',

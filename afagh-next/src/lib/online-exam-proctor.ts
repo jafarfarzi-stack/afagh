@@ -18,6 +18,8 @@ import {
   sebConfigFilename, verifySebRequest, type HeaderReader, type SebRequestBody,
 } from '@/lib/online-exam-seb';
 import { integrityScore, resolveRunPolicy, severityFor } from '@/lib/online-exam-integrity';
+import { getSetting } from '@/lib/settings';
+import { EXAM_ENROLL_STATUSES } from '@/lib/online-exam-wave1-policy';
 
 const fail = (e: unknown): { ok: false; error: string } => ({
   ok: false,
@@ -150,10 +152,13 @@ export async function checkRunAccess(
     .set({ sebMismatchCount: sql`${online_exam_attempts.sebMismatchCount} + 1` })
     .where(eq(online_exam_attempts.id, attemptId));
 
-  // نبود هدرهای مرورگر امن (موبایل/مرورگر عادی): اجازهٔ ادامه می‌دهیم ولی رخداد ثبت شد.
-  // عدم تطابق کلید/امضا یعنی مرورگر امن با پیکربندی نادرست ⇒ همچنان مسدود.
+  // نبود هدرهای مرورگر امن: پیش‌فرض سازگار (ثبت رخداد و ادامه، مناسب موبایل)؛
+  // اگر مدیر ONLINE_EXAM_STRICT_SEB_REQUIRED=1 را فعال کرده باشد مسدود می‌شود.
   if (verdict.reason === 'MISSING_HEADERS') {
-    return { ok: true, examId: attempt.examId, status: attempt.status, attemptExpiresAt: attempt.expiresAt, studentId: student.id };
+    const strictSeb = await getSetting('ONLINE_EXAM_STRICT_SEB_REQUIRED').catch(() => '0');
+    if (strictSeb !== '1') {
+      return { ok: true, examId: attempt.examId, status: attempt.status, attemptExpiresAt: attempt.expiresAt, studentId: student.id };
+    }
   }
   return { ok: false, status: 403, error: sebBlockMessage(verdict.reason), reason: verdict.reason };
 }
@@ -200,7 +205,10 @@ export async function checkStartAccess(
   if (verdict.ok) return { ok: true };
   // نبود هدرهای مرورگر امن (مثلاً موبایل/بدون اپ): اجازهٔ ادامه با ثبت رخداد سمت اجرا.
   // اما عدم تطابق کلید/درخواست (مرورگر امن با پیکربندی نادرست) همچنان مسدود می‌شود.
-  if (verdict.reason === 'MISSING_HEADERS') return { ok: true };
+  if (verdict.reason === 'MISSING_HEADERS') {
+    const strictSeb = await getSetting('ONLINE_EXAM_STRICT_SEB_REQUIRED').catch(() => '0');
+    if (strictSeb !== '1') return { ok: true };
+  }
   return { ok: false, status: 403, error: sebBlockMessage(verdict.reason), reason: verdict.reason };
 }
 
@@ -264,11 +272,13 @@ export async function issueSebConfig(
       return { ok: false, error: 'این آزمون قفل مرورگر ندارد؛ نیازی به فایل SEB نیست.' };
     }
 
-    // ثبت‌نام در یکی از ارائه‌های متصل به آزمون — بدون آن، فایل کانفیگ نباید صادر شود.
+    // ثبت‌نام فعال در یکی از ارائه‌های متصل به آزمون — حذف‌شده (DROPPED) و لیست
+    // انتظار (WAITLISTED) حق دریافت کانفیگ قفل مرورگر را ندارند.
     const enr = await db.execute(sql`
       select 1 from "enrollments" e
       join "online_exam_offerings" eo on eo."offeringId" = e."offeringId"
       where e."studentId" = ${student.id} and eo."examId" = ${examId}
+        and e."status" in (${sql.join(EXAM_ENROLL_STATUSES.map(s => sql`${s}`), sql`, `)})
       limit 1
     `);
     if ((enr.rows?.length ?? 0) === 0) return { ok: false, error: 'شما در این درس ثبت‌نام نشده‌اید.' };

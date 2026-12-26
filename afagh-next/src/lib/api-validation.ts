@@ -156,6 +156,50 @@ function invalidResponse(
   );
 }
 
+/**
+ * خواندن بدنهٔ خام با سقف سخت بایت — پیش از بارگذاری کل بدنه در حافظه.
+ *
+ * هم هدر `Content-Length` را پیش از خواندن بررسی می‌کند و هم جریان را چانک‌به‌چانک
+ * می‌خواند؛ به‌محض عبور از سقف (حتی با حذف/دروغِ Content-Length و chunked) خواندن
+ * را متوقف و جریان را لغو می‌کند.
+ */
+export async function readBodyWithLimit(
+  req: Request | NextRequest,
+  maxBytes: number,
+): Promise<{ ok: true; buffer: Buffer } | { ok: false; status: 413; error: string }> {
+  const tooLarge = () => ({
+    ok: false as const,
+    status: 413 as const,
+    error: 'حجم درخواست بیش از حد مجاز است.',
+  });
+  const contentLength = Number(req.headers?.get?.('content-length') ?? '');
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) return tooLarge();
+
+  const body = (req as Request).body;
+  if (!body) return { ok: true, buffer: Buffer.alloc(0) };
+
+  const reader = body.getReader();
+  const chunks: Buffer[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          return tooLarge();
+        }
+        chunks.push(Buffer.from(value));
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return { ok: true, buffer: Buffer.concat(chunks, total) };
+}
+
 function applyObjectMode<TSchema extends ZodType>(
   schema: TSchema,
   opts?: { unknownKeys?: 'strip' | 'passthrough' | 'strict'; strict?: boolean },

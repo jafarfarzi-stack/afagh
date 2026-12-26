@@ -12,7 +12,7 @@ import { ALLOWED, examContentLockedForPrivileged, isPrivileged, loadExamForUser,
 import { formatJalaliInput, parseFormalExamTypes, plannedStartText } from '@/lib/online-exam-builder';
 import { normalizeLevelCuts } from '@/lib/online-exam-levels';
 import { groupConsecutiveByCourse, isMergedOfferingKey } from '@/lib/online-exam-copy-core';
-import type { ReviewMatrix } from '@/lib/online-exam-types';
+import type { QuestionSnapshot, ReviewMatrix } from '@/lib/online-exam-types';
 import { copyExamFormAction, linkOfferingFormAction, listLinkTargetOfferings, unlinkOfferingFormAction } from '../actions';
 import ExamBuilderClient from './ExamBuilderClient';
 
@@ -359,20 +359,29 @@ export default async function ExamBuilderPage({ params, searchParams }: {
         levelCuts: normalizeLevelCuts(exam.levelCuts).slice().sort((a, b) => a.minPercent - b.minPercent),
       }}
       sections={sections.map(s => ({ id: s.id, title: s.title, timeLimitMinutes: s.timeLimitMinutes, order: s.order }))}
-      questions={questions.map(q => ({
-        id: q.id,
-        questionId: q.questionId,
-        sectionId: q.sectionId,
-        order: q.order,
-        score: Number(q.score ?? 0),
-        poolGroupId: q.poolGroupId,
-        type: contentLocked ? '🔒' : (q.type ?? '—'),
-        stem: contentLocked ? '' : (q.stem ?? '—'),
-        hasSnapshot: q.snapshotJson != null,
-        options: contentLocked || q.questionId == null ? [] : (optsByQ.get(q.questionId) ?? []).map(o => ({
-          label: o.label ?? '', body: o.body, isCorrect: o.isCorrect === 1,
-        })),
-      }))}
+      questions={questions.map(q => {
+        // اگر snapshot ساخته شده است، متن و گزینه‌ها از snapshot قفل‌شده نمایش داده
+        // می‌شوند نه از بانک زنده؛ تا سازنده با متن واقعیِ آزمونِ منتشرشده مواجه باشد.
+        const snap = (q.snapshotJson as QuestionSnapshot | null) ?? null;
+        return {
+          id: q.id,
+          questionId: q.questionId,
+          sectionId: q.sectionId,
+          order: q.order,
+          score: Number(q.score ?? 0),
+          poolGroupId: q.poolGroupId,
+          type: contentLocked ? '🔒' : (snap?.type ?? q.type ?? '—'),
+          stem: contentLocked ? '' : (snap?.stem ?? q.stem ?? '—'),
+          hasSnapshot: q.snapshotJson != null,
+          options: contentLocked
+            ? []
+            : snap?.options?.length
+              ? snap.options.map(o => ({ label: o.label ?? '', body: o.body, isCorrect: o.isCorrect === true }))
+              : (q.questionId == null ? [] : (optsByQ.get(q.questionId) ?? []).map(o => ({
+                label: o.label ?? '', body: o.body, isCorrect: o.isCorrect === 1,
+              }))),
+        };
+      })}
       pools={pools.map(p => ({
         id: p.id, tagFilter: p.tagFilter, typeFilter: p.typeFilter,
         difficultyMin: p.difficultyMin, difficultyMax: p.difficultyMax,

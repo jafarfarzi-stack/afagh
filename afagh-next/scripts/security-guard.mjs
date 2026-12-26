@@ -140,8 +140,16 @@ check('S06', 'انحصار مالکیت و محرمانگی بانک سؤالا�
   return [
     ...expectAll('src/app/admin/question-bank/page.tsx', ['isPrivileged(user)', 'redirect(', 'question_bank_items.ownerStaffId, staff.id']),
     ...expectAll('src/app/admin/question-bank/actions.ts', ['requireProfessorStaff', 'ownerStaffId']),
-    ...expectAll('src/app/api/admin/question-bank/import/route.ts', ['isPrivileged(user)', 'ownerStaffId: number | null = staff.id']),
+    ...expectAll('src/app/api/admin/question-bank/import/route.ts', ['isPrivileged(user)', 'ownerStaffId: number | null = staff.id', 'isExamEditableStatus(exam.status)']),
     ...expectAll('src/app/admin/online-exams/[id]/page.tsx', ['const bank = contentLocked || !staff ? []', 'eq(question_bank_items.ownerStaffId, staff.id)']),
+    // موج ۱: بستن IDOR افزودن سؤال و محدودسازی/انجماد استخر + عدم بازنویسی snapshot در تأیید
+    ...expectAll('src/app/admin/online-exams/actions.ts', [
+      'if (isPrivileged(user))',
+      'eq(question_bank_items.ownerStaffId, staff.id)',
+      'eq(question_bank_items.ownerStaffId, ctx.poolOwnerStaffId ?? -1)',
+      'frozenPoolJson: frozen',
+      'validateFrozenExam(tx, exam,',
+    ]),
   ];
 });
 
@@ -149,7 +157,14 @@ check('S06', 'انحصار مالکیت و محرمانگی بانک سؤالا�
 check('S07', 'قفل پاسخ، تکمیل خودکار و Cron امن تلاشها', () => {
   const scheduler = readRepo('deploy/scheduler.sh');
   return [
-    ...expectAll('src/lib/online-exam-attempt-engine.ts', ['for update', 'finalizeExpiredAttempts', 'finalizeExamOpenAttempts', "'IN_PROGRESS'"]),
+    ...expectAll('src/lib/online-exam-attempt-engine.ts', [
+      'for update', 'finalizeExpiredAttempts', 'finalizeExamOpenAttempts', "'IN_PROGRESS'",
+      'coalesce(aq."answerSeq", 0) <=', 'isEarlyStudentTimeout(', 'EXAM_ENROLL_STATUSES',
+      'prepareClientEventBatch(', 'parseFrozenPoolItems(p.frozenPoolJson)',
+    ]),
+    ...expectAll('src/lib/online-exam-integrity.ts', ['CLIENT_ALLOWED_EVENT_TYPES', 'MAX_CLIENT_EVENTS_PER_BATCH']),
+    ...expectAll('src/app/api/exam/attempt/[id]/events/route.ts', ['readBodyWithLimit(req', 'exam:events:u${user.id}:a${attemptId}']),
+    ...expectAll('src/app/api/exam/attempt/[id]/submit/route.ts', ['normalizeStudentSubmitReason']),
     ...expectAll('src/app/api/cron/online-exam-finalize/route.ts', ['ONLINE_EXAM_FINALIZE_CRON_SECRET']),
     ...(scheduler.includes('/api/cron/online-exam-finalize') ? [] : ['deploy/scheduler.sh فاقد فراخوان /api/cron/online-exam-finalize است']),
     ...expectAll('src/app/admin/online-exams/actions.ts', ['finalizeExamOpenAttempts']),

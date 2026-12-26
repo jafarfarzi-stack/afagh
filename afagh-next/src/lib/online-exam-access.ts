@@ -81,6 +81,20 @@ export async function resolveExamUniversityId(exam: {
 
 export { universityMismatch } from './online-exam-scope';
 
+/**
+ * استادِ مالکِ بانکِ استخرهای یک آزمون: استاد اصلیِ ارائهٔ مبنا (وگرنه null).
+ * استخرهای تصادفی فقط از بانک همین استاد کشیده می‌شوند — هرگز از سؤالات
+ * پیش‌نویس/خصوصی همکارانِ دیگر.
+ */
+export async function resolveExamBankOwnerStaffId(exam: { offeringId: number }): Promise<number | null> {
+  const [offering] = await db
+    .select({ professorId: course_offerings.professorId })
+    .from(course_offerings)
+    .where(eq(course_offerings.id, exam.offeringId))
+    .limit(1);
+  return offering?.professorId ?? null;
+}
+
 export { examContentLockedForPrivileged, examWindowEnded } from './online-exam-content-lock';
 
 /**
