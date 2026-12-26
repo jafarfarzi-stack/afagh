@@ -77,6 +77,15 @@ export default function PrintStudio({
     const clone = src.cloneNode(true) as HTMLElement;
     clone.querySelectorAll('button, input, select, textarea').forEach(el => el.remove());
     clone.querySelectorAll('[class*="print:hidden"]').forEach(el => el.remove());
+    // بخش‌های «فقط چاپی» (مثل سربرگ چاپی جدول/چارت) روی صفحه پنهان‌اند؛ در پیش‌نمایش کلون دیده شوند.
+    // (.prof-print-inner استثناست: نمایشش در برگهٔ استودیو با CSS اختصاصیِ همان سند کنترل می‌شود.)
+    clone.querySelectorAll('*').forEach(el => {
+      if (!(el instanceof HTMLElement) || el.classList.contains('prof-print-inner')) return;
+      const cn = el.className;
+      if (typeof cn !== 'string' || !cn.includes('hidden')) return;
+      if (/print:!?block/.test(cn)) { el.classList.remove('hidden'); el.classList.add('block'); }
+      else if (/print:!?flex/.test(cn)) { el.classList.remove('hidden'); el.classList.add('flex'); }
+    });
     clone.querySelectorAll('form').forEach(f => f.replaceWith(...Array.from(f.childNodes)));
     setClonedHtml(clone.innerHTML);
     // کلاس ریشهٔ ناحیهٔ چاپی حفظ می‌شود تا قواعد اختصاصی همان سند (مثلاً پوستر سردر) در پیش‌نمایش هم اعمال شوند

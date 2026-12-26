@@ -1,0 +1,175 @@
+/**
+ * ════════════════════════════════════════════════════════════════════════
+ *  استاندارد سراسری «استودیو چاپ» — هیچ چاپی خارج از استودیو نیست
+ *
+ *  استاندارد جهانی مبنا (قفل‌شده در این تست):
+ *    • کاغذ A4 (ISO 216) در 96dpi: افقی ‎1123×794‎ و عمودی ‎794×1123‎
+ *    • یک دکمهٔ استاندارد «چاپ» (هدف لمسی ۴۴px، کنتراست AA، پنهان در چاپ)
+ *    • نقطهٔ ورود واحد: PrintButton / PrintTranscriptButton / PrintStudio
+ *    • پیش‌نمایش با چگالی چاپ (WYSIWYG)؛ زوم برازش‌عرض/برازش‌صفحه/درصدی
+ *      و انتخاب جهت کاغذ داخل استودیو (الگوی PDF-viewerهای استاندارد)
+ *    • نوار ابزار بدون سرریز افقی از ۳۲۰px (جمع‌شدن گروه‌ها)
+ *    • بستن با Esc و تلهٔ فوکوس (useFocusTrap)
+ *    • متن صفحه‌نمایشیِ اسناد چاپی با کلاس اختصاصیِ screen (نه print:hidden)
+ *      تا پاک‌سازیِ کلونِ استودیو متن را حذف نکند
+ *
+ *  هر مورد این تست یک «ایراد» کلاس‌بندی‌شده از ممیزی زنده بوده است؛
+ *  تغییر رفتار چاپ باید این گیت را سبز نگه دارد.
+ * ════════════════════════════════════════════════════════════════════════
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(HERE, '..');
+const SRC = path.join(ROOT, 'src');
+
+let pass = 0;
+let fail = 0;
+const ok = (c: boolean, m: string): void => {
+  if (c) { pass++; console.log('  ✓', m); } else { fail++; console.log('  ✗', m); }
+};
+
+const walk = (dir: string): string[] => {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const p = path.join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...walk(p));
+    else if (/\.tsx?$/.test(name)) out.push(p);
+  }
+  return out;
+};
+const rel = (p: string) => path.relative(SRC, p).replaceAll('\\', '/');
+const read = (p: string) => readFileSync(path.join(SRC, p), 'utf8');
+const allFiles = walk(SRC);
+const allText = allFiles.map((f) => readFileSync(f, 'utf8')).join('\n');
+
+// ── ۱) هیچ window.print() مستقیمی در لایهٔ app نیست ─────────────────────
+// مجازها: (الف) onPrint={() => window.print()} روی دکمهٔ استاندارد (ورود از استودیو)،
+// (ب) PrintChartButton: تابع چاپ اختصاصیِ چارت که فقط از onPrint استودیو صدا می‌شود.
+const appFiles = allFiles.filter((f) => rel(f).startsWith('app/'));
+const directPrintViolations: string[] = [];
+for (const f of appFiles) {
+  const src = readFileSync(f, 'utf8');
+  src.split('\n').forEach((line, i) => {
+    if (!/window\.print\(\)/.test(line)) return;
+    if (/onPrint=\{\(\) => window\.print\(\)\}/.test(line)) return;
+    if (rel(f) === 'app/admin/curriculum/components/PrintChartButton.tsx' && /<PrintButton[^>]*onPrint=/.test(src)) return;
+    directPrintViolations.push(`${rel(f)}:${i + 1}: ${line.trim().slice(0, 80)}`);
+  });
+}
+ok(directPrintViolations.length === 0, `app: هیچ window.print() مستقیمی نیست (${directPrintViolations.length} مورد)`);
+for (const v of directPrintViolations) console.log('     ↳', v);
+
+// چاپ نهایی (گام آخر) فقط در موتورهای مشترک مجاز است
+const engineAllow = new Set([
+  'components/PrintButton.tsx',
+  'components/print/PrintStudio.tsx',
+  'components/print-transcript.ts',
+  'lib/print-report.ts',
+  'lib/report-export-core.ts', // رشتهٔ HTML فایل خروجی دانلودی، نه UI سامانه
+]);
+const engineViolations = allFiles
+  .filter((f) => !rel(f).startsWith('app/') && !engineAllow.has(rel(f)))
+  .flatMap((f) => readFileSync(f, 'utf8').split('\n')
+    .map((line, i) => (/window\.print\(\)/.test(line) && !line.trim().startsWith('*') && !line.trim().startsWith('//')
+      ? `${rel(f)}:${i + 1}` : null))
+    .filter(Boolean));
+ok(engineViolations.length === 0, `components/lib: window.print فقط در موتورهای مشترک است (${engineViolations.join(', ') || 'بدون تخلف'})`);
+
+// ── ۲) doPrintTranscript فقط از دکمهٔ استاندارد صدا می‌شود ──────────────
+const transcriptViolations = allFiles
+  .filter((f) => rel(f) !== 'components/PrintTranscriptButton.tsx' && rel(f) !== 'components/print-transcript.ts')
+  .flatMap((f) => readFileSync(f, 'utf8').split('\n')
+    .map((line, i) => (/doPrintTranscript\(/.test(line) && !line.trim().startsWith('*') && !line.trim().startsWith('//')
+      ? `${rel(f)}:${i + 1}` : null))
+    .filter(Boolean));
+ok(transcriptViolations.length === 0, `doPrintTranscript مستقیم جایی صدا نمی‌شود (${transcriptViolations.join(', ') || 'بدون تخلف'})`);
+
+// ── ۳) دکمهٔ استاندارد: یک مدل، یک استایل، یک رفتار ─────────────────────
+const printButton = read('components/PrintButton.tsx');
+const transcriptButton = read('components/PrintTranscriptButton.tsx');
+for (const [name, src] of [['PrintButton', printButton], ['PrintTranscriptButton', transcriptButton]] as const) {
+  ok(/label = 'چاپ'/.test(src), `${name}: برچسب پیش‌فرض «چاپ» است`);
+  ok(src.includes('min-h-[44px]') && src.includes('bg-slate-800'), `${name}: هدف لمسی ۴۴px با پس‌زمینهٔ استاندارد`);
+  ok(src.includes('print:hidden'), `${name}: دکمه در چاپ پنهان است`);
+  ok(/<PrintStudio/.test(src), `${name}: استودیو را باز می‌کند`);
+}
+ok(printButton.includes("cloneSelector = '.print-area'"), 'PrintButton: ناحیهٔ پیش‌فرض .print-area');
+ok(transcriptButton.includes('cloneSelector=".transcript-print-area"'), 'PrintTranscriptButton: ناحیهٔ .transcript-print-area');
+ok(/onPrint=\{chosen => doPrintTranscript\(chosen/.test(transcriptButton), 'PrintTranscriptButton: جهت نهایی استودیو به چاپ واقعی می‌رسد');
+ok(/allowOrientationToggle/.test(printButton) && /allowOrientationToggle/.test(transcriptButton), 'هر دو دکمه: انتخاب جهت داخل استودیو ممکن است');
+
+// wrapperهای محلی فقط واسطِ کامپوننت مشترک‌اند (منطق چاپِ جدا ندارند)
+const wrappers = [
+  'app/student/PrintButton.tsx',
+  'app/applicant/PrintButton.tsx',
+  'app/verify-finance/[token]/PrintButton.tsx',
+  'app/verify-enrollment/[token]/PrintButton.tsx',
+  'app/admin/weekly-board/PrintButton.tsx',
+  'app/admin/documents/print/[kind]/DocPrintButton.tsx',
+  'app/admin/graduation/degree-print/[id]/PrintDegreeButton.tsx',
+];
+for (const w of wrappers) {
+  const src = read(w);
+  ok(!/window\.print\(\)/.test(src) && /@\/components\/(PrintButton|PrintTranscriptButton)/.test(src), `${w}: واسطِ کامپوننت مشترک است`);
+}
+
+// ── ۴) استودیو: کاغذ استاندارد، زوم، ناوبری، بدون سرریز ─────────────────
+const studio = read('components/print/PrintStudio.tsx');
+ok(/landscape: \{ w: 1123, h: 794 \}/.test(studio) && /portrait: \{ w: 794, h: 1123 \}/.test(studio),
+  'استودیو: ابعاد A4 در 96dpi (ISO 216) قفل است');
+ok(/const PAGE_MARGIN = 30/.test(studio), 'استودیو: حاشیهٔ ثابت برگه (30px ≈ 8mm)');
+ok(studio.includes("value=\"fit-width\"") && studio.includes("value=\"fit-page\""), 'استودیو: زوم برازش‌عرض و برازش‌صفحه دارد');
+ok(/aria-label="جهت کاغذ"/.test(studio), 'استودیو: انتخاب جهت کاغذ داخل استودیو است');
+ok(/useFocusTrap\(dialogRef, open, onClose\)/.test(studio), 'استودیو: تلهٔ فوکوس و بستن با Esc دارد');
+// رگرسیون «دکمه‌های زوم کار نمی‌کنند»: ریستِ هنگام بازشدن نباید به recompute وابسته باشد
+ok(/setZoomMode\('fit-width'\)[\s\S]*?\}, \[open, orientation\]\);/.test(studio),
+  'استودیو: ریستِ شروع فقط با [open, orientation] است (زوم کاربر را برنمی‌گرداند)');
+ok(studio.includes('recomputeRef'), 'استودیو: recompute تازه از ref خوانده می‌شود');
+// نوار ابزار در عرض کم سرریز نمی‌کند: گروه‌ها روی 560px جمع می‌شوند
+ok(studio.includes('min-[560px]:inline-flex') && studio.includes('md:block'),
+  'استودیو: نوار ابزار در موبایل جمع‌وجور می‌شود (بدون بیرون‌زدگی)');
+ok(studio.includes('print-studio-sheet'), 'استودیو: برگه کلاس print-studio-sheet دارد (چگالی چاپ در پیش‌نمایش)');
+// کلون: کلاس ریشه حفظ می‌شود تا قواعد اختصاصی سند (پوستر و…) گم نشود
+ok(studio.includes('setClonedClass') && studio.includes('clonedClass'),
+  'استودیو: کلاس ریشهٔ ناحیهٔ چاپی در کلون حفظ می‌شود');
+ok(/print:!\?block/.test(studio) && studio.includes('prof-print-inner'),
+  'استودیو: بخش‌های فقط‌چاپی (hidden print:block) در پیش‌نمایش کلون دیده می‌شوند');
+
+// ── ۵) معماری متنِ چاپیِ جدول هفتگی (علت خالی‌دیدن بلوک‌ها در پیش‌نمایش) ─
+const grid = read('app/professor/professor-calendar-grid.tsx');
+ok(grid.includes('prof-week-screen'), 'جدول هفتگی: متن صفحه‌نمایشی کلاس prof-week-screen دارد');
+ok(!/print:hidden/.test(grid), 'جدول هفتگی: هیچ print:hiddenای نیست تا کلون متن را حذف نکند');
+ok(grid.includes('prof-door-card'), 'جدول هفتگی: کارت پوستر سردر کلاس مجزا دارد');
+const globals = read('app/globals.css');
+ok(/\.prof-week-screen \{ display: none !important; \}/.test(globals),
+  'globals: در چاپ واقعی بخش صفحه‌نمایشی کارت پنهان می‌شود');
+ok(globals.includes('.print-studio-sheet .prof-cal { --cal-hour: 44px !important; }'),
+  'globals: پیش‌نمایش استودیو با چگالی چاپ (سطر 44px) رندر می‌شود — جا شدن در یک صفحه');
+ok(globals.includes('.print-studio-sheet .ds-sheet .prof-cal-b { --cal-row: 76px !important; }'),
+  'globals: پوستر سردر در استودیو از فشرده‌سازی مستثناست');
+
+// ── ۶) هر cloneSelector یک هدف واقعی در کد دارد ─────────────────────────
+const selectorLiterals = new Set<string>();
+for (const f of allFiles) {
+  for (const m of readFileSync(f, 'utf8').matchAll(/cloneSelector="([^"]+)"/g)) selectorLiterals.add(m[1]);
+}
+for (const sel of selectorLiterals) {
+  for (const part of sel.split(',').map((s) => s.trim())) {
+    const needle = part.startsWith('.') ? part.slice(1) : part.replace(/[[\]]/g, '');
+    const occurrences = allText.split(needle).length - 1;
+    ok(occurrences >= 2, `هدف سلکتور «${part}» در کد وجود دارد (${occurrences} بار)`);
+  }
+}
+
+// ── ۷) چاپ گزارش هم از استودیو می‌گذرد و موتور ایزوله‌اش حفظ شده ────────
+const reportPrint = read('components/ui/ReportPrint.tsx');
+ok(/<PrintStudio/.test(reportPrint) && reportPrint.includes('cloneSelector="[data-rp-template]"'),
+  'ReportPrint: پیش‌نمایش از الگوی سند در استودیو است');
+ok(reportPrint.includes('printReportDocument(paperOrientation)'),
+  'ReportPrint: چاپ واقعی همان موتور ایزوله با جهت انتخاب‌شده در استودیوست');
+
+console.log(`\nprint-studio-standard: ${pass} passed, ${fail} failed`);
+if (fail > 0) process.exit(1);
