@@ -129,14 +129,14 @@ export default async function ProfessorLayout({ children }: { children: React.Re
                     <span className="hidden sm:inline">خوش آمدید استاد گرامی {user.name}</span>
                   </p>
                 </Link>
-                <p className="text-xs text-slate-300 truncate">
+                <p className="hidden text-xs text-slate-300 truncate sm:block">
                   کد پرسنلی: {me ? faNum(me.staffCode) : '—'}
                 </p>
                 <p className="hidden lg:block text-2xs text-slate-400 truncate">
                   {me?.academicRank ? `مرتبه علمی: ${me.academicRank}` : 'مرتبه علمی: —'}
                   {` · گروه: ${deptName}`}
                 </p>
-                <p className="lg:hidden text-2xs text-slate-400 truncate">
+                <p className="hidden sm:block lg:hidden text-2xs text-slate-400 truncate">
                   {me?.academicRank ? `مرتبه علمی: ${me.academicRank} · ` : ''}گروه: {deptName}
                 </p>
               </div>

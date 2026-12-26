@@ -229,7 +229,7 @@ export default async function ProfessorHome() {
     <div className="flex flex-col gap-6" dir="rtl">
 
       {/* اعلان‌های زمان‌بندی‌شدهٔ فعال دانشگاه (P1-06) */}
-      <div className="order-6 lg:order-1 print:hidden">
+      <div className="order-6 lg:order-2 print:hidden">
         <AnnouncementsBanner items={activeAnnouncements} />
       </div>
 
@@ -237,7 +237,7 @@ export default async function ProfessorHome() {
           اتاق کلاس آنلاین تعریف شده باشد. اگر Moodle/BBB راه‌اندازی نشده
           باشد، این بلوک به‌کل از داشبورد حذف می‌شود (نه با پیام «خالی»). */}
       {(demo || vcConfigured) && (
-        <div className="order-7 lg:order-2 print:hidden">
+        <div className="order-7 lg:order-3 print:hidden">
           <VirtualClassroomWidget
             user={{ id: user.id, name: user.name, role: 'PROFESSOR' }}
             initialSessions={demo ? DEMO_LIVE_SESSIONS : liveSessions}
@@ -250,8 +250,8 @@ export default async function ProfessorHome() {
           پیش‌تر یک نوارِ چهارکاشیِ تخت بود که هم بی‌عنوان شروع می‌شد و هم از
           سربرگ جدا افتاده بود؛ حالا عنوان/نیمسال و همان چهار عدد در یک بلوکِ
           واحد و هم‌تراز با ویترینِ سه کارتابل دیگر. */}
-      {/* سربرگِ میزکار: در موبایل میانبرها اول‌اند (گارد ui-ux)؛ از تبلت به بالا سربرگ همیشه اولین بلوک است */}
-      <div className="order-3 md:order-0 print:hidden">
+      {/* سربرگِ میزکار در همهٔ عرض‌ها اولین بلوک صفحه است (تصمیم محصول: سربرگ بالا، میانبرها زیر آن) */}
+      <div className="order-1 print:hidden">
         <PanelHero
           tone="indigo"
           icon="🎓"
@@ -300,8 +300,8 @@ export default async function ProfessorHome() {
 
       {/* عنوانِ بخشِ دسترسی سریع — پیش‌تر شبکهٔ کاشی‌ها بدون سرفصل شروع می‌شد
           و در موبایل معلوم نبود این کاشی‌ها «میان‌بر»اند یا محتوای صفحه. */}
-      <section className="print:hidden order-1 lg:order-4 space-y-3">
-      <div className="print:hidden flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
+      <section className="print:hidden order-2 lg:order-4 space-y-3">
+      <div className="print:hidden hidden sm:flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
         <h2 className="text-xs font-extrabold text-slate-900 sm:text-sm">دسترسی سریع</h2>
         <span className="text-3xs font-bold text-slate-400">۱۰ میان‌بر</span>
       </div>
