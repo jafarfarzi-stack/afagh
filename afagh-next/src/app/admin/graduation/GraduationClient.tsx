@@ -6,6 +6,7 @@ import {
  advanceAction, alumniRequestsAction, autoClearanceAction, deleteDepartmentAction, deliverAction,
  dossierAction, headApproveAction, holdAction, irandocAction, issueAction, ministryCodeAction,
  refreshListAction, resolveAlumniRequestAction, resumeAction, saveDepartmentAction, scanAction,
+ saveGradScanScheduleAction, scanStudentAction,
  setClearanceAction, startClearanceAction, waiveSajjadAction,
 } from './actions';
 import { normalizeFa, faIncludes } from '@/lib/persian-search';
@@ -36,6 +37,9 @@ export type AlumniRow = {
  studentId: number; studentCode: string; fullName: string; createdAt: string | null;
 };
 export type Service = { code: string; title: string; hint: string; needsDestination: boolean; fee: number };
+export type MajorOption = { id: number; name: string; degreeTitle: string | null };
+export type ScanStatusFilter = 'ALL' | 'ACTIVE' | 'PENDING_GRADUATION';
+export type ScanSettings = { dailyAt: string; status: ScanStatusFilter; majorId: number };
 type DossierActionResult = Awaited<ReturnType<typeof dossierAction>>;
 type Dossier = NonNullable<Extract<DossierActionResult, { ok: true }>['dossier']>;
 
@@ -77,10 +81,13 @@ const DEGREE_LABEL: Record<string, string> = {
 
 export default function GraduationClient({
  initialRows, initialStats, initialDepartments, initialAlumniRequests, services, steps,
+ initialMajors, initialScanSettings,
 }: {
  initialRows: Row[]; initialStats: Stats; initialDepartments: Dept[];
  initialAlumniRequests: AlumniRow[]; services: Service[];
  steps: { code: string; title: string; actor: string }[];
+ initialMajors: MajorOption[];
+ initialScanSettings: ScanSettings;
 }) {
  const [tab, setTab] = useState<'PIPELINE' | 'DEPTS' | 'ALUMNI'>('PIPELINE');
  const [rows, setRows] = useState(initialRows);
@@ -90,6 +97,14 @@ export default function GraduationClient({
  const [dossier, setDossier] = useState<Dossier | null>(null);
  const [filter, setFilter] = useState('ALL');
  const [q, setQ] = useState('');
+ // ── پویش دستی با فیلتر + زمان‌بندی شبانه ──
+ const [scanStatus, setScanStatus] = useState<ScanStatusFilter>('ALL');
+ const [scanMajorId, setScanMajorId] = useState('0');
+ const [scanStudentIds, setScanStudentIds] = useState('');
+ const [scanForce, setScanForce] = useState(true);
+ const [schedAt, setSchedAt] = useState(initialScanSettings.dailyAt);
+ const [schedStatus, setSchedStatus] = useState<ScanStatusFilter>(initialScanSettings.status);
+ const [schedMajorId, setSchedMajorId] = useState(String(initialScanSettings.majorId));
  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
  const [pending, start] = useTransition();
 
@@ -129,6 +144,42 @@ export default function GraduationClient({
  if (r.ok) setDossier(r.dossier); else setMsg({ kind: 'err', text: r.error });
  });
 
+ const runScan = () => start(async () => {
+ const idsText = scanStudentIds.trim();
+ const r = idsText
+ ? await scanStudentAction(idsText)
+ : await scanAction({ force: scanForce, majorId: Number(scanMajorId) || 0, status: scanStatus });
+ if (!r.ok) { setMsg({ kind: 'err', text: (r as { error?: string }).error || 'خطا در اجرای پویش.' }); return; }
+ const s = r as { scanned?: number; opened?: number; alreadyOpen?: number; notEligible?: number; opinions?: { status: string; note: string }[] };
+ const disabled = s.opinions?.find(o => o.status === 'DISABLED');
+ setMsg({
+ kind: 'ok',
+ text: disabled ? disabled.note : `پویش انجام شد: ${faNum(s.scanned ?? 0)} دانشجو بررسی شدند، ${faNum(s.opened ?? 0)} پروندهٔ تازه باز شد، ${faNum(s.alreadyOpen ?? 0)} از قبل باز بودند، ${faNum(s.notEligible ?? 0)} واجد شرایط نبودند.`,
+ });
+ await reload();
+ });
+
+ const saveSchedule = () => start(async () => {
+ const r = await saveGradScanScheduleAction({ dailyAt: schedAt, status: schedStatus, majorId: Number(schedMajorId) || 0 });
+ if (!r.ok) { setMsg({ kind: 'err', text: (r as { error?: string }).error || 'خطا در ذخیرهٔ زمان‌بندی.' }); return; }
+ setSchedAt(r.dailyAt); setSchedStatus(r.status); setSchedMajorId(String(r.majorId));
+ setMsg({ kind: 'ok', text: `زمان‌بندی شبانه ذخیره شد: پویش خودکار هر شب ساعت ${faNum(r.dailyAt)} (به وقت تهران) با فیلتر انتخاب‌شده اجرا می‌شود.` });
+ });
+
+ const statusOptions = ([
+ ['ALL', 'همه (فعال + در انتظار فارغ‌التحصیلی)'],
+ ['ACTIVE', 'فقط دانشجویان فعال'],
+ ['PENDING_GRADUATION', 'فقط در انتظار فارغ‌التحصیلی'],
+ ] as const);
+ const majorOptions = (value: string, onChange: (v: string) => void, id: string, label: string) => (
+ <label className="block text-2xs font-black text-slate-600" htmlFor={id}>{label}
+ <select id={id} value={value} onChange={e => onChange(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold">
+ <option value="0">همهٔ رشته‌ها</option>
+ {initialMajors.map(m => <option key={m.id} value={String(m.id)}>{m.name}{m.degreeTitle ? ` — ${m.degreeTitle}` : ''}</option>)}
+ </select>
+ </label>
+ );
+
  return (
  <div className="space-y-4" dir="rtl">
  <SubHeader
@@ -140,7 +191,7 @@ export default function GraduationClient({
      <div className="flex flex-wrap items-center gap-2">
        <button
          type="button"
-         onClick={() => run(() => scanAction(true), 'پویش انجام شد.')}
+         onClick={() => document.getElementById('grad-scan-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
          disabled={pending}
          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
        >
@@ -171,6 +222,55 @@ export default function GraduationClient({
  <button className="float-left text-slate-400" onClick={() => setMsg(null)}>✕</button>
  </div>
  )}
+
+ {/* پویش با فیلتر + زمان‌بندی شبانه — بدون فیلتر، رفتار پیشین (همه) حفظ می‌شود */}
+ <section id="grad-scan-panel" className="card p-3 sm:p-4 scroll-mt-24" aria-labelledby="grad-scan-title">
+ <h2 id="grad-scan-title" className="text-sm font-black text-slate-900">پویش فارغ‌التحصیلی — فیلتر و زمان‌بندی شبانه</h2>
+ <p className="mt-1 text-2xs leading-5 text-slate-500 font-bold">
+ پویش روی کل دانشگاه حدود ۸ دقیقه طول می‌کشد و در ساعات کاری سامانه را سنگین می‌کند؛ با فیلتر (مثلاً فقط یک رشته) دامنه را کوچک کنید یا اجرا را به زمان‌بندی شبانه بسپارید که فقط نزدیک ساعت تعیین‌شده انجام می‌شود.
+ </p>
+ <div className="mt-3 grid gap-4 md:grid-cols-2">
+ <div className="rounded-xl border border-slate-100 p-3">
+ <h3 className="text-xs font-black text-slate-800">اجرای دستی — همین حالا</h3>
+ <div className="mt-2 grid gap-2 sm:grid-cols-2">
+ <label className="block text-2xs font-black text-slate-600" htmlFor="scan-status">وضعیت دانشجو
+ <select id="scan-status" value={scanStatus} onChange={e => setScanStatus(e.target.value as ScanStatusFilter)} className="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold">
+ {statusOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+ </select>
+ </label>
+ {majorOptions(scanMajorId, setScanMajorId, 'scan-major', 'رشته')}
+ </div>
+ <label className="mt-2 block text-2xs font-black text-slate-600" htmlFor="scan-student-ids">شناسهٔ دانشجوها (اختیاری — اگر پر شود، دو فیلتر بالا نادیده گرفته می‌شوند)
+ <input id="scan-student-ids" value={scanStudentIds} onChange={e => setScanStudentIds(e.target.value)} inputMode="numeric" placeholder="مثلاً: ۱۲۳، ۴۵۶" className="mt-1 w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-mono" />
+ </label>
+ <label className="mt-2 flex items-center gap-2 text-2xs font-black text-slate-600">
+ <input type="checkbox" checked={scanForce} onChange={e => setScanForce(e.target.checked)} className="h-4 w-4" />
+ اجبار اجرا حتی اگر «شروع خودکار پرونده» در تنظیمات خاموش باشد
+ </label>
+ <button type="button" onClick={runScan} disabled={pending} className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50">
+ <span aria-hidden="true">🔄</span> اجرای پویش با فیلتر انتخاب‌شده
+ </button>
+ </div>
+ <div className="rounded-xl border border-slate-100 p-3">
+ <h3 className="text-xs font-black text-slate-800">زمان‌بندی شبانهٔ خودکار (کرون)</h3>
+ <div className="mt-2 grid gap-2 sm:grid-cols-2">
+ <label className="block text-2xs font-black text-slate-600" htmlFor="sched-at">ساعت اجرا (به وقت تهران)
+ <input id="sched-at" type="time" value={schedAt} onChange={e => setSchedAt(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold font-mono" />
+ </label>
+ <label className="block text-2xs font-black text-slate-600" htmlFor="sched-status">دامنهٔ پویش شبانه
+ <select id="sched-status" value={schedStatus} onChange={e => setSchedStatus(e.target.value as ScanStatusFilter)} className="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold">
+ {statusOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+ </select>
+ </label>
+ </div>
+ <div className="mt-2">{majorOptions(schedMajorId, setSchedMajorId, 'sched-major', 'رشتهٔ پویش شبانه')}</div>
+ <button type="button" onClick={saveSchedule} disabled={pending} className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-50">
+ <span aria-hidden="true">🌙</span> ذخیرهٔ ساعت و فیلتر شبانه
+ </button>
+ <p className="mt-2 text-3xs leading-4 text-slate-400 font-bold">ذخیره بلافاصله اعمال می‌شود و نیاز به ری‌استارت سرویس نیست. پویش واقعی فقط در پنجرهٔ ۳۵ دقیقه‌ای پس از ساعت تعیین‌شده (مثلاً ۰۲:۳۰ تا ۰۳:۰۵) اجرا می‌شود؛ زمان‌بند در بقیهٔ ساعات فقط یک بررسی سبک انجام می‌دهد.</p>
+ </div>
+ </div>
+ </section>
 
  {/* خط لوله */}
  <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2">

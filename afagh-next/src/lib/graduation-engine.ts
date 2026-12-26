@@ -10,6 +10,7 @@ import {
   thesis_progress, thesis_progress_reports, defense_jury_pools, defense_sessions, irandoc_logs, staff, classrooms,
 } from '@/db/schema';
 import { getBool, getNumber, getSetting, isThesisDegreeCode, SETTING_BY_KEY } from '@/lib/settings';
+import { normalizeScanStatusFilter, type GraduationScanStatusFilter } from '@/lib/graduation-scan-schedule';
 import { examDateColumnValue } from '@/lib/shamsi';
 import { effectiveDocTemplate } from '@/lib/doc-template-server';
 import { degreeTypeToKind } from '@/lib/doc-template';
@@ -374,12 +375,21 @@ export type ScanResult = {
   opinions: { studentCode: string; fullName: string; status: string; note: string }[];
 };
 
+export type { GraduationScanStatusFilter } from '@/lib/graduation-scan-schedule';
+
+export type GraduationScanOptions = {
+  studentIds?: number[];
+  majorId?: number;
+  status?: GraduationScanStatusFilter;
+  force?: boolean;
+};
+
 /**
  * پویش خودکار (Job پس‌زمینه).
  * برای هر دانشجوی فعال، تطبیق سرفصل اجرا می‌شود؛ هرکس شرایط را داشته باشد
  * پرونده‌اش **بدون دخالت خودش** باز می‌شود و به کارتابل مدیر گروه می‌رود.
  */
-export async function runGraduationScan(opts: { studentIds?: number[]; majorId?: number; force?: boolean } = {}): Promise<ScanResult> {
+export async function runGraduationScan(opts: GraduationScanOptions = {}): Promise<ScanResult> {
   const enabled = await getBool('GRAD_AUTO_SCAN');
   const res: ScanResult = { scanned: 0, opened: 0, alreadyOpen: 0, notEligible: 0, opinions: [] };
   if (!enabled && !opts.force) {
@@ -387,9 +397,14 @@ export async function runGraduationScan(opts: { studentIds?: number[]; majorId?:
     return res;
   }
 
-  const conds = [inArray(students.status, ['ACTIVE', 'PENDING_GRADUATION'])];
+  const statusFilter = normalizeScanStatusFilter(opts.status);
+  const statusCond = statusFilter === 'ALL'
+    ? inArray(students.status, ['ACTIVE', 'PENDING_GRADUATION'])
+    : eq(students.status, statusFilter);
+
+  const conds = [statusCond];
   if (opts.studentIds?.length) conds.push(inArray(students.id, opts.studentIds));
-  if (opts.majorId) conds.push(eq(students.majorId, opts.majorId));
+  if (opts.majorId && Number.isFinite(opts.majorId) && opts.majorId > 0) conds.push(eq(students.majorId, opts.majorId));
   const list = await db.select({ id: students.id }).from(students).where(and(...conds));
 
   const existing = new Map(

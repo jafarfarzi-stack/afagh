@@ -212,6 +212,14 @@ export const SETTING_DEFS: SettingDef[] = [
 
   // ── فارغ‌التحصیلی و صدور مدارک ──
   { key: 'GRAD_AUTO_SCAN', env: 'GRAD_AUTO_SCAN', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'شروع خودکار پروندهٔ فارغ‌التحصیلی', type: 'boolean', default: 'true', help: 'با قطعی‌شدن آخرین نمره، پرونده بدون درخواست دانشجو باز می‌شود' },
+  { key: 'GRAD_SCAN_DAILY_AT', env: 'GRAD_SCAN_DAILY_AT', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'ساعت اجرای خودکار پویش روزانه (HH:MM)', type: 'text', default: '02:30', help: 'پویش زمان‌بندی‌شده فقط نزدیک این ساعت (به وقت سرور، منطقهٔ زمانی Asia/Tehran) اجرا می‌شود تا در ساعات کاری سامانه را سنگین نکند. نمونه: 02:30' },
+  { key: 'GRAD_SCAN_FILTER_STATUS', env: 'GRAD_SCAN_FILTER_STATUS', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'دامنهٔ وضعیت دانشجو در پویش خودکار', type: 'select', default: 'ALL', options: [
+    { value: 'ALL', label: 'فعال + در انتظار فارغ‌التحصیلی (پیش‌فرض)' },
+    { value: 'ACTIVE', label: 'فقط دانشجویان فعال' },
+    { value: 'PENDING_GRADUATION', label: 'فقط در انتظار فارغ‌التحصیلی' },
+  ], help: 'پویش زمان‌بندی‌شده (کرون) فقط این گروه را بررسی می‌کند؛ پویش دستی از صفحهٔ فارغ‌التحصیلی می‌تواند فیلتر جداگانه داشته باشد.' },
+  { key: 'GRAD_SCAN_FILTER_MAJOR_ID', env: 'GRAD_SCAN_FILTER_MAJOR_ID', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'محدودیت رشته در پویش خودکار (شناسهٔ رشته)', type: 'number', default: '0', help: '۰ = همهٔ رشته‌ها. برای محدود کردن پویش زمان‌بندی‌شده به یک رشته، شناسهٔ رشته را وارد کنید (از صفحهٔ فارغ‌التحصیلی هم قابل انتخاب است).' },
+  { key: 'GRAD_SCAN_LAST_RUN_DATE', env: 'GRAD_SCAN_LAST_RUN_DATE', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'تاریخ آخرین اجرای شبانهٔ پویش (داخلی)', type: 'text', default: '', hidden: true, help: 'داخلی: تاریخ شبِ آخرین اجرای موفق کرون؛ جلوی اجرای تکراری پویش سنگین در یک شب را می‌گیرد.' },
   { key: 'GRAD_MIN_GPA', env: 'GRAD_MIN_GPA', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'حداقل معدل کل برای فراغت', type: 'number', default: '12' },
   { key: 'GRAD_THESIS_DEGREE_CODES', env: 'GRAD_THESIS_DEGREE_CODES', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'مقاطع دارای پایان‌نامه', type: 'text', default: 'MS,PHD', help: 'کد مقاطعی که استعلام ایرانداک برایشان الزامی است (با ویرگول). کارشناسی ارشد و دکتری به‌صورت پیش‌فرض و مستقل از این مقدار الزامی‌اند؛ این کلید فقط مقطع دیگری را اضافه می‌کند (MSC/MA/MENG هم معادل ارشد شناخته می‌شوند)' },
   { key: 'GRAD_IRANDOC_MAX_SIMILARITY', env: 'GRAD_IRANDOC_MAX_SIMILARITY', group: 'فارغ‌التحصیلی و صدور مدارک', label: 'سقف مجاز همانندجویی (٪)', type: 'number', default: '20' },

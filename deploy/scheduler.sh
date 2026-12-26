@@ -10,7 +10,7 @@
 #
 #  همهٔ فاصله‌ها از ENV می‌آیند (به دقیقه)، نه از کد:
 #    CHEQUE_REMIND_INTERVAL_MIN      یادآوری چک             پیش‌فرض ۶۰
-#    GRAD_SCAN_INTERVAL_MIN          پویش فارغ‌التحصیلی      پیش‌فرض ۱۴۴۰
+#    GRAD_SCAN_INTERVAL_MIN          پویش فارغ‌التحصیلی (probe) پیش‌فرض ۱۵ — اجرای واقعی فقط در پنجرهٔ شبانهٔ اپ (GRAD_SCAN_DAILY_AT)
 #    BI_REFRESH_INTERVAL_MIN         تازه‌سازی گزارش BI      پیش‌فرض ۷۲۰
 #    WORKFLOW_EVENTS_INTERVAL_MIN    رویدادهای گردش کار      پیش‌فرض ۶۰
 #    GREETINGS_INTERVAL_MIN          تبریک‌های خودکار         پیش‌فرض ۱۴۴۰
@@ -48,7 +48,13 @@ num() {
 
 TICK="$(num "${SCHEDULER_TICK_SECONDS:-60}" 60)"
 CHEQUE_MIN="$(num "${CHEQUE_REMIND_INTERVAL_MIN:-60}" 60)"
-GRAD_MIN="$(num "${GRAD_SCAN_INTERVAL_MIN:-1440}" 1440)"
+GRAD_MIN="$(num "${GRAD_SCAN_INTERVAL_MIN:-15}" 15)"
+# پنجرهٔ اجرای شبانه در اپ ۳۵ دقیقه است؛ فاصلهٔ probe بزرگ‌تر از ۳۰ دقیقه ممکن است
+# (با احتساب سرخوردگی زمانی حلقه) کل پنجره را جا بیندازد و پویش آن شب هرگز اجرا نشود.
+if [ "$GRAD_MIN" -gt 30 ]; then
+  echo "[scheduler] هشدار: GRAD_SCAN_INTERVAL_MIN=$GRAD_MIN بزرگ‌تر از ۳۰ است و ممکن است پنجرهٔ شبانهٔ پویش فارغ‌التحصیلی را از دست بدهد — روی ۳۰ تنظیم شد"
+  GRAD_MIN=30
+fi
 BI_MIN="$(num "${BI_REFRESH_INTERVAL_MIN:-720}" 720)"
 WF_MIN="$(num "${WORKFLOW_EVENTS_INTERVAL_MIN:-60}" 60)"
 GREET_MIN="$(num "${GREETINGS_INTERVAL_MIN:-1440}" 1440)"
@@ -203,7 +209,11 @@ while :; do
   fi
 
   if [ "$now" -ge "$next_grad" ]; then
-    call grad "/api/cron/graduation-scan" "$GRAD_SCAN_SECRET" next_grad "$GRAD_MIN" 600
+    # اجرای واقعی فقط داخل پنجرهٔ شبانهٔ اپ است (تنظیم GRAD_SCAN_DAILY_AT، پیش‌فرض 02:30 تهران)؛
+    # اینجا هر GRAD_MIN دقیقه فقط یک probe سبک می‌رود و اپ بیرون پنجره skipped برمی‌گرداند —
+    # وگرنه یک اجرای روزانهٔ ~۸ دقیقه‌ای (۵۲۲۴ دانشجو ≈ ۴۹۰ ثانیه در تولید) حلقه را در ساعات کاری قفل می‌کرد.
+    # مهلت ۹۰۰ ثانیه = پویش واقعی + حاشیهٔ رشد تعداد دانشجو؛ بلوکه‌شدن حلقه فقط شب‌ها رخ می‌دهد.
+    call grad "/api/cron/graduation-scan" "$GRAD_SCAN_SECRET" next_grad "$GRAD_MIN" 900
   fi
 
   if [ "$now" -ge "$next_bi" ]; then
