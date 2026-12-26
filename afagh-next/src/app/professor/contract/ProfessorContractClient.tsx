@@ -11,6 +11,7 @@ import {
   DEMO_FACULTY_NAME,
 } from '@/lib/demo-professor-data';
 import { notify } from '@/lib/ui-feedback';
+import PrintButton from '@/components/PrintButton';
 
 export type { ContractView };
 export type ContractCourseItem = ContractView['lines'][number];
@@ -101,10 +102,6 @@ export default function ProfessorContractClient({ demo = false, initialContract,
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   const totalWeeklyHours = Math.round(contract.lines.reduce((s, c) => s + c.weeklyHours, 0) * 100) / 100;
 
   return (
@@ -134,12 +131,7 @@ export default function ProfessorContractClient({ demo = false, initialContract,
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={handlePrint}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center gap-1.5"
-          >
-            <span><span aria-hidden="true">🖨️</span> چاپ قرارداد</span>
-          </button>
+          <PrintButton />
 
           {contract.signatureStatus === 'PENDING' ? (
             <button

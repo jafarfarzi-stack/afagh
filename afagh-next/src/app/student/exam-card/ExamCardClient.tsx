@@ -7,6 +7,7 @@ import SubHeader from '@/components/SubHeader';
 import QrSvg from '@/components/QrSvg';
 import { submitCourseEvaluationAction } from './actions';
 import { formatJalaliDate } from '@/lib/calendar';
+import PrintButton from '@/components/PrintButton';
 
 // ==========================================
 // INTERFACES & TYPES
@@ -155,16 +156,7 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
             >
               {isCardUnlocked ? '✓ کارت صادر و فعال شد' : 'کارت قفل است'}
             </span>
-            {isCardUnlocked && (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-800"
-              >
-                <span aria-hidden="true">🖨️</span>
-                <span>چاپ کارت</span>
-              </button>
-            )}
+
           </>
         )}
       />
@@ -377,7 +369,7 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
       {isCardUnlocked ? (
         <div
           id="exam-card-print-area"
-          className="card space-y-4 border-2 border-emerald-600 shadow-xl bg-white p-6 rounded-3xl animate-in fade-in zoom-in-95 print:border-2 print:border-black print:rounded-none print:shadow-none print:p-4 print:m-0"
+          className="print-area card space-y-4 border-2 border-emerald-600 shadow-xl bg-white p-6 rounded-3xl animate-in fade-in zoom-in-95 print:border-2 print:border-black print:rounded-none print:shadow-none print:p-4 print:m-0"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-slate-800 pb-3">
             <div className="flex items-center gap-3">
@@ -399,12 +391,7 @@ export default function ExamCardClient({ user, publicBaseUrl, examTicket, examTi
             </div>
 
             <div className="flex items-center gap-2 print:hidden">
-              <button
-                onClick={() => window.print()}
-                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow flex items-center gap-1.5 transition active:scale-95"
-              >
-                <span><span aria-hidden="true">🖨️</span> چاپ و ذخیره کارت (PDF)</span>
-              </button>
+              <PrintButton />
             </div>
           </div>
 

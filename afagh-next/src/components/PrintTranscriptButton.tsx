@@ -5,17 +5,22 @@ import { doPrintTranscript } from '@/components/print-transcript';
 import PrintStudio from '@/components/print/PrintStudio';
 
 /**
- * دکمهٔ چاپ اسناد رسمی — اول استودیو چاپ با پیش‌نمایش سند (کپی `.transcript-print-area`)،
- * و دکمهٔ چاپِ داخل استودیو همان منطق کارنامهٔ تحصیلی (کپی ایزوله + A4 + شماره صفحه) را اجرا می‌کند.
+ * دکمهٔ چاپ استاندارد اسناد رسمی — مدل واحد همهٔ فرم‌های چاپی:
+ * یک دکمهٔ «چاپ»، اول استودیو چاپ با پیش‌نمایش سند (کپی `.transcript-print-area`)،
+ * و دکمهٔ چاپِ داخل استودیو همان منطق کارنامهٔ تحصیلی (کپی ایزوله + A4 + شماره صفحه) را
+ * با جهت نهایی انتخاب‌شده در استودیو اجرا می‌کند.
  * برای کارنامهٔ مالی/تحصیلی و هر سندی که داخل `.transcript-print-area` است.
  */
 export default function PrintTranscriptButton({
   orientation = 'landscape',
-  label = 'چاپ / ذخیره PDF',
+  allowOrientationToggle = true,
+  label = 'چاپ',
   className,
   bw,
 }: {
+  /** جهت اولیهٔ کاغذ؛ جهت نهایی را کاربر داخل استودیو انتخاب می‌کند */
   orientation?: 'landscape' | 'portrait';
+  allowOrientationToggle?: boolean;
   label?: string;
   className?: string;
   /** چاپ سیاه‌وسفید (BW) — همان opts تابع چاپ کارنامه */
@@ -40,8 +45,9 @@ export default function PrintTranscriptButton({
         onClose={() => setOpen(false)}
         title={label}
         orientation={orientation}
+        allowOrientationToggle={allowOrientationToggle}
         cloneSelector=".transcript-print-area"
-        onPrint={() => doPrintTranscript(orientation, { bw })}
+        onPrint={chosen => doPrintTranscript(chosen, { bw })}
       />
     </>
   );

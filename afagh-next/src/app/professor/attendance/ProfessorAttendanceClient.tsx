@@ -995,11 +995,7 @@ export default function ProfessorAttendanceClient({
         
         <span aria-hidden="true">🗓️</span> برنامه هفتگی
       </Link>
-      <PrintTranscriptButton
-        orientation="landscape"
-        label="چاپ برگهٔ حضور کل جلسات"
-        className="inline-flex min-h-[44px] items-center justify-center px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-sm transition print:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-      />
+      <PrintTranscriptButton orientation="landscape" />
     </>
   );
 
@@ -1922,7 +1918,7 @@ export default function ProfessorAttendanceClient({
             
             <span aria-hidden="true">🖨️</span> برگهٔ حضور کل جلسات — همهٔ جلسات در یک برگه (افقی)
           </h3>
-          <PrintTranscriptButton orientation="landscape" label="چاپ / ذخیره PDF" />
+          <PrintTranscriptButton orientation="landscape" />
         </div>
         <AttendanceMatrixSheet
           professor={{ name: profDisplayName, staffCode: professor.staffCode, academicRank: professor.academicRank }}

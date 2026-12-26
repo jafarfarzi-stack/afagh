@@ -11,6 +11,7 @@
 'use client';
 
 import PrintIssuerFooter from '@/components/PrintIssuerFooter';
+import PrintButton from '@/components/PrintButton';
 
 import React, { useMemo, useReducer } from 'react';
 import Link from 'next/link';
@@ -361,7 +362,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  {/* ========================================================================= */}
  {selectedDecreeForView && (
  <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 print:static print:block print:bg-white print:p-0 print:overflow-visible">
- <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in">
+ <div className="payroll-decree-card bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in">
  <div className="p-4 bg-indigo-950 text-white flex items-center justify-between print:hidden">
  <div className="flex items-center gap-2">
  <span className="text-xl"><span aria-hidden="true">📜</span></span>
@@ -454,13 +455,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  >
  بستن
  </button>
- <button
- onClick={() => window.print()}
- className="px-6 py-2 rounded-xl bg-indigo-900 text-white font-black text-xs shadow"
- >
- 
- <span aria-hidden="true">🖨️</span> پرینت حکم
- </button>
+ <PrintButton cloneSelector=".payroll-decree-card" onPrint={() => window.print()} />
  </div>
  </div>
  </div>
@@ -471,7 +466,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  {/* ========================================================================= */}
  {detailedPayslipRecord && (
  <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 print:static print:block print:bg-white print:p-0 print:overflow-visible">
- <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in">
+ <div className="payroll-payslip-card bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in">
  {/* Payslip Header */}
  <div className="p-4 bg-indigo-950 text-white flex items-center justify-between print:hidden">
  <div className="flex items-center gap-2.5">
@@ -681,14 +676,7 @@ export default function PayrollEngineClient({ universityTitle, termTitle, issuer
  >
  بستن
  </button>
- <button
- onClick={() => {
- window.print();
- }}
- className="px-6 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white font-black text-xs shadow flex items-center gap-1.5"
- >
- <span><span aria-hidden="true">🖨️</span> پرینت رسمی فیش حقوقی</span>
- </button>
+ <PrintButton cloneSelector=".payroll-payslip-card" onPrint={() => window.print()} />
  </div>
  </div>
  </div>

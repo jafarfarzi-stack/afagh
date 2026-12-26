@@ -3,6 +3,7 @@ import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import Modal from '@/components/ui/Modal';
+import PrintButton from '@/components/PrintButton';
 import { askConfirm } from '@/lib/ui-feedback';
 
 type Msg = { text: string; kind: 'ok' | 'error' } | null;
@@ -404,7 +405,7 @@ function DormForm({ editing, onClose, onSaved }: {
 function ResidenceCard({ row, onClose }: { row: DormRow; onClose: () => void }) {
  return (
  <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" dir="rtl" onClick={onClose}>
- <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4"
+ <div className="dorm-residence-card bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4"
  onClick={(e) => e.stopPropagation()}>
  <div className="border-2 border-slate-700 rounded-xl p-5 text-center space-y-2">
  <div className="font-bold text-lg text-slate-800">کارت سکونت خوابگاه</div>
@@ -433,8 +434,7 @@ function ResidenceCard({ row, onClose }: { row: DormRow; onClose: () => void }) 
  </div>
  <div className="flex justify-end gap-2">
  <button onClick={onClose} className="px-4 py-2 text-sm border border-slate-300 rounded-lg text-slate-600">بستن</button>
- <button onClick={() => window.print()}
- className="px-5 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">چاپ</button>
+ <PrintButton cloneSelector=".dorm-residence-card" onPrint={() => window.print()} />
  </div>
  </div>
  </div>

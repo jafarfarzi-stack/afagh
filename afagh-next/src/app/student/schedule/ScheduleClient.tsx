@@ -154,9 +154,9 @@ export default function ScheduleClient({
           </label>
           <button
             onClick={() => setStudioOpen(true)}
-            className="flex min-h-[44px] items-center gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl font-extrabold transition-all shadow-md active:scale-95"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-slate-900 print:hidden"
           >
-            <span aria-hidden="true">🖨️</span> <span>پیش‌نمایش و چاپ</span>
+            <span aria-hidden="true">🖨️</span> <span>چاپ</span>
           </button>
         </div>
       </div>

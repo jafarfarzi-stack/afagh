@@ -31,16 +31,8 @@ import {
  type ProfileDraft,
 } from './profile/profile-draft';
 
-import { doPrintTranscript } from '@/components/print-transcript';
-import PrintStudio from '@/components/print/PrintStudio';
+import PrintTranscriptButton from '@/components/PrintTranscriptButton';
 import { formatJalaliDateTime } from '@/lib/calendar';
-
-export { doPrintTranscript };
-
-/**
- * چاپ مستقیم همان نمای روی صفحه (WYSIWYG) — پیاده‌سازی در
- * `@/components/print-transcript` است تا کارنامهٔ مالی هم همان رفتار را داشته باشد.
- */
 
 /**
  * میان‌برهای «امور اساتید و آموزش» — فقط مسیر‌های واقعیِ ثبت‌شده در
@@ -181,8 +173,6 @@ export default function StudentsManagerClient(props: {
  const confirmDialog = useConfirm();
  const [quickActionModal, setQuickActionModal] = useState<string | null>(null);
  const [transcript, setTranscript] = useState<TranscriptRow[] | null>(null);
- // استودیو چاپ کارنامه (افقی/عمودی با تنظیم BW از گزینه‌های چاپ)
- const [transcriptStudio, setTranscriptStudio] = useState<{ orientation: 'landscape' | 'portrait'; bw: boolean } | null>(null);
  const [transcriptLoading, setTranscriptLoading] = useState(false);
  // پیکربندی اجرایی آیین‌نامه ملاک دانشجو (مبنای قبولی/مشروطی کارنامه)
  const [regConfig, setRegConfig] = useState<RegulationConfig | null>(null);
@@ -1129,22 +1119,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  </>
  )}
  {transcript && transcript.length > 0 && (
- <button
- onClick={() => setTranscriptStudio({ orientation: 'landscape', bw: printOptions.printBw !== false })}
- className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-slate-900"
- title="پیش‌نمایش و چاپ کارنامه در کاغذ افقی (فرمت سما: ۳ نیمسال کنار هم)"
- >
- <span aria-hidden="true">🖨️</span> چاپ افقی
- </button>
- )}
- {transcript && transcript.length > 0 && (
- <button
- onClick={() => setTranscriptStudio({ orientation: 'portrait', bw: printOptions.printBw !== false })}
- className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-slate-900"
- title="پیش‌نمایش و چاپ کارنامه در کاغذ عمودی (نیمسال‌ها زیر هم)"
- >
- <span aria-hidden="true">🖨️</span> چاپ عمودی
- </button>
+ <PrintTranscriptButton orientation="landscape" bw={printOptions.printBw !== false} />
  )}
  {transcript && transcript.length > 0 && (
  <ExportWordButton
@@ -1154,14 +1129,7 @@ getTranscript(currentStudent.id).then(r => { setTranscript(r); }).catch(e => { c
  className="rounded-lg bg-sky-700 px-2.5 py-1 text-2xs font-bold text-white hover:bg-sky-800"
  />
  )}
- <PrintStudio
-  open={transcriptStudio !== null}
-  onClose={() => setTranscriptStudio(null)}
-  title="کارنامهٔ تحصیلی"
-  orientation={transcriptStudio?.orientation ?? 'landscape'}
-  cloneSelector=".transcript-print-area"
-  onPrint={() => transcriptStudio && doPrintTranscript(transcriptStudio.orientation, { bw: transcriptStudio.bw })}
- />
+
  </div>
  {props.issuerName && (
  <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-slate-200 pt-1.5 text-3xs text-slate-600">

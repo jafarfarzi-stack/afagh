@@ -2,6 +2,7 @@
 
 import { verifyEntry, refCodeOf } from '@/lib/verify-url';
 import { formatJalaliDate, formatJalaliDateTime } from '@/lib/calendar';
+import PrintButton from '@/components/PrintButton';
 
 // (تایپ محلی — عمداً از @/lib/verification ایمپورت نمی‌شود چون آن ماژول server-only است)
 interface EnrollConfirmData {
@@ -97,17 +98,11 @@ export default function EnrollConfirmClient(props: {
         <div className="text-xs text-slate-600">
           تأییدیهٔ انتخاب واحد <b>{termTitle}</b> — معتبر تا {expiresAt ? formatJalaliDate(expiresAt) : '—'}
         </div>
-        <button
-          onClick={() => window.print()}
-          className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-500 self-start sm:self-auto"
-        >
-          
-          <span aria-hidden="true">🖨️</span> چاپ تأییدیه
-        </button>
+        <PrintButton />
       </div>
 
       {/* برگهٔ تأییدیه */}
-      <div className="enroll-confirm-sheet rounded-2xl border-2 border-slate-800 bg-white p-5 print:border-black print:rounded-none">
+      <div className="print-area enroll-confirm-sheet rounded-2xl border-2 border-slate-800 bg-white p-5 print:border-black print:rounded-none">
         {/* سربرگ رسمی: ارم + نام دانشگاه + واحد آموزشی */}
         <div className="border-b-2 border-slate-800 pb-3 text-center">
           <div className="flex items-center justify-center gap-3">

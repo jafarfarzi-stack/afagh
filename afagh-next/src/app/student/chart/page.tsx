@@ -432,7 +432,7 @@ export default async function StudentCurriculumChartPage() {
   };
 
   return (
-    <div className="student-chart-print space-y-4">
+    <div className="print-area student-chart-print space-y-4">
       <TermAutoScroll targetId={highlightAnchor} />
       {/* هدر چاپی: دانشگاه + مشخصات دانشجو (نام/نام خانوادگی، رشته، مقطع، شماره دانشجویی) — فقط روی کاغذ */}
       <div className="chart-print-header hidden print:!block border-b-2 border-slate-800 pb-2 text-center">

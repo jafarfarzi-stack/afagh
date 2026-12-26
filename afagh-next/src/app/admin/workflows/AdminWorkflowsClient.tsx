@@ -14,6 +14,7 @@ import {
   renderWorkflowDocAction,
 } from './actions';
 import Modal from '@/components/ui/Modal';
+import PrintButton from '@/components/PrintButton';
 import RequestArchiveTabs, { type RequestListView } from '@/components/RequestArchiveTabs';
 import SubHeader from '@/components/SubHeader';
 import { WORKFLOW_TERMINAL_STATUSES, isTerminalStatus, splitActiveArchived } from '@/lib/request-status';
@@ -1713,12 +1714,12 @@ export default function AdminWorkflowsClient({
  size="lg"
  footer={(
  <div className="ms-auto flex items-center gap-2">
- <button onClick={() => window.print()} className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800">چاپ</button>
+ <PrintButton cloneSelector=".workflow-cert-print" onPrint={() => window.print()} />
  <button onClick={() => setCertReq(null)} className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">بستن</button>
  </div>
  )}
  >
- <div className="space-y-3 text-sm text-slate-800 print:text-black">
+ <div className="workflow-cert-print space-y-3 text-sm text-slate-800 print:text-black">
  {certDocLoading && (
  <div className="rounded-xl border border-slate-200 p-6 bg-white text-center text-slate-500">در حال آماده‌سازی گواهی…</div>
  )}

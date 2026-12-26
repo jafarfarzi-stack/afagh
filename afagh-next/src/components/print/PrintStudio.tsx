@@ -26,6 +26,7 @@ export default function PrintStudio({
   onClose,
   title,
   orientation = 'landscape',
+  allowOrientationToggle = false,
   onPrint,
   cloneSelector,
   children,
@@ -33,9 +34,11 @@ export default function PrintStudio({
   open: boolean;
   onClose: () => void;
   title: string;
+  /** جهت اولیهٔ کاغذ؛ با allowOrientationToggle کاربر داخل استودیو عوضش می‌کند */
   orientation?: 'landscape' | 'portrait';
-  /** پیش‌فرض: window.print() */
-  onPrint?: () => void;
+  allowOrientationToggle?: boolean;
+  /** پیش‌فرض: window.print() — جهت نهایی انتخاب‌شده در استودیو را می‌گیرد */
+  onPrint?: (orientation: 'landscape' | 'portrait') => void;
   /** حالت کلون: به‌جای children، محتوای اولین المان منطبق با این سلکتور (مثلاً `.print-area`) کپی و پاک‌سازی می‌شود */
   cloneSelector?: string;
   children?: React.ReactNode;
@@ -49,6 +52,7 @@ export default function PrintStudio({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageInput, setPageInput] = useState('۱');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [paperOrientation, setPaperOrientation] = useState<'landscape' | 'portrait'>(orientation);
   const [clonedHtml, setClonedHtml] = useState<string | null>(null);
   useFocusTrap(dialogRef, open, onClose);
 
@@ -76,7 +80,7 @@ export default function PrintStudio({
     setClonedHtml(clone.innerHTML);
   }, [open, cloneSelector]);
 
-  const sheet = SHEET_SIZES[orientation];
+  const sheet = SHEET_SIZES[paperOrientation];
   const printableH = sheet.h - PAGE_MARGIN * 2;
   const pages = Math.max(1, Math.ceil((contentH || sheet.h) / printableH));
 
@@ -100,11 +104,12 @@ export default function PrintStudio({
   useEffect(() => {
     if (!open) return;
     setZoomMode('fit-width');
+    setPaperOrientation(orientation);
     setCurrentPage(1);
     setPageInput('۱');
     const id = window.setTimeout(recompute, 60);
     return () => window.clearTimeout(id);
-  }, [open, recompute]);
+  }, [open, orientation, recompute]);
 
   useEffect(() => {
     if (!open) return;
@@ -154,7 +159,7 @@ export default function PrintStudio({
   };
 
   const handlePrint = () => {
-    if (onPrint) onPrint();
+    if (onPrint) onPrint(paperOrientation);
     else window.print();
   };
 
@@ -208,6 +213,22 @@ export default function PrintStudio({
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
+          {allowOrientationToggle && (
+            <select
+              value={paperOrientation}
+              onChange={e => {
+                setPaperOrientation(e.target.value as 'landscape' | 'portrait');
+                setCurrentPage(1);
+                setPageInput('۱');
+              }}
+              aria-label="جهت کاغذ"
+              title="جهت کاغذ"
+              className="h-9 rounded-md bg-white/10 px-1 text-xs font-bold text-white outline-none focus:ring-2 focus:ring-white/70 [&>option]:text-slate-900"
+            >
+              <option value="landscape">افقی</option>
+              <option value="portrait">عمودی</option>
+            </select>
+          )}
           <button type="button" onClick={() => setZoomMode(z => Math.max(0.25, (typeof z === 'number' ? z : scale) - 0.25))} aria-label="کوچک‌نمایی" title="کوچک‌نمایی" className={toolBtn}><span aria-hidden="true" className="text-base">−</span></button>
           <select
             value={typeof zoomMode === 'number' ? 'custom' : zoomMode}

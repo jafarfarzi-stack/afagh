@@ -4,22 +4,33 @@ import { useState } from 'react';
 import PrintStudio from '@/components/print/PrintStudio';
 
 /**
- * دکمهٔ چاپ عمومی — استودیو چاپ را با پیش‌نمایش ناحیهٔ `.print-area` صفحه باز می‌کند؛
- * اگر ناحیهٔ چاپی نبود مستقیم چاپ مرورگر. چاپ واقعی همان قواعد `@media print`
- * صفحه است (استودیو `print:hidden` است).
+ * دکمهٔ چاپ عمومی استاندارد — مدل واحد همهٔ فرم‌های چاپی: یک دکمهٔ «چاپ» که
+ * استودیو چاپ را با پیش‌نمایش ناحیهٔ چاپی صفحه باز می‌کند (پیش‌فرض `.print-area`).
+ * چاپ واقعی از مسیر خود صفحه است: اگر `onPrint` داده شود همان اجرا می‌شود
+ * (با جهت نهایی انتخاب‌شده در استودیو)، وگرنه قواعد `@media print` صفحه
+ * (استودیو `print:hidden` است). اگر ناحیهٔ چاپی و `onPrint` نبود، چاپ مستقیم مرورگر.
  */
 export default function PrintButton({
   orientation = 'portrait',
-  label = 'چاپ / ذخیره PDF',
+  allowOrientationToggle = false,
+  label = 'چاپ',
   className,
+  cloneSelector = '.print-area',
+  onPrint,
 }: {
+  /** جهت اولیهٔ کاغذ؛ جهت نهایی با allowOrientationToggle در استودیو عوض می‌شود */
   orientation?: 'landscape' | 'portrait';
+  allowOrientationToggle?: boolean;
   label?: string;
   className?: string;
+  /** سلکتور ناحیهٔ چاپی که در استودیو پیش‌نمایش داده می‌شود */
+  cloneSelector?: string;
+  /** چاپ واقعی سفارشی صفحه — جهت نهایی استودیو را می‌گیرد */
+  onPrint?: (orientation: 'landscape' | 'portrait') => void;
 }) {
   const [open, setOpen] = useState(false);
   const handleClick = () => {
-    if (typeof document !== 'undefined' && document.querySelector('.print-area')) setOpen(true);
+    if (onPrint || document.querySelector(cloneSelector)) setOpen(true);
     else window.print();
   };
   return (
@@ -35,7 +46,15 @@ export default function PrintButton({
         <span><span aria-hidden="true">🖨️</span></span>
         <span>{label}</span>
       </button>
-      <PrintStudio open={open} onClose={() => setOpen(false)} title={label} orientation={orientation} cloneSelector=".print-area" />
+      <PrintStudio
+        open={open}
+        onClose={() => setOpen(false)}
+        title={label}
+        orientation={orientation}
+        allowOrientationToggle={allowOrientationToggle}
+        cloneSelector={cloneSelector}
+        onPrint={onPrint}
+      />
     </>
   );
 }

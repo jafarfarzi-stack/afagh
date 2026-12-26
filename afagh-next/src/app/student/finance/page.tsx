@@ -16,7 +16,7 @@ import { issueFinanceStatementToken } from '@/lib/verification';
 import { qrSvg } from '@/lib/qr';
 import { issueShortCode } from '@/lib/verify-short-code';
 import { faDigits } from '@/lib/calendar';
-import PrintTranscriptButton from '@/components/PrintTranscriptButton';
+
 import FinanceVerifyBlock from '@/components/FinanceVerifyBlock';
 import { DemoFinance } from '../demo-sections';
 import PaymentPanel from './PaymentPanel';
@@ -254,9 +254,7 @@ export default async function StudentFinancePage({ searchParams }: { searchParam
           <h1 className="font-extrabold text-slate-800 text-base sm:text-lg"><span aria-hidden="true">💳</span> امور مالی من</h1>
           <p className="text-xs text-slate-500 mt-1">کارنامهٔ مالی ترم‌به‌ترم، چک‌ها و وام‌ها</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <PrintTranscriptButton orientation="portrait" />
-        </div>
+
       </div>
 
       {/* ═══ پرداخت آنلاین شهریه + وضعیت قفل انتخاب واحد ═══ */}

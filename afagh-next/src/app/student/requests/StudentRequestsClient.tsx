@@ -21,6 +21,7 @@ import ErrorNotice from '@/components/ui/ErrorNotice';
 import { formatJalaliDate, formatJalaliTime } from '@/lib/calendar';
 import { formDataLabel, formDataValueLabel, stepActionLabel } from '@/lib/workflow-labels';
 import { askConfirm } from '@/lib/ui-feedback';
+import PrintButton from '@/components/PrintButton';
 
 type Attachment = { key: string; name: string; size: number; mimeType: string };
 
@@ -1110,13 +1111,7 @@ export default function StudentRequestsClient({
             <div className="flex items-center justify-between border-b pb-3 print:hidden">
               <span className="font-black text-sm"><span aria-hidden="true">📜</span> پیش‌نمایش سند رسمی الکترونیک دانشگاه آفاق</span>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => window.print()}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow"
-                >
-                  
-                  <span aria-hidden="true">🖨️</span> چاپ مستقیم سند (Print)
-                </button>
+                <PrintButton />
                 <button
                   onClick={() => setViewingCertificate(null)}
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold"

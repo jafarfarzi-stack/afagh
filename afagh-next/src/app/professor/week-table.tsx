@@ -102,9 +102,9 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
           </label>
           <button
             onClick={() => setStudioOpen(true)}
-            className="print:hidden shrink-0 px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs shadow transition whitespace-nowrap"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-slate-900 print:hidden"
           >
-            <span aria-hidden="true">🖨</span> پیش‌نمایش و چاپ
+            <span aria-hidden="true">🖨️</span> چاپ
           </button>
         </div>
       </div>

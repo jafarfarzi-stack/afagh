@@ -172,9 +172,9 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
         <div className="grid w-full grid-cols-3 gap-2 print:hidden sm:flex">
           <button
             onClick={handlePrint}
-            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-slate-900 print:hidden"
           >
-            <span aria-hidden="true">🖨️</span> <span className="sm:hidden">چاپ</span><span className="hidden sm:inline">چاپ برنامه هفتگی</span>
+            <span aria-hidden="true">🖨️</span> <span>چاپ</span>
           </button>
           <Link prefetch={false}
             href="/professor/attendance"

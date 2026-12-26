@@ -375,7 +375,7 @@ export default async function FinanceWorklistPage(props: {
           </div>
 
           {/* ── فهرست دانشجویان ── */}
-          <div className="card">
+          <div className="card print-area">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
               <div className="min-w-0">
                 <h2 className="font-bold text-slate-800">
