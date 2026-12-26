@@ -76,8 +76,9 @@ health: ## بررسی سلامت سامانه
 	@$(DC) ps
 	@echo -n "  HTTP /login → "; curl -s -o /dev/null -w "%{http_code}\n" http://$${APP_BIND:-127.0.0.1}:$${APP_PORT:-8080}/login
 
-migrate: ## اجرای دوبارهٔ مهاجرت دیتابیس (بعد از تغییر schema)
+migrate: ## اجرای دوبارهٔ مهاجرت دیتابیس (بعد از تغییر schema) + تازه‌سازی کلیدهای scheduler
 	$(DC) run --rm migrator
+	$(DC) restart scheduler
 
 backup: ## پشتیبان فشرده + امضای sha256 + کپی خودکار به میزبان/خارج از سرور
 	$(DC) run --rm --no-deps -e AFAGH_BACKUP_DIR=/backups -e AFAGH_BACKUP_KEEP=$${AFAGH_BACKUP_KEEP:-14} migrator node scripts/backup-db.mjs

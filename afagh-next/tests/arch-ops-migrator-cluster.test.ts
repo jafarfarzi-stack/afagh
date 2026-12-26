@@ -161,6 +161,25 @@ t('restore با psql -v ON_ERROR_STOP=1 اجرا می‌شود', () => {
   assert.match(restoreBlock, /psql -v ON_ERROR_STOP=1/);
 });
 
+console.log('\n══ ۳-ب) deploy-debian.sh — تازه‌سازی cron.env و ری‌استارت scheduler ══');
+const DEPLOY = path.join(ROOT, 'deploy-debian.sh');
+t('پس از migrator موفق، scheduler صریحاً ری‌استارت می‌شود تا cron.env تازه را بخواند', () => {
+  const deploy = read(DEPLOY);
+  const migAt = deploy.indexOf('MIG_EXIT=$(docker inspect');
+  const appAt = deploy.indexOf('[ "$APP_OK" = "1" ]');
+  const restartAt = deploy.indexOf('dc restart scheduler');
+  assert.ok(migAt >= 0 && appAt > migAt && restartAt > appAt,
+    'ری‌استارت scheduler باید پس از اتمام migrator و آماده شدن app باشد');
+  const after = deploy.slice(restartAt - 300, restartAt + 300);
+  assert.match(after, /if \[ "\$MIG_EXIT" = "0" \]/);
+});
+
+t('Makefile migrate پس از اجرای migrator، scheduler را ری‌استارت می‌کند', () => {
+  const block = makefile.slice(makefile.indexOf('\nmigrate:'), makefile.indexOf('\nbackup:'));
+  assert.match(block, /\$\(DC\) run --rm migrator/);
+  assert.match(block, /\$\(DC\) restart scheduler/);
+});
+
 console.log('\n══ ۴) server-cluster.cjs — بودجه، crash-loop و بازیابی ══');
 const cluster = read(CLUSTER);
 const header = cluster.slice(0, cluster.indexOf("'use strict'"));
