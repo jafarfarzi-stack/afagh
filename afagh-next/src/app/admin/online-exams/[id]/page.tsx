@@ -4,11 +4,11 @@ import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   academic_terms, course_offerings, courses, departments, online_exam_pool_rules, online_exam_questions,
-  online_exam_sections, question_bank_items, question_bank_options, schedules,
+  online_exam_sections, question_bank_items, question_bank_options, schedules, staff as staffTable, users,
 } from '@/db/schema';
 import { getSetting } from '@/lib/settings';
 import { getStaffByUser, requireRole } from '@/lib/auth';
-import { ALLOWED, examContentLockedForPrivileged, isPrivileged, loadExamForUser, resolveExamUniversityId } from '@/lib/online-exam-access';
+import { ALLOWED, examContentLockedForPrivileged, isPrivileged, loadExamForUser, resolveExamBankOwnerStaffId, resolveExamUniversityId } from '@/lib/online-exam-access';
 import { formatJalaliInput, parseFormalExamTypes, plannedStartText } from '@/lib/online-exam-builder';
 import { normalizeLevelCuts } from '@/lib/online-exam-levels';
 import { groupConsecutiveByCourse, isMergedOfferingKey } from '@/lib/online-exam-copy-core';
@@ -34,6 +34,16 @@ export default async function ExamBuilderPage({ params, searchParams }: {
   } catch (e) {
     redirect('/admin/online-exams?error=' + encodeURIComponent(e instanceof Error ? e.message : 'دسترسی مجاز نیست.'));
   }
+
+  // سیاست چنداستاده: استخر تصادفی از بانک کدام استاد کشیده می‌شود؟ (سازندهٔ استادِ
+  // همین درس، وگرنه استاد اصلی ارائه) — نامش را در مرحلهٔ استخرها نشان می‌دهیم.
+  const bankOwnerStaffId = await resolveExamBankOwnerStaffId(exam).catch(() => null);
+  const [bankOwnerRow] = bankOwnerStaffId
+    ? await db.select({ name: sql<string>`trim(concat(${users.firstName}, ' ', ${users.lastName}))` })
+      .from(staffTable).innerJoin(users, eq(users.id, staffTable.userId))
+      .where(eq(staffTable.id, bankOwnerStaffId)).limit(1)
+    : [];
+  const bankOwnerName = bankOwnerRow?.name?.trim() || null;
 
   const [info] = await db
     .select({
@@ -316,6 +326,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
       )}
       <ExamBuilderClient
       canApprove={isPrivileged(user)}
+      bankOwnerName={bankOwnerName}
       contentLocked={contentLocked}
       canPreview={!isPrivileged(user)}
       formalTypes={formalTypes}

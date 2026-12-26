@@ -894,9 +894,11 @@ async function validateFrozenExam(
 
 /** مالک بانکِ استخر برای انتشار/تأیید: استاد اصلی ارائه یا (برای استاد بازیگر) خودش. */
 async function resolvePoolOwnerForAction(
-  exam: { offeringId: number },
+  exam: { id?: number | null; offeringId: number; createdByUserId?: number | null },
   actorStaffId: number | null,
 ): Promise<number | null> {
+  // سیاست چنداستاده در resolveExamBankOwnerStaffId تعریف شده است: سازندهٔ استادِ
+  // همین درس، وگرنه استاد اصلی ارائه. actorStaffId فقط آخرین fallback است.
   return (await resolveExamBankOwnerStaffId(exam)) ?? actorStaffId;
 }
 

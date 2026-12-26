@@ -62,7 +62,7 @@ const normalizeDigits = (s: string) =>
     .replace(/[٠-٩]/g, d => String(AR_DIGITS.indexOf(d)));
 
 export default function ExamBuilderClient({
-  exam, sections, questions, pools, bank, courses, canApprove, contentLocked, canPreview = true,
+  exam, sections, questions, pools, bank, courses, canApprove, contentLocked, canPreview = true, bankOwnerName = null,
   formalTypes = ['FINAL', 'MIDTERM'], planningTypes = ['FINAL'], plannedStart = null, maxDurationMinutes = 120,
   targetTotalScore = 0,
 }: {
@@ -70,6 +70,8 @@ export default function ExamBuilderClient({
   pools: PoolProp[]; bank: BankProp[];
   courses?: { id: number; title: string; code: string; groupCode?: string | null }[];
   canApprove: boolean; contentLocked?: boolean;
+  /** نام استادی که استخرهای تصادفی از بانک او کشیده می‌شوند (سیاست چنداستاده). */
+  bankOwnerName?: string | null;
   /** پیش‌نمایشِ دانشجو ابزارِ طراحیِ استاد است؛ برای مدیر/کارشناس پنهان می‌شود. */
   canPreview?: boolean;
   /** انواع آزمون رسمی (قفل: یک‌بار، هم‌زمان، پایان خودکار) — از تنظیمات مدیر. */
@@ -1209,6 +1211,12 @@ export default function ExamBuilderClient({
           به‌جای انتخاب تک‌تک سؤال، می‌توانید با برچسب/نوع/سختی مشخص کنید چند سؤال از بانک به‌صورت تصادفی وارد آزمون شود.
           «هر دانشجو جداگانه» یعنی هنگام شروع آزمون برای هر دانشجو مجموعهٔ متفاوتی کشیده می‌شود؛
           «ثابت» یعنی یک مجموعه یک‌بار هنگام انتشار ساخته می‌شود و همهٔ دانشجویان همان را می‌بینند.
+        </p>
+        <p className="mb-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-2xs leading-5 text-sky-900">
+          منبع استخر تصادفی، بانک سؤالِ مالک آزمون است
+          {bankOwnerName ? <> (<b>{bankOwnerName}</b>)</> : null}
+          : سازندهٔ آزمون اگر استادِ همین درس باشد، وگرنه استاد اصلی درس.
+          بانک هر استاد خصوصی است و استخر از بانک همکاران کشیده نمی‌شود؛ سؤال ثابت را هم هر استاد فقط از بانک خودش اضافه می‌کند.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">

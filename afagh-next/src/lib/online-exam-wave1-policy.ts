@@ -104,3 +104,21 @@ export function orphanAnswerKeysToRemove(
   }
   return [...out].slice(0, 10);
 }
+
+/**
+ * سیاست «بانک مشترک در درس چنداستاده» — تصمیم خالص و قابل تست.
+ *
+ * منبع استخر تصادفی هر آزمون بانکِ مالکِ آزمون است:
+ *   ۱) سازندهٔ آزمون اگر استادِ یکی از ارائه‌های همان آزمون باشد (اصلی یا مشترک)؛
+ *   ۲) در غیر این صورت استاد اصلی ارائهٔ آزمون.
+ * این مقدار قطعی است (مستقل از این که چه کسی انتشار می‌دهد) تا استخر آزمون بین
+ * دو استاد همکار جابه‌جا نشود. بانک سؤال هر استاد همچنان خصوصی است.
+ */
+export function pickExamBankOwnerStaffId(input: {
+  creatorStaffId: number | null;
+  creatorIsExamProfessor: boolean;
+  primaryProfessorId: number | null;
+}): number | null {
+  if (input.creatorStaffId != null && input.creatorIsExamProfessor) return input.creatorStaffId;
+  return input.primaryProfessorId ?? null;
+}
