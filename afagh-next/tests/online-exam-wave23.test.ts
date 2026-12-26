@@ -22,6 +22,7 @@ const eq = (name: string, got: unknown, want: unknown) =>
   ok(name, JSON.stringify(got) === JSON.stringify(want), `got: ${JSON.stringify(got)} · want: ${JSON.stringify(want)}`);
 
 const read = (p: string) => readFileSync(`${process.cwd()}/${p}`, 'utf8');
+const scoreOf = (result: { score: number | null }): number => result.score ?? 0;
 
 const engine = read('src/lib/online-exam-grading-engine.ts');
 const core = read('src/lib/online-exam-core.ts');
@@ -51,30 +52,30 @@ console.log('\n۱) موج ۲ — نمرهٔ منفی در همهٔ انواع ع
   }) as Parameters<typeof gradeQuestion>[0]['snapshot'];
 
   ok('MCQ تک‌پاسخ غلط با نمرهٔ منفی جریمه می‌شود',
-    gradeQuestion({ snapshot: snap('MCQ_SINGLE'), answer: { kind: 'CHOICE', selected: ['A'] }, maxScore: 2 }).score < 0);
+    scoreOf(gradeQuestion({ snapshot: snap('MCQ_SINGLE'), answer: { kind: 'CHOICE', selected: ['A'] }, maxScore: 2 })) < 0);
   ok('MCQ چندپاسخ تناسبی جریمهٔ گزینهٔ غلط را اعمال می‌کند',
-    gradeQuestion({ snapshot: snap('MCQ_MULTI'), answer: { kind: 'CHOICE', selected: ['A', 'B'] }, maxScore: 2 }).score < 2);
+    scoreOf(gradeQuestion({ snapshot: snap('MCQ_MULTI'), answer: { kind: 'CHOICE', selected: ['A', 'B'] }, maxScore: 2 })) < 2);
   ok('درست/غلط غلط با نمرهٔ منفی جریمه می‌شود',
-    gradeQuestion({ snapshot: snap('TRUE_FALSE', {
+    scoreOf(gradeQuestion({ snapshot: snap('TRUE_FALSE', {
       options: [{ label: 'TRUE', body: 'درست', isCorrect: false }, { label: 'FALSE', body: 'غلط', isCorrect: true }],
       answerKey: { kind: 'CHOICE', correctLabels: ['FALSE'] },
-    }), answer: { kind: 'CHOICE', selected: ['TRUE'] }, maxScore: 2 }).score < 0);
+    }), answer: { kind: 'CHOICE', selected: ['TRUE'] }, maxScore: 2 })) < 0);
   ok('پاسخ کوتاه غلط با نمرهٔ منفی جریمه می‌شود',
-    gradeQuestion({ snapshot: snap('SHORT_ANSWER', { answerKey: { kind: 'TEXT', accepted: ['نیوتن'] } }),
-      answer: { kind: 'TEXT', text: 'ولت' }, maxScore: 2 }).score < 0);
+    scoreOf(gradeQuestion({ snapshot: snap('SHORT_ANSWER', { answerKey: { kind: 'TEXT', accepted: ['نیوتن'] } }),
+      answer: { kind: 'TEXT', text: 'ولت' }, maxScore: 2 })) < 0);
   ok('عددی غلط با نمرهٔ منفی جریمه می‌شود',
-    gradeQuestion({ snapshot: snap('NUMERICAL', { answerKey: { kind: 'NUMERIC', accepted: [10], tolerance: 0 } }),
-      answer: { kind: 'NUMERIC', value: '20' }, maxScore: 2 }).score < 0);
+    scoreOf(gradeQuestion({ snapshot: snap('NUMERICAL', { answerKey: { kind: 'NUMERIC', accepted: [10], tolerance: 0 } }),
+      answer: { kind: 'NUMERIC', value: '20' }, maxScore: 2 })) < 0);
   ok('جورکردن با نمرهٔ منفی جریمه می‌شود',
-    gradeQuestion({ snapshot: snap('MATCHING', {
+    scoreOf(gradeQuestion({ snapshot: snap('MATCHING', {
       options: [{ label: 'A', body: 'ایران', isCorrect: false, matchKey: 'تهران' }, { label: 'B', body: 'فرانسه', isCorrect: false, matchKey: 'پاریس' }],
       answerKey: { kind: 'MATCH', pairs: { A: 'تهران', B: 'پاریس' } },
-    }), answer: { kind: 'MATCH', pairs: { A: 'پاریس', B: 'تهران' } }, maxScore: 2 }).score < 0);
+    }), answer: { kind: 'MATCH', pairs: { A: 'پاریس', B: 'تهران' } }, maxScore: 2 })) < 0);
   ok('مرتب‌سازی با نمرهٔ منفی جریمه می‌شود',
-    gradeQuestion({ snapshot: snap('ORDERING', {
+    scoreOf(gradeQuestion({ snapshot: snap('ORDERING', {
       options: [{ label: 'A', body: 'یک', isCorrect: false }, { label: 'B', body: 'دو', isCorrect: false }],
       answerKey: { kind: 'ORDER', order: ['A', 'B'] },
-    }), answer: { kind: 'ORDER', order: ['B', 'A'] }, maxScore: 2 }).score < 0);
+    }), answer: { kind: 'ORDER', order: ['B', 'A'] }, maxScore: 2 })) < 0);
   ok('OnlineExamCore تناسبی و negativeScore را در scoreChoice پیاده‌ می‌کند',
     /negative \* \(wrongPicked \/ total\)/.test(core));
   ok('OnlineExamGrading negativeOf را برای همهٔ انواع می‌فرستد',
@@ -159,7 +160,7 @@ console.log('\n۵) موج ۳ — تصویر، فرمول و رندر امن');
   eq('حداکثر ۸ تصویر معتبر نگهداری می‌شود',
     normalizeQuestionMedia(Array.from({ length: 10 }, (_, i) => ({ key: `exam-media/12/img${i}.png`, name: `تصویر ${i}` }))).length, 8);
   const snap = buildQuestionSnapshot({
-    type: 'MCQ_SINGLE', stem: 'شکل زیر را ببینید', stemFormat: 'MARKDOWN',
+    id: 1, type: 'MCQ_SINGLE', stem: 'شکل زیر را ببینید', stemFormat: 'MARKDOWN',
     answerKeyJson: { kind: 'CHOICE', correctLabels: ['A'] }, explanation: null,
     partialCreditMode: null, negativeScore: 0,
     mediaJson: [{ key, name: 'شکل' }, { key: 'https://evil.example/x.png' }],
