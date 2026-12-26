@@ -121,6 +121,11 @@ const studio = read('components/print/PrintStudio.tsx');
 ok(/landscape: \{ w: 1123, h: 794 \}/.test(studio) && /portrait: \{ w: 794, h: 1123 \}/.test(studio),
   'استودیو: ابعاد A4 در 96dpi (ISO 216) قفل است');
 ok(/const PAGE_MARGIN = 30/.test(studio), 'استودیو: حاشیهٔ ثابت برگه (30px ≈ 8mm)');
+// رگرسیون «از ۲» برای پوستر یک‌برگی: padding برگه نباید در ارتفاع محتوا دوباره حساب شود
+ok(/getBoundingClientRect\(\)\.height \/ \(s \|\| 1\) - PAGE_MARGIN \* 2/.test(studio),
+  'استودیو: شمارش صفحه padding بالا/پایین برگه را دوباره حساب نمی‌کند');
+ok(/Math\.max\(contentH, 1\) \/ printableH/.test(studio),
+  'استودیو: سند بدون اندازه‌گیری/خالی یک صفحه شمرده می‌شود نه دو صفحه');
 ok(studio.includes("value=\"fit-width\"") && studio.includes("value=\"fit-page\""), 'استودیو: زوم برازش‌عرض و برازش‌صفحه دارد');
 ok(/aria-label="جهت کاغذ"/.test(studio), 'استودیو: انتخاب جهت کاغذ داخل استودیو است');
 ok(/useFocusTrap\(dialogRef, open, onClose\)/.test(studio), 'استودیو: تلهٔ فوکوس و بستن با Esc دارد');

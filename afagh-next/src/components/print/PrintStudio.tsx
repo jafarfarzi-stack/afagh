@@ -94,7 +94,8 @@ export default function PrintStudio({
 
   const sheet = SHEET_SIZES[paperOrientation];
   const printableH = sheet.h - PAGE_MARGIN * 2;
-  const pages = Math.max(1, Math.ceil((contentH || sheet.h) / printableH));
+  // contentH ارتفاع خالص محتواست (بدون padding بالا/پایین برگه)؛ اگر اندازه‌گیری نشده باشد یک صفحه است
+  const pages = Math.max(1, Math.ceil(Math.max(contentH, 1) / printableH));
 
   const fa = (n: number) => n.toLocaleString('fa-IR');
 
@@ -108,8 +109,9 @@ export default function PrintStudio({
     const fitP = Math.min(fitW, Math.max(0.2, ch / sheet.h));
     const s = zoomMode === 'fit-width' ? fitW : zoomMode === 'fit-page' ? fitP : zoomMode;
     setScale(s);
-    // ارتفاع طبیعی (بدون زوم) محتوا
-    const natural = content.getBoundingClientRect().height / (s || 1);
+    // ارتفاع طبیعی (بدون زوم) محتوای خالص: padding بالا/پایینِ برگه (PAGE_MARGIN×۲)
+    // نباید در شمارش صفحه بیاید، وگرنه سندی که دقیقاً یک برگ را پر کند دو صفحه شمرده می‌شود.
+    const natural = content.getBoundingClientRect().height / (s || 1) - PAGE_MARGIN * 2;
     if (natural > 0) setContentH(Math.round(natural));
   }, [sheet.h, sheet.w, zoomMode]);
 
