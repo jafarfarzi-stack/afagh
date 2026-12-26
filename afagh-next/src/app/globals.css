@@ -1722,6 +1722,21 @@ html {
    ریشه» انجام میشود.
    ═══════════════════════════════════════════════════════════════════════ */
 
+/* ── پیش‌نمایش استودیو چاپ: سند با چگالی چاپ رندر می‌شود تا در یک برگ جا شود ──
+   برای جدول هفتگی یعنی ارتفاع سطر چاپی (۴۴px به‌جای ۵۶px صفحه) و نسخهٔ چاپی
+   کارت‌ها (.prof-print-inner) با شکست خط، به‌جای نسخهٔ صفحه‌نمایشی.
+   پوستر سردر (.prof-door-card) از این swap مستثناست و همان نمای صفحه را نشان می‌دهد. */
+.print-studio-sheet .prof-cal { --cal-hour: 44px !important; }
+.print-studio-sheet .prof-cal-b { --cal-row: 40px !important; }
+.print-studio-sheet .prof-week-card:not(.prof-door-card) .prof-week-screen { display: none !important; }
+.print-studio-sheet .prof-week-card:not(.prof-door-card) .prof-print-inner {
+  display: flex !important; flex-direction: column; justify-content: center;
+  height: 100%; min-height: 0; text-align: right;
+}
+.print-studio-sheet .prof-print-title { font-size: 8.5pt; line-height: 1.15; font-weight: 800; word-break: break-word; overflow-wrap: anywhere; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
+.print-studio-sheet .prof-print-meta { font-size: 5.8pt; line-height: 1.15; word-break: break-word; overflow-wrap: anywhere; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
+.print-studio-sheet .prof-print-teacher { font-size: 5.8pt; line-height: 1.15; font-weight: 700; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
+
 /* الگو فقط منبعِ کلون است؛ روی نمایشگر دیده نمیشود */
 .report-print-template { display: none; }
 #report-print-root .report-print-template { display: block; }

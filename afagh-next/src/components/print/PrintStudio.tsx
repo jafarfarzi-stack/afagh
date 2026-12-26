@@ -265,7 +265,7 @@ export default function PrintStudio({
       <div ref={scrollRef} onScroll={onScrollPreview} className="flex-1 overflow-auto" dir="rtl">
         <div className="mx-auto flex justify-center p-6">
           <div
-            className="relative shrink-0 bg-white text-black shadow-2xl"
+            className="print-studio-sheet relative shrink-0 bg-white text-black shadow-2xl"
             style={{ width: sheet.w, ...({ zoom: scale } as React.CSSProperties) }}
           >
             <div ref={contentRef} className="relative p-[30px]">
