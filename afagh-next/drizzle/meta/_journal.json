@@ -1394,6 +1394,13 @@
       "when": 1800700000000,
       "tag": "0192_online_exam_wave1",
       "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1800800000000,
+      "tag": "0193_online_exam_accommodation",
+      "breakpoints": true
     }
   ]
 }

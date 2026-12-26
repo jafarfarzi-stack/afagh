@@ -15,7 +15,7 @@ type Row = {
   lockdownLevel: string; startedAt: string | null; expiresAt: string | null; submittedAt: string | null;
   lastHeartbeatAt: string | null; heartbeatAgeMs: number | null; online: boolean;
   answered: number; total: number; integrity: number; hardEvents: number; sebMismatchCount: number;
-  webcamShots: number; webcamConsent: boolean; extendedMinutes: number;
+  webcamShots: number; webcamConsent: boolean; extendedMinutes: number; extraTimePercent: number;
   score: number | null; percentage: number | null; voidReason: string | null;
   lastEventType: string | null; lastEventAt: string | null;
 };
@@ -72,7 +72,7 @@ const ago = (ms: number | null) => {
   return `${Math.round(ms / 60_000)} دقیقه پیش`;
 };
 
-export default function MonitorClient({ examId, initial }: { examId: number; initial: Payload }) {
+export default function MonitorClient({ examId, initial, canManageExtraTime }: { examId: number; initial: Payload; canManageExtraTime?: boolean }) {
   const [data, setData] = useState<Payload>(initial);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
@@ -198,6 +198,30 @@ export default function MonitorClient({ examId, initial }: { examId: number; ini
     void act({ action: 'EXTEND', attemptId: row.attemptId, minutes }, `${minutes} دقیقه اضافه شد.`);
   };
 
+  const onExtraTime = async (row: Row) => {
+    const raw = window.prompt(
+      `درصد زمان اضافه برای «${row.studentName}» (۰ تا ۱۰۰ — مثلاً 25 برای ۲۵٪).\n۰ = حذف تسهیلات. از تلاش‌های بعدی اعمال می‌شود.`,
+      String(row.extraTimePercent || ''),
+    );
+    if (raw == null) return;
+    const percent = Math.trunc(Number(raw));
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+      setToast('درصد زمان اضافه باید بین ۰ تا ۱۰۰ باشد.');
+      return;
+    }
+    const ok = await askConfirm({
+      title: percent === 0 ? 'حذف تسهیلات زمان' : 'تسهیلات زمان آزمون',
+      body: percent === 0
+        ? `تسهیلات زمان «${row.studentName}» حذف شود؟`
+        : `${percent}٪ زمان اضافه برای «${row.studentName}» ثبت شود؟ (روی تلاش‌های بعدی اعمال می‌شود)`,
+      confirmText: percent === 0 ? 'حذف' : 'ثبت',
+      danger: percent === 0,
+    });
+    if (!ok) return;
+    void act({ action: 'SET_EXTRA_TIME', studentId: row.studentId, percent },
+      percent === 0 ? 'تسهیلات زمان حذف شد.' : `${percent}٪ زمان اضافه ثبت شد.`);
+  };
+
   const onForceSubmit = async (row: Row) => {
     if (row.attemptId == null) return;
     const ok = await askConfirm({
@@ -287,6 +311,12 @@ export default function MonitorClient({ examId, initial }: { examId: number; ini
         {hasAttempt && r.lockdownLevel === 'STRICT' && (
           <button onClick={() => void onRotate(r)} disabled={busy}
             className={`${base} border-indigo-300 bg-indigo-50 text-indigo-800`}>گذرواژهٔ خروج</button>
+        )}
+        {canManageExtraTime && (
+          <button onClick={() => void onExtraTime(r)} disabled={busy}
+            className={`${base} border-sky-300 bg-sky-50 text-sky-800`}>
+            زمان اضافه{r.extraTimePercent > 0 ? ` (${r.extraTimePercent}٪)` : ''}
+          </button>
         )}
       </>
     );
@@ -411,6 +441,7 @@ export default function MonitorClient({ examId, initial }: { examId: number; ini
                       ? <b className={remaining < 300_000 ? 'text-rose-700' : 'text-slate-900'}>{fmtClock(remaining)}</b>
                       : '—'}
                     {r.extendedMinutes > 0 && <span className="mr-2 text-sky-700">+{r.extendedMinutes} دقیقه</span>}
+                    {r.extraTimePercent > 0 && <span className="mr-2 text-indigo-700">+{r.extraTimePercent}٪ تسهیلات</span>}
                   </span>
                 </div>
                 <div className="mc-field">

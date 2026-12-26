@@ -5,7 +5,7 @@ import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   course_offerings, courses,
-  online_exam_attempt_questions, online_exam_attempts, online_exam_defs,
+  online_exam_accommodations, online_exam_attempt_questions, online_exam_attempts, online_exam_defs,
   online_exam_events, online_exam_pool_rules, online_exam_questions,
   question_bank_items, question_bank_options, students, users, user_notification_prefs,
 } from '@/db/schema';
@@ -14,7 +14,9 @@ import {
   examStudentLabel, examSubmittedText, examSystemUrl, gradeFinalizedText,
 } from '@/lib/exam-notification-templates';
 import { resolveExamBankOwnerStaffId, resolveExamUniversityId, universityMismatch } from '@/lib/online-exam-access';
-import { computeExamWindow, remainingMs, shuffleWithSeed, isReviewVisible, reviewPhaseOf } from '@/lib/online-exam-core';
+import {
+  clampExtraTimePercent, computeExamWindow, remainingMs, shuffleWithSeed, isReviewVisible, reviewPhaseOf,
+} from '@/lib/online-exam-core';
 import { gradeAttempt, gradeQuestion } from '@/lib/online-exam-grading';
 import { asLevelResult, resolveLevel } from '@/lib/online-exam-levels';
 import {
@@ -134,11 +136,22 @@ export async function startAttempt(
       if (attemptNo > exam.attemptsAllowed) throw new Error('تعداد تلاش‌های مجاز این آزمون تمام شده است.');
 
       const seed = randomUUID();
+      // 🕒 تسهیلات زمان (درصد): اگر برای این دانشجو در این آزمون ثبت شده باشد،
+      // همان درصد در پنجرهٔ همین تلاش اعمال و روی تلاش snapshot می‌شود؛
+      // سقف پنجره همچنان endAt آزمون است (computeExamWindow).
+      const [acc] = await tx.select({ extraTimePercent: online_exam_accommodations.extraTimePercent })
+        .from(online_exam_accommodations)
+        .where(and(
+          eq(online_exam_accommodations.examId, examId),
+          eq(online_exam_accommodations.studentId, student.id),
+        ))
+        .limit(1);
+      const extraTimePercent = clampExtraTimePercent(acc?.extraTimePercent);
       const win = computeExamWindow({
         startedAt: now,
         durationMinutes: exam.durationMinutes,
         endAt: exam.endAt,
-        extraTimePercent: 0,
+        extraTimePercent,
         graceSeconds: exam.graceSeconds,
       });
 
@@ -166,6 +179,7 @@ export async function startAttempt(
         seed,
         startedAt: now,
         expiresAt: win.expiresAt,
+        extraTimePercent,
         lastHeartbeatAt: now,
         ipFirst: meta.ip ?? null,
         ipLast: meta.ip ?? null,

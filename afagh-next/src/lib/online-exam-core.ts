@@ -36,6 +36,19 @@ export function computeExamWindow(input: ExamWindowInput): ExamWindow {
   };
 }
 
+/** سقف مجاز درصد زمان اضافه (تسهیلات آموزشی). */
+export const MAX_EXTRA_TIME_PERCENT = 100;
+
+/**
+ * درصد زمان اضافه را به بازهٔ مجاز ۰..۱۰۰ صحیح محدود می‌کند.
+ * ورودی نامعتبر/منفی/NaN ⇒ ۰ (هیچ‌گاه زمان آزمون را افزایش نمی‌دهد).
+ */
+export function clampExtraTimePercent(raw: unknown): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(MAX_EXTRA_TIME_PERCENT, Math.floor(n));
+}
+
 /** میلی‌ثانیهٔ باقی‌مانده تا پایان پاسخ‌دهی (نه grace). */
 export function remainingMs(now: Date, window: Pick<ExamWindow, 'expiresAt'>): number {
   return Math.max(0, window.expiresAt.getTime() - now.getTime());

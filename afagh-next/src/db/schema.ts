@@ -5176,6 +5176,25 @@ export const online_exam_grade_syncs = pgTable('online_exam_grade_syncs', {
   index('idx_oegs_enrollment').on(t.enrollmentId),
 ]);
 
+/**
+ * تسهیلات زمان آزمون برای یک دانشجو (مثلاً ۲۵٪ زمان اضافه).
+ * هنگام شروع هر تلاش خوانده و درصد مؤثر روی همان تلاش snapshot می‌شود؛
+ * تغییر بعدی فقط بر تلاش‌های بعدی اثر دارد.
+ */
+export const online_exam_accommodations = pgTable('online_exam_accommodations', {
+  id: serial('id').primaryKey(),
+  examId: integer('examId').notNull().references(() => online_exam_defs.id, { onDelete: 'cascade' }),
+  studentId: integer('studentId').notNull().references(() => students.id, { onDelete: 'cascade' }),
+  extraTimePercent: smallint('extraTimePercent').notNull().default(0),
+  reason: text('reason'),
+  grantedByUserId: integer('grantedByUserId').references((): AnyPgColumn => users.id),
+  createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('uq_oea_accommodation').on(t.examId, t.studentId),
+  index('idx_oea_accommodation_exam').on(t.examId),
+]);
+
 /** هر بار انتشار نتیجه برای دانشجوها — ردّ حسابرسی قابل ارجاع. */
 export const online_exam_result_publications = pgTable('online_exam_result_publications', {
   id: serial('id').primaryKey(),

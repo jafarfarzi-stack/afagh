@@ -89,11 +89,19 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
           resolution: String(body?.resolution ?? ''),
         };
         break;
+      case 'SET_EXTRA_TIME':
+        input = {
+          action: 'SET_EXTRA_TIME',
+          studentId: Number(body?.studentId ?? 0),
+          percent: Number(body?.percent ?? 0),
+          note: body?.note ? String(body.note).slice(0, 300) : undefined,
+        };
+        break;
       default:
         return NextResponse.json({ ok: false, error: 'اکشن ناشناخته است.' }, { status: 400 });
     }
 
-    if (input.action !== 'RESOLVE_INCIDENT' && input.action !== 'EXTEND_ALL' && (!Number.isFinite(attemptId) || attemptId <= 0)) {
+    if (input.action !== 'RESOLVE_INCIDENT' && input.action !== 'EXTEND_ALL' && input.action !== 'SET_EXTRA_TIME' && (!Number.isFinite(attemptId) || attemptId <= 0)) {
       return NextResponse.json({ ok: false, error: 'شناسهٔ تلاش نامعتبر است.' }, { status: 400 });
     }
 

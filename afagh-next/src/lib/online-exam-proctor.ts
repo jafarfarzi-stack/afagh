@@ -3,12 +3,12 @@ import 'server-only';
 import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
-  course_offerings, courses,
-  online_exam_attempts, online_exam_defs, online_exam_events, online_exam_incidents,
-  online_exam_webcam_shots,
+  course_offerings, courses, enrollments,
+  online_exam_accommodations, online_exam_attempts, online_exam_defs, online_exam_events,
+  online_exam_incidents, online_exam_offerings, online_exam_webcam_shots,
 } from '@/db/schema';
 import { getStudentByUser, type SessionUser } from '@/lib/auth';
-import { loadExamForUser, resolveExamUniversityId, universityMismatch } from '@/lib/online-exam-access';
+import { isPrivileged, loadExamForUser, resolveExamUniversityId, universityMismatch } from '@/lib/online-exam-access';
 import { auditChain } from '@/lib/audit-chain';
 import { ensureBucket, putArchiveObject, removeArchiveObject } from '@/lib/objectStore';
 import { examFileUrl } from '@/lib/exam-file-url';
@@ -449,6 +449,8 @@ export interface MonitorRow {
   webcamShots: number;
   webcamConsent: boolean;
   extendedMinutes: number;
+  /** درصد زمان اضافهٔ ثبت‌شده برای این دانشجو (۰ = بدون تسهیلات). */
+  extraTimePercent: number;
   score: number | null;
   percentage: number | null;
   voidReason: string | null;
@@ -516,7 +518,8 @@ export async function listMonitor(user: SessionUser, examId: number): Promise<Mo
              trim(concat(u."firstName", ' ', u."lastName")) as "studentName",
              a.id, a."attemptNo", a.status, a."lockdownLevelAtStart", a."startedAt", a."expiresAt",
              a."submittedAt", a."lastHeartbeatAt", a."integrityScore", a."sebMismatchCount",
-             a."extendedMinutes", a."score", a."percentage", a."voidReason", a."webcamConsentAt",
+             a."extendedMinutes", coalesce(acc."extraTimePercent", 0)::int as "extraTimePercent",
+             a."score", a."percentage", a."voidReason", a."webcamConsentAt",
              (select count(*) from "online_exam_attempt_questions" q where q."attemptId" = a.id)::int as total,
              (select count(*) from "online_exam_attempt_questions" q
                where q."attemptId" = a.id and q."answerJson" is not null
@@ -535,6 +538,8 @@ export async function listMonitor(user: SessionUser, examId: number): Promise<Mo
       ) enr
       join "students" s on s.id = enr."studentId"
       join "users" u on u.id = s."userId"
+      left join "online_exam_accommodations" acc
+        on acc."examId" = ${examId} and acc."studentId" = enr."studentId"
       left join lateral (
         select * from "online_exam_attempts" x
         where x."examId" = ${examId} and x."studentId" = enr."studentId"
@@ -571,6 +576,7 @@ export async function listMonitor(user: SessionUser, examId: number): Promise<Mo
         webcamShots: Number(r.shots ?? 0),
         webcamConsent: r.webcamConsentAt != null,
         extendedMinutes: Number(r.extendedMinutes ?? 0),
+        extraTimePercent: Number(r.extraTimePercent ?? 0),
         score: r.score == null ? null : Number(r.score),
         percentage: r.percentage == null ? null : Number(r.percentage),
         voidReason: r.voidReason == null ? null : String(r.voidReason),
@@ -679,7 +685,8 @@ export type ProctorAction =
   | { action: 'FORCE_SUBMIT'; attemptId: number; note?: string }
   | { action: 'ROTATE_QUIT'; attemptId: number }
   | { action: 'INCIDENT'; attemptId: number; type: string; description?: string }
-  | { action: 'RESOLVE_INCIDENT'; incidentId: number; status: 'RESOLVED' | 'DISMISSED'; resolution: string };
+  | { action: 'RESOLVE_INCIDENT'; incidentId: number; status: 'RESOLVED' | 'DISMISSED'; resolution: string }
+  | { action: 'SET_EXTRA_TIME'; studentId: number; percent: number; note?: string };
 
 export interface ProctorActionResult {
   ok: true;
@@ -712,6 +719,59 @@ export async function proctorAction(
         .limit(1);
       return a;
     };
+
+    /** تسهیلات زمان (درصد) برای یک دانشجو — فقط نقش‌های مدیریتی؛ ۰ ⇒ حذف تسهیلات. */
+    if (input.action === 'SET_EXTRA_TIME') {
+      if (!isPrivileged(user)) {
+        return { ok: false, error: 'تعیین زمان اضافه فقط برای مدیر/کارشناس آموزش مجاز است.' };
+      }
+      const studentId = Math.trunc(input.studentId);
+      if (!Number.isFinite(studentId) || studentId <= 0) {
+        return { ok: false, error: 'شناسهٔ دانشجو نامعتبر است.' };
+      }
+      const percent = Math.trunc(input.percent);
+      if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+        return { ok: false, error: 'درصد زمان اضافه باید بین ۰ تا ۱۰۰ باشد.' };
+      }
+      const note = (input.note ?? '').trim().slice(0, 300) || null;
+
+      const [enr] = await db.select({ id: enrollments.id })
+        .from(enrollments)
+        .innerJoin(online_exam_offerings, eq(online_exam_offerings.offeringId, enrollments.offeringId))
+        .where(and(eq(online_exam_offerings.examId, examId), eq(enrollments.studentId, studentId)))
+        .limit(1);
+      if (!enr) return { ok: false, error: 'این دانشجو در درسِ این آزمون ثبت‌نام ندارد.' };
+
+      await db.transaction(async (tx) => {
+        if (percent === 0) {
+          await tx.delete(online_exam_accommodations).where(and(
+            eq(online_exam_accommodations.examId, examId),
+            eq(online_exam_accommodations.studentId, studentId),
+          ));
+        } else {
+          await tx.insert(online_exam_accommodations).values({
+            examId, studentId, extraTimePercent: percent, reason: note,
+            grantedByUserId: user.id, updatedAt: new Date(),
+          }).onConflictDoUpdate({
+            target: [online_exam_accommodations.examId, online_exam_accommodations.studentId],
+            set: {
+              extraTimePercent: percent, reason: note,
+              grantedByUserId: user.id, updatedAt: new Date(),
+            },
+          });
+        }
+        await auditChain(tx, user.id, 'ONLINE_EXAM_ACCOMMODATION_SET', 'online_exam_defs', examId, {
+          studentId, extraTimePercent: percent,
+        });
+      });
+
+      return {
+        ok: true,
+        message: percent === 0
+          ? 'تسهیلات زمان این دانشجو حذف شد.'
+          : `${percent}٪ زمان اضافه برای این دانشجو ثبت شد (از تلاش‌های بعدی اعمال می‌شود).`,
+      };
+    }
 
     if (input.action === 'RESOLVE_INCIDENT') {
       const resolution = (input.resolution ?? '').trim();
