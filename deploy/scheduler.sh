@@ -196,6 +196,12 @@ while :; do
     call cheque "/api/cron/cheque-reminders" "$FINANCE_SECRET" next_cheque "$CHEQUE_MIN"
   fi
 
+  # پویش مهلتدرخواستها زود در صف قرار میگیرد تا یک پویش کند (مثل فارغالتحصیلی)
+  # نتواند آن را تا ۱۰ دقیقه به تأخیر بیندازد و مهلت کاربران از دست برود.
+  if [ "$now" -ge "$next_bypass" ]; then
+    call bypass "/api/cron/bypass-deadlines" "$BYPASS_SECRET" next_bypass "$BYPASS_MIN" 120
+  fi
+
   if [ "$now" -ge "$next_grad" ]; then
     call grad "/api/cron/graduation-scan" "$GRAD_SCAN_SECRET" next_grad "$GRAD_MIN" 600
   fi
@@ -226,10 +232,6 @@ while :; do
 
   if [ "$now" -ge "$next_examfin" ]; then
     call examfin "/api/cron/online-exam-finalize" "$EXAMFIN_SECRET" next_examfin "$EXAMFIN_MIN" 120
-  fi
-
-  if [ "$now" -ge "$next_bypass" ]; then
-    call bypass "/api/cron/bypass-deadlines" "$BYPASS_SECRET" next_bypass "$BYPASS_MIN" 120
   fi
 
   sleep "$TICK"
