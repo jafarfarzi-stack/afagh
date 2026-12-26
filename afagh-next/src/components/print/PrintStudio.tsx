@@ -54,6 +54,7 @@ export default function PrintStudio({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [paperOrientation, setPaperOrientation] = useState<'landscape' | 'portrait'>(orientation);
   const [clonedHtml, setClonedHtml] = useState<string | null>(null);
+  const [clonedClass, setClonedClass] = useState('');
   useFocusTrap(dialogRef, open, onClose);
 
   // پیش‌نمایش باید دقیقاً مثل خروجی چاپ روشن باشد: حالت تیرهٔ صفحه موقتاً برداشته می‌شود
@@ -78,6 +79,8 @@ export default function PrintStudio({
     clone.querySelectorAll('[class*="print:hidden"]').forEach(el => el.remove());
     clone.querySelectorAll('form').forEach(f => f.replaceWith(...Array.from(f.childNodes)));
     setClonedHtml(clone.innerHTML);
+    // کلاس ریشهٔ ناحیهٔ چاپی حفظ می‌شود تا قواعد اختصاصی همان سند (مثلاً پوستر سردر) در پیش‌نمایش هم اعمال شوند
+    setClonedClass(src instanceof HTMLElement ? src.className : '');
   }, [open, cloneSelector]);
 
   const sheet = SHEET_SIZES[paperOrientation];
@@ -271,7 +274,7 @@ export default function PrintStudio({
             <div ref={contentRef} className="relative p-[30px]">
               {cloneSelector ? (
                 clonedHtml ? (
-                  <div className={cloneSelector === '.transcript-print-area' ? 'transcript-print-area' : undefined} dangerouslySetInnerHTML={{ __html: clonedHtml }} />
+                  <div className={clonedClass.trim() ? clonedClass : cloneSelector === '.transcript-print-area' ? 'transcript-print-area' : undefined} dangerouslySetInnerHTML={{ __html: clonedHtml }} />
                 ) : (
                   <div className="p-8 text-center text-xs font-bold text-slate-500">محتوای پیش‌نمایش یافت نشد.</div>
                 )

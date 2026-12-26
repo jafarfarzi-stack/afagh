@@ -1736,6 +1736,10 @@ html {
 .print-studio-sheet .prof-print-title { font-size: 8.5pt; line-height: 1.15; font-weight: 800; word-break: break-word; overflow-wrap: anywhere; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
 .print-studio-sheet .prof-print-meta { font-size: 5.8pt; line-height: 1.15; word-break: break-word; overflow-wrap: anywhere; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
 .print-studio-sheet .prof-print-teacher { font-size: 5.8pt; line-height: 1.15; font-weight: 700; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
+/* پوستر سردر اندازهٔ ذاتی A4 دارد و با چگالی صفحه‌ای خودش رندر می‌شود؛ فقط در عرض برگهٔ استودیو جا می‌شود */
+.print-studio-sheet .ds-sheet { width: 100% !important; height: auto !important; }
+.print-studio-sheet .ds-sheet .prof-cal { --cal-hour: 56px !important; }
+.print-studio-sheet .ds-sheet .prof-cal-b { --cal-row: 76px !important; }
 
 /* الگو فقط منبعِ کلون است؛ روی نمایشگر دیده نمیشود */
 .report-print-template { display: none; }
