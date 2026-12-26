@@ -103,6 +103,8 @@ export default async function StudentDashboardPage() {
           پیش‌تر صفحه مستقیم با شبکهٔ «دسترسی سریع» شروع می‌شد و هیچ سربرگی
           نداشت؛ حالا نام/نیمسال/تعداد درس و واحد در یک بلوکِ واحد می‌آید تا
           صفحهٔ اولِ کارتابل دانشجو هم‌تراز سه کارتابل دیگر باشد. */}
+      {/* سربرگِ ویترین در موبایل پنهان است (کم‌کردن اسکرول)؛ از تبلت به بالا نمایش داده می‌شود */}
+      <div className="hidden sm:block">
       <PanelHero
         tone="emerald"
         icon={<Icon emoji="🎓" className="h-7 w-7" />}
@@ -121,6 +123,7 @@ export default async function StudentDashboardPage() {
             : []),
         ]}
       />
+      </div>
 
       {/* اعلان‌های زمان‌بندی‌شدهٔ فعال دانشگاه (P1-06) */}
       <AnnouncementsBanner items={activeAnnouncements} />
