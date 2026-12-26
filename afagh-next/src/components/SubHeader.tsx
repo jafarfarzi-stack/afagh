@@ -16,8 +16,8 @@ import React from 'react';
  *       با text-2xs/text-xs، بدون پسزمینهٔ تیره یا backdrop-blur.
  *     · چپ (actions/controls): دکمه‌ها و انتخابگرها با min-h-[44px] در موبایل،
  *       برچسب کوتاه در موبایل و کامل در دسکتاپ (shortLabel/fullLabel).
- *     · در موبایل فشرده است: فقط عنوان تک‌خطی کنار دکمه‌ها (eyebrow/subtitle/meta
- *       پنهان) تا صفحه اسکرول زیادی نگیرد؛ عنوان با truncate بریده نمی‌شود مگر بلند باشد.
+ *     · در موبایل: اگر کنترل کاربردی نداشته باشد کاملاً پنهان است (کم‌کردن اسکرول؛
+ *       تصمیم محصول)؛ با کنترل، نسخهٔ فشردهٔ تک‌ردیفه (فقط عنوان + کنترل) می‌ماند.
  *
  *  ۳) ممنوع: بنرهای گرادینتی تیره (from-indigo-950 / from-slate-900 /
  *     text-white / backdrop-blur) در سربرگ صفحات؛ یکدستی نوری و خوانایی
@@ -99,9 +99,10 @@ export default function SubHeader({
   const hasLeft = Boolean((actions && actions.length > 0) || controls);
   if (!hasRight && !hasLeft) return null;
   return (
-    /* موبایل: سربرگ فرعی فشرده — فقط عنوان تک‌خطی + دکمه‌ها در یک ردیف (eyebrow/subtitle/meta پنهان)
-       تا صفحه اسکرول زیادی نگیرد؛ از sm به بالا چیدمان کاملِ دسکتاپ برمی‌گردد. */
-    <div className={`card cartable-header flex flex-row items-center justify-between gap-2 sm:gap-3 sm:items-end !p-3 sm:!p-4 ${printHidden ? 'print:hidden' : ''} ${className}`}>
+    /* موبایل: سربرگ فرعیِ صرفاً نمایشی (عنوان/دکمه) کاملاً پنهان است تا صفحه اسکرول نگیرد؛
+       اگر کنترل کاربردی (فیلتر/انتخابگر) داشته باشد، فقط نسخهٔ فشردهٔ تک‌ردیفه می‌ماند.
+       از sm به بالا چیدمان کاملِ دسکتاپ برمی‌گردد. */
+    <div className={`card cartable-header ${controls ? 'flex' : 'hidden sm:flex'} flex-row items-center justify-between gap-2 sm:gap-3 sm:items-end !p-3 sm:!p-4 ${printHidden ? 'print:hidden' : ''} ${className}`}>
       {hasRight && (
         <div className="min-w-0 flex-1">
           {eyebrow && <div className="hidden text-2xs font-bold text-slate-500 dark:text-slate-400 sm:block">{eyebrow}</div>}
