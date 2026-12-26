@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import PrintStudio from '@/components/print/PrintStudio';
 import { professorUniqueOfferings, type ProfessorScheduleRow } from '@/lib/professor-week-grid';
 import { collapseCalendarEntries, professorCalendarEntryKey } from '@/lib/professor-calendar-layout';
 import { formatJalaliDate } from '@/lib/calendar';
@@ -25,6 +27,7 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
   const unscheduled = rows.filter(r => !r.hasSchedule);
   const printDate = formatJalaliDate(new Date());
   const { showTime, toggle: toggleShowTime } = useWeekShowTime();
+  const [studioOpen, setStudioOpen] = useState(false);
 
   if (offerings.length === 0) {
     return (
@@ -98,11 +101,10 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
             <span>ساعت روی بلوک</span>
           </label>
           <button
-            onClick={() => window.print()}
+            onClick={() => setStudioOpen(true)}
             className="print:hidden shrink-0 px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs shadow transition whitespace-nowrap"
           >
-            
-            <span aria-hidden="true">🖨</span> چاپ برنامه
+            <span aria-hidden="true">🖨</span> پیش‌نمایش و چاپ
           </button>
         </div>
       </div>
@@ -116,7 +118,30 @@ export default function ProfessorWeekTable({ termTitle, selectedTermTitle, rows,
         <ProfessorCalendarGrid entries={entries} orientation="days-rows" showTime={showTime} />
       )}
 
-
+      <PrintStudio
+        open={studioOpen}
+        onClose={() => setStudioOpen(false)}
+        title={`برنامه هفتگی تدریس${termTitle ? ` — ${termTitle}` : ''}`}
+        orientation="landscape"
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4mm', marginBottom: '4mm' }}>
+          {universityLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={universityLogoUrl} alt="" width={53} height={53} style={{ height: '14mm', width: 'auto', display: 'block' }} />
+          ) : null}
+          <div>
+            <div className="font-extrabold">{universityTitle ? `${universityTitle} — ` : ''}برنامه هفتگی تدریس{professorName ? ` — ${professorName}` : ''}{staffCode ? ` (کد پرسنلی ${faNum(staffCode)})` : ''}</div>
+            <div><bdi>{termTitle || 'نیمسال جاری'}</bdi> · همه جلسات (زوج و فرد) · تاریخ چاپ: <span suppressHydrationWarning>{printDate}</span></div>
+          </div>
+        </div>
+        {scheduled.length === 0 ? (
+          <div className="text-center p-6 text-xs font-bold leading-6">
+            در {scopeLabel} هیچ کلاس زمان‌بندی‌شده‌ای وجود ندارد.
+          </div>
+        ) : (
+          <ProfessorCalendarGrid entries={entries} orientation="days-rows" showTime={showTime} />
+        )}
+      </PrintStudio>
     </div>
   );
 }

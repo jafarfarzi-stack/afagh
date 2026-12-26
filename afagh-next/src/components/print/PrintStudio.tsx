@@ -1,0 +1,259 @@
+'use client';
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusTrap } from '@/components/ui/useFocusTrap';
+
+/**
+ * استودیو چاپ — پیش‌نمایش حرفه‌ای سند چاپی داخل خود سامانه (الگوی PDF-viewerها):
+ * نوار ابزار تیره با چاپ/ذخیره PDF، زوم (درصدی + برازش عرض/صفحه)، ناوبری صفحه
+ * (اول/قبلی/بعدی/آخر + ورودی شماره صفحه)، تمام‌صفحه و بستن.
+ *
+ * سند روی برگهٔ A4 با اندازهٔ طبیعی (96dpi) رندر می‌شود و با CSS `zoom` مقیاس
+ * می‌خورد؛ خط‌های راهنمای شکست صفحه بالا اختلاف چاپ واقعی/پیش‌نمایش را نشان
+ * می‌دهند. چاپ واقعی همان مسیر قبلی صفحه است (window.print + قواعد @media print
+ * خود سند) چون این مودال `print:hidden` است.
+ */
+const SHEET_SIZES = {
+  landscape: { w: 1123, h: 794 },
+  portrait: { w: 794, h: 1123 },
+} as const;
+const PAGE_MARGIN = 30; // ≈ 8mm در 96dpi
+
+type ZoomMode = 'fit-width' | 'fit-page' | number;
+
+export default function PrintStudio({
+  open,
+  onClose,
+  title,
+  orientation = 'landscape',
+  onPrint,
+  cloneSelector,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  orientation?: 'landscape' | 'portrait';
+  /** پیش‌فرض: window.print() */
+  onPrint?: () => void;
+  /** حالت کلون: به‌جای children، محتوای اولین المان منطبق با این سلکتور (مثلاً `.print-area`) کپی و پاک‌سازی می‌شود */
+  cloneSelector?: string;
+  children?: React.ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const [zoomMode, setZoomMode] = useState<ZoomMode>('fit-width');
+  const [scale, setScale] = useState(0.6);
+  const [contentH, setContentH] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageInput, setPageInput] = useState('۱');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [clonedHtml, setClonedHtml] = useState<string | null>(null);
+  useFocusTrap(dialogRef, open, onClose);
+
+  // حالت کلون: هنگام بازشدن، ناحیهٔ چاپ صفحه کپی و از کنترل‌های تعاملی پاک می‌شود
+  useEffect(() => {
+    if (!open || !cloneSelector) return;
+    const src = document.querySelector(cloneSelector);
+    if (!src) { setClonedHtml(null); return; }
+    const clone = src.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('button, input, select, textarea').forEach(el => el.remove());
+    clone.querySelectorAll('[class*="print:hidden"]').forEach(el => el.remove());
+    clone.querySelectorAll('form').forEach(f => f.replaceWith(...Array.from(f.childNodes)));
+    setClonedHtml(clone.innerHTML);
+  }, [open, cloneSelector]);
+
+  const sheet = SHEET_SIZES[orientation];
+  const printableH = sheet.h - PAGE_MARGIN * 2;
+  const pages = Math.max(1, Math.ceil((contentH || sheet.h) / printableH));
+
+  const fa = (n: number) => n.toLocaleString('fa-IR');
+
+  const recompute = useCallback(() => {
+    const container = scrollRef.current;
+    const content = contentRef.current;
+    if (!container || !content) return;
+    const cw = container.clientWidth - 48;
+    const ch = container.clientHeight - 48;
+    const fitW = Math.min(2, Math.max(0.2, cw / sheet.w));
+    const fitP = Math.min(fitW, Math.max(0.2, ch / sheet.h));
+    const s = zoomMode === 'fit-width' ? fitW : zoomMode === 'fit-page' ? fitP : zoomMode;
+    setScale(s);
+    // ارتفاع طبیعی (بدون زوم) محتوا
+    const natural = content.getBoundingClientRect().height / (s || 1);
+    if (natural > 0) setContentH(Math.round(natural));
+  }, [sheet.h, sheet.w, zoomMode]);
+
+  useEffect(() => {
+    if (!open) return;
+    setZoomMode('fit-width');
+    setCurrentPage(1);
+    setPageInput('۱');
+    const id = window.setTimeout(recompute, 60);
+    return () => window.clearTimeout(id);
+  }, [open, recompute]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onResize = () => recompute();
+    window.addEventListener('resize', onResize);
+    const fsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', fsChange);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('fullscreenchange', fsChange);
+    };
+  }, [open, recompute]);
+
+  // ارتفاع محتوا با تغییر children/زوم دوباره اندازه‌گیری شود
+  useEffect(() => {
+    if (open) recompute();
+  }, [children, open, recompute]);
+
+  if (!open) return null;
+
+  const pageHpx = printableH * scale;
+  const goToPage = (page: number) => {
+    const target = Math.min(Math.max(1, page), pages);
+    const el = scrollRef.current;
+    if (el) el.scrollTo({ top: (target - 1) * pageHpx, behavior: 'smooth' });
+    setCurrentPage(target);
+    setPageInput(fa(target));
+  };
+
+  const onScrollPreview = () => {
+    const el = scrollRef.current;
+    if (!el || pageHpx <= 0) return;
+    const p = Math.min(pages, Math.floor(el.scrollTop / pageHpx) + 1);
+    if (p !== currentPage) {
+      setCurrentPage(p);
+      setPageInput(fa(p));
+    }
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await dialogRef.current?.requestFullscreen();
+    } catch {
+      /* تمام‌صفحه در دسترس نیست — بی‌صدا رد شو */
+    }
+  };
+
+  const handlePrint = () => {
+    if (onPrint) onPrint();
+    else window.print();
+  };
+
+  const toolBtn =
+    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2 text-white/90 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-40';
+
+  return (
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`پیش‌نمایش چاپ — ${title}`}
+      className="fixed inset-0 z-[90] flex flex-col bg-[#525659] print:hidden animate-in fade-in duration-150"
+    >
+      {/* نوار ابزار استودیو */}
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 bg-[#3c3f41] px-2 text-white shadow-md sm:px-3" dir="rtl">
+        <div className="flex min-w-0 items-center gap-1">
+          <button type="button" onClick={onClose} aria-label="بستن پیش‌نمایش" title="بستن (Esc)" className={toolBtn}>
+            <span aria-hidden="true" className="text-lg leading-none">✕</span>
+          </button>
+          <span className="hidden max-w-[220px] truncate text-xs font-bold md:inline" title={title}>{title}</span>
+          <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-white/20 sm:block" />
+          <button type="button" onClick={handlePrint} aria-label="چاپ" title="چاپ" className={toolBtn}>
+            <span aria-hidden="true" className="text-base">🖨️</span>
+          </button>
+          <button type="button" onClick={handlePrint} aria-label="ذخیره به‌صورت PDF" title="ذخیره به‌صورت PDF (از پنجره چاپ)" className={toolBtn}>
+            <span aria-hidden="true" className="text-base">💾</span>
+          </button>
+        </div>
+
+        {/* ناوبری صفحه */}
+        <div className="flex items-center gap-0.5" aria-label="ناوبری صفحه‌ها">
+          <button type="button" onClick={() => goToPage(1)} disabled={currentPage <= 1} aria-label="صفحه اول" title="صفحه اول" className={toolBtn}><span aria-hidden="true">⏮</span></button>
+          <button type="button" onClick={() => goToPage(currentPage - 1)} disabled={currentPage <= 1} aria-label="صفحه قبلی" title="صفحه قبلی" className={toolBtn}><span aria-hidden="true">◀</span></button>
+          <input
+            value={pageInput}
+            onChange={e => setPageInput(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                const n = Number(e.currentTarget.value.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))));
+                if (Number.isFinite(n) && n > 0) goToPage(n);
+              }
+            }}
+            inputMode="numeric"
+            aria-label="شماره صفحه"
+            className="h-9 w-14 rounded-md bg-white/10 px-1 text-center text-xs font-bold text-white outline-none focus:ring-2 focus:ring-white/70"
+          />
+          <span className="px-1 text-xs text-white/80">از {fa(pages)}</span>
+          <button type="button" onClick={() => goToPage(currentPage + 1)} disabled={currentPage >= pages} aria-label="صفحه بعدی" title="صفحه بعدی" className={toolBtn}><span aria-hidden="true">▶</span></button>
+          <button type="button" onClick={() => goToPage(pages)} disabled={currentPage >= pages} aria-label="صفحه آخر" title="صفحه آخر" className={toolBtn}><span aria-hidden="true">⏭</span></button>
+        </div>
+
+        <div className="flex items-center gap-0.5">
+          <button type="button" onClick={() => setZoomMode(z => Math.max(0.25, (typeof z === 'number' ? z : scale) - 0.25))} aria-label="کوچک‌نمایی" title="کوچک‌نمایی" className={toolBtn}><span aria-hidden="true" className="text-base">−</span></button>
+          <select
+            value={typeof zoomMode === 'number' ? 'custom' : zoomMode}
+            onChange={e => {
+              const v = e.target.value;
+              if (v === 'fit-width' || v === 'fit-page') setZoomMode(v);
+              else setZoomMode(Number(v) / 100);
+            }}
+            aria-label="مقیاس نمایش"
+            className="h-9 rounded-md bg-white/10 px-1 text-xs font-bold text-white outline-none focus:ring-2 focus:ring-white/70 [&>option]:text-slate-900"
+          >
+            <option value="fit-width">برازش عرض</option>
+            <option value="fit-page">برازش صفحه</option>
+            <option value="50">۵۰٪</option>
+            <option value="75">۷۵٪</option>
+            <option value="100">۱۰۰٪</option>
+            <option value="125">۱۲۵٪</option>
+            <option value="150">۱۵۰٪</option>
+            <option value="200">۲۰۰٪</option>
+            {typeof zoomMode === 'number' && <option value="custom">{fa(Math.round(zoomMode * 100))}٪</option>}
+          </select>
+          <button type="button" onClick={() => setZoomMode(z => Math.min(3, (typeof z === 'number' ? z : scale) + 0.25))} aria-label="بزرگ‌نمایی" title="بزرگ‌نمایی" className={toolBtn}><span aria-hidden="true" className="text-base">＋</span></button>
+          <button type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? 'خروج از تمام‌صفحه' : 'تمام‌صفحه'} title={isFullscreen ? 'خروج از تمام‌صفحه' : 'تمام‌صفحه'} className={toolBtn}>
+            <span aria-hidden="true" className="text-base">{isFullscreen ? '🗗' : '⛶'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* بوم پیش‌نمایش */}
+      <div ref={scrollRef} onScroll={onScrollPreview} className="flex-1 overflow-auto" dir="rtl">
+        <div className="mx-auto flex justify-center p-6">
+          <div
+            className="relative shrink-0 bg-white text-black shadow-2xl"
+            style={{ width: sheet.w, ...({ zoom: scale } as React.CSSProperties) }}
+          >
+            <div ref={contentRef} className="relative p-[30px]">
+              {cloneSelector ? (
+                clonedHtml ? (
+                  <div className={cloneSelector === '.transcript-print-area' ? 'transcript-print-area' : undefined} dangerouslySetInnerHTML={{ __html: clonedHtml }} />
+                ) : (
+                  <div className="p-8 text-center text-xs font-bold text-slate-500">محتوای پیش‌نمایش یافت نشد.</div>
+                )
+              ) : (
+                children
+              )}
+              {/* خطوط راهنمای شکست صفحه */}
+              {Array.from({ length: Math.max(0, pages - 1) }, (_, i) => (
+                <div
+                  key={i}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-rose-400/70"
+                  style={{ top: PAGE_MARGIN + printableH * (i + 1) }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

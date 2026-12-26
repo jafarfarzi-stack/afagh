@@ -854,7 +854,7 @@ export default async function TranscriptView({
                       {rowsView.map(({ row, rIdx, totalU, gradeDisplay, resultDisplay }) => (
                           <tr key={row.id} className="border-b border-slate-200 hover:bg-slate-50">
                             <td className="p-1 border-l border-slate-200 text-center text-slate-600">{rIdx + 1}</td>
-                            <td className="p-1 border-l border-slate-200 text-center font-mono text-[10px] break-all leading-tight tabular-nums overflow-hidden" dir="ltr">{row.code}</td>
+                            <td className="p-1 border-l border-slate-200 text-center font-mono text-3xs break-all leading-tight tabular-nums overflow-hidden" dir="ltr">{row.code}</td>
                             <td className="p-1 border-l border-slate-200 font-semibold text-slate-900 break-words leading-snug" dir="auto">
                               {row.title}
                             </td>

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import PrintStudio from '@/components/print/PrintStudio';
 import Link from 'next/link';
 import DropCourseButton from './DropCourseButton';
 import { useWeekShowTime } from '@/lib/use-week-show-time';
@@ -61,6 +62,7 @@ export default function ScheduleClient({
 }) {
   const totalUnits = useMemo(() => courses.reduce((sum, c) => sum + c.units, 0), [courses]);
   const { showTime, toggle: toggleShowTime } = useWeekShowTime();
+  const [studioOpen, setStudioOpen] = useState(false);
   const entries = useMemo(() => buildStudentCalendarEntries(courses), [courses]);
   const collapsed = useMemo(() => collapseCalendarEntries(entries), [entries]);
   const unscheduled = useMemo(() => courses.filter(c => c.classes.length === 0), [courses]);
@@ -151,10 +153,10 @@ export default function ScheduleClient({
             <span className="sm:hidden">ساعت</span>
           </label>
           <button
-            onClick={() => window.print()}
+            onClick={() => setStudioOpen(true)}
             className="flex min-h-[44px] items-center gap-1.5 text-xs bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl font-extrabold transition-all shadow-md active:scale-95"
           >
-            <span>چاپ برنامه هفتگی</span>
+            <span aria-hidden="true">🖨️</span> <span>پیش‌نمایش و چاپ</span>
           </button>
         </div>
       </div>
@@ -412,6 +414,33 @@ export default function ScheduleClient({
           </table>
         </div>
       </div>
+
+      <PrintStudio
+        open={studioOpen}
+        onClose={() => setStudioOpen(false)}
+        title={`برنامه هفتگی — ${student.name}`}
+        orientation="landscape"
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8pt', marginBottom: '4mm' }}>
+          {university.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={university.logoUrl} alt="" style={{ height: '28pt', width: '28pt', objectFit: 'contain' }} />
+          ) : null}
+          <div>
+            <div className="font-extrabold">{university.title}</div>
+            <div>برنامه هفتگی — {student.name} (شماره دانشجویی <span dir="ltr">{faNum(student.studentCode)}</span> · {student.majorName} · {student.degreeTitle} ترم {faNum(student.currentTermNo)})</div>
+          </div>
+        </div>
+        <div className="mb-3">
+          <span>نیمسال: <bdi>{term.title}</bdi>{term.termCode && !String(term.title).includes(String(term.termCode)) ? <> (کد نیمسال: {faNum(term.termCode)})</> : null}</span>
+          <span> · {weekFilterLabel} · تاریخ چاپ: <span suppressHydrationWarning>{printDate}</span></span>
+        </div>
+        {collapsed.length === 0 ? (
+          <div className="text-center p-6 text-xs font-bold leading-6">برای دروس این نیمسال جلسهٔ قابل‌نمایشی ثبت نشده است.</div>
+        ) : (
+          <ProfessorCalendarGrid entries={collapsed} orientation="days-rows" showTime={showTime} />
+        )}
+      </PrintStudio>
     </div>
   );
 }

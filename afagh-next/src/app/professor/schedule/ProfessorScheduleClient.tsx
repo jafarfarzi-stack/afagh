@@ -8,6 +8,7 @@ import { formatJalaliDate } from '@/lib/calendar';
 import { contractTypeLabel } from '@/lib/professor-labels';
 import { useWeekShowTime } from '@/lib/use-week-show-time';
 import ProfessorCalendarGrid, { type ProfessorCalendarEntry } from '../professor-calendar-grid';
+import PrintStudio from '@/components/print/PrintStudio';
 
 export interface ProfessorScheduleOffering {
   id: number;
@@ -134,8 +135,9 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
   }, [filteredScheduled]);
   const printDate = formatJalaliDate(new Date());
 
+  const [studioOpen, setStudioOpen] = useState(false);
   const handlePrint = () => {
-    window.print();
+    setStudioOpen(true);
   };
 
   return (
@@ -454,6 +456,28 @@ export default function ProfessorScheduleClient({ professor, termTitle, initialO
       </>
       )}
 
+      <PrintStudio
+        open={studioOpen}
+        onClose={() => setStudioOpen(false)}
+        title={`برنامه هفتگی تدریس — ${professor.name}`}
+        orientation="landscape"
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4mm', marginBottom: '4mm' }}>
+          {professor.universityLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={professor.universityLogoUrl} alt="" width={53} height={53} style={{ height: '14mm', width: 'auto', display: 'block' }} />
+          ) : null}
+          <div>
+            <div className="font-extrabold">{professor.universityTitle ? `${professor.universityTitle} — ` : ''}برنامه هفتگی تدریس — {professor.name} (کد پرسنلی {faNum(professor.staffCode)}{professor.academicRank ? ` · ${professor.academicRank}` : ''})</div>
+            <div><bdi>{termTitle || 'نیمسال جاری'}</bdi> · تاریخ چاپ: <span suppressHydrationWarning>{printDate}</span></div>
+          </div>
+        </div>
+        {scheduledRows.length === 0 ? (
+          <div className="text-center p-6 text-xs font-bold leading-6">در این نیمسال کلاس زمان‌بندی‌شده‌ای ثبت نشده است.</div>
+        ) : (
+          <ProfessorCalendarGrid entries={calendarEntries} orientation="days-rows" showTime={showTime} />
+        )}
+      </PrintStudio>
     </div>
   );
 }
