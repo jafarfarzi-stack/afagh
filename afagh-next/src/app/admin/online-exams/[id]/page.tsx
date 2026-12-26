@@ -351,6 +351,7 @@ export default async function ExamBuilderPage({ params, searchParams }: {
         reviewPolicy: exam.reviewPolicy,
         reviewMatrix: (exam.reviewMatrix as ReviewMatrix | null) ?? {},
         gradeComponent: exam.gradeComponent,
+        gradeSyncMode: exam.gradeSyncMode,
         requireEduApproval: exam.requireEduApproval === 1,
         courseTitle: info ? `${info.courseTitle} — گروه ${info.groupNumber}` : '—',
         termTitle: info?.termTitle ?? '—',

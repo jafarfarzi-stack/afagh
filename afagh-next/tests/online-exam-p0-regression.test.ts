@@ -108,7 +108,7 @@ console.log('\n۶) P1 — مجموع بارم، توضیح، نمره منفی �
     startAtText: '1405/10/20 09:00', endAtText: '1405/10/20 11:00', durationMinutes: 90, graceSeconds: 60,
     attemptsAllowed: 1, passScore: 10, shuffleQuestions: true, shuffleOptions: true, questionsPerPage: 1,
     allowBackwardNav: true, allowReviewBeforeSubmit: true, lockdownLevel: 'BASIC', webcamRequired: false,
-    resultPolicy: 'AFTER_PUBLISH', reviewPolicy: 'AFTER_CLOSE', gradeComponent: 'FINAL',
+    resultPolicy: 'AFTER_PUBLISH', reviewPolicy: 'AFTER_CLOSE', gradeComponent: 'FINAL', gradeSyncMode: 'REPORT_ONLY',
     requireEduApproval: false, reviewMatrix: {}, levelCuts: [],
   };
   ok('نوع آزمون نامعتبر رد می‌شود', validateExamSettings({ ...base, examType: 'NOT_A_TYPE' as ExamSettingsInput['examType'] }).errors.some(e => e.includes('نوع آزمون نامعتبر')));

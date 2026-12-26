@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ExamSettingsInput } from '@/lib/online-exam-builder';
+import { GRADE_SYNC_LABELS } from '@/lib/online-exam-grade-sync';
 import { splitJalaliDateTime } from '@/lib/online-exam-builder';
 import { addMinutesToJalaliField, isoToJalaliField, jalaliFieldToIso } from '@/lib/jalali-field';
 import { optionLabelByIndexFa } from '@/lib/option-labels';
@@ -31,7 +32,7 @@ type ExamProp = {
   attemptsAllowed: number; passScore: string; shuffleQuestions: boolean; shuffleOptions: boolean;
   questionsPerPage: number; allowBackwardNav: boolean; allowReviewBeforeSubmit: boolean;
   lockdownLevel: string; webcamRequired: boolean; resultPolicy: string; reviewPolicy: string;
-  reviewMatrix: ReviewMatrix; gradeComponent: string; requireEduApproval: boolean;
+  reviewMatrix: ReviewMatrix; gradeComponent: string; gradeSyncMode: string; requireEduApproval: boolean;
   courseTitle: string; termTitle: string; levelCuts: LevelCut[];
   /** توضیحات/راهنمای صفحهٔ اول آزمون (جدای از سؤال «توضیح»). */
   description: string | null;
@@ -103,6 +104,7 @@ export default function ExamBuilderClient({
     questionsPerPage: String(exam.questionsPerPage),
     lockdownLevel: exam.lockdownLevel, resultPolicy: exam.resultPolicy,
     reviewPolicy: exam.reviewPolicy, gradeComponent: exam.gradeComponent,
+    gradeSyncMode: exam.gradeSyncMode,
     shuffleQuestions: exam.shuffleQuestions, shuffleOptions: exam.shuffleOptions,
     allowBackwardNav: exam.allowBackwardNav, allowReviewBeforeSubmit: exam.allowReviewBeforeSubmit,
     webcamRequired: exam.webcamRequired, requireEduApproval: exam.requireEduApproval,
@@ -293,6 +295,7 @@ export default function ExamBuilderClient({
         resultPolicy: f.resultPolicy as ExamSettingsInput['resultPolicy'],
         reviewPolicy: f.reviewPolicy,
         gradeComponent: f.gradeComponent,
+        gradeSyncMode: f.gradeSyncMode as ExamSettingsInput['gradeSyncMode'],
         requireEduApproval: f.requireEduApproval,
         reviewMatrix: matrix,
         levelCuts: levels,
@@ -919,13 +922,32 @@ export default function ExamBuilderClient({
             </select>
           </label>
           {canApprove && (
-            <label className="block text-2xs font-bold text-slate-600">
-              جزء کارنامه (فعلاً فقط گزارش) <span className="font-normal text-slate-400">(فقط مدیر)</span>
-              <select value={f.gradeComponent} onChange={e => setF({ ...f, gradeComponent: e.target.value })} disabled={!editable}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100">
-                {Object.entries(GRADE_COMPONENT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </label>
+            <>
+              <label className="block text-2xs font-bold text-slate-600">
+                جزء کارنامه <span className="font-normal text-slate-400">(فقط مدیر)</span>
+                <select value={f.gradeComponent} onChange={e => setF({ ...f, gradeComponent: e.target.value })} disabled={!editable}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100">
+                  {Object.entries(GRADE_COMPONENT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </label>
+              <label className="block text-2xs font-bold text-slate-600">
+                هم‌گام‌سازی با کارنامه <span className="font-normal text-slate-400">(فقط مدیر)</span>
+                <select value={f.gradeSyncMode} onChange={e => setF({ ...f, gradeSyncMode: e.target.value })}
+                  disabled={!editable || f.gradeComponent === 'NONE'}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100">
+                  {Object.entries(GRADE_SYNC_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+                <span className="mt-1 block text-2xs font-normal text-slate-500">
+                  {f.gradeComponent === 'NONE'
+                    ? 'ابتدا جزء کارنامه را انتخاب کنید.'
+                    : f.gradeSyncMode === 'REPORT_ONLY'
+                      ? 'نمرهٔ پیشنهادی فقط گزارش می‌شود و کارنامه تغییر نمی‌کند.'
+                      : f.gradeSyncMode === 'MANUAL_APPLY'
+                        ? 'پس از انتشار، مدیر با دکمهٔ «اعمال در کارنامه» نمره را در کارنامه ثبت می‌کند.'
+                        : 'هنگام انتشار نتیجه، نمرهٔ آزمون مستقیماً در کارنامه ثبت و نمرهٔ نهایی بازمحاسبه می‌شود.'}
+                </span>
+              </label>
+            </>
           )}
           <label className="block text-2xs font-bold text-slate-600">
             روش نمرهٔ تلاش‌ها

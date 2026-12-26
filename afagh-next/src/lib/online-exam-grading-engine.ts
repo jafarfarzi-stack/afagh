@@ -3,7 +3,7 @@ import 'server-only';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
-  course_offerings, courses, enrollments,
+  course_offerings, courses, enrollments, grade_change_log,
   online_exam_attempt_questions, online_exam_attempts, online_exam_defs,
   online_exam_grade_syncs, online_exam_result_publications, students, users,
   user_notification_prefs,
@@ -24,6 +24,10 @@ import { asLevelResult, levelDistribution, resolveLevel } from '@/lib/online-exa
 import { resolveMatchAnswer, sanitizeQuestion } from '@/lib/online-exam-attempt';
 import { optionLabelFa } from '@/lib/option-labels';
 import { pickAttemptScore } from '@/lib/online-exam-core';
+import {
+  applyExamScoreToEnrollment, componentFieldFor, normalizeGradeSyncMode,
+  syncStatusForPublish, type GradeSyncMode,
+} from '@/lib/online-exam-grade-sync';
 import type { GradingMethod, QuestionSnapshot, StudentAnswer } from '@/lib/online-exam-types';
 
 const fail = (e: unknown): { ok: false; error: string } => ({
@@ -32,6 +36,60 @@ const fail = (e: unknown): { ok: false; error: string } => ({
 });
 
 const log = createLogger({ mod: 'online-exam-grading' });
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * اعمال یک ردیف هم‌گام‌سازی روی کارنامه در همان تراکنش.
+ * نمرهٔ قطعی‌شده (FINALIZED) و جزء نامعتبر با خطای روشن رد می‌شوند؛
+ * هر نوشتن با grade_change_log ثبت می‌شود.
+ */
+async function applySyncRowToTranscript(
+  tx: Tx,
+  args: { enrollmentId: number; component: string; score20: number | null; actorUserId: number; reason: string },
+): Promise<{ ok: true; previousGrade: string | null; newGradeValue: string } | { ok: false; error: string }> {
+  if (args.score20 == null || !Number.isFinite(args.score20)) {
+    return { ok: false, error: 'نمرهٔ پیشنهادی برای اعمال در کارنامه موجود نیست.' };
+  }
+  const [en] = await tx.select({
+    id: enrollments.id,
+    studentId: enrollments.studentId,
+    offeringId: enrollments.offeringId,
+    gradeValue: enrollments.gradeValue,
+    gradeStatus: enrollments.gradeStatus,
+    midtermScore: enrollments.midtermScore,
+    finalExamScore: enrollments.finalExamScore,
+    homeworkScore: enrollments.homeworkScore,
+    participationScore: enrollments.participationScore,
+    practicalScore: enrollments.practicalScore,
+  }).from(enrollments).where(eq(enrollments.id, args.enrollmentId)).for('update').limit(1);
+  if (!en) return { ok: false, error: 'ردیف ثبت‌نام پیدا نشد.' };
+
+  const res = applyExamScoreToEnrollment(en, args.component, args.score20);
+  if (!res.ok) return { ok: false, error: res.error };
+
+  const patch: Record<string, string> = { gradeValue: res.newGradeValue, gradeStatus: 'DRAFT' };
+  patch[res.field] = res.fieldValue;
+  await tx.update(enrollments)
+    .set(patch as unknown as Partial<typeof enrollments.$inferInsert>)
+    .where(eq(enrollments.id, args.enrollmentId));
+
+  await tx.insert(grade_change_log).values({
+    enrollmentId: args.enrollmentId,
+    studentId: en.studentId,
+    offeringId: en.offeringId,
+    action: 'ADMIN_OVERRIDE',
+    oldGradeValue: res.previousGrade,
+    newGradeValue: res.newGradeValue,
+    oldGradeStatus: en.gradeStatus,
+    newGradeStatus: 'DRAFT',
+    reason: args.reason,
+    actorUserId: args.actorUserId,
+    actorRole: 'ADMIN',
+  });
+
+  return { ok: true, previousGrade: res.previousGrade, newGradeValue: res.newGradeValue };
+}
 
 /** P1-E3: اعلان «نمره نهایی شد» برای دانشجو — با احترام به ترجیح examEvents.
  *  متن کامل: نام درس، نام/شمارهٔ دانشجو، عنوان آزمون، نمره و نشانی سامانه. */
@@ -82,12 +140,38 @@ export interface GradingQueueRow {
   objectionCreatedAt: string | null;
 }
 
+export interface ExamGradeSyncMeta {
+  gradeSyncMode: GradeSyncMode;
+  gradeComponent: string;
+  canApplySyncs: boolean;
+  pending: number;
+  applied: number;
+  failed: number;
+  reportOnly: number;
+}
+
 export async function listGrading(
   user: SessionUser,
   examId: number,
-): Promise<{ ok: true; rows: GradingQueueRow[] } | { ok: false; error: string }> {
+): Promise<{ ok: true; rows: GradingQueueRow[]; exam: ExamGradeSyncMeta } | { ok: false; error: string }> {
   try {
-    await loadExamForUser(user, examId);
+    const exam = await loadExamForUser(user, examId);
+    const syncCounts = await db.select({
+      status: online_exam_grade_syncs.status,
+      n: sql<number>`count(*)::int`,
+    }).from(online_exam_grade_syncs)
+      .where(eq(online_exam_grade_syncs.examId, examId))
+      .groupBy(online_exam_grade_syncs.status);
+    const countOf = (st: string) => Number(syncCounts.find(c => c.status === st)?.n ?? 0);
+    const examMeta: ExamGradeSyncMeta = {
+      gradeSyncMode: normalizeGradeSyncMode(exam.gradeSyncMode),
+      gradeComponent: String(exam.gradeComponent ?? 'NONE'),
+      canApplySyncs: isPrivileged(user),
+      pending: countOf('PENDING'),
+      applied: countOf('APPLIED'),
+      failed: countOf('FAILED'),
+      reportOnly: countOf('REPORT_ONLY'),
+    };
     const res = await db.execute(sql`
       select a.id, a."attemptNo", a.status, a.score, a."maxScore", a."percentage", a."submittedAt", a."levelResult",
              trim(concat(u."firstName", ' ', u."lastName")) as "studentName", s."studentCode",
@@ -131,7 +215,7 @@ export async function listGrading(
       objectionCreatedAt: r.objection_created_at
         ? new Date(r.objection_created_at as string).toISOString() : null,
     }));
-    return { ok: true, rows };
+    return { ok: true, rows, exam: examMeta };
   } catch (e) {
     return fail(e);
   }
@@ -479,7 +563,10 @@ export async function saveManualGrade(
 export async function publishResults(
   user: SessionUser,
   examId: number,
-): Promise<{ ok: true; published: number; publicationId: number; synced: number } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; published: number; publicationId: number; synced: number; appliedSyncs: number; syncStatus: 'REPORT_ONLY' | 'PENDING' | 'APPLIED' }
+  | { ok: false; error: string }
+> {
   try {
     const exam = await loadExamForUser(user, examId);
     if (exam.status !== 'PUBLISHED' && exam.status !== 'CLOSED') {
@@ -546,34 +633,78 @@ export async function publishResults(
         note: null,
       }).returning({ id: online_exam_result_publications.id });
 
-      // v1 فقط REPORT_ONLY است: نمرهٔ پیشنهادی (مقیاس ۲۰) ثبت می‌شود، ولی هیچ
-      // نوشتنی روی enrollments/کارنامه انجام نمی‌شود. کلید یکتا تضمین می‌کند
-      // انتشار دوباره ردیف تکراری نسازد و مقدار قبلی را به‌روز کند.
+      // هم‌گام‌سازی با کارنامه بر اساس gradeSyncMode:
+      //   REPORT_ONLY  → فقط گزارش؛ هیچ نوشتنی روی enrollments/کارنامه
+      //   MANUAL_APPLY → ردیف PENDING؛ اعمال با دکمهٔ مجاز مدیریتی
+      //   AUTO         → اعمال مستقیم جزء نمره و بازمحاسبهٔ gradeValue (APPLIED)
+      const syncMode = normalizeGradeSyncMode(exam.gradeSyncMode);
+      const syncComponent = exam.gradeComponent || 'NONE';
+      const publishStatus = syncStatusForPublish(syncMode, syncComponent);
+      let appliedSyncs = 0;
       if (chosenRows.length) {
-        await tx.insert(online_exam_grade_syncs).values(chosenRows.map(r => ({
-          examId,
-          enrollmentId: r.enrollmentId,
-          attemptId: r.attemptId,
-          component: exam.gradeComponent || 'NONE',
-          score: r.score20 == null ? null : String(r.score20),
-          previousValue: null,
-          status: 'REPORT_ONLY',
-          appliedByUserId: null,
-          appliedAt: null,
-          note: `حالت گزارش (${exam.gradeSyncMode}) — اتصال کارنامه در این نسخه فعال نیست.`,
-        }))).onConflictDoUpdate({
-          target: [
-            online_exam_grade_syncs.examId,
-            online_exam_grade_syncs.enrollmentId,
-            online_exam_grade_syncs.component,
-          ],
-          set: {
-            attemptId: sql`excluded."attemptId"`,
-            score: sql`excluded."score"`,
-            status: sql`excluded."status"`,
-            note: sql`excluded."note"`,
-          },
-        });
+        const prepared: Array<{
+          enrollmentId: number; attemptId: number; component: string; score: string | null;
+          previousValue: string | null; status: string; appliedByUserId: number | null;
+          appliedAt: Date | null; note: string;
+        }> = [];
+        for (const r of chosenRows) {
+          const scoreStr = r.score20 == null ? null : String(r.score20);
+          const base = {
+            enrollmentId: r.enrollmentId, attemptId: r.attemptId, component: syncComponent,
+            score: scoreStr,
+          };
+          if (publishStatus === 'APPLIED') {
+            const applied = await applySyncRowToTranscript(tx, {
+              enrollmentId: r.enrollmentId, component: syncComponent, score20: r.score20,
+              actorUserId: user.id, reason: `اعمال خودکار نمرهٔ آزمون «${exam.title}» در کارنامه`,
+            });
+            if (applied.ok) {
+              appliedSyncs++;
+              prepared.push({
+                ...base, previousValue: applied.previousGrade, status: 'APPLIED',
+                appliedByUserId: user.id, appliedAt: new Date(),
+                note: `اعمال خودکار در کارنامه — جزء ${syncComponent}`,
+              });
+            } else {
+              prepared.push({
+                ...base, previousValue: null, status: 'FAILED',
+                appliedByUserId: null, appliedAt: null,
+                note: `اعمال خودکار ناموفق: ${applied.error}`,
+              });
+            }
+          } else if (publishStatus === 'PENDING') {
+            prepared.push({
+              ...base, previousValue: null, status: 'PENDING',
+              appliedByUserId: null, appliedAt: null,
+              note: `در انتظار اعمال دستی در کارنامه — جزء ${syncComponent}`,
+            });
+          } else {
+            const note = componentFieldFor(syncComponent)
+              ? `حالت گزارش (${syncMode}) — اتصال کارنامه در این حالت فعال نیست.`
+              : `حالت گزارش (${syncMode}) — جزء کارنامه تعیین نشده است (gradeComponent=NONE).`;
+            prepared.push({
+              ...base, previousValue: null, status: 'REPORT_ONLY',
+              appliedByUserId: null, appliedAt: null, note,
+            });
+          }
+        }
+        await tx.insert(online_exam_grade_syncs).values(prepared.map(p => ({ examId, ...p })))
+          .onConflictDoUpdate({
+            target: [
+              online_exam_grade_syncs.examId,
+              online_exam_grade_syncs.enrollmentId,
+              online_exam_grade_syncs.component,
+            ],
+            set: {
+              attemptId: sql`excluded."attemptId"`,
+              score: sql`excluded."score"`,
+              status: sql`excluded."status"`,
+              note: sql`excluded."note"`,
+              previousValue: sql`excluded."previousValue"`,
+              appliedByUserId: sql`excluded."appliedByUserId"`,
+              appliedAt: sql`excluded."appliedAt"`,
+            },
+          });
       }
 
       // اعلان «نمرات منتشر شد» به ازای هر دانشجو فقط یک‌بار و با نمرهٔ انتخاب‌شده طبق gradingMethod
@@ -611,10 +742,14 @@ export async function publishResults(
       await auditChain(tx, user.id, 'ONLINE_EXAM_RESULTS_PUBLISH', 'online_exam_defs', examId, {
         published: rows.length,
         publicationId: publication?.id ?? null,
-        gradeSyncMode: exam.gradeSyncMode,
+        gradeSyncMode: syncMode,
+        gradeComponent: syncComponent,
+        syncStatus: publishStatus,
+        appliedSyncs,
       });
       return {
-        published: rows.length, publicationId: publication?.id ?? 0, synced: chosenRows.length, recipients,
+        published: rows.length, publicationId: publication?.id ?? 0, synced: chosenRows.length,
+        appliedSyncs, syncStatus: publishStatus, recipients,
       };
     });
     // اعلان چندکاناله پس از commit (fire-and-forget؛ شکست اعلان انتشار را باطل نمی‌کند).
@@ -631,7 +766,110 @@ export async function publishResults(
         text,
       }).catch((e) => log.warn('exam_publish_notify_failed', { err: e instanceof Error ? e.message : String(e) }));
     }
-    return { ok: true, published: out.published, publicationId: out.publicationId, synced: out.synced };
+    return {
+      ok: true, published: out.published, publicationId: out.publicationId,
+      synced: out.synced, appliedSyncs: out.appliedSyncs, syncStatus: out.syncStatus,
+    };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ─────────────────────────── اعمال دستی هم‌گام‌سازی (MANUAL_APPLY) ───────────────────────────
+
+export interface ApplyGradeSyncsResult {
+  total: number;
+  applied: number;
+  failed: number;
+  errors: { enrollmentId: number; error: string }[];
+}
+
+/**
+ * اعمال دستی ردیف‌های PENDING/FAILED آزمون در کارنامه — فقط نقش‌های مدیریتی.
+ *
+ * هر ردیف در تراکنش جداگانه اعمال می‌شود تا خطای یک دانشجو (مثلاً نمرهٔ
+ * قطعی‌شده) بقیه را متوقف نکند؛ نتیجهٔ هر ردیف در همان جدول ثبت و کل
+ * عملیات در auditChain حسابرسی می‌شود.
+ */
+export async function applyPendingGradeSyncs(
+  user: SessionUser,
+  examId: number,
+): Promise<({ ok: true } & ApplyGradeSyncsResult) | { ok: false; error: string }> {
+  try {
+    if (!isPrivileged(user)) {
+      return { ok: false, error: 'اعمال نمره در کارنامه فقط برای مدیر/کارشناس آموزش مجاز است.' };
+    }
+    const exam = await loadExamForUser(user, examId);
+    if (exam.status !== 'PUBLISHED' && exam.status !== 'CLOSED') {
+      return { ok: false, error: 'آزمون باید منتشر یا بسته باشد.' };
+    }
+    const component = String(exam.gradeComponent ?? 'NONE');
+    if (!componentFieldFor(component)) {
+      return { ok: false, error: 'جزء کارنامه برای این آزمون تعیین نشده است (gradeComponent=NONE).' };
+    }
+    const mode = normalizeGradeSyncMode(exam.gradeSyncMode);
+    if (mode === 'REPORT_ONLY') {
+      return { ok: false, error: 'حالت این آزمون «فقط گزارش» است؛ برای اعمال در کارنامه ابتدا حالت هم‌گام‌سازی را تغییر دهید.' };
+    }
+
+    const rows = await db.select({
+      id: online_exam_grade_syncs.id,
+      enrollmentId: online_exam_grade_syncs.enrollmentId,
+      attemptId: online_exam_grade_syncs.attemptId,
+      score: online_exam_grade_syncs.score,
+    }).from(online_exam_grade_syncs).where(and(
+      eq(online_exam_grade_syncs.examId, examId),
+      eq(online_exam_grade_syncs.component, component),
+      inArray(online_exam_grade_syncs.status, ['PENDING', 'FAILED']),
+    ));
+
+    let applied = 0;
+    const errors: { enrollmentId: number; error: string }[] = [];
+
+    for (const row of rows) {
+      const score20 = row.score == null ? null : Number(row.score);
+      try {
+        const res = await db.transaction(async (tx) => {
+          const out = await applySyncRowToTranscript(tx, {
+            enrollmentId: row.enrollmentId, component, score20,
+            actorUserId: user.id, reason: `اعمال دستی نمرهٔ آزمون «${exam.title}» در کارنامه`,
+          });
+          if (out.ok) {
+            await tx.update(online_exam_grade_syncs).set({
+              status: 'APPLIED',
+              previousValue: out.previousGrade,
+              appliedByUserId: user.id,
+              appliedAt: new Date(),
+              note: `اعمال دستی در کارنامه — جزء ${component}`,
+            }).where(eq(online_exam_grade_syncs.id, row.id));
+          } else {
+            await tx.update(online_exam_grade_syncs).set({
+              status: 'FAILED',
+              note: `اعمال دستی ناموفق: ${out.error}`,
+            }).where(eq(online_exam_grade_syncs.id, row.id));
+          }
+          return out;
+        });
+        if (res.ok) applied++;
+        else errors.push({ enrollmentId: row.enrollmentId, error: res.error });
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : 'خطای نامشخص';
+        errors.push({ enrollmentId: row.enrollmentId, error: msg });
+      }
+    }
+
+    if (rows.length) {
+      await db.transaction(async (tx) => {
+        await auditChain(tx, user.id, 'ONLINE_EXAM_GRADE_SYNC_APPLY', 'online_exam_defs', examId, {
+          component,
+          total: rows.length,
+          applied,
+          failed: rows.length - applied,
+        });
+      });
+    }
+
+    return { ok: true, total: rows.length, applied, failed: rows.length - applied, errors };
   } catch (e) {
     return fail(e);
   }

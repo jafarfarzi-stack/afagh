@@ -243,6 +243,8 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
         reviewPolicy: normalized.reviewPolicy,
         reviewMatrix: normalized.reviewMatrix,
         gradeComponent: isPrivileged(user) ? normalized.gradeComponent : exam.gradeComponent,
+        // حالت هم‌گام‌سازی کارنامه فقط توسط نقش مجاز مدیریتی قابل تغییر است
+        gradeSyncMode: isPrivileged(user) ? normalized.gradeSyncMode : exam.gradeSyncMode,
         // قفل «نیاز به تأیید آموزش» فقط توسط نقش مجاز مدیریتی قابل تغییر است
         requireEduApproval: isPrivileged(user) ? (normalized.requireEduApproval ? 1 : 0) : exam.requireEduApproval,
         levelCuts: v.levelCuts.length ? v.levelCuts : null,

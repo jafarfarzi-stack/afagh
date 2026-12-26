@@ -120,7 +120,7 @@ ok('سرور: نظارت/وب‌کم آزمون رسمی برای غیرمدیر
   && /lockdownLevel: finalLockdown/.test(actions));
 ok('کلاینت: مهلت شبکه و جزء کارنامه فقط برای مدیر نمایش داده می‌شود',
   /canApprove && \(\s*<label[^>]*title="زمان اضافه/.test(examBuilder)
-  && /canApprove && \(\s*<label[^>]*>\s*جزء کارنامه/.test(examBuilder));
+  && /canApprove && \(\s*(?:<>\s*)?<label[^>]*>\s*جزء کارنامه/.test(examBuilder));
 ok('راهنمای تغییر سیاست در تنظیمات مدیر', /href="\/admin\/settings"/.test(examBuilder));
 
 console.log('\n۶) بخش مجزای بانک سؤالات و تطابق مجموع بارم با نمرهٔ کل');

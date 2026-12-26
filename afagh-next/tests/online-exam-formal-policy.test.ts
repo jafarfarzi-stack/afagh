@@ -28,7 +28,7 @@ const base: ExamSettingsInput = {
   shuffleQuestions: false, shuffleOptions: false, questionsPerPage: 1,
   allowBackwardNav: true, allowReviewBeforeSubmit: true, lockdownLevel: 'NONE',
   webcamRequired: false, resultPolicy: 'AFTER_PUBLISH', reviewPolicy: 'AFTER_CLOSE',
-  gradeComponent: 'NONE', requireEduApproval: false, reviewMatrix: {}, levelCuts: [],
+  gradeComponent: 'NONE', gradeSyncMode: 'REPORT_ONLY', requireEduApproval: false, reviewMatrix: {}, levelCuts: [],
 };
 
 console.log('\n۱) سیاست انواع آزمون رسمی (تنظیمات مدیر)');

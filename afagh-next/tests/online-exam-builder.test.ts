@@ -46,7 +46,7 @@ const base: ExamSettingsInput = {
   webcamRequired: false,
   resultPolicy: 'AFTER_PUBLISH',
   reviewPolicy: 'AFTER_CLOSE',
-  gradeComponent: 'FINAL',
+  gradeComponent: 'FINAL', gradeSyncMode: 'REPORT_ONLY',
   requireEduApproval: false,
   reviewMatrix: { closed: ['MARKS', 'CORRECT_ANSWER'] },
   levelCuts: [],

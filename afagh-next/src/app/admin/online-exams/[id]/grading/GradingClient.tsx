@@ -6,6 +6,7 @@ import { formatJalaliDateTime } from '@/lib/calendar';
 import { formatAnswerKeyFa } from '@/lib/option-labels';
 import { QuestionRichText } from '@/components/exam/QuestionRichText';
 import { askConfirm } from '@/lib/ui-feedback';
+import { GRADE_SYNC_LABELS, type GradeSyncMode } from '@/lib/online-exam-grade-sync';
 import { answerObjectionFromGradingAction } from './actions';
 
 const normalizeDigits = (s: string) =>
@@ -44,6 +45,10 @@ type ObjectionView = {
   id: number; status: string; reasonText: string; createdAt: string;
   professorReply: string | null; professorReplyAt: string | null;
 };
+type ExamSyncMeta = {
+  gradeSyncMode: GradeSyncMode; gradeComponent: string; canApplySyncs: boolean;
+  pending: number; applied: number; failed: number; reportOnly: number;
+};
 type Detail = {
   ok: true;
   attempt: Omit<QueueRow, 'pendingManual'> & { pendingManual: number };
@@ -78,6 +83,8 @@ export default function GradingClient({ examId }: { examId: number }) {
   const [replyText, setReplyText] = useState('');
   const [replyBusy, setReplyBusy] = useState(false);
   const [queueFilter, setQueueFilter] = useState<'all' | 'pending' | 'objection'>('all');
+  const [meta, setMeta] = useState<ExamSyncMeta | null>(null);
+  const [syncBusy, setSyncBusy] = useState(false);
   const listScrollRef = useRef(0);
 
   const hasUnsaved = useMemo(() =>
@@ -90,7 +97,7 @@ export default function GradingClient({ examId }: { examId: number }) {
     try {
       const res = await fetch(`/api/admin/online-exams/${examId}/grading`);
       const d = await res.json();
-      if (d.ok) setRows(d.rows);
+      if (d.ok) { setRows(d.rows); if (d.exam) setMeta(d.exam); }
       else setErr(d.error);
     } catch { setErr('ارتباط با سامانه برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.'); }
   }, [examId]);
@@ -233,6 +240,28 @@ export default function GradingClient({ examId }: { examId: number }) {
       } else setToast2({ text: r.error, kind: 'err' });
     } catch { setToast2({ text: 'ثبت پاسخ ناموفق بود.', kind: 'err' }); }
     finally { setReplyBusy(false); }
+  };
+
+  const applySyncs = async () => {
+    if (!meta) return;
+    const ok = await askConfirm({
+      title: 'اعمال نمره در کارنامه',
+      body: `نمرهٔ ${meta.pending + meta.failed} دانشجو در جزء کارنامه (${meta.gradeComponent}) ثبت و نمرهٔ نهایی آن‌ها بازمحاسبه می‌شود. دانشجویانی که نمرهٔ قطعی دارند تغییر نمی‌کنند. ادامه می‌دهید؟`,
+      confirmText: 'اعمال در کارنامه',
+    });
+    if (!ok) return;
+    setSyncBusy(true);
+    try {
+      const res = await fetch(`/api/admin/online-exams/${examId}/apply-grade-syncs`, { method: 'POST' });
+      const d = await res.json();
+      if (d.ok) {
+        const failedNote = d.failed > 0 ? ` (${d.failed} مورد ناموفق)` : '';
+        setToast2({ text: `نمرهٔ ${d.applied} دانشجو در کارنامه اعمال شد${failedNote}.`, kind: d.failed > 0 ? 'err' : 'ok' });
+        await loadList();
+      } else setToast2({ text: d.error ?? 'اعمال نمره ناموفق بود.', kind: 'err' });
+    } catch {
+      setToast2({ text: 'ارتباط با سامانه برقرار نشد.', kind: 'err' });
+    } finally { setSyncBusy(false); }
   };
 
   const toastBox = toast ? (
@@ -443,6 +472,26 @@ export default function GradingClient({ examId }: { examId: number }) {
         </Link>
       </div>
       {err && <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800">{err}</div>}
+      {meta && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-2xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded bg-slate-100 px-2 py-0.5 font-bold text-slate-700">
+              هم‌گام‌سازی کارنامه: {GRADE_SYNC_LABELS[meta.gradeSyncMode] ?? meta.gradeSyncMode}
+            </span>
+            <span className="text-slate-500">جزء: {meta.gradeComponent}</span>
+            {meta.pending > 0 && <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">{meta.pending} در انتظار اعمال</span>}
+            {meta.failed > 0 && <span className="rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800">{meta.failed} ناموفق</span>}
+            {meta.applied > 0 && <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800">{meta.applied} اعمال‌شده</span>}
+            {meta.reportOnly > 0 && <span className="text-slate-500">{meta.reportOnly} گزارش‌شده</span>}
+          </div>
+          {meta.canApplySyncs && meta.gradeSyncMode === 'MANUAL_APPLY' && (meta.pending + meta.failed) > 0 && (
+            <button type="button" onClick={() => void applySyncs()} disabled={syncBusy}
+              className="min-h-[44px] rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+              {syncBusy ? 'در حال اعمال…' : 'اعمال در کارنامه'}
+            </button>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {([['all', 'همه'], ['pending', 'در انتظار تصحیح'], ['objection', 'دارای اعتراض']] as const).map(([k, label]) => (
           <button key={k} type="button" onClick={() => setQueueFilter(k)}

@@ -13,6 +13,7 @@ import { parseLevelCuts } from '@/lib/online-exam-levels';
 import { toGregorian, toJalali } from '@/lib/calendar';
 import { normalizeExamDate, toLatinDigits } from '@/lib/shamsi';
 import { normalizeQuestionMedia } from '@/lib/question-media';
+import { GRADE_SYNC_MODES, type GradeSyncMode } from '@/lib/online-exam-grade-sync';
 import { EXAM_TYPES, GRADING_METHODS, LOCKDOWN_LEVELS } from '@/lib/online-exam-types';
 import type {
   AnswerKey, DeliveryMode, ExamType, GradingMethod, GradingMode, LevelCut, LockdownLevel,
@@ -96,6 +97,7 @@ export interface ExamSettingsInput {
   resultPolicy: ResultPolicy;
   reviewPolicy: string;
   gradeComponent: string;
+  gradeSyncMode: GradeSyncMode;
   requireEduApproval: boolean;
   reviewMatrix: ReviewMatrix;
   /** برش‌های تعیین سطح (اختیاری) — در کارنامه اثر ندارد. */
@@ -188,6 +190,7 @@ export function validateExamSettings(input: ExamSettingsInput): ExamSettingsResu
   if (!(EXAM_TYPES as readonly string[]).includes(String(input.examType))) errors.push('نوع آزمون نامعتبر است.');
   if (!(LOCKDOWN_LEVELS as readonly string[]).includes(String(input.lockdownLevel))) errors.push('سطح نظارت نامعتبر است.');
   if (!(GRADING_METHODS as readonly string[]).includes(String(input.gradingMethod))) errors.push('روش نمره‌دهی نامعتبر است.');
+  if (!(GRADE_SYNC_MODES as readonly string[]).includes(String(input.gradeSyncMode))) errors.push('حالت هم‌گام‌سازی کارنامه نامعتبر است.');
 
   const duration = Number(input.durationMinutes);
   if (!Number.isFinite(duration) || duration < 1 || duration > 600) errors.push('مدت آزمون باید بین ۱ تا ۶۰۰ دقیقه باشد.');
