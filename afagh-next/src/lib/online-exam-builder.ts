@@ -198,8 +198,10 @@ export function validateExamSettings(input: ExamSettingsInput): ExamSettingsResu
   if (!Number.isFinite(grace) || grace < 0 || grace > 600) errors.push('مهلت تحمل شبکه باید بین ۰ تا ۶۰۰ ثانیه باشد.');
   const attempts = Number(input.attemptsAllowed);
   if (!Number.isFinite(attempts) || attempts < 1 || attempts > 20) errors.push('تعداد تلاش باید بین ۱ تا ۲۰ باشد.');
+  // رانر فعلی هر بار یک سؤال نمایش می‌دهد (صفحه‌بندی چندسؤالی پیاده نشده است)؛
+  // مقدار ذخیره‌شده باید دقیقاً ۱ باشد تا تنظیمات با رفتار واقعی هم‌خوان بماند.
   const perPage = Number(input.questionsPerPage);
-  if (!Number.isFinite(perPage) || perPage < 1 || perPage > 50) errors.push('تعداد سؤال در هر صفحه باید بین ۱ تا ۵۰ باشد.');
+  if (!Number.isFinite(perPage) || perPage !== 1) errors.push('در نسخهٔ فعلی هر صفحه یک سؤال نمایش داده می‌شود؛ «سؤال در هر صفحه» باید ۱ باشد.');
   if (input.passScore != null && (!Number.isFinite(Number(input.passScore)) || Number(input.passScore) < 0 || Number(input.passScore) > 20)) {
     errors.push('نمرهٔ قبولی باید بین ۰ تا ۲۰ باشد.');
   }

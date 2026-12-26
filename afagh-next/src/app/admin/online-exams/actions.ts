@@ -233,7 +233,8 @@ export async function saveExamSettingsAction(examId: number, input: ExamSettings
         passScore: normalized.passScore == null ? null : String(normalized.passScore),
         shuffleQuestions: normalized.shuffleQuestions ? 1 : 0,
         shuffleOptions: normalized.shuffleOptions ? 1 : 0,
-        questionsPerPage: Math.round(normalized.questionsPerPage),
+        // رانر تک‌سؤالی است؛ مقدار همیشه ۱ ذخیره می‌شود تا با رفتار واقعی یکی باشد.
+        questionsPerPage: 1,
         allowBackwardNav: normalized.allowBackwardNav ? 1 : 0,
         allowReviewBeforeSubmit: normalized.allowReviewBeforeSubmit ? 1 : 0,
         lockdownLevel: finalLockdown,

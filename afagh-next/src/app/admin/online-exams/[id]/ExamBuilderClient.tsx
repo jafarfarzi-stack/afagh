@@ -101,7 +101,6 @@ export default function ExamBuilderClient({
     questionBehaviour: exam.questionBehaviour, gradingMethod: exam.gradingMethod,
     durationMinutes: String(exam.durationMinutes), graceSeconds: String(exam.graceSeconds),
     attemptsAllowed: String(exam.attemptsAllowed), passScore: exam.passScore,
-    questionsPerPage: String(exam.questionsPerPage),
     lockdownLevel: exam.lockdownLevel, resultPolicy: exam.resultPolicy,
     reviewPolicy: exam.reviewPolicy, gradeComponent: exam.gradeComponent,
     gradeSyncMode: exam.gradeSyncMode,
@@ -195,7 +194,7 @@ export default function ExamBuilderClient({
   const [importBusy, setImportBusy] = useState(false);
   const [importAllSheets, setImportAllSheets] = useState(true);
   const [importSelectedSheet, setImportSelectedSheet] = useState('');
-  const [newSection, setNewSection] = useState({ title: '', minutes: '' });
+  const [newSection, setNewSection] = useState({ title: '' });
   const [newPool, setNewPool] = useState({
     tagFilter: '', typeFilter: '', difficultyMin: '', difficultyMax: '',
     drawCount: '5', scoreEach: '1', drawMode: 'PER_STUDENT',
@@ -261,13 +260,12 @@ export default function ExamBuilderClient({
     const durationNum = toNum(f.durationMinutes);
     const graceNum = toNum(f.graceSeconds);
     const attemptsNum = isFormalExam ? 1 : toNum(f.attemptsAllowed);
-    const perPageNum = toNum(f.questionsPerPage);
     const passScoreNum = f.passScore.trim() === '' ? null : toNum(f.passScore);
     if (
       !Number.isFinite(durationNum) || !Number.isFinite(graceNum) || !Number.isFinite(attemptsNum)
-      || !Number.isFinite(perPageNum) || (passScoreNum != null && !Number.isFinite(passScoreNum))
+      || (passScoreNum != null && !Number.isFinite(passScoreNum))
     ) {
-      return { error: 'مقادیر عددی تنظیمات (مدت، مهلت، تلاش، نمرهٔ قبولی، تعداد در صفحه) معتبر نیستند؛ با ارقام فارسی یا انگلیسی وارد کنید.' };
+      return { error: 'مقادیر عددی تنظیمات (مدت، مهلت، تلاش، نمرهٔ قبولی) معتبر نیستند؛ با ارقام فارسی یا انگلیسی وارد کنید.' };
     }
     return {
       input: {
@@ -287,7 +285,7 @@ export default function ExamBuilderClient({
         passScore: passScoreNum,
         shuffleQuestions: f.shuffleQuestions,
         shuffleOptions: f.shuffleOptions,
-        questionsPerPage: perPageNum,
+        questionsPerPage: 1,
         allowBackwardNav: f.allowBackwardNav,
         allowReviewBeforeSubmit: f.allowReviewBeforeSubmit,
         lockdownLevel: f.lockdownLevel as LockdownLevel,
@@ -515,10 +513,10 @@ export default function ExamBuilderClient({
     if (!newSection.title.trim()) { setToast('عنوان بخش را وارد کنید.'); return; }
     start(async () => {
       const r = await saveSectionAction(exam.id, {
-        title: newSection.title, timeLimitMinutes: newSection.minutes ? Number(normalizeDigits(newSection.minutes)) : null,
+        title: newSection.title, timeLimitMinutes: null,
       });
       if (!r.ok) { setToast(r.error); return; }
-      setNewSection({ title: '', minutes: '' });
+      setNewSection({ title: '' });
       setToast('بخش اضافه شد.');
       router.refresh();
     });
@@ -898,12 +896,13 @@ export default function ExamBuilderClient({
             <input value={f.passScore} onChange={e => setF({ ...f, passScore: e.target.value })} disabled={!editable} inputMode="decimal"
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
           </label>
-          <label className="block text-2xs font-bold text-slate-600">
-            سؤال در هر صفحه
-            <input value={f.questionsPerPage} onChange={e => setF({ ...f, questionsPerPage: e.target.value })} disabled={!editable} inputMode="numeric"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs disabled:bg-slate-100" />
-            <span className="mt-1 block text-2xs font-normal text-slate-500">رانر فعلی همهٔ سؤال‌ها را در یک صفحه نمایش می‌دهد؛ این مقدار فقط برای گزارش/استفادهٔ آینده نگهداری می‌شود.</span>
-          </label>
+          <div className="block text-2xs font-bold text-slate-600">
+            نمایش سؤال‌ها
+            <div className="mt-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-normal text-slate-600">
+              هر صفحه یک سؤال (ثابت)
+            </div>
+            <span className="mt-1 block text-2xs font-normal text-slate-500">دانشجو هر بار یک سؤال می‌بیند و با دکمه‌های «قبل/بعد» یا شمارهٔ سؤال‌ها جابه‌جا می‌شود.</span>
+          </div>
           <label className="block text-2xs font-bold text-slate-600">
             نظارت
             <select value={f.lockdownLevel} onChange={e => setF({ ...f, lockdownLevel: e.target.value })} disabled={!editable || (isFormalExam && !canApprove)}
@@ -1036,12 +1035,12 @@ export default function ExamBuilderClient({
       {/* بخش‌ها — فقط وقتی ساختار «بخش‌دار» باشد */}
       {step === SEQ.sections && (
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="mb-3 border-b border-slate-100 pb-2 font-black text-slate-900">بخش‌ها</h2>
+        <h2 className="mb-1 border-b border-slate-100 pb-2 font-black text-slate-900">بخش‌ها</h2>
+        <p className="mb-3 text-2xs text-slate-500">بخش‌ها برای سازمان‌دهی سؤال‌ها هستند؛ در رانر همهٔ سؤال‌ها در یک فهرست پیوسته نمایش داده می‌شوند و هر بخش تایمر مستقل ندارد.</p>
         <div className="space-y-1.5">
           {sections.map(s => (
             <div key={s.id} className="flex items-center gap-2 rounded-lg border border-slate-200 px-2 py-1.5 text-xs">
               <span className="font-bold">{s.title}</span>
-              <span className="text-2xs text-slate-500">{s.timeLimitMinutes ? `${s.timeLimitMinutes} دقیقه` : 'بدون تایمر مستقل'}</span>
               <span className="flex-1" />
               {editable && <button onClick={() => run(() => deleteSectionAction(s.id), 'بخش حذف شد.')} className="text-2xs text-rose-600">حذف</button>}
             </div>
@@ -1052,8 +1051,6 @@ export default function ExamBuilderClient({
           <div className="mt-2 flex flex-wrap items-end gap-2">
             <input value={newSection.title} onChange={e => setNewSection({ ...newSection, title: e.target.value })}
               placeholder="عنوان بخش" className="w-48 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
-            <input value={newSection.minutes} onChange={e => setNewSection({ ...newSection, minutes: e.target.value })}
-              placeholder="دقیقه (اختیاری)" inputMode="numeric" className="w-32 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
             <button onClick={addSection} disabled={busy} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold">+ بخش</button>
           </div>
         )}
