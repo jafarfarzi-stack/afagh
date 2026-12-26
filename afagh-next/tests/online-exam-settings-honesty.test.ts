@@ -21,8 +21,8 @@ const actions = read('src/app/admin/online-exams/actions.ts');
 const runner = read('src/app/student/online-exams/attempt/[attemptId]/AttemptRunner.tsx');
 
 const base: ExamSettingsInput = {
-  title: 'آزمون نمونه', description: '', examType: 'QUIZ', deliveryMode: 'OPEN',
-  structureMode: 'LINEAR', gradingMode: 'AUTO', questionBehaviour: 'FIXED', gradingMethod: 'HIGHEST',
+  title: 'آزمون نمونه', description: '', examType: 'QUIZ', deliveryMode: 'SELF_PACED',
+  structureMode: 'LINEAR', gradingMode: 'AUTO', questionBehaviour: 'IMMEDIATE', gradingMethod: 'HIGHEST',
   startAtText: '', endAtText: '', durationMinutes: 30, graceSeconds: 60, attemptsAllowed: 1,
   passScore: 10, shuffleQuestions: false, shuffleOptions: false, questionsPerPage: 1,
   allowBackwardNav: true, allowReviewBeforeSubmit: true, lockdownLevel: 'NONE',
@@ -58,6 +58,8 @@ ok('سازنده دیگر تایمر مستقل بخش را پیشنهاد نم�
   /تایمر مستقل ندارد/.test(builder)
   && !/دقیقه \(اختیاری\)/.test(builder)
   && !/timeLimitMinutes: newSection\.minutes/.test(builder));
+ok('سازنده سیاست واقعی STRICT را شفاف توضیح می‌دهد (ثبت پیش‌فرض، مسدودسازی با تنظیم)',
+  /اجبار مرورگر امن/.test(builder) && /فقط ثبت می‌شود/.test(builder));
 ok('رانر واقعاً تک‌سؤالی است (نمایش «سؤال idx+1 از» و یک کارت سؤال)',
   /سؤال \{idx \+ 1\} از \{data\.questions\.length\}/.test(runner)
   && !/questionsPerPage/.test(runner));

@@ -912,6 +912,12 @@ export default function ExamBuilderClient({
             {isFormalExam && !canApprove && (
               <span className="mt-1 block text-2xs font-normal text-amber-700">نظارت آزمون رسمی فقط توسط مدیر قابل تغییر است.</span>
             )}
+            {f.lockdownLevel === 'STRICT' && (
+              <span className="mt-1 block text-2xs font-normal leading-4 text-amber-700">
+                در حالت سخت، ناهم‌خوانی کلید/امضای SEB همیشه مسدود می‌شود؛ نبود هدرهای SEB (مرورگر عادی/موبایل) به‌طور پیش‌فرض فقط ثبت می‌شود.
+                برای مسدودسازی کامل، «اجبار مرورگر امن (SEB)» را در تنظیمات سامانه فعال کنید.
+              </span>
+            )}
           </label>
           <label className="block text-2xs font-bold text-slate-600">
             سیاست نتیجه
