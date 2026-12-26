@@ -1104,19 +1104,16 @@ table td {
     font-size: 0.56em !important; color: #b45309 !important; font-weight: 800 !important;
     vertical-align: 0.14em !important; white-space: nowrap !important;
   }
-  .prof-door-print .prof-door-prof,
-  .prof-door-print .prof-door-time {
+  .prof-door-print .prof-door-prof {
     font-size: min(20cqh, 9cqi, 9.5pt) !important; line-height: 1.1 !important;
     display: none !important; white-space: nowrap !important; max-width: 100% !important;
     overflow: hidden !important; text-overflow: ellipsis !important;
   }
   .prof-door-print .prof-door-prof { font-weight: 400 !important; color: #1f2937 !important; }
-  .prof-door-print .prof-door-time { font-weight: 800 !important; color: #111827 !important; }
   .prof-door-print .prof-door-count { font-size: min(18cqh, 8cqi, 8pt) !important; display: none !important; color: #374151 !important; }
 
   /* پله‌های اولویت */
   @container (min-height: 9mm)  { .prof-door-print .prof-door-prof  { display: block !important; } }
-  @container (min-height: 15mm) { .prof-door-print .prof-door-time  { display: block !important; } }
   @container (min-height: 24mm) { .prof-door-print .prof-door-count { display: block !important; } }
   @container (max-width: 22mm)  { .prof-door-print .prof-door-prof  { display: none !important; } }
 

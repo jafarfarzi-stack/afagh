@@ -68,5 +68,35 @@ t('ستون روز ۶۴ پیکسلی و ستون‌های ساعت کشسان‌
 console.log('— روزهای خالی نشانهٔ «—» دارند —');
 t('برای روزهای بدون کلاس، «—» رندر می‌شود', html.includes('>—<'));
 
+console.log('— استاندارد خوانایی: وزنِ روزها بر اساس هم‌پوشانی —');
+const overlapHtml = renderToStaticMarkup(
+  <ProfessorCalendarGrid
+    entries={[
+      // سه سانس هم‌زمان در شنبه → وزن روز ۰ باید ۳ باشد
+      entry({ key: 'o1', id: 11, dayOfWeek: 0, startTime: '08:00', endTime: '12:00' }),
+      entry({ key: 'o2', id: 12, dayOfWeek: 0, startTime: '09:00', endTime: '10:00' }),
+      entry({ key: 'o3', id: 13, dayOfWeek: 0, startTime: '09:30', endTime: '11:00' }),
+      // چهارشنبه بدون هم‌پوشانی → وزن ۱
+      entry({ key: 'o4', id: 14, dayOfWeek: 4, startTime: '10:00', endTime: '12:00' }),
+    ]}
+    orientation="days-rows"
+  />,
+);
+t('در مدل روز در سطر، روزِ سه‌هم‌پوشان ارتفاع ۳ واحد می‌گیرد',
+  /height:calc\(var\(--cal-row\) \* 3\)/.test(overlapHtml));
+t('روزِ بدون هم‌پوشانی ارتفاع ۱ واحد می‌گیرد',
+  /height:calc\(var\(--cal-row\) \* 1\)/.test(overlapHtml));
+const colsHtml = renderToStaticMarkup(
+  <ProfessorCalendarGrid
+    entries={[
+      entry({ key: 'c1', id: 21, dayOfWeek: 0, startTime: '08:00', endTime: '12:00' }),
+      entry({ key: 'c2', id: 22, dayOfWeek: 0, startTime: '09:00', endTime: '10:00' }),
+    ]}
+    orientation="days-columns"
+  />,
+);
+t('در مدل روز در ستون، ستونِ روزِ دوه‌هم‌پوشان ۲fr و بقیه ۱fr می‌گیرند',
+  colsHtml.includes('grid-template-columns:56px 2fr 1fr 1fr 1fr 1fr 1fr 1fr'));
+
 console.log(`\n${fail === 0 ? '✅' : '❌'} ${pass} موفق، ${fail} ناموفق`);
 if (fail > 0) process.exit(1);

@@ -6,6 +6,7 @@ import { PROFESSOR_GRID_DAYS } from '@/lib/professor-week-grid';
 import {
   layoutProfessorCalendarDay,
   professorCalendarDayIndex,
+  professorCalendarDayWeights,
   professorCalendarHourLabels,
   PROFESSOR_CALENDAR_END_MINUTES,
   PROFESSOR_CALENDAR_START_MINUTES,
@@ -134,7 +135,6 @@ function ProfessorCalendarCard({
                 {e.weekType === 'BOTH' ? <span className="prof-door-wk">فرد و زوج</span> : null}
               </div>
               <div className="prof-door-prof">{e.professorName || '—'}</div>
-              <div className="prof-door-time"><span dir="ltr">{professorCalendarEntryTime(e)}</span></div>
               {printCount && e.enrolledCount != null ? (
                 <div className="prof-door-count"><span aria-hidden="true">👥</span> {faNum(e.enrolledCount)}{e.capacity != null ? `/${faNum(e.capacity)}` : ''}</div>
               ) : null}
@@ -145,7 +145,7 @@ function ProfessorCalendarCard({
               <div className="prof-print-meta text-[5.8pt] leading-[1.15] truncate">
                 {showCode ? `${e.code} · ` : ''}گروه {professorCalendarEntryGroup(e)}{printCount && e.enrolledCount != null ? ` · 👥 ${faNum(e.enrolledCount)}${e.capacity != null ? `/${faNum(e.capacity)}` : ''}` : ''}
               </div>
-              <div className="prof-print-meta text-[5.8pt] leading-[1.15] truncate">{showTime ? `${professorCalendarEntryTime(e)} · ` : ''}{placeTitle}{e.weekType === 'EVEN' ? ' · هفته زوج' : e.weekType === 'ODD' ? ' · هفته فرد' : e.weekType === 'BOTH' ? ' · زوج و فرد' : ''}</div>
+              <div className="prof-print-meta text-[5.8pt] leading-[1.15] truncate">{placeTitle}{e.weekType === 'EVEN' ? ' · هفته زوج' : e.weekType === 'ODD' ? ' · هفته فرد' : e.weekType === 'BOTH' ? ' · زوج و فرد' : ''}</div>
               {e.professorName && !hideProfessorPill ? <div className="prof-print-teacher text-[5.8pt] font-bold leading-[1.15] text-black truncate">استاد: {e.professorName}</div> : null}
             </>
           )}
@@ -245,14 +245,14 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
    * مدل ب: ساعت روی محور افقی (راست→چپ در RTL) و هر روز یک سطر.
    * اسپنِ زمانی همان `topPercent/heightPercent`ِ layoutProfessorCalendarDay است
    * که این‌جا افقی می‌شود و اسپنِ هم‌پوشانی (`leftPercent/widthPercent`) عمودی.
-   * اگر چند کلاس هم‌زمان در یک روز باشد، همهٔ سطر‌ها به اندازهٔ بیشترین تعداد
-   * هم‌پوشانی بلند می‌شوند تا کارت‌ها روی هم نیفتند.
+   * اگر چند کلاس هم‌زمان در یک روز باشد، فقط همان روز بلندتر می‌شود (به تعداد
+   * هم‌پوشانی‌اش) تا کارت‌ها روی هم نیفتند و روزهای خلو‌ت‌تر بی‌دلیل کش نیایند.
    */
-  const rowUnits = Math.max(
-    1,
-    ...placed.map(list => list.reduce((m, p) => Math.max(m, p.columnCount), 0)),
-  );
+  const dayWeights = professorCalendarDayWeights(placed);
   const bTemplate = `64px repeat(${HOUR_ROWS}, minmax(0, 1fr))`;
+  // مدل الف: ستونِ هر روز به همان نسبتِ وزنِ روز پهن‌تر/باریک‌تر می‌شود تا
+  // سانس‌های هم‌پوشانِ یک روز هم‌خوانا بمانند (سرستون و بدنه یک الگو دارند).
+  const aTemplate = `56px ${dayWeights.map(w => `${w}fr`).join(' ')}`;
   const hourHeader = Array.from({ length: HOUR_ROWS }, (_, h) => `${String(h + PROFESSOR_CALENDAR_START_MINUTES / 60).padStart(2, '0')}:00`);
 
   const weekLegend = (hasEven || hasOdd || hasBoth) && (
@@ -300,7 +300,7 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
                 <div
                   className="relative border-l border-t border-slate-200 bg-white"
                   style={{
-                    height: `calc(var(--cal-row) * ${rowUnits})`,
+                    height: `calc(var(--cal-row) * ${dayWeights[dayIdx] ?? 1})`,
                     gridColumn: `2 / span ${HOUR_ROWS}`,
                   }}
                 >
@@ -353,7 +353,7 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
         ) : (
           /* ─── مدل الف (پیش‌فرض): ستون‌ها روز، سطر‌ها ساعت ─── */
           <div className="prof-cal" dir="rtl" style={{ '--cal-hour': '56px' } as CSSProperties}>
-            <div className="prof-cal-head grid sticky top-0 z-20 bg-slate-900 text-white text-center" style={{ gridTemplateColumns: '56px repeat(7, minmax(0, 1fr))' }}>
+            <div className="prof-cal-head grid sticky top-0 z-20 bg-slate-900 text-white text-center" style={{ gridTemplateColumns: aTemplate }}>
               <div className="prof-cal-sticky prof-cal-gutter-head sticky right-0 z-30 p-2 border border-slate-800 font-extrabold bg-slate-900 text-2xs">ساعت</div>
               {PROFESSOR_GRID_DAYS.map(day => (
                 <div key={day} className="prof-cal-day-head p-2 border border-slate-800 font-extrabold text-xs whitespace-nowrap bg-slate-900">
@@ -362,7 +362,7 @@ export default function ProfessorCalendarGrid({ entries, placeMode = 'room', sho
               ))}
             </div>
 
-            <div className="prof-cal-body grid" style={{ gridTemplateColumns: '56px repeat(7, minmax(0, 1fr))' }}>
+            <div className="prof-cal-body grid" style={{ gridTemplateColumns: aTemplate }}>
               <div className="prof-cal-sticky prof-cal-gutter sticky right-0 z-10 bg-white border-l border-slate-200">
                 <div className="relative w-full" style={{ height: `calc(var(--cal-hour) * ${HOUR_ROWS})` }}>
                   {HOUR_LABELS.map((label, i) => (
