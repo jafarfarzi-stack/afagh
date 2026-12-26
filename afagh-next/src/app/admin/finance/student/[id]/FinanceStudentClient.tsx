@@ -4,7 +4,8 @@ import JalaliDateTimeField from '@/components/JalaliDateTimeField';
 import { useState, useTransition } from 'react';
 import {
   addChequeAction, addDiscountAction, addLoanAction, addSponsorshipAction,
-  chargeByFormulaAction, clearChequeAction, deleteChequeAction, deleteDiscountAction,
+  chargeByFormulaAction, chargeSpecialTermTuitionAction, previewSpecialTermChargeAction,
+  clearChequeAction, deleteChequeAction, deleteDiscountAction,
   deleteLoanAction, deleteSponsorshipAction, recordLedgerAction,
   setChequeStatusAction, setDiscountStatusAction, setLoanStatusAction,
   setSponsorshipStatusAction,
@@ -78,6 +79,14 @@ export default function FinanceStudentClient(props: {
   const { studentId, terms } = props;
   const [tab, setTab] = useState<'discount' | 'sponsor' | 'cheque' | 'loan' | 'ledger'>('discount');
   const [pending, startTransition] = useTransition();
+  const [specialTermId, setSpecialTermId] = useState<string>('');
+  const [specialPreview, setSpecialPreview] = useState<{
+    kind: 'LEAVE' | 'WITHDRAWAL'; statusTitle: string; formula: string;
+    fixed: number; variable: number; total: number;
+    units?: { theory: number; practical: number; general: number };
+  } | null>(null);
+  const [specialChecked, setSpecialChecked] = useState(false);
+  const [specialLoading, setSpecialLoading] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const termName = (id: number | null) =>
@@ -97,6 +106,16 @@ export default function FinanceStudentClient(props: {
     });
   }
 
+  const loadSpecialPreview = async () => {
+    if (!specialTermId) return;
+    setSpecialLoading(true); setSpecialChecked(false); setSpecialPreview(null);
+    try {
+      const r = await previewSpecialTermChargeAction({ studentId, termId: Number(specialTermId) });
+      if (r.ok) { setSpecialPreview(r.preview ?? null); setSpecialChecked(true); }
+      else setMsg({ ok: false, text: r.error || 'پیش‌نمایش ناموفق بود' });
+    } catch { setMsg({ ok: false, text: 'خطا در پیش‌نمایش فاکتور' }); }
+    finally { setSpecialLoading(false); }
+  };
   const selectedType = props.discountTypes.find((d) => d.id === Number(discountTypeId));
   const [loanProductId, setLoanProductId] = useState<string>('');
   const selectedLoan = props.loanProducts.find((l) => l.id === Number(loanProductId));
@@ -654,6 +673,49 @@ export default function FinanceStudentClient(props: {
             )}
           </div>
 
+          {/* ── صدور فاکتور مرخصی / انصراف از فرمول تعریف‌شده ── */}
+          <div className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 space-y-2">
+            <h4 className="text-xs font-black text-indigo-900">صدور فاکتور مرخصی / انصراف</h4>
+            <p className="text-3xs text-slate-600 leading-5">
+              برای نیمسالی که وضعیت «مرخصی» یا «انصراف» دارد، فاکتور شهریه طبق فرمولِ تعریف‌شده در «تعاریف موتور مالی» صادر می‌شود (مرخصی: معمولاً فقط ثابت؛ انصراف: برحسب مقطع و نوع درس).
+            </p>
+            <div className="flex flex-wrap items-end gap-2">
+              <label className={labelCls}>نیمسال
+                <select value={specialTermId} onChange={e => setSpecialTermId(e.target.value)} className={inputCls}>
+                  <option value="">— انتخاب نیمسال —</option>
+                  {terms.map((t) => <option key={t.id} value={t.id}>{t.termTitle}</option>)}
+                </select>
+              </label>
+              <button type="button" disabled={pending || specialLoading || !specialTermId}
+                onClick={loadSpecialPreview} className="rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 disabled:opacity-50">
+                {specialLoading ? 'در حال محاسبه…' : 'پیش‌نمایش فاکتور'}
+              </button>
+            </div>
+            {specialChecked && !specialPreview && (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-2xs text-amber-900">
+                این نیمسال وضعیت مرخصی/انصرافِ قابلِ شارژ ندارد (یا قاعدهٔ انصراف برای مقطع تعریف نشده است).
+              </p>
+            )}
+            {specialPreview && (
+              <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2.5 text-2xs">
+                <div className="flex flex-wrap items-center gap-2 font-bold text-slate-800">
+                  <span className="rounded bg-indigo-100 px-2 py-0.5 text-indigo-900">{specialPreview.statusTitle}</span>
+                  <span>مبلغ فاکتور: {fa(specialPreview.total)} ریال</span>
+                </div>
+                <p className="font-mono text-3xs text-slate-600" dir="ltr">{specialPreview.formula}</p>
+                {specialPreview.units && (
+                  <p className="text-3xs text-slate-500">واحدها: نظری {fa(specialPreview.units.theory)} · عملی {fa(specialPreview.units.practical)} · عمومی {fa(specialPreview.units.general)}</p>
+                )}
+                <button type="button" disabled={pending}
+                  onClick={() => run(
+                    () => chargeSpecialTermTuitionAction({ studentId, termId: Number(specialTermId) }),
+                    'فاکتور مرخصی/انصراف صادر شد'
+                  )} className={btnCls}>
+                  صدور / به‌روزرسانی فاکتور
+                </button>
+              </div>
+            )}
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();

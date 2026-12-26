@@ -26,6 +26,7 @@ const requireCjs = createRequire(import.meta.url);
 const BUILTIN_EXTRA_ARGS = new Map([
   ['tests/curriculum-ui-render.test.tsx', ['--import', './tests/helpers/register-server-only-stub.mjs']],
   ['tests/leave-tuition.test.ts', ['--import', './tests/helpers/register-server-only-stub.mjs']],
+  ['tests/leave-withdrawal-invoice.test.ts', ['--import', './tests/helpers/register-server-only-stub.mjs']],
 ]);
 
 function toPosix(p) {
