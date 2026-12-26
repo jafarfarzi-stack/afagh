@@ -13,10 +13,13 @@ export default function PrintTranscriptButton({
   orientation = 'landscape',
   label = 'چاپ / ذخیره PDF',
   className,
+  bw,
 }: {
   orientation?: 'landscape' | 'portrait';
   label?: string;
   className?: string;
+  /** چاپ سیاه‌وسفید (BW) — همان opts تابع چاپ کارنامه */
+  bw?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -38,7 +41,7 @@ export default function PrintTranscriptButton({
         title={label}
         orientation={orientation}
         cloneSelector=".transcript-print-area"
-        onPrint={() => doPrintTranscript(orientation)}
+        onPrint={() => doPrintTranscript(orientation, { bw })}
       />
     </>
   );

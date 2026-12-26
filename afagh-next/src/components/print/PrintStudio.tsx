@@ -52,6 +52,18 @@ export default function PrintStudio({
   const [clonedHtml, setClonedHtml] = useState<string | null>(null);
   useFocusTrap(dialogRef, open, onClose);
 
+  // پیش‌نمایش باید دقیقاً مثل خروجی چاپ روشن باشد: حالت تیرهٔ صفحه موقتاً برداشته می‌شود
+  // (همان کاری که PrintThemeGuard هنگام چاپ می‌کند) و هنگام بستن برمی‌گردد.
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const hadDark = root.classList.contains('dark');
+    if (hadDark) root.classList.remove('dark');
+    return () => {
+      if (hadDark) root.classList.add('dark');
+    };
+  }, [open]);
+
   // حالت کلون: هنگام بازشدن، ناحیهٔ چاپ صفحه کپی و از کنترل‌های تعاملی پاک می‌شود
   useEffect(() => {
     if (!open || !cloneSelector) return;
@@ -159,11 +171,11 @@ export default function PrintStudio({
     >
       {/* نوار ابزار استودیو */}
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 bg-[#3c3f41] px-2 text-white shadow-md sm:px-3" dir="rtl">
-        <div className="flex min-w-0 items-center gap-1">
-          <button type="button" onClick={onClose} aria-label="بستن پیش‌نمایش" title="بستن (Esc)" className={toolBtn}>
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <button type="button" onClick={onClose} aria-label="بستن پیش‌نمایش" title="بستن (Esc)" className={`${toolBtn} shrink-0`}>
             <span aria-hidden="true" className="text-lg leading-none">✕</span>
           </button>
-          <span className="hidden max-w-[220px] truncate text-xs font-bold md:inline" title={title}>{title}</span>
+          <span className="hidden min-w-0 flex-1 truncate text-xs font-bold md:inline" title={title}>{title}</span>
           <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-white/20 sm:block" />
           <button type="button" onClick={handlePrint} aria-label="چاپ" title="چاپ" className={toolBtn}>
             <span aria-hidden="true" className="text-base">🖨️</span>
@@ -174,7 +186,7 @@ export default function PrintStudio({
         </div>
 
         {/* ناوبری صفحه */}
-        <div className="flex items-center gap-0.5" aria-label="ناوبری صفحه‌ها">
+        <div className="flex shrink-0 items-center gap-0.5" aria-label="ناوبری صفحه‌ها">
           <button type="button" onClick={() => goToPage(1)} disabled={currentPage <= 1} aria-label="صفحه اول" title="صفحه اول" className={toolBtn}><span aria-hidden="true">⏮</span></button>
           <button type="button" onClick={() => goToPage(currentPage - 1)} disabled={currentPage <= 1} aria-label="صفحه قبلی" title="صفحه قبلی" className={toolBtn}><span aria-hidden="true">◀</span></button>
           <input
@@ -195,7 +207,7 @@ export default function PrintStudio({
           <button type="button" onClick={() => goToPage(pages)} disabled={currentPage >= pages} aria-label="صفحه آخر" title="صفحه آخر" className={toolBtn}><span aria-hidden="true">⏭</span></button>
         </div>
 
-        <div className="flex items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-0.5">
           <button type="button" onClick={() => setZoomMode(z => Math.max(0.25, (typeof z === 'number' ? z : scale) - 0.25))} aria-label="کوچک‌نمایی" title="کوچک‌نمایی" className={toolBtn}><span aria-hidden="true" className="text-base">−</span></button>
           <select
             value={typeof zoomMode === 'number' ? 'custom' : zoomMode}

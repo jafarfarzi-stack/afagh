@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement, Title, LineElement, PointElement } from 'chart.js';
 import { saveAs } from 'file-saver';
 import FinancialTranscript from '@/components/FinancialTranscript';
-import { doPrintTranscript } from '@/components/print-transcript';
+import PrintTranscriptButton from '@/components/PrintTranscriptButton';
 import FinanceVerifyBlock from '@/components/FinanceVerifyBlock';
 import SubHeader from '@/components/SubHeader';
 import { formatJalaliDateTime } from '@/lib/calendar';
@@ -210,8 +210,7 @@ export default function StudentStatementClient({
     setExporting(null);
   };
 
-  /** چاپ: همان منطق کارنامهٔ تحصیلی (کپی ایزولهٔ .transcript-print-area + A4) */
-  const printStatement = () => doPrintTranscript('landscape');
+  /** چاپ: دکمهٔ استاندارد چاپ کارنامه (استودیو + کپی ایزولهٔ .transcript-print-area + A4) */
 
   if (loading) return <div className="card p-6 text-center text-slate-500"><span aria-hidden="true">⏳</span> در حال بارگذاری صورت حساب...</div>;
 
@@ -240,9 +239,7 @@ export default function StudentStatementClient({
         subtitle={<>شمارهٔ دانشجویی: <span dir="ltr" className="font-mono">{studentCode}</span> — ۹ مشخصهٔ سما (ثابت/متغیر/پرداختی/تخفیف ثابت/متغیر/موضوعی + و − /بنیاد/وام)</>}
         controls={(
           <div className="flex flex-wrap gap-2">
-            <button onClick={printStatement} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white shadow-sm">
-              <span aria-hidden="true">🖨️</span> چاپ / PDF رسمی
-            </button>
+            <PrintTranscriptButton orientation="landscape" />
             <button
               onClick={() => setViewMode(v => v === 'table' ? 'chart' : 'table')}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
