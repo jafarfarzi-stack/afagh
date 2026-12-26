@@ -45,6 +45,7 @@ export default function PrintStudio({
 }) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [zoomMode, setZoomMode] = useState<ZoomMode>('fit-width');
   const [scale, setScale] = useState(0.6);
@@ -111,7 +112,11 @@ export default function PrintStudio({
     setScale(s);
     // ارتفاع طبیعی (بدون زوم) محتوای خالص: padding بالا/پایینِ برگه (PAGE_MARGIN×۲)
     // نباید در شمارش صفحه بیاید، وگرنه سندی که دقیقاً یک برگ را پر کند دو صفحه شمرده می‌شود.
-    const natural = content.getBoundingClientRect().height / (s || 1) - PAGE_MARGIN * 2;
+    // ⚠ زومِ «اعمال‌شدهٔ» روی برگه را از CSS می‌خوانیم، نه زوم هدف `s`: `setScale(s)`
+    // بالاتر هنوز به DOM نرسیده و اندازه‌گیری با زومِ کهنه (مثلاً هنگام تعویض زوم یا
+    // باز شدن اولیه) نسبت غلط می‌داد و پوسترِ یک‌برگی «از ۲» نشان داده می‌شد.
+    const appliedZoom = Number.parseFloat(getComputedStyle(sheetRef.current ?? content).zoom || '') || 1;
+    const natural = content.getBoundingClientRect().height / appliedZoom - PAGE_MARGIN * 2;
     if (natural > 0) setContentH(Math.round(natural));
   }, [sheet.h, sheet.w, zoomMode]);
 
@@ -141,10 +146,21 @@ export default function PrintStudio({
     };
   }, [open, recompute]);
 
-  // ارتفاع محتوا با تغییر children/زوم دوباره اندازه‌گیری شود
+  // ارتفاع محتوا با تغییر children/زوم/کلون دوباره اندازه‌گیری شود
   useEffect(() => {
     if (open) recompute();
-  }, [children, open, recompute]);
+  }, [children, clonedHtml, open, recompute]);
+
+  // محتوای کلون (متن/فونت/تصویر) ممکن است بعد از اولین اندازه‌گیری ارتفاعش عوض شود؛
+  // ResizeObserver شمارش صفحه را با ارتفاع واقعی هم‌گام نگه می‌دارد.
+  useEffect(() => {
+    if (!open || typeof ResizeObserver === 'undefined') return;
+    const content = contentRef.current;
+    if (!content) return;
+    const ro = new ResizeObserver(() => recomputeRef.current());
+    ro.observe(content);
+    return () => ro.disconnect();
+  }, [open, clonedHtml]);
 
   if (!open) return null;
 
@@ -279,6 +295,7 @@ export default function PrintStudio({
       <div ref={scrollRef} onScroll={onScrollPreview} className="flex-1 overflow-auto" dir="rtl">
         <div className="mx-auto flex justify-center p-6">
           <div
+            ref={sheetRef}
             className="print-studio-sheet relative shrink-0 bg-white text-black shadow-2xl"
             style={{ width: sheet.w, ...({ zoom: scale } as React.CSSProperties) }}
           >

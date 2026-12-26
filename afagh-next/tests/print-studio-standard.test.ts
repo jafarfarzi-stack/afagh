@@ -122,8 +122,15 @@ ok(/landscape: \{ w: 1123, h: 794 \}/.test(studio) && /portrait: \{ w: 794, h: 1
   'استودیو: ابعاد A4 در 96dpi (ISO 216) قفل است');
 ok(/const PAGE_MARGIN = 30/.test(studio), 'استودیو: حاشیهٔ ثابت برگه (30px ≈ 8mm)');
 // رگرسیون «از ۲» برای پوستر یک‌برگی: padding برگه نباید در ارتفاع محتوا دوباره حساب شود
-ok(/getBoundingClientRect\(\)\.height \/ \(s \|\| 1\) - PAGE_MARGIN \* 2/.test(studio),
+ok(/getBoundingClientRect\(\)\.height \/ appliedZoom - PAGE_MARGIN \* 2/.test(studio),
   'استودیو: شمارش صفحه padding بالا/پایین برگه را دوباره حساب نمی‌کند');
+// رگرسیون زندهٔ «از ۲» هنگام باز شدن/تعویض زوم: ارتفاع محتوا باید با زومِ اعمال‌شدهٔ CSS
+// (getComputedStyle(...).zoom) اندازه‌گیری شود، نه زوم هدفِ state که هنوز به DOM نرسیده.
+ok(/getComputedStyle\(sheetRef\.current \?\? content\)\.zoom/.test(studio),
+  'استودیو: زومِ اعمال‌شدهٔ برگه از CSS خوانده می‌شود (اندازه‌گیری با زوم کهنه اشتباه نمی‌کند)');
+// رگرسیون زندهٔ «از ۲»: محتوای کلون بعد از باز شدن می‌رسد؛ باید دوباره اندازه‌گیری شود
+ok(/\[children, clonedHtml, open, recompute\]/.test(studio) && /new ResizeObserver\(/.test(studio),
+  'استودیو: رسیدن کلون/تغییر ارتفاع محتوا شمارش صفحه را دوباره اندازه می‌گیرد');
 ok(/Math\.max\(contentH, 1\) \/ printableH/.test(studio),
   'استودیو: سند بدون اندازه‌گیری/خالی یک صفحه شمرده می‌شود نه دو صفحه');
 ok(studio.includes("value=\"fit-width\"") && studio.includes("value=\"fit-page\""), 'استودیو: زوم برازش‌عرض و برازش‌صفحه دارد');
