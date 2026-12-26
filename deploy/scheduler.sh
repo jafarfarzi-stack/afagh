@@ -16,7 +16,7 @@
 #    GREETINGS_INTERVAL_MIN          تبریک‌های خودکار         پیش‌فرض ۱۴۴۰
 #    SCHED_WARNINGS_INTERVAL_MIN     هشدارهای زمان‌بندی‌شده   پیش‌فرض ۱۵
 #    MSG_LINK_PURGE_INTERVAL_MIN     پاکسازی لینک پیام‌رسان   پیش‌فرض ۱۴۴۰
-#    EXAM_WEBCAM_PURGE_INTERVAL_MIN  پاکسازی تصاویر وب‌کم آزمون (نگهداری ۳۰ روز) — پیش‌فرض ۱۴۴۰
+#    EXAM_WEBCAM_PURGE_INTERVAL_MIN  پاکسازی تصاویر وب‌کم آزمون (نگهداری ۳۰ روز) — پیش‌فرض ۶۰ (ساعتی)
 #
 #  ⚠️ روش فراخوانی: مسیرهای /api/cron/* کار واقعی را **فقط با POST** انجام می‌دهند؛
 #  GET فقط وضعیت خواندنی می‌دهد و هیچ اثری ندارد. پس همهٔ فراخوانی‌های این حلقه
@@ -52,7 +52,7 @@ WF_MIN="$(num "${WORKFLOW_EVENTS_INTERVAL_MIN:-60}" 60)"
 GREET_MIN="$(num "${GREETINGS_INTERVAL_MIN:-1440}" 1440)"
 WARN_MIN="$(num "${SCHED_WARNINGS_INTERVAL_MIN:-15}" 15)"
 MSGLINK_MIN="$(num "${MSG_LINK_PURGE_INTERVAL_MIN:-1440}" 1440)"
-WEBCAM_MIN="$(num "${EXAM_WEBCAM_PURGE_INTERVAL_MIN:-1440}" 1440)"
+WEBCAM_MIN="$(num "${EXAM_WEBCAM_PURGE_INTERVAL_MIN:-60}" 60)"
 EXAMFIN_MIN="$(num "${EXAM_FINALIZE_INTERVAL_MIN:-5}" 5)"
 
 # کلید اختصاصی هر مسیر — نام متغیر = کلیدی که همان route در DB می‌خواند.

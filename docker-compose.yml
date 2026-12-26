@@ -396,7 +396,7 @@ services:
       SCHED_WARNINGS_INTERVAL_MIN: ${SCHED_WARNINGS_INTERVAL_MIN:-15}
       MSG_LINK_PURGE_INTERVAL_MIN: ${MSG_LINK_PURGE_INTERVAL_MIN:-1440}
       # پاک‌سازی تصاویر وب‌کم آزمون (نگهداری ۳۰ روز)
-      EXAM_WEBCAM_PURGE_INTERVAL_MIN: ${EXAM_WEBCAM_PURGE_INTERVAL_MIN:-1440}
+      EXAM_WEBCAM_PURGE_INTERVAL_MIN: ${EXAM_WEBCAM_PURGE_INTERVAL_MIN:-60}
     depends_on:
       app:
         condition: service_started

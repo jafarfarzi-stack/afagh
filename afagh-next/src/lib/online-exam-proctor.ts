@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, lte, notInArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   course_offerings, courses, enrollments,
@@ -401,27 +401,68 @@ export async function saveWebcamShot(
 }
 
 /** پاک‌سازی تصاویر منقضی — cron روزانه. ردیف می‌ماند (شاهد حذف)، شیء می‌رود. */
-export async function purgeExpiredWebcamShots(limit = 200): Promise<{
-  ok: true; scanned: number; removed: number; failed: number;
-}> {
-  const rows = await db.select({ id: online_exam_webcam_shots.id, objectKey: online_exam_webcam_shots.objectKey })
-    .from(online_exam_webcam_shots)
-    .where(and(isNull(online_exam_webcam_shots.deletedAt), lte(online_exam_webcam_shots.expiresAt, new Date())))
-    .limit(Math.min(500, Math.max(1, limit)));
+/** اندازهٔ هر دستهٔ پاک‌سازی تصاویر وب‌کم (در هر پیمایش). */
+export const WEBCAM_PURGE_BATCH_SIZE = 200;
+/** سقف کل ردیف‌های پاک‌سازی‌شونده در یک اجرای cron (جلوگیری از اجرای بی‌پایان). */
+export const WEBCAM_PURGE_MAX_PER_RUN = 2000;
+/** هم‌زمانی حذف از ذخیره‌ساز — کندی MinIO نباید پاک‌سازی را سریالی و طولانی کند. */
+export const WEBCAM_PURGE_CONCURRENCY = 8;
 
+/**
+ * پاک‌سازی تصاویر وب‌کم منقضی‌شده در چند دستهٔ پیاپی.
+ *
+ * چرا دسته‌ای و نه یک‌بار با limit ثابت: اگر انبار عقب‌افتاده باشد (مثلاً پس از
+ * چند روز توقف سرویس)، سقف ۲۰۰ ردیفی روزانه هفته‌ها عقب می‌ماند و تعهد «حذف
+ * خودکار پس از مهلت» نقض می‌شود. اکنون هر اجرا تا سقف
+ * `WEBCAM_PURGE_MAX_PER_RUN` را در دسته‌های ۲۰۰تایی و با هم‌زمانی محدود پاک
+ * می‌کند؛ ردیف‌های ناموفق در همان اجرا دوباره انتخاب نمی‌شوند تا حلقهٔ بی‌پایان
+ * رخ ندهد و اجرای بعدی دوباره تلاش می‌کند.
+ */
+export async function purgeExpiredWebcamShots(limit = WEBCAM_PURGE_MAX_PER_RUN): Promise<{
+  ok: true; scanned: number; removed: number; failed: number; batches: number;
+}> {
+  const max = Math.min(
+    WEBCAM_PURGE_MAX_PER_RUN,
+    Math.max(1, Number.isFinite(limit) ? Math.trunc(limit) : WEBCAM_PURGE_MAX_PER_RUN),
+  );
+  const batchSize = Math.min(WEBCAM_PURGE_BATCH_SIZE, max);
+  const attempted: number[] = [];
+  let scanned = 0;
   let removed = 0;
   let failed = 0;
-  for (const r of rows) {
-    try {
-      await removeArchiveObject(r.objectKey);
-      await db.update(online_exam_webcam_shots).set({ deletedAt: new Date() })
-        .where(eq(online_exam_webcam_shots.id, r.id));
-      removed++;
-    } catch {
-      failed++;
+  let batches = 0;
+
+  while (scanned < max) {
+    const want = Math.min(batchSize, max - scanned);
+    const rows = await db.select({ id: online_exam_webcam_shots.id, objectKey: online_exam_webcam_shots.objectKey })
+      .from(online_exam_webcam_shots)
+      .where(and(
+        isNull(online_exam_webcam_shots.deletedAt),
+        lte(online_exam_webcam_shots.expiresAt, new Date()),
+        attempted.length ? notInArray(online_exam_webcam_shots.id, attempted) : undefined,
+      ))
+      .limit(want);
+    if (rows.length === 0) break;
+    batches++;
+    scanned += rows.length;
+    for (const r of rows) attempted.push(r.id);
+
+    for (let i = 0; i < rows.length; i += WEBCAM_PURGE_CONCURRENCY) {
+      const chunk = rows.slice(i, i + WEBCAM_PURGE_CONCURRENCY);
+      await Promise.all(chunk.map(async (r) => {
+        try {
+          await removeArchiveObject(r.objectKey);
+          await db.update(online_exam_webcam_shots).set({ deletedAt: new Date() })
+            .where(eq(online_exam_webcam_shots.id, r.id));
+          removed++;
+        } catch {
+          failed++;
+        }
+      }));
     }
+    if (rows.length < want) break;
   }
-  return { ok: true, scanned: rows.length, removed, failed };
+  return { ok: true, scanned, removed, failed, batches };
 }
 
 // ═══════════════════════════ داشبورد زنده ═══════════════════════════
