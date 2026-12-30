@@ -15,8 +15,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import pg from 'pg';
 const APPLY = process.argv.includes('--apply');
+const uidFile = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '/tmp/old_uids_3.txt';
+const UNI = Number(process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 3);
+const tag = process.argv[4] || `uni${UNI}`;
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL || 'postgres://afagh:afagh@localhost:5432/afagh_db' });
-const uids = readFileSync('/tmp/old_uids_3.txt', 'utf8').split(/[,\s]+/).map(Number).filter(Boolean);
+const uids = readFileSync(uidFile, 'utf8').split(/[,\s]+/).map(Number).filter(Boolean);
 
 // Recompute orphans right now (must be uni 3 + zero students)
 const res = await pool.query(`
@@ -24,9 +27,9 @@ const res = await pool.query(`
          (SELECT count(*) FROM students s WHERE s."userId"=u.id) AS students
   FROM users u WHERE u.id = ANY($1)`, [uids]);
 
-const orphans = res.rows.filter(r => Number(r.students) === 0 && r.universityId === 3).map(r => r.id);
+const orphans = res.rows.filter(r => Number(r.students) === 0 && r.universityId === UNI).map(r => r.id);
 const blocked = res.rows.filter(r => Number(r.students) > 0).map(r => ({ id: r.id, students: Number(r.students) }));
-const wrongUni = res.rows.filter(r => Number(r.students) === 0 && r.universityId !== 3).map(r => r.id);
+const wrongUni = res.rows.filter(r => Number(r.students) === 0 && r.universityId !== UNI).map(r => r.id);
 
 console.log('candidates', res.rowCount, 'orphansToDelete', orphans.length, 'blockedHasStudents', blocked.length, 'wrongUni', wrongUni.length);
 
@@ -56,7 +59,8 @@ backup.users = uRows.rows;
 backup.roles = (await pool.query(`SELECT * FROM user_roles WHERE "userId" = ANY($1)`, [orphans])).rows;
 backup.notifications = (await pool.query(`SELECT * FROM notifications WHERE "userId" = ANY($1)`, [orphans])).rows;
 backup.deliveries = (await pool.query(`SELECT * FROM notification_deliveries WHERE "userId" = ANY($1)`, [orphans])).rows;
-writeFileSync('/tmp/deleted_allameh_users_backup.json', JSON.stringify(backup, null, 2), 'utf8');
+const backupPath = `/tmp/deleted_${tag}_users_backup.json`;
+writeFileSync(backupPath, JSON.stringify(backup, null, 2), 'utf8');
 console.log('backup written: users', backup.users.length, 'roles', backup.roles.length, 'notif', backup.notifications.length, 'deliveries', backup.deliveries.length);
 
 if (!APPLY) {
@@ -71,7 +75,7 @@ try {
   await client.query(`DELETE FROM notification_deliveries WHERE "userId" = ANY($1)`, [orphans]);
   await client.query(`DELETE FROM notifications WHERE "userId" = ANY($1)`, [orphans]);
   await client.query(`DELETE FROM user_roles WHERE "userId" = ANY($1)`, [orphans]);
-  const del = await client.query(`DELETE FROM users WHERE id = ANY($1) AND "universityId"=3 RETURNING id`, [orphans]);
+  const del = await client.query(`DELETE FROM users WHERE id = ANY($1) AND "universityId"=$2 RETURNING id`, [orphans, UNI]);
   await client.query('COMMIT');
   console.log('DELETED users:', del.rowCount);
 } catch (e) {
