@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { course_offerings, courses, departments, online_exam_questions, question_bank_items, question_bank_options } from '@/db/schema';
+import { course_offerings, courses, departments, online_exam_questions, question_banks, question_bank_items, question_bank_options } from '@/db/schema';
 import { getStaffByUser, requireRole } from '@/lib/auth';
 import { ALLOWED, isPrivileged, loadExamForUser, resolveExamUniversityId } from '@/lib/online-exam-access';
 import { isExamEditableStatus } from '@/lib/online-exam-status';
@@ -143,6 +143,26 @@ export async function POST(req: NextRequest) {
     const overrideStatus = String(form.get('status') ?? '');
     const status = overrideStatus === 'APPROVED' ? 'APPROVED' as const : overrideStatus === 'DRAFT' ? 'DRAFT' as const : null;
 
+
+    // بانک سؤال اختیاری: اگر مشخص شده باشد، مالکیت چک می‌شود و درس بانک مرجع می‌شود.
+    const formBankId = Number(form.get('bankId') ?? '') || null;
+    let bankCourseId: number | null = null;
+    if (formBankId) {
+      const [bankRow] = await db
+        .select({ id: question_banks.id, courseId: question_banks.courseId })
+        .from(question_banks)
+        .where(and(
+          eq(question_banks.id, formBankId),
+          eq(question_banks.ownerStaffId, staff.id),
+          eq(question_banks.isActive, 1),
+          universityId ? or(eq(question_banks.universityId, universityId), isNull(question_banks.universityId)) : undefined,
+        ))
+        .limit(1);
+      if (!bankRow) return NextResponse.json({ ok: false, error: 'بانک سؤال انتخاب‌شده پیدا نشد.' }, { status: 400 });
+      bankCourseId = bankRow.courseId ?? null;
+      if (bankCourseId) formCourseId = bankCourseId;
+    }
+
     const courseRows = await db
       .select({ id: courses.id, code: courses.code, title: courses.title, departmentId: courses.departmentId })
       .from(courses)
@@ -256,6 +276,7 @@ export async function POST(req: NextRequest) {
         const [item] = await tx.insert(question_bank_items).values({
           universityId,
           courseId: courseIdByQ.get(q as object) ?? formCourseId,
+          bankId: formBankId,
           ownerStaffId: ownerStaffId,
           type: q.type,
           stem: q.stem,

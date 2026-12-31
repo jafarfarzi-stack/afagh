@@ -2,7 +2,7 @@ import type { Config } from 'drizzle-kit';
 
 export default {
   dialect: 'postgresql',
-  // schema.ts (260 tables) + 8 schema-*.ts fragments (25 tables) = 285 pgTable tables.
+  // schema.ts (261 tables) + 8 schema-*.ts fragments (25 tables) = 286 pgTable tables.
   // schema.ts does NOT re-export the fragments, so both patterns are required.
   schema: ['./src/db/schema.ts', './src/db/schema-*.ts'],
   out: './drizzle',

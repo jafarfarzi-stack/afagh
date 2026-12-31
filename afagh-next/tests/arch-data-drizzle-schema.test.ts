@@ -63,10 +63,10 @@ const fragmentTotal = Object.values(fragmentCounts).reduce((a, b) => a + b, 0);
 const total = schemaCount + fragmentTotal;
 
 console.log('\n══ Measured pgTable definitions ══');
-t('measured counts: schema.ts = 260, fragments = 25, total = 285', () => {
-  assert.equal(schemaCount, 260, `schema.ts has ${schemaCount} pgTable( definitions`);
+t('measured counts: schema.ts = 261, fragments = 25, total = 286', () => {
+  assert.equal(schemaCount, 261, `schema.ts has ${schemaCount} pgTable( definitions`);
   assert.equal(fragmentTotal, 25, `fragments have ${fragmentTotal} pgTable( definitions: ${JSON.stringify(fragmentCounts)}`);
-  assert.equal(total, 285);
+  assert.equal(total, 286);
 });
 
 t('schema.ts header comment agrees with measured counts', () => {
