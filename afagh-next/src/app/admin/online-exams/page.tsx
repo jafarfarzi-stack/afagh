@@ -138,7 +138,7 @@ export default async function OnlineExamsPage({ searchParams }: { searchParams: 
               <optgroup key={g.courseTitle} label={g.courseTitle}>
                 {g.offerings.map(o => (
                   <option key={o.id} value={o.id}>
-                    {isMergedOfferingKey(o.mergeKey) ? '🔗 ' : ''}گروه {o.groupNumber} ({o.term})
+                    {isMergedOfferingKey(o.mergeKey) ? '🔗 ' : ''}{o.title} — گروه {faNum(o.groupNumber)} ({o.term})
                   </option>
                 ))}
               </optgroup>
