@@ -413,6 +413,28 @@ async function main() {
       return best;
     }
 
+    // global term windows for deterministic fallback allocation
+    const globalTerms = [];
+    for (const t of termsSrc) {
+      const tc = targetTermCode(t.TermCode);
+      const tid = prodTermByCode.get(tc);
+      if (!tid) continue;
+      const begin = parseDate(t.BeginDate); const end = parseDate(t.EndDate);
+      if (!begin || !end || begin.getFullYear()<1900) continue;
+      globalTerms.push({ tc, termId: tid, begin, end });
+    }
+    function allocateGlobal(payDate) {
+      const dt = parseDate(payDate); if (!dt) return null;
+      const inRange = globalTerms.filter(t => t.begin <= dt && dt <= t.end);
+      if (inRange.length) return inRange[0];
+      let best=null,bestDist=null;
+      for (const t of globalTerms) {
+        const dist = dt < t.begin ? (t.begin-dt) : dt > t.end ? (dt-t.end) : 0;
+        if (bestDist==null || dist<bestDist){bestDist=dist;best=t;}
+      }
+      return best;
+    }
+
     for (const p of payments) {
       if (String(p.IsActive) !== 'True') { stats.paymentSkippedInactive++; continue; }
       const src = srcByUserId.get(norm(p.UserId));
@@ -421,14 +443,17 @@ async function main() {
       const prodStu = prodStudentByCode.get(code);
       if (!prodStu) { stats.unmappedActivePayments++; continue; }
       const hasStf = stats.stfStudents.has(code);
+      let noStf = false;
       if (!hasStf) {
+        // user requested: include with explicit label (no STF charge rows exist in source)
+        noStf = true;
         stats.paymentSkippedNoStfStudent++;
         const arr = stats.noStfStudentsWithPayments.get(code) || [];
         arr.push({ receipt: norm(p.ReceiptNumber), amount: d(p.Amount), payDate: isoDateOnly(p.PayDate), type: norm(p.PaymentTypeId) });
         stats.noStfStudentsWithPayments.set(code, arr);
-        continue;
       }
-      const alloc = allocateTerm(code, p.PayDate);
+      let alloc = noStf ? allocateGlobal(p.PayDate) : allocateTerm(code, p.PayDate);
+      if (!alloc && !noStf) alloc = allocateGlobal(p.PayDate);
       if (!alloc) {
         throw new Error(`no term allocation for payment student=${code} receipt=${p.ReceiptNumber} date=${p.PayDate}`);
       }
@@ -446,8 +471,11 @@ async function main() {
       const ptTitle = paytypeById.get(norm(p.PaymentTypeId)) || '';
       const meta = payTypeMeta(p.PaymentTypeId, ptTitle);
       const log = pickLog(p);
-      const description = `پرداخت از سیستم قدیمی شمس — فیش ${norm(p.ReceiptNumber)}${ptTitle ? ` (${ptTitle})` : ''}`;
+      const description = noStf
+        ? `پرداخت از سیستم قدیمی شمس — بدون ردیف شهریه ترمی (STF) — فیش ${norm(p.ReceiptNumber)}${ptTitle ? ` (${ptTitle})` : ''} ${SHAMS_MARKER}`
+        : `پرداخت از سیستم قدیمی شمس — فیش ${norm(p.ReceiptNumber)}${ptTitle ? ` (${ptTitle})` : ''}`;
       const legacyParts = [];
+      if (noStf) legacyParts.push('NO_STF_SOURCE=1');
       if (norm(p.Description)) legacyParts.push(`شرح منبع: ${norm(p.Description)}`);
       legacyParts.push(`SHAMS:PAY:${norm(p.EducationPaymentId)}`);
       if (norm(p.IsVerified) === 'True') legacyParts.push('verified=1'); else legacyParts.push('verified=0');
@@ -523,7 +551,7 @@ async function main() {
       opening: openingByType,
       fracResiduals: fracResiduals.slice(0,50),
       notes: [
-        'Active payments for mapped students with NO STF rows are excluded (reported) to avoid distorting balances without term-level charge source.',
+        'Active payments for mapped students with NO STF rows are INCLUDED with explicit NO_STF label (per user request) and allocated to nearest global term by PayDate; balance impact is source-backed but may be credit-heavy because STF charge rows are absent in source.',
         'StudentTotalFinancials totals-only/no-payment-row cases are not fabricated (reported separately by investigation).',
         'SpecialLessonTermTuitions/SpecialStudentTermTuitions are not imported (overlap with STF / not in existing opening).',
       ],
