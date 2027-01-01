@@ -63,7 +63,7 @@ const HAMAVA_STATUS_TO_INTERNAL = Object.freeze({
   '9': 'NO_SHOW',
   '12': 'DECEASED',
   '14': 'NO_SHOW',
-  '15': 'UNKNOWN',
+  '15': 'UNCLEAR',
   '16': 'TRANSFERRED',
 });
 

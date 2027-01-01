@@ -37,6 +37,26 @@ export const SAMA_STATUS_UNI_TITLE_OVERRIDE: Record<string, Record<string, strin
     '42': 'فارغ‌التحصیل کارشناسی ناپیوسته',
     '43': 'عدم مراجعه',
   },
+  /** شمس (هماوا): کد وضعیت دانشجو با سما متفاوت است. */
+  SHAMS: {
+    '1': 'در حال تحصیل',
+    '2': 'فارغ التحصیل',
+    '3': 'فارغ‌التحصیل و عدم تسویه',
+    '4': 'مهمان از',
+    '5': 'اتمام مهمانی',
+    '6': 'اخراج',
+    '7': 'انتقال به',
+    '8': 'انصراف از تحصیل',
+    '9': 'عدم مراجعه',
+    '10': 'دانش پذیر',
+    '11': 'مردود-دانشپذیری',
+    '12': 'فوت',
+    '13': 'شهید',
+    '14': 'لغو قبولی',
+    '15': 'معلق(بلاتکلیف)',
+    '16': 'تغییر رشته',
+    '17': 'انتقال از',
+  },
 };
 
 /** کد سما → وضعیت داخلی با اعمال استثنای دانشگاه */
@@ -77,6 +97,7 @@ export const STUDENT_STATUS_FA: Record<string, string> = {
   UNKNOWN: 'نامشخص',
   NO_SHOW: 'عدم مراجعه',
   DECEASED: 'فوت',
+  UNCLEAR: 'بلاتکلیف',
 };
 
 export function studentStatusFa(status: string | null | undefined, samaCode?: string | null, uniCode?: string | null): string {
@@ -98,6 +119,7 @@ export function studentStatusChip(status: string | null | undefined): string {
     case 'WITHDRAWN': return 'bg-orange-100 text-orange-800 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-200';
     case 'SUSPENDED': return 'bg-amber-100 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200';
     case 'TRANSFERRED': return 'bg-violet-100 text-violet-800 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200';
+    case 'UNCLEAR': return 'bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200';
     case 'NO_SHOW': return 'bg-slate-200 text-slate-600';
     case 'DECEASED': return 'bg-zinc-800 text-zinc-100';
     default: return 'bg-slate-100 text-slate-600';
