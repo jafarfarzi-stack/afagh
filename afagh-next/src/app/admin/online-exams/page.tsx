@@ -128,7 +128,7 @@ export default async function OnlineExamsPage({ searchParams }: { searchParams: 
         </div>
       )}
 
-      <form action={createExamFormAction} className="grid grid-cols-1 items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-4">
+      <form id="new-exam" action={createExamFormAction} className="grid scroll-mt-24 grid-cols-1 items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-4">
         <label className="block text-2xs font-bold text-slate-600 md:col-span-2">
           ارائهٔ درس (ترم جاری)
           <select name="offeringId" required className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
@@ -166,7 +166,7 @@ export default async function OnlineExamsPage({ searchParams }: { searchParams: 
 
       {/* جدول ۷ ستونی: فقط دسکتاپ/چاپ (`mc-desktop`)؛ در موبایل کارت‌های
           زیر جایگزین می‌شوند تا اسکرول افقی لازم نباشد (هماهنگ‌سازی موبایل). */}
-      <div className="mc-desktop overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <div id="exams" className="mc-desktop scroll-mt-24 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full text-right text-xs">
           <caption className="sr-only">آزمون‌های آنلاین</caption>
           <thead>
@@ -203,9 +203,20 @@ export default async function OnlineExamsPage({ searchParams }: { searchParams: 
                 <td className="p-2.5 text-2xs text-slate-600">{e.startAt ? formatJalaliDateTime(e.startAt) : '—'}</td>
                 <td className="p-2.5 font-bold text-slate-700">{e.questions}</td>
                 <td className="p-2.5 text-center">
-                  <Link prefetch={false} href={`/admin/online-exams/${e.id}`} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-sky-700 hover:underline">
-                    سازنده / پایش
-                  </Link>
+                  <div className="flex flex-wrap items-center justify-center gap-x-1">
+                    <Link prefetch={false} href={`/admin/online-exams/${e.id}`} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-sky-700 hover:underline">
+                      سازنده
+                    </Link>
+                    <Link prefetch={false} href={`/admin/online-exams/${e.id}/monitor`} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-indigo-700 hover:underline">
+                      پایش
+                    </Link>
+                    <Link prefetch={false} href={`/admin/online-exams/${e.id}/grading`} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-emerald-700 hover:underline">
+                      تصحیح
+                    </Link>
+                    <Link prefetch={false} href={`/admin/online-exams/${e.id}/report`} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-slate-700 hover:underline">
+                      گزارش
+                    </Link>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -255,7 +266,19 @@ export default async function OnlineExamsPage({ searchParams }: { searchParams: 
             <div className="mc-card__foot">
               <Link prefetch={false} href={`/admin/online-exams/${e.id}`}
                 className="min-h-[44px] inline-flex items-center justify-center rounded-lg bg-sky-700 px-3 font-bold text-white hover:bg-sky-800">
-                سازنده / پایش
+                سازنده
+              </Link>
+              <Link prefetch={false} href={`/admin/online-exams/${e.id}/monitor`}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-indigo-300 bg-indigo-50 px-3 font-bold text-indigo-800 hover:bg-indigo-100">
+                پایش
+              </Link>
+              <Link prefetch={false} href={`/admin/online-exams/${e.id}/grading`}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-emerald-300 bg-emerald-50 px-3 font-bold text-emerald-800 hover:bg-emerald-100">
+                تصحیح
+              </Link>
+              <Link prefetch={false} href={`/admin/online-exams/${e.id}/report`}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-bold text-slate-800 hover:bg-slate-50">
+                گزارش
               </Link>
             </div>
           </article>
