@@ -255,7 +255,85 @@ export default function QuestionBankClient({
     retired: items.filter(i => i.status === 'RETIRED').length,
   }), [items, serverStats]);
 
+  // بهبود عملیاتی: نمای دسته‌بندی‌شده — تا پیش از این همهٔ سؤال‌ها در یک جدول
+  // یکنواخت ریخته می‌شد و بانک/موضوع قابل تفکیک نبود. گروه‌بندی پیش‌فرض: بانک.
+  const [viewMode, setViewMode] = useState<'grouped' | 'flat'>('grouped');
+  const [groupBy, setGroupBy] = useState<'bank' | 'type' | 'topic'>('bank');
+
+  const groupKeyOf = (it: typeof items[number]): string => {
+    if (groupBy === 'type') return TYPE_LABELS[it.type] ?? it.type;
+    if (groupBy === 'topic') return it.topicTags?.split(/[،,;]/)[0]?.trim() || 'بدون موضوع';
+    return `${bankTitle(it.bankId)} · ${courseTitle(it.courseId)}`;
+  };
+
+  const grouped = useMemo(() => {
+    if (viewMode !== 'grouped') return [] as [string, typeof items][];
+    const map = new Map<string, typeof items>();
+    for (const it of shown) {
+      const key = groupKeyOf(it);
+      const list = map.get(key);
+      if (list) list.push(it);
+      else map.set(key, [it]);
+    }
+    return [...map.entries()].sort((a, b) => b[1].length - a[1].length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, viewMode, groupBy]);
+
   const selectedBank = bankFilter && bankFilter !== 'none' ? banks.find(b => String(b.id) === bankFilter) ?? null : null;
+
+  /** طرح سریع «سؤال مشابه»: کلونِ سؤال فعلی به‌عنوان سؤال تازه — نوع، بارم، بانک/درس
+   *  و تعداد گزینه‌ها حفظ می‌شود؛ فقط صورت سؤال و کلید و رسانه خالی می‌شود تا استاد
+   *  از الگو سریع تایپ کند. نشان گزینهٔ درست هم حفظ می‌ماند تا دوباره انتخاب نکند. */
+  const cloneAsNew = (it: ItemProp) => {
+    const base = draftFrom(it);
+    setDraft({
+      ...base,
+      id: 0,
+      stem: '',
+      status: 'DRAFT',
+      options: base.options.map(o => ({ ...o, body: '', matchKey: '' })),
+      media: [],
+      explanation: '',
+      shortAnswers: base.type === 'SHORT_ANSWER' || base.type === 'RANDOM_MATCHING' ? '' : base.shortAnswers,
+      numericAnswers: base.type === 'NUMERICAL' ? '' : base.numericAnswers,
+      tolerance: base.type === 'NUMERICAL' ? base.tolerance : '0',
+    });
+  };
+
+  /** ردیف سؤال — مشترک بین نمای گروه‌بندی‌شده و پیوسته */
+  const rowFor = (it: typeof items[number]) => (
+    <tr key={it.id} className="border-b border-slate-100 align-top hover:bg-slate-50">
+      <td className="p-2.5 whitespace-nowrap text-2xs text-slate-600">{TYPE_LABELS[it.type] ?? it.type}</td>
+      <td className="max-w-md p-2.5">
+        <div className="line-clamp-2 font-medium text-slate-800">{it.stem}</div>
+        {it.topicTags && <div className="mt-1 text-2xs text-slate-400">{it.topicTags}</div>}
+      </td>
+      <td className="p-2.5 text-2xs text-slate-600">
+        <div className="font-bold text-slate-700">{bankTitle(it.bankId)}</div>
+        <div>{courseTitle(it.courseId)}</div>
+      </td>
+      <td className="p-2.5 font-bold text-slate-700">{it.score}</td>
+      <td className="p-2.5 text-2xs text-slate-600">{it.difficulty ?? '—'}</td>
+      <td className="p-2.5">
+        <span className={`rounded px-1.5 py-0.5 text-2xs font-bold ${it.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : it.status === 'RETIRED' ? 'bg-slate-200 text-slate-600' : 'bg-amber-100 text-amber-800'}`}>{STATUS_LABELS[it.status] ?? it.status}</span>
+      </td>
+      <td className="p-2.5 text-2xs text-slate-500">{it.usageCount}</td>
+      <td className="p-2.5">
+        <div className="flex flex-wrap justify-center gap-2 text-2xs">
+          <button onClick={() => setDraft(draftFrom(it))} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-sky-700 hover:underline">ویرایش</button>
+          <button onClick={() => cloneAsNew(it)} title="سؤال تازه با همین نوع/بارم/بانک — فقط صورت سؤال را بنویسید"
+            className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-violet-700 hover:underline">مشابه</button>
+          {it.status !== 'APPROVED' && <button onClick={() => setStatus(it.id, 'APPROVED')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-emerald-700 hover:underline">تأیید</button>}
+          {it.status !== 'RETIRED' ? (
+            <button onClick={() => setStatus(it.id, 'RETIRED')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-amber-700 hover:underline">بازنشسته</button>
+          ) : (
+            <button onClick={() => setStatus(it.id, 'DRAFT')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-slate-700 hover:underline">بازگردانی</button>
+          )}
+          <button onClick={() => remove(it.id)} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-rose-700 hover:underline">حذف</button>
+        </div>
+      </td>
+    </tr>
+  );
 
   const save = () => {
     if (!draft) return;
@@ -528,6 +606,54 @@ export default function QuestionBankClient({
         <span className="mr-auto text-2xs text-slate-500">نمایش {shown.length} از {filteredTotal ?? items.length} سؤال مطابق فیلتر</span>
       </div>
 
+      {/* جابه‌جایی بین نمای دسته‌بندی‌شده (پیش‌فرض) و فهرست پیوسته */}
+      <div className="flex flex-wrap items-center gap-2">
+        {([['grouped', 'دسته‌بندی‌شده'], ['flat', 'فهرست پیوسته']] as const).map(([k, label]) => (
+          <button key={k} type="button" onClick={() => setViewMode(k)}
+            className={`min-h-[36px] rounded-lg border px-3 py-1 text-xs font-bold ${viewMode === k
+              ? 'border-sky-700 bg-sky-700 text-white' : 'border-slate-300 bg-white text-slate-700'}`}>
+            {label}
+          </button>
+        ))}
+        {viewMode === 'grouped' && (
+          <select value={groupBy} onChange={e => setGroupBy(e.target.value as 'bank' | 'type' | 'topic')}
+            className="min-h-[36px] rounded-lg border border-slate-300 px-2 py-1 text-xs">
+            <option value="bank">گروه‌بندی: بانک / درس</option>
+            <option value="type">گروه‌بندی: نوع سؤال</option>
+            <option value="topic">گروه‌بندی: موضوع (برچسب)</option>
+          </select>
+        )}
+      </div>
+
+      {viewMode === 'grouped' && (
+        <div className="space-y-2">
+          {grouped.map(([gKey, gItems]) => (
+            <details key={gKey} className="rounded-2xl border border-slate-200 bg-white" open={grouped.length <= 3}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800">
+                <span className="flex items-center gap-2">
+                  <span className="text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">▸</span>
+                  {gKey}
+                </span>
+                <span className="rounded bg-sky-100 px-2 py-0.5 text-2xs font-bold text-sky-800">{gItems.length} سؤال</span>
+              </summary>
+              <div className="overflow-x-auto">
+                <table className="w-full text-right text-xs">
+                  <caption className="sr-only">سؤال‌های گروه: {gKey}</caption>
+                  <tbody>
+                    {gItems.map(it => rowFor(it))}
+                    {gItems.length === 0 && <tr><td className="p-4 text-center text-slate-400">سؤالی در این گروه نیست.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          ))}
+          {grouped.length === 0 && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-400">سؤالی پیدا نشد.</div>
+          )}
+        </div>
+      )}
+
+      {viewMode === 'flat' && (
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full text-right text-xs">
           <caption className="sr-only">بانک سؤال آزمون آنلاین</caption>
@@ -544,41 +670,12 @@ export default function QuestionBankClient({
             </tr>
           </thead>
           <tbody>
-            {shown.map(it => (
-              <tr key={it.id} className="border-b border-slate-100 align-top hover:bg-slate-50">
-                <td className="p-2.5 whitespace-nowrap text-2xs text-slate-600">{TYPE_LABELS[it.type] ?? it.type}</td>
-                <td className="max-w-md p-2.5">
-                  <div className="line-clamp-2 font-medium text-slate-800">{it.stem}</div>
-                  {it.topicTags && <div className="mt-1 text-2xs text-slate-400">{it.topicTags}</div>}
-                </td>
-                <td className="p-2.5 text-2xs text-slate-600">
-                  <div className="font-bold text-slate-700">{bankTitle(it.bankId)}</div>
-                  <div>{courseTitle(it.courseId)}</div>
-                </td>
-                <td className="p-2.5 font-bold text-slate-700">{it.score}</td>
-                <td className="p-2.5 text-2xs text-slate-600">{it.difficulty ?? '—'}</td>
-                <td className="p-2.5">
-                  <span className={`rounded px-1.5 py-0.5 text-2xs font-bold ${it.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : it.status === 'RETIRED' ? 'bg-slate-200 text-slate-600' : 'bg-amber-100 text-amber-800'}`}>{STATUS_LABELS[it.status] ?? it.status}</span>
-                </td>
-                <td className="p-2.5 text-2xs text-slate-500">{it.usageCount}</td>
-                <td className="p-2.5">
-                  <div className="flex flex-wrap justify-center gap-2 text-2xs">
-                    <button onClick={() => setDraft(draftFrom(it))} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-sky-700 hover:underline">ویرایش</button>
-                    {it.status !== 'APPROVED' && <button onClick={() => setStatus(it.id, 'APPROVED')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-emerald-700 hover:underline">تأیید</button>}
-                    {it.status !== 'RETIRED' ? (
-                      <button onClick={() => setStatus(it.id, 'RETIRED')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-amber-700 hover:underline">بازنشسته</button>
-                    ) : (
-                      <button onClick={() => setStatus(it.id, 'DRAFT')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-slate-700 hover:underline">بازگردانی</button>
-                    )}
-                    <button onClick={() => remove(it.id)} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-rose-700 hover:underline">حذف</button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {shown.map(it => rowFor(it))}
             {shown.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-slate-400">سؤالی پیدا نشد.</td></tr>}
           </tbody>
         </table>
       </div>
+      )}
       {/* مودال بانک */}
       {bankModal && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3">

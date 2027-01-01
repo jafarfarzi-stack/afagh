@@ -42,7 +42,13 @@ type DoneResult = { status: string; resultVisible: boolean; score: number | null
 
 const fmt = (ms: number) => {
   const s = Math.floor(ms / 1000);
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  // آزمون‌های بیش از یک ساعت با hh:mm:ss — «۱۱۹:۵۹» خوانا و گمراه‌کننده نبود
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return h > 0
+    ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+    : `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 };
 
 
@@ -126,6 +132,20 @@ export default function AttemptRunner({ attemptId }: { attemptId: number }) {
       }));
     } catch { /* ignore */ }
   }, [lsKey]);
+
+  // بهبود عملیاتی: بافر محلی با تأخیر نوشته می‌شود — تا پیش از این هر ضربهٔ کلید
+  // در متن/تشریحی یک JSON.stringify کامل از همهٔ پاسخ‌ها را روی localStorage می‌نوشت
+  // و در پاسخ‌های بلند لگ می‌انداخت. flush دوره‌ای (هر ۳ ثانیه) هم persistLocal می‌زند،
+  // پس سقف دادهٔ ازدست‌رفته همان ۶۰۰ms است.
+  const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const schedulePersist = useCallback(() => {
+    if (!localBufferAllowedRef.current) return;
+    if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+    persistTimerRef.current = setTimeout(() => {
+      persistTimerRef.current = null;
+      persistLocal();
+    }, 600);
+  }, [persistLocal]);
 
   const syncDeadline = useCallback((remainingMs: number) => {
     const safe = Math.max(0, Number(remainingMs) || 0);
@@ -359,7 +379,7 @@ export default function AttemptRunner({ attemptId }: { attemptId: number }) {
     atsRef.current[qid] = new Date(Date.now() + skewRef.current).toISOString();
     setAnswers(answersRef.current);
     setDirtyCount(dirtyRef.current.size);
-    persistLocal();
+    schedulePersist();
   };
 
   const doSubmit = async (reason: 'MANUAL' | 'TIMEOUT' = 'MANUAL') => {

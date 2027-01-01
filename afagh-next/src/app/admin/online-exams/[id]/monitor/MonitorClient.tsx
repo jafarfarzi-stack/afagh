@@ -85,6 +85,9 @@ export default function MonitorClient({ examId, initial, canManageExtraTime }: {
   const [incidentDesc, setIncidentDesc] = useState('');
   const [onlyIssues, setOnlyIssues] = useState(false);
   const [filter, setFilter] = useState<'ALL' | 'IN_PROGRESS' | 'NOT_STARTED' | 'DONE'>('ALL');
+  // بهبود عملیاتی: جستجوی نام/کد دانشجو در پایش — با کلاس بزرگ، اسکرولِ فهرست
+  // برای پیدا کردن یک دانشجو در لحظهٔ امتحان عملاً جواب نمی‌داد.
+  const [search, setSearch] = useState('');
   const offsetRef = useRef(0);
   const pollRef = useRef<number | null>(null);
 
@@ -104,12 +107,19 @@ export default function MonitorClient({ examId, initial, canManageExtraTime }: {
   }, [examId, apply]);
 
   // تازه‌سازی خودکار + ساعت محلی هم‌تراز با سرور
+  // بهبود عملیاتی: وقتی تب پایش مخفی است (مراقب برگهٔ دیگری را باز کرده)
+  // poll متوقف می‌شود تا بار بیهوده روی سرور نیفتد؛ با بازگشت به تب،
+  // بلافاصله یک دریافت تازه انجام و حلقه از سر گرفته می‌شود.
   useEffect(() => {
-    pollRef.current = window.setInterval(() => { void refresh(); }, 5000);
+    const tick = () => { if (!document.hidden) void refresh(); };
+    pollRef.current = window.setInterval(tick, 5000);
     const t = window.setInterval(() => setNow(Date.now()), 1000);
+    const onVis = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener('visibilitychange', onVis);
     return () => {
       if (pollRef.current) window.clearInterval(pollRef.current);
       window.clearInterval(t);
+      document.removeEventListener('visibilitychange', onVis);
     };
   }, [refresh]);
 
@@ -136,14 +146,24 @@ export default function MonitorClient({ examId, initial, canManageExtraTime }: {
     }
   };
 
+  const normalizeSearch = (s: string) =>
+    s.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[\u200C\u200F\u200E\u200D]/g, '')
+      .replace(/[يى]/g, 'ی')
+      .replace(/[ك]/g, 'ک')
+      .trim().toLowerCase();
+
   const rows = useMemo(() => {
     let list = data.rows;
     if (onlyIssues) list = list.filter(r => r.integrity < 85 || r.hardEvents > 0 || r.sebMismatchCount > 0);
     if (filter === 'IN_PROGRESS') list = list.filter(r => r.status === 'IN_PROGRESS');
     if (filter === 'NOT_STARTED') list = list.filter(r => r.status === 'NOT_STARTED');
     if (filter === 'DONE') list = list.filter(r => ['SUBMITTED', 'GRADING', 'GRADED', 'PUBLISHED', 'VOIDED'].includes(r.status));
+    const q = normalizeSearch(search);
+    if (q) list = list.filter(r => normalizeSearch(`${r.studentName} ${r.studentCode}`).includes(q));
     return list;
-  }, [data.rows, onlyIssues, filter]);
+  }, [data.rows, onlyIssues, filter, search]);
 
   const onExtendAll = async () => {
     const raw = window.prompt('چند دقیقه به کل آزمون اضافه شود؟ (۱ تا ۱۲۰)\nهمهٔ تلاشهای در جریان و پنجرهٔ آزمون تمدید میشود.', '10');
@@ -359,6 +379,12 @@ export default function MonitorClient({ examId, initial, canManageExtraTime }: {
             <option value="NOT_STARTED">شروع نکرده ({data.summary.notStarted})</option>
             <option value="DONE">تمام‌شده ({data.summary.submitted + data.summary.voided})</option>
           </select>
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="جستجوی نام یا کد دانشجو…"
+            aria-label="جستجوی دانشجو در پایش"
+            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 sm:w-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
           <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
             <input type="checkbox" checked={onlyIssues} onChange={e => setOnlyIssues(e.target.checked)} className="w-6 h-6 shrink-0 cursor-pointer" />
             فقط نیازمند بررسی

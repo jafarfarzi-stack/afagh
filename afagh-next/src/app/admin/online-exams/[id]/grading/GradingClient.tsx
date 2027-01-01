@@ -83,6 +83,9 @@ export default function GradingClient({ examId }: { examId: number }) {
   const [replyText, setReplyText] = useState('');
   const [replyBusy, setReplyBusy] = useState(false);
   const [queueFilter, setQueueFilter] = useState<'all' | 'pending' | 'objection'>('all');
+  // بهبود عملیاتی: جستجوی نام/کد دانشجو در صف — با کلاس‌های پرجمعیت،
+  // پیدا کردن دانشجو در فهرست ۲۰۰ تایی بدون جستجو عملاً ممکن نبود.
+  const [queueQuery, setQueueQuery] = useState('');
   const [meta, setMeta] = useState<ExamSyncMeta | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
   const listScrollRef = useRef(0);
@@ -92,6 +95,20 @@ export default function GradingClient({ examId }: { examId: number }) {
       const a = grades[Number(k)], b = baseline[Number(k)];
       return a && (!b || a.score !== b.score || a.comment !== b.comment);
     }), [grades, baseline]);
+
+  const normalizeSearch = (s: string) =>
+    s.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[\u200C\u200F\u200E\u200D]/g, '')
+      .replace(/[يى]/g, 'ی')
+      .replace(/[ك]/g, 'ک')
+      .trim().toLowerCase();
+
+  const filteredRows = useMemo(() => rows.filter(r => {
+    const q = normalizeSearch(queueQuery);
+    if (!q) return true;
+    return normalizeSearch(`${r.studentName} ${r.studentCode}`).includes(q);
+  }), [rows, queueQuery]);
 
   const loadList = useCallback(async () => {
     try {
@@ -284,6 +301,11 @@ export default function GradingClient({ examId }: { examId: number }) {
               className="text-2xs text-slate-500 hover:underline">← بازگشت به صف</button>
             <h1 className="text-lg font-black text-slate-900">{a.studentName} <span className="text-2xs text-slate-500">({a.studentCode})</span></h1>
             <p className="text-2xs text-slate-500">تلاش #{a.attemptNo} · {STATUS_FA[a.status] ?? a.status} · ثبت: {a.submittedAt ? formatJalaliDateTime(a.submittedAt) : '—'}</p>
+            {a.pendingManual > 0 && (
+              <span className="mt-1 inline-block rounded bg-rose-100 px-2 py-0.5 text-2xs font-bold text-rose-800">
+                {a.pendingManual} سؤال در انتظار تصحیح دستی
+              </span>
+            )}
             {a.level && <span className="mt-1 inline-block rounded bg-violet-100 px-2 py-0.5 text-2xs font-bold text-violet-800">سطح: {a.level}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -500,7 +522,13 @@ export default function GradingClient({ examId }: { examId: number }) {
             {label}
           </button>
         ))}
-        <span className="mr-auto text-2xs text-slate-500">{rows.length} تلاش</span>
+        <input
+          value={queueQuery}
+          onChange={e => setQueueQuery(e.target.value)}
+          placeholder="جستجوی نام یا کد دانشجو…"
+          aria-label="جستجوی دانشجو در صف تصحیح"
+          className="min-h-[36px] w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs sm:w-56" />
+        <span className="mr-auto text-2xs text-slate-500">{filteredRows.length} تلاش</span>
       </div>
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full text-right text-xs">
@@ -514,7 +542,7 @@ export default function GradingClient({ examId }: { examId: number }) {
             </tr>
           </thead>
           <tbody>
-            {rows.filter(r => queueFilter === 'all'
+            {filteredRows.filter(r => queueFilter === 'all'
               || (queueFilter === 'pending' && r.pendingManual > 0)
               || (queueFilter === 'objection' && Boolean(r.objectionStatus))).map(r => (
               <tr key={r.attemptId} className="border-b border-slate-100 hover:bg-slate-50">

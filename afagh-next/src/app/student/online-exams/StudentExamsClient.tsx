@@ -17,8 +17,28 @@ export default function StudentExamsClient({ rows }: { rows: StudentExamRow[] })
   const [starting, setStarting] = useState<number | null>(null);
   const [appealFor, setAppealFor] = useState<StudentExamRow | null>(null);
   const [appealKind, setAppealKind] = useState<'OBJECTION' | 'REVIEW'>('OBJECTION');
+  // بهبود عملیاتی: جستجو + فیلتر وضعیت سمت کلاینت — با چند آزمونِ هم‌زمان
+  // پیدا کردن آزمون هدف بدون اسکرولِ فهرستِ طولانی ممکن نمی‌شد.
+  const [query, setQuery] = useState('');
+  const [statusTab, setStatusTab] = useState<'ALL' | 'LIVE' | 'DONE'>('ALL');
 
-  const listed = useMemo(() => rows, [rows]);
+  const normalizeSearch = (s: string) =>
+    s.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[\u200C\u200F\u200E\u200D]/g, '')
+      .replace(/[يى]/g, 'ی')
+      .replace(/[ك]/g, 'ک')
+      .trim().toLowerCase();
+
+  const listed = useMemo(() => {
+    const q = normalizeSearch(query);
+    return rows.filter(r => {
+      if (statusTab === 'LIVE' && !(r.activeAttemptId != null || r.status === 'PUBLISHED' || r.status === 'RUNNING')) return false;
+      if (statusTab === 'DONE' && !(r.status === 'CLOSED' || r.lastAttemptId != null)) return false;
+      if (!q) return true;
+      return normalizeSearch(`${r.title} ${r.course}`).includes(q);
+    });
+  }, [rows, query, statusTab]);
 
   const startExam = async (examId: number) => {
     const ok = await askConfirm({
@@ -113,7 +133,7 @@ const conditionBadges = (r: StudentExamRow) => (
         <span className="flex flex-col items-center gap-1">
           <span className="text-sm text-slate-500">
             {hasVisibleGrade
-              ? `نمرهٔ ثبت‌شده: ${r.lastScore}`
+              ? `نمرهٔ ثبت‌شده: ${r.lastScore}${r.lastPercentage != null ? ` · ${r.lastPercentage}٪` : ''}`
               : graded
                 ? 'تصحیح شد — در انتظار انتشار نتیجه'
                 : 'ارسال‌شده — در انتظار تصحیح استاد'}
@@ -156,6 +176,26 @@ const conditionBadges = (r: StudentExamRow) => (
         </div>
       )}
 
+      {/* جستجو و فیلتر وضعیت — مشترک بین نمای موبایل و دسکتاپ */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="جستجوی عنوان یا درس…"
+          aria-label="جستجوی آزمون"
+          className="min-h-[44px] w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm sm:max-w-xs" />
+        <div className="flex flex-wrap items-center gap-1.5">
+          {([['ALL', 'همه'], ['LIVE', 'در جریان / باز'], ['DONE', 'تمام‌شده']] as const).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => setStatusTab(k)}
+              className={`min-h-[36px] rounded-lg border px-3 py-1 text-xs font-bold ${statusTab === k
+                ? 'border-sky-700 bg-sky-700 text-white' : 'border-slate-300 bg-white text-slate-700'}`}>
+              {label}
+            </button>
+          ))}
+          <span className="mr-auto text-xs text-slate-500">{listed.length} آزمون</span>
+        </div>
+      </div>
+
       {/* کارت‌های موبایل — جانشین جدول ۷ستونه در عرضهای باریک (P0-E2) */}
       <div className="space-y-3 md:hidden print:hidden">
         {listed.map(r => (
@@ -175,7 +215,12 @@ const conditionBadges = (r: StudentExamRow) => (
             <div className="mt-1 text-sm text-slate-600">
               {r.startAt ? formatJalaliDateTime(r.startAt) : '—'} تا {r.endAt ? formatJalaliDateTime(r.endAt) : '—'}
             </div>
-            {r.resultVisible && r.lastPercentage != null && <div className="mt-1 text-sm text-emerald-700">آخرین نمره: {r.lastPercentage}٪</div>}
+            {/* نمایش یکسان نمره در هر دو نما: نمرهٔ آزمون + درصد */}
+            {r.resultVisible && (r.lastScore != null || r.lastPercentage != null) && (
+              <div className="mt-1 text-sm font-bold text-emerald-700">
+                نمره: {r.lastScore ?? '—'}{r.lastPercentage != null && <span> · {r.lastPercentage}٪</span>}
+              </div>
+            )}
             <div className="mt-3">{actionFor(r)}</div>
           </div>
         ))}
@@ -215,7 +260,11 @@ const conditionBadges = (r: StudentExamRow) => (
                 <td className="p-2.5 text-sm text-slate-600">{r.durationMinutes} دقیقه</td>
                 <td className="p-2.5 text-sm text-slate-600">
                   {r.attemptsUsed}/{r.attemptsAllowed}
-                  {r.resultVisible && r.lastPercentage != null && <span className="mr-2 text-emerald-700">· {r.lastPercentage}٪</span>}
+                  {r.resultVisible && (r.lastScore != null || r.lastPercentage != null) && (
+                    <span className="mr-2 font-bold text-emerald-700">
+                      · نمره {r.lastScore ?? '—'}{r.lastPercentage != null && <span> ({r.lastPercentage}٪)</span>}
+                    </span>
+                  )}
                 </td>
                 <td className="p-2.5 text-center">{actionFor(r)}</td>
               </tr>
