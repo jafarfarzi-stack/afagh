@@ -48,7 +48,8 @@ const KNOWN_MEGA: Record<string, number> = {
   'src/app/student/enroll/EnrollClient.tsx': 1671,
 // ۱۸۰۳ → ۱۵۹۹ پس از استخراج تایپ‌ها/نقشه‌های برچسب به workflows-model.ts (فاز ۳)
   'src/app/admin/workflows/AdminWorkflowsClient.tsx': 1599,
-  'src/app/admin/accounting/AccountingClient.tsx': 1738,
+// ۱۷۳۸ → ۱۲۸۹ پس از استخراج مدل/کمکی‌های مشترک و تب حساب‌ها به accounting-shared.tsx و AccountsTab.tsx (فاز ۳)
+  'src/app/admin/accounting/AccountingClient.tsx': 1289,
   'src/app/admin/reports/ReportsClient.tsx': 1678,
   'src/app/admin/online-exams/[id]/ExamBuilderClient.tsx': 1644,
   'src/app/admin/regulations/RegulationsClient.tsx': 1444,
@@ -93,6 +94,8 @@ const EXTRACTED = [
   'src/app/student/enroll/enroll-model.ts',
   'src/app/student/enroll/TempWeeklySchedule.tsx',
   'src/app/admin/workflows/workflows-model.ts',
+  'src/app/admin/accounting/accounting-shared.tsx',
+  'src/app/admin/accounting/AccountsTab.tsx',
 ];
 for (const rel of EXTRACTED) {
   const full = path.join(NEXT, rel);
