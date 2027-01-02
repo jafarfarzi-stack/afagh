@@ -361,13 +361,15 @@ export default function QuestionAuthoringStudio({
                   <span className="text-2xs text-slate-500">JPG/PNG/WebP · حداکثر ۲ مگابایت · حداکثر ۸ تصویر</span>
                 </div>
                 {mediaError && <p className="mt-1 text-2xs font-bold text-rose-700">{mediaError}</p>}
-                {mediaKeys.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-2">
+                                {mediaKeys.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-3">
                     {mediaKeys.map(key => (
-                      <div key={key} className="relative rounded-lg border border-slate-200 bg-slate-50 p-1">
-                        <img src={examFileUrl(key)} alt="تصویر سؤال" className="h-16 w-16 rounded object-contain" />
-                        <button type="button" onClick={() => removeMedia(key)} aria-label="حذف تصویر"
-                          className="absolute -top-2 -left-2 rounded-full bg-rose-600 px-1.5 text-2xs font-bold text-white">×</button>
+                      <div key={key} className="relative rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                        <a href={examFileUrl(key)} target="_blank" rel="noreferrer" title="??? ??? ?? ??????? ????">
+                          <img src={examFileUrl(key)} alt="????? ?????? ????" className="h-28 w-auto max-w-[220px] rounded-lg object-contain" />
+                        </a>
+                        <button type="button" onClick={() => removeMedia(key)} aria-label="??? ?????"
+                          className="absolute -top-2 -left-2 rounded-full bg-rose-600 px-1.5 text-2xs font-bold text-white">?</button>
                       </div>
                     ))}
                   </div>
