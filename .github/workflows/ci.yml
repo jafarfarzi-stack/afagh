@@ -83,16 +83,11 @@ jobs:
       # گام ۲ سند: اتاق انتظار ZSET — جایگاه O(log N) با Redis واقعی
       - run: npx tsx scripts/waiting-room-zset.test.mts
 
-  afagh-erp:
-    name: فاز صفر — سلامت کد
-    runs-on: ubuntu-latest
-    defaults: { run: { working-directory: afagh-erp } }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: afagh-erp/package-lock.json }
-      - run: npm ci
-      - run: find src -name '*.js' -exec node --check {} \;
+  # ⚠ اقدام ۹ موج ۲: job «فاز صفر — سلامت کد» حذف شد.
+  #   نسل قدیمی afagh-erp بایگانی شده (توسعهٔ جدید ندارد) و در CI هزینهٔ npm ci +
+  #   چک سینتکس می‌گرفت. خودِ پوشه حذف نشود چون هنوز بارعملیاتی دارد:
+  #   سرو اسناد آرشیو از afagh-erp/data/uploads (api/archive) و منبع مهاجرت
+  #   دادهٔ SQLite→PG (scripts/migrate-sqlite-to-pg.mjs). جزئیات: afagh-erp/README.md
 
   # مرحلهٔ ۲ اصلاح بنچمارک: دروازهٔ سریع هر PR — مقایسه با baseline، بدون دیتابیس.
   # اقدام ۵ موج ۱: دیگر warn-only نیست — رگرسیون >۱۰٪ در PR را می‌بندد

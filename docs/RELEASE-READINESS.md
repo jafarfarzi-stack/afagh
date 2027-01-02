@@ -66,8 +66,7 @@ P2های باز (مانع Demo نیستند): observability (metriک/الرت)،
 |---|---|
 | کالبد — تایپ، تست و بیلد | `tsc` · ۲۱ مجموعهٔ تست (شامل `release-hardening`) · ممیزی Server Action · `next build` · `ci-audit` |
 | RLS — اثبات جداسازی سطری | `migrate-db.mjs` (نسخه‌دار) → پچ‌ها → seed → hardening → `rls-test` · `concurrency-test` · waiting‑room با Redis · **DR drill** (پشتیبان → بازگردانی → مقایسه) |
-| فاز صفر — سلامت کد | `afagh-erp` سینتکس |
-| دروازهٔ انتشار (فقط push به main) | `npm audit` سخت‌گیر · `docker compose config` با .env قوی (باید رندر شود) و بدون آن (باید **رد** شود) |
+| دروازهٔ انتشار (فقط push) | `npm audit` سخت‌گیر · `docker compose config` با .env قوی (باید رندر شود و کلید پشتیبان به migrator برسد) و بدون آن (باید **رد** شود) · `ci-perf-gate` |
 
 ## ۶) چک‌لیست RC-2
 
