@@ -63,6 +63,8 @@ export {
   sanitizeGenerateError,
   GENERATE_SESSIONS_FALLBACK_ERROR,
 } from './roster';
+import AttendanceEmptyState from './AttendanceEmptyState';
+import MakeupSessionsPanel from './MakeupSessionsPanel';
 
 interface Props {
   demo?: boolean;
@@ -81,7 +83,6 @@ interface Props {
   rooms: { id: number; name: string; capacity: number; type: string }[];
 }
 
-const MAKEUP_TIME_OPTIONS = ['۰۸:۰۰ الی ۱۰:۰۰', '۱۰:۰۰ الی ۱۲:۰۰', '۱۲:۳۰ الی ۱۴:۰۰', '۱۳:۳۰ الی ۱۵:۳۰', '۱۵:۳۰ الی ۱۷:۳۰', '۱۷:۳۰ الی ۱۹:۳۰'];
 
 
 
@@ -656,97 +657,29 @@ export default function ProfessorAttendanceClient({
     }
   };
 
-  // Statistics for the active session
   // ── حالت خالی (بدون درس تخصیص‌یافته یا بدون جلسهٔ تولیدشده) ──
   // همهٔ هوک‌ها بالاتر اجرا شده‌اند، پس این return زودهنگام قانون ترتیب هوک‌ها را نمی‌شکند.
   if (!currentOffering || !currentSession) {
-    const emptyOffering = currentOffering;
-    const showLinkedNotice = !!linkedOfferingNotice && emptyOffering?.id === linkedOfferingNotice.offeringId;
     return (
-      <div className="space-y-5" dir="rtl">
-        {showLinkedNotice && (
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold leading-6">
-            این درس ({linkedOfferingNotice.title}) مربوط به {linkedOfferingNotice.termTitle} است و فیلتر نیمسال روی {linkedOfferingNotice.selectedTermTitle} قرار دارد؛ انتخاب شما حفظ شده است.
-          </div>
-        )}
-        <div className="card p-8 text-center space-y-3">
-          <div className="text-4xl"><span aria-hidden="true">📋</span></div>
-          <h2 className="text-lg font-bold">درسی برای حضوروغیاب یافت نشد</h2>
-          {offerings.length === 0 ? (
-            <p className="text-sm text-gray-400 leading-7">
-              {`جناب ${profDisplayName}، در نیمسال جاری هیچ درسی به شما تخصیص نیافته است. پس از تخصیص درس توسط مدیر گروه، کارتابل حضوروغیاب همین‌جا فعال می‌شود.`}
-            </p>
-          ) : emptyOffering ? (
-            <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="font-extrabold text-slate-900 text-sm">
-                  {emptyOffering.title} (گروه {faNum(emptyOffering.groupNumber)} — کد {emptyOffering.code})
-                </div>
-                <div className="text-xs text-slate-600 font-bold">
-                  {emptyOffering.scheduleTime}
-                  {emptyOffering.roomName ? ` · 🏛️ ${emptyOffering.roomName}` : ''}
-                </div>
-                {offerings.length > 1 && (
-                  <select
-                    value={selectedOfferingId}
-                    onChange={e => {
-                      const newOffId = Number(e.target.value);
-                      setSelectedOfferingId(newOffId);
-                      setGenerateResult(null);
-                      setGenerateConflicts([]);
-                      const firstSess = offerings.find(o => o.id === newOffId)?.sessions[0]?.sessionNo ?? 0;
-                      setSelectedSessionNo(firstSess);
-                    }}
-                    className="mt-2 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900"
-                  >
-                    {offerings.map(o => (
-                      <option key={o.id} value={o.id}>
-                        {o.title} (گروه {faNum(o.groupNumber)} — کد {o.code})
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-              {!demo && emptyOffering.sessions.length === 0 && !emptyOffering.hasSchedules && (
-                <p className="text-sm text-gray-400 leading-7">
-                  برای این درس هنوز هیچ زمان‌بندی هفتگی ثبت نشده است؛ جلسات فقط از روی برنامهٔ هفتگی ساخته می‌شوند. برای تعیین برنامهٔ هفتگی با ادارهٔ آموزش هماهنگ کنید.
-                </p>
-              )}
-              {!demo && emptyOffering.sessions.length === 0 && emptyOffering.hasSchedules && !emptyOffering.canGenerate && (
-                <p className="text-sm text-gray-400 leading-7">
-                  برای این درس زمان‌بندی ثبت شده اما جلسهٔ هفتگی قابل تولیدی ندارد؛ لطفاً با ادارهٔ آموزش هماهنگ کنید تا برنامهٔ هفتگی (CLASS) کامل شود.
-                </p>
-              )}
-              {!demo && emptyOffering.sessions.length === 0 && emptyOffering.canGenerate && (
-                <div className="space-y-3">
-                  <p className="text-sm text-gray-400 leading-7">
-                    برای این درس زمان‌بندی هفتگی ثبت شده ولی جلساتش هنوز ساخته نشده است. با دکمهٔ زیر جلسات این درس را از روی برنامهٔ هفتگی تولید کنید.
-                  </p>
-                  <button
-                    onClick={handleGenerateSessions}
-                    disabled={generatingSessions}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-extrabold text-xs shadow transition"
-                  >
-                    {generatingSessions ? 'در حال تولید جلسات…' : 'تولید جلسات این درس'}
-                  </button>
-                  {generateResult && (
-                    <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold leading-6">
-                      {generateResult}
-                    </div>
-                  )}
-                  {generateConflicts.length > 0 && (
-                    <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold leading-6 text-right space-y-1">
-                      {generateConflicts.map((c, i) => (
-                        <div key={i}>• {c.message}</div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : null}
-        </div>
-      </div>
+      <AttendanceEmptyState
+        offerings={offerings}
+        emptyOffering={currentOffering}
+        profDisplayName={profDisplayName}
+        demo={demo}
+        linkedOfferingNotice={linkedOfferingNotice}
+        selectedOfferingId={selectedOfferingId}
+        onSelectOffering={newOffId => {
+          setSelectedOfferingId(newOffId);
+          setGenerateResult(null);
+          setGenerateConflicts([]);
+          const firstSess = offerings.find(o => o.id === newOffId)?.sessions[0]?.sessionNo ?? 0;
+          setSelectedSessionNo(firstSess);
+        }}
+        generatingSessions={generatingSessions}
+        generateResult={generateResult}
+        generateConflicts={generateConflicts}
+        onGenerateSessions={handleGenerateSessions}
+      />
     );
   }
 
@@ -1544,198 +1477,19 @@ export default function ProfessorAttendanceClient({
         </div>
       </div>
 
-      {/* Make-up Sessions Status Tracker for Professor */}
-      <div className="order-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-          <div>
-            <h3 className="font-extrabold text-slate-900 text-base">
-              
-              <span aria-hidden="true">📑</span> وضعیت و تاریخچه جلسات جبرانی ثبت‌شده
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              جلساتی که مستقیماً در کلاس خالی ثبت شده یا جهت تعیین سالن ویژه به آموزش ارجاع داده شده‌اند.
-            </p>
-          </div>
-        </div>
-
-        {makeupHistory.length === 0 ? (
-          <div className="text-center p-6 bg-slate-50 rounded-2xl text-xs font-bold text-slate-500">
-            هیچ جلسه جبرانی برای این درس ثبت نشده است.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {makeupHistory.map(req => (
-              <div key={req.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-2 border-b border-slate-200">
-                  <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-slate-900 text-sm">{req.courseTitle} (گروه {faNum(req.groupNumber)})</span>
-                    <span className="text-xs text-slate-600 font-bold">مدرس: {req.professorName}</span>
-                    <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold text-3xs">
-                      جبران جلسه {faNum(req.replacedSessionNo)}
-                    </span>
-                  </div>
-
-                  <div>
-                    {req.status === 'REJECTED' ? (
-                      <span className="px-3 py-1 rounded-full bg-rose-100 text-rose-900 font-black text-xs border border-rose-300">
-                        ✕ رد شده توسط آموزش
-                      </span>
-                    ) : req.status === 'APPROVED_DIRECT' || req.status === 'APPROVED_BY_EDUCATION' ? (
-                      <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black text-xs border border-emerald-300">
-                        ✓ تایید و ابلاغ شد (مکان: {req.roomName})
-                      </span>
-                    ) : (
-                      <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-black text-xs border border-amber-300 animate-pulse">
-                        
-                        <span aria-hidden="true">⏳</span> در انتظار تخصیص کلاس توسط آموزش
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                  <div>
-                    <span className="text-slate-500 block">زمان برگزاری:</span>
-                    <span className="font-bold text-slate-900">{req.sessionDate} — ساعت {req.sessionTime}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">محل تشکیل:</span>
-                    <span className="font-extrabold text-indigo-950"><span aria-hidden="true">🏛️</span> {req.roomName}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">سرفصل تدریس:</span>
-                    <span className="font-bold text-slate-700">{req.topic}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* MODAL: Professor Creates Make-up Session & Selects Free Classrooms Directly */}
-      {showMakeupModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 space-y-4 animate-scaleUp text-slate-900">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-              <h3 className="font-extrabold text-base text-slate-900">
-                
-                <span aria-hidden="true">➕</span> ایجاد و تخصیص کلاس جلسه جبرانی
-              </h3>
-              <button onClick={() => setShowMakeupModal(false)} className="text-slate-400 hover:text-slate-700" aria-label="بستن"><span aria-hidden="true">✕</span></button>
-            </div>
-
-            <p className="text-xs text-slate-600 leading-5">
-              استاد گرامی، در این فرم می‌توانید از میان <b>کلاس‌های خالی و در دسترس دانشگاه در تاریخ و ساعت انتخابی</b>، مستقیماً کلاس مورد نظر را انتخاب و نهایی فرمایید. در صورت عدم وجود کلاس مناسب، درخواست جهت تخصیص سالن ویژه به آموزش ارسال خواهد شد.
-            </p>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">جلسه غیبت مورد نظر جهت جبران:</label>
-                <select
-                  value={makeupForm.replacedSessionNo}
-                  onChange={e => setMakeupForm({ ...makeupForm, replacedSessionNo: Number(e.target.value) })}
-                  className="w-full border border-slate-300 rounded-xl p-2.5 font-bold"
-                >
-                  {currentOffering.sessions.filter(s => s.professorStatus === 'ABSENT' || s.isHeld).map(s => (
-                    <option key={s.sessionNo} value={s.sessionNo}>
-                      جلسه {faNum(s.sessionNo)} (مورخ {s.sessionDate}) {s.professorStatus === 'ABSENT' ? '🔴 غیبت استاد' : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    تاریخ برگزاری (باید بعد از {todayJalali} باشد):
-                  </label>
-                  <input
-                    type="text"
-                    value={makeupForm.sessionDate}
-                    onChange={e => setMakeupForm({ ...makeupForm, sessionDate: e.target.value })}
-                    className="w-full border border-slate-300 rounded-xl p-2.5 font-bold font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">ساعت تشکیل:</label>
-<select
-                  value={makeupForm.sessionTime}
-                  onChange={e => setMakeupForm({ ...makeupForm, sessionTime: e.target.value })}
-                  className="w-full border border-slate-300 rounded-xl p-2.5 font-bold"
-                >
-                  <option value="">انتخاب بازهٔ ساعتی…</option>
-                  {MAKEUP_TIME_OPTIONS.map(t => (
-                    <option key={t} value={t}>{t.replace('الی', 'الی')}</option>
-                  ))}
-                </select>
-                </div>
-              </div>
-
-              {/* Free Classrooms Selector */}
-              <div>
-                <label className="font-extrabold text-slate-900 block mb-1">
-                  
-                  <span aria-hidden="true">🏛️</span> انتخاب کلاس (لیست واقعی کلاس‌های دانشگاه — هماهنگی نهایی با آموزش):
-                </label>
-                <select
-                  value={selectedRoomOptionId}
-                  onChange={e => setSelectedRoomOptionId(Number(e.target.value))}
-                  className="w-full border-2 border-indigo-500 rounded-xl p-2.5 font-extrabold bg-indigo-50/50 text-indigo-950"
-                >
-                  {realRooms.length === 0 && (
-                    <option value={0}>🏢 بدون کلاس — درخواست تخصیص از ادارهٔ آموزش</option>
-                  )}
-                  {realRooms.map(room => (
-                    <option key={room.id} value={room.id}>
-                      🏫 {room.name} (ظرفیت {faNum(room.capacity)} نفر)
-                    </option>
-                  ))}
-                  {realRooms.length > 0 && (
-                    <option value={0}>🏢 سایر / درخواست تخصیص از ادارهٔ آموزش</option>
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">سرفصل و مبحث تدریس جلسه جبرانی:</label>
-                <input
-                  type="text"
-                  value={makeupForm.topic}
-                  onChange={e => setMakeupForm({ ...makeupForm, topic: e.target.value })}
-                  className="w-full border border-slate-300 rounded-xl p-2.5 font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">دلیل برگزاری جلسه جبرانی:</label>
-                <input
-                  type="text"
-                  value={makeupForm.reason}
-                  onChange={e => setMakeupForm({ ...makeupForm, reason: e.target.value })}
-                  className="w-full border border-slate-300 rounded-xl p-2.5 font-bold"
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-2 pt-2 border-t border-slate-200">
-              <button
-                onClick={handleCreateMakeupSession}
-                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-700 to-emerald-800 hover:from-emerald-800 text-white font-extrabold text-xs transition shadow-md"
-              >
-                {selectedRoomOptionId !== 0 ? '✓ ثبت و تخصیص مستقیم کلاس جبرانی' : <><span aria-hidden="true">{"🚀"}</span>{" ارسال به آموزش جهت تخصیص سالن"}</>}
-              </button>
-              <button
-                onClick={() => setShowMakeupModal(false)}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
-              >
-                انصراف
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MakeupSessionsPanel
+        makeupHistory={makeupHistory}
+        sessions={currentOffering.sessions}
+        todayJalali={todayJalali}
+        rooms={realRooms}
+        showMakeupModal={showMakeupModal}
+        onCloseMakeup={() => setShowMakeupModal(false)}
+        makeupForm={makeupForm}
+        onChangeMakeup={setMakeupForm}
+        selectedRoomOptionId={selectedRoomOptionId}
+        onChangeSelectedRoomOptionId={setSelectedRoomOptionId}
+        onCreateMakeup={handleCreateMakeupSession}
+      />
 
       {/* ── برگهٔ چاپی: کل جلسات درس در یک برگهٔ افقی (ماتریس دانشجو × جلسه) ── */}
       <div className="order-8 space-y-2">

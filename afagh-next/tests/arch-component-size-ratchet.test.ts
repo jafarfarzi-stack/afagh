@@ -40,8 +40,8 @@ const lineCount = (f: string): number => (readFileSync(f, 'utf8').match(/\n/g) ?
 
 // ── ۱) سقف مگاکامپوننت‌های شناخته‌شده (کاهش ⇢ سقف را پایین بیاورید) ──
 const KNOWN_MEGA: Record<string, number> = {
-  // ۱۹۳۵ → ۱۷۴۴ پس از استخراج منطق خالص روستر به roster.ts (فاز ۳)؛ +۱۷ خط بازگرداندن interface Props (۱۹۴۷ خام → ۱۷۶۱)
-  'src/app/professor/attendance/ProfessorAttendanceClient.tsx': 1761,
+  // ۱۹۳۵ → ۱۷۶۱ (roster.ts + Props) → ۱۵۱۵ (AttendanceEmptyState + MakeupSessionsPanel) — فاز ۳
+  'src/app/professor/attendance/ProfessorAttendanceClient.tsx': 1515,
   // ۲۲۸۳ → ۱۹۱۲ (تب‌های دستی/ایرانداک + ستون‌ها) → ۱۵۹۱ (تب فرمول‌ساز + کتابخانهٔ مدل‌ها) — فاز ۳
   'src/app/admin/admissions/AdmissionsClient.tsx': 1591,
 // ۱۸۵۱ → ۱۶۷۱ پس از استخراج مدل/helperها به enroll-model.ts و TempWeeklySchedule.tsx (فاز ۳)
@@ -107,6 +107,8 @@ const EXTRACTED = [
   'src/app/admin/templates/template-data.ts',
   'src/components/transcript-shared.tsx',
   'src/components/TranscriptCompactSections.tsx',
+  'src/app/professor/attendance/AttendanceEmptyState.tsx',
+  'src/app/professor/attendance/MakeupSessionsPanel.tsx',
 ];
 for (const rel of EXTRACTED) {
   const full = path.join(NEXT, rel);
