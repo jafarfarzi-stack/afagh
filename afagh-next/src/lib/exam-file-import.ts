@@ -14,10 +14,22 @@ export type ParsedExamFile = { drafts: Draft[]; warnings: string[] };
 
 const faToEn = (s: string) => s.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 
-/** شروع سؤالِ شماره‌دار: «۳. متن…»، «سوال ۴) متن…»، «12- متن…» */
-const Q_START = /^(?:سوال\s*|سؤال\s*)?([0-9]{1,3}|[۰-۹]{1,3})\s*[.．،,:：\-–)]\s*(.*)$/;
+/**
+ * شروع سؤالِ شماره‌دار — سه الگوی رایج در PDFهای واقعی:
+ * «۳. متن…»، «سوال ۴) متن…»، «12- متن…» با جداکننده؛
+ * «1ﻣی توان…» عددِ چسبیده به متنِ فارسی (بدون جداکننده)؛
+ * و «۴» تنها در خط (شمارهٔ خطِ جدا که متنِ سؤال در خط بعد می‌آید).
+ * عددِ بیش از ۳ رقم (مثل کد ترم ۱۴۰۰۲) هرگز شروع سؤال نمی‌شود.
+ */
+const Q_START = /^(?:سوال\s*|سؤال\s*)?([0-9]{1,3}|[۰-۹]{1,3})(?:\s*[.．،,:：\-–)]\s*(.*)|(?=[^0-9۰-۹\s])(.*)|(?=\s*$))/;
 /** گزینه: «الف. متن»، «ب) متن»، «C) متن» — فقط تک‌حرف + جداکننده */
 const OPT = /^([اآبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیA-Ha-h])\s*[.．،,:：\-–)]\s*(.+)$/;
+/**
+ * برچسب گزینه در PDFهای واقعی — برچسب‌های کلاسیک «الف/ب/ج/د» بدون جداکننده هم
+ * (مثل «الفکلیک-انتخاب» یا «بگزینه Review») پذیرفته می‌شوند؛ برچسب‌های دیگر
+ * فقط با جداکنندهٔ واقعی معتبرند تا متنِ سؤال به‌اشتباه گزینه نشود.
+ */
+const OPT_PIECE = /^(الف|[بجده])(?:\s*[.．،,:：\-–)]\s*)?(.{2,})$/;
 /** کلید: «پاسخ: ب»، «کلید صحیح: ۲»، «جواب — الف» */
 const KEY = /^(?:پاسخ|جواب|کلید)\s*(?:صحیح|درست|نادرست|انتخابی)?\s*[:：\-–]?\s*(.*)$/;
 
@@ -93,14 +105,37 @@ export function parseExamTextToDrafts(text: string, base: Draft): ParsedExamFile
     const q = line.match(Q_START);
     if (q) {
       flush();
-      cur = { stem: [(q[2] ?? '').trim()], options: [], key: '' };
+      cur = { stem: [(q[2] ?? q[3] ?? '').trim()], options: [], key: '' };
       continue;
     }
     if (!cur) continue; // سرصفحه/پاورقی/توضیح آزمون قبل از اولین سؤال
     const k = line.match(KEY);
     if (k && (k[1] ?? '').trim()) { cur.key = k[1]!.trim(); continue; }
+    // گزینه‌های پرانتزدار: «(الف…(ب…(ج…(د…» در یک خط، یا یک گزینه در خط با پرانتز آغازین
+    if (line.startsWith('(')) {
+      const parens = (line.match(/\(/g) ?? []).length;
+      const piece = (s: string) => s.match(OPT_PIECE)?.[2]?.trim() || s.match(OPT)?.[2]?.trim() || '';
+      if (parens >= 2) {
+        const parts = line.split('(').map(s => s.trim()).filter(Boolean);
+        const texts = parts.map(piece);
+        if (parts.length >= 2 && texts.every(Boolean)) {
+          cur.options.push(...texts.slice(0, 8 - cur.options.length));
+          continue;
+        }
+      } else if (cur.options.length < 8) {
+        const one = piece(line.replace(/^\(\s*/, ''));
+        if (one) { cur.options.push(one); continue; }
+      }
+    }
     const o = line.match(OPT);
     if (o && cur.options.length < 8) { cur.options.push(o[2]!.trim()); continue; }
+    // خطِ شکستهٔ متنِ یک گزینه (مثل «Delete Slide» زیر «کلیک-انتخاب اسلاید»)
+    // به همان گزینه می‌چسبد، نه به صورت سؤال
+    if (cur.options.length) {
+      const last = cur.options.length - 1;
+      cur.options[last] = `${cur.options[last]} ${line}`.replace(/\s+/g, ' ').trim();
+      continue;
+    }
     cur.stem.push(line);
   }
   flush();
