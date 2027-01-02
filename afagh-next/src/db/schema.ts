@@ -1,12 +1,12 @@
 // ══════════════════════════════════════════════════════════════════════
 //  آفاق ERP — کالبد Drizzle/PostgreSQL — نگاشت ۱:۱ از کالبد فاز صفر + تکمیلی‌ها
 //  شمارش واقعی (اندازه‌گیری‌شده در 2026-12-24):
-//    • همین فایل (schema.ts): 260 جدول pgTable
+//    • همین فایل (schema.ts): 261 جدول pgTable
 //    • 8 قطعهٔ schema-*.ts (schema-council, discipline, dorm, enrollment-approvals,
 //      payroll-plus, timecontrol, warnings, welfare): 25 جدول pgTable
-//    • مجموع جداول Drizzle: 285 جدول (نام‌های جدول یکتا؛ schema.ts این قطعه‌ها را
+//    • مجموع جداول Drizzle: 286 جدول (نام‌های جدول یکتا؛ schema.ts این قطعه‌ها را
 //      re-export نمی‌کند، ولی drizzle.config.ts هر دو را در schema دارد)
-//    • patches.sql: 9 دستور CREATE TABLE (هر 9 مورد هم‌پوشان با همین 285 جدول) و
+//    • patches.sql: 9 دستور CREATE TABLE (هر 9 مورد هم‌پوشان با همین 286 جدول) و
 //      121 دستور ALTER TABLE برای افزودن ستون/قیدهای تکمیلی؛ بنابراین جدولِ
 //      «فقط-در-patches» وجود ندارد (اما document_verify_codes و
 //      student_course_tuition_overrides فعلاً CREATE TABLE در drizzle/*.sql یا
@@ -4963,11 +4963,28 @@ export const online_exam_sections = pgTable('online_exam_sections', {
   unique('uq_oe_sections_order').on(t.examId, t.order),
 ]);
 
-/** بانک سؤال — مستقل از آزمون؛ در انتشار به snapshot تبدیل می‌شود. */
+/** بانک سؤال (مجموعه/پوشه) برای دسته‌بندی سؤال‌ها؛ می‌تواند به یک درس خاص متصل باشد. */
+export const question_banks = pgTable('question_banks', {
+  id: serial('id').primaryKey(),
+  universityId: integer('universityId').references((): AnyPgColumn => universities.id),
+  courseId: integer('courseId').references(() => courses.id),
+  ownerStaffId: integer('ownerStaffId').references(() => staff.id),
+  name: varchar('name', { length: 200 }).notNull(),
+  description: text('description'),
+  isActive: smallint('isActive').notNull().default(1),
+  createdByUserId: integer('createdByUserId').references(() => users.id),
+  createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('idx_qb_owner_course').on(t.ownerStaffId, t.courseId),
+  index('idx_qb_university').on(t.universityId),
+]);
+
 export const question_bank_items = pgTable('question_bank_items', {
   id: serial('id').primaryKey(),
   universityId: integer('universityId').references((): AnyPgColumn => universities.id),
   courseId: integer('courseId').references(() => courses.id),
+  bankId: integer('bankId').references(() => question_banks.id, { onDelete: 'set null' }),
   ownerStaffId: integer('ownerStaffId').references(() => staff.id),
   type: varchar('type', { length: 30 }).notNull(),
   stem: text('stem').notNull(),

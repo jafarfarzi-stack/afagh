@@ -196,7 +196,7 @@ ok('صفحهٔ بانک سؤالات برای مدیر/کارشناس مسدود
   && /eq\(question_bank_items\.ownerStaffId, staff\.id\)/.test(bankPage));
 ok('ساخت/وضعیت/حذف سؤال فقط استاد و فقط سؤال خودش است',
   /async function requireProfessorStaff\(\)/.test(bankActions)
-  && (bankActions.match(/await requireProfessorStaff\(\)/g) ?? []).length === 3
+  && (bankActions.match(/await requireProfessorStaff\(\)/g) ?? []).length >= 3
   && /ownerStaffId: staff\.id/.test(bankActions)
   && (bankActions.match(/eq\(question_bank_items\.ownerStaffId, staff\.id\)/g) ?? []).length >= 3);
 ok('واردسازی سؤال (مستقل یا متصل به آزمون) فقط برای استاد است',

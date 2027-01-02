@@ -234,6 +234,14 @@ export default async function ExamBuilderPage({ params, searchParams }: {
         </div>
       )}
 
+      {/* بازگشت به فهرست — همیشه در دسترس، بالای ابزارها */}
+      <div dir="rtl">
+        <Link prefetch={false} href="/admin/online-exams"
+          className="inline-flex min-h-[36px] items-center text-2xs font-bold text-slate-500 hover:text-sky-700">
+          ← بازگشت به فهرست آزمون‌ها
+        </Link>
+      </div>
+
       {/* ابزارهای گروه‌دهی — هدر فرعی صفحه؛ توضیحات تکراری حذف شده است */}
       <nav dir="rtl" className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2">
         <span className="px-1 text-2xs font-black text-slate-700">ابزارهای گروه‌دهی:</span>

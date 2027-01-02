@@ -117,7 +117,7 @@ export const PROFESSOR_GROUPS: NavGroup[] = [
       /* مسیر `/admin/online-exams` جزو نقش PROFESSOR هم هست و لیست، فقط
          آزمون‌های درسِ خود استاد را نشان میدهد (`loadExamForUser`). تا پیش از
          این، استاد هیچ لینکی به آن نداشت و عملاً ماژول را «غایب» میدید. */
-      { href: '/admin/online-exams', label: 'آزمون آنلاین', icon: '🧪' },
+      { href: '/professor/online-exams', label: 'آزمون آنلاین', icon: '🧪' },
       /* مهاجرت ۰۱۶۴: پاسخ به اعتراض دانشجو + بازبینی تخصیصیِ مدیرگروه
          (صف، بر اساس نقش فیلتر میشود: استاد = اعتراضها + مصحح دوم). */
       { href: '/admin/exam-reviews', label: 'اعتراض و بازبینی', icon: '⚖️' },

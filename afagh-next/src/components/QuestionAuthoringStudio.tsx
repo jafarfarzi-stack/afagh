@@ -13,8 +13,12 @@ import {
 import { MAX_AUTHORING_OPTIONS, optionLabelByIndexFa, formatAnswerKeyFa, parseAnswerKeyToCanonical } from '@/lib/option-labels';
 import type { QuestionType } from '@/lib/online-exam-types';
 import { examFileUrl } from '@/lib/exam-file-url';
+import { parseExamTextToDrafts } from '@/lib/exam-file-import';
+import { extractPdfText, looksLikeReadableText } from '@/lib/exam-pdf-text';
 
 const inputCls = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900';
+/** صورت سؤال: جعبهٔ پررنگ‌تر تا متن اصلی سؤال از فیلدهای جانبی متمایز باشد */
+const stemCls = 'mt-1 w-full rounded-lg border-2 border-slate-600 bg-white px-3 py-2 text-sm leading-7 text-slate-900 focus:border-sky-600 focus:outline-none';
 const labelCls = 'block text-2xs font-bold text-slate-600';
 
 interface PreviewState {
@@ -41,7 +45,7 @@ interface Props {
 export default function QuestionAuthoringStudio({
   courses, examId, initialInstructions = '', onSaveInstructions, onClose, onImported,
 }: Props) {
-  const [mode, setMode] = useState<'single' | 'bulk'>('single');
+  const [mode, setMode] = useState<'single' | 'bulk' | 'file'>('single');
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [form, setForm] = useState<Draft>(emptyDraft());
   const [optionCount, setOptionCount] = useState(4);
@@ -109,6 +113,67 @@ export default function QuestionAuthoringStudio({
 
   const removeMedia = (key: string) =>
     setForm(f => ({ ...f, media: f.media.split(',').map(k => k.trim()).filter(k => k && k !== key).join(',') }));
+
+  // ── ورودی «کل آزمون در یک فایل» (PDF متنی یا تصویر صفحه‌ها) ──
+  const [fileBusy, setFileBusy] = useState(false);
+  const [fileNote, setFileNote] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  /** پایهٔ سؤالِ تازه از همان فیلدهای جاری فرم (بارم/سختی/برچسب/کد درس/وضعیت) */
+  const baseDraft = (): Draft => ({
+    ...emptyDraft(form.type),
+    score: form.score, negativeScore: form.negativeScore, difficulty: form.difficulty,
+    tags: form.tags, course: form.course, courseGroup: form.courseGroup, status: form.status,
+    explanation: form.explanation,
+  });
+
+  const onExamFile = async (f: File | undefined) => {
+    if (!f) return;
+    setFileBusy(true);
+    setFileNote(null);
+    try {
+      if (f.type.startsWith('image/')) {
+        // هر تصویر = یک سؤال با پیوست تصویر؛ متن و پاسخ بعداً با «ویرایش» نوشته می‌شود
+        const fd = new FormData();
+        fd.append('file', f);
+        const res = await fetch('/api/admin/question-bank/media', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok || !data.ok || !data.key) {
+          setFileNote({ kind: 'err', text: data.error ?? 'بارگذاری تصویر ناموفق بود.' });
+          return;
+        }
+        const key = String(data.key);
+        setDrafts(ds => [...ds, {
+          ...baseDraft(), id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          stem: 'صورت سؤالِ این صفحه را بنویسید (تصویر پیوست شد)',
+          media: key,
+        }]);
+        setFileNote({ kind: 'ok', text: `تصویر «${f.name}» به‌عنوان یک سؤال به فهرست اضافه شد؛ متن و پاسخ را با «ویرایش» کامل کنید.` });
+        return;
+      }
+
+      if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
+        const text = await extractPdfText(f);
+        if (!looksLikeReadableText(text)) {
+          setFileNote({ kind: 'err', text: 'متنِ قابل‌خواندنی در این PDF پیدا نشد (احتمالاً اسکن‌شده است). صفحه‌ها را به‌صورت تصویر بدهید یا سؤال‌ها را در حالت «متن انبوه» بچسبانید.' });
+          return;
+        }
+        const { drafts, warnings } = parseExamTextToDrafts(text, baseDraft());
+        if (!drafts.length) {
+          setFileNote({ kind: 'err', text: warnings.join(' ') || 'سؤالی از این PDF خوانده نشد.' });
+          return;
+        }
+        setDrafts(ds => [...ds, ...drafts]);
+        setFileNote({ kind: 'ok', text: `${drafts.length} سؤال از PDF خوانده شد و به فهرست اضافه شد.${warnings.length ? ` ${warnings.join(' ')}` : ''}` });
+        return;
+      }
+
+      setFileNote({ kind: 'err', text: 'فقط PDF یا تصویر (JPG/PNG/WebP) پذیرفته می‌شود.' });
+    } catch (e) {
+      setFileNote({ kind: 'err', text: e instanceof Error ? `خواندن فایل ناموفق بود: ${e.message}` : 'خواندن فایل ناموفق بود.' });
+    } finally {
+      setFileBusy(false);
+    }
+  };
 
   const addSingle = () => {
     const errors = validateDraft(form);
@@ -228,6 +293,8 @@ export default function QuestionAuthoringStudio({
               className={`rounded-md px-3 py-1 ${mode === 'single' ? 'bg-sky-700 text-white' : 'text-slate-600'}`}>✏️ تک‌به‌تک</button>
             <button type="button" onClick={() => setMode('bulk')}
               className={`rounded-md px-3 py-1 ${mode === 'bulk' ? 'bg-sky-700 text-white' : 'text-slate-600'}`}>📊 متن انبوه</button>
+            <button type="button" onClick={() => setMode('file')}
+              className={`rounded-md px-3 py-1 ${mode === 'file' ? 'bg-sky-700 text-white' : 'text-slate-600'}`}>📄 PDF / تصویر</button>
           </div>
           <label className="flex items-center gap-2 text-2xs font-bold text-slate-700">
             نوع سؤال:
@@ -254,11 +321,31 @@ export default function QuestionAuthoringStudio({
         {mode === 'single' && (
           <div className="mt-3 rounded-xl border border-slate-200 p-3">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {/* کد درس و کد گروه: بالای فرمِ سؤال و هم‌ردیف با هم */}
+              <label className={labelCls}>کد درس (قابل تایپ، با پیشنهاد)
+                <input list="afagh-course-codes" value={form.course} onChange={e => setField('course', e.target.value)}
+                  className={inputCls} placeholder="مثلاً ۱۲۰۳۴" />
+                <datalist id="afagh-course-codes">
+                  {courses.map(c => (
+                    <option key={c.id} value={c.code}>
+                      {c.title}{c.groupCode ? ` — گروه ${c.groupCode}` : ''}
+                    </option>
+                  ))}
+                </datalist>
+              </label>
+              <label className={labelCls}>کد گروه آموزشی (برای تفکیک هم‌کدها)
+                <input value={form.courseGroup} onChange={e => setField('courseGroup', e.target.value)}
+                  className={inputCls} placeholder="مثلاً ۱۲ یا کد گروه آموزشی" />
+              </label>
               <label className={`${labelCls} md:col-span-2`}>
                 صورت سؤال
-                <textarea rows={2} value={form.stem} onChange={e => setField('stem', e.target.value)}
-                  className={inputCls} placeholder="متن سؤال را بنویسید… (از $فرمول$ و **پررنگ** هم می‌توانید استفاده کنید)" />
+                <textarea rows={3} value={form.stem} onChange={e => setField('stem', e.target.value)}
+                  className={stemCls} placeholder="متن سؤال را بنویسید… (از $فرمول$ و **پررنگ** هم می‌توانید استفاده کنید)" />
               </label>
+              {/* توضیح درست زیر جعبهٔ صورت سؤال */}
+              <label className={`${labelCls} md:col-span-2`}>توضیح / پاسخ تشریحی<textarea rows={2} value={form.explanation}
+                onChange={e => setField('explanation', e.target.value)} className={inputCls}
+                placeholder="پاسخ تشریحی یا روبیک تصحیح (اختیاری)" /></label>
               <div className="md:col-span-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="cursor-pointer rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1 text-2xs font-bold text-sky-800">
@@ -355,34 +442,20 @@ export default function QuestionAuthoringStudio({
                   سؤال تشریحی تصحیح دستی دارد؛ نیازی به کلید پاسخ نیست. می‌توانید روبیک تصحیح را در «توضیح» بنویسید.
                 </p>
               )}
-              <label className={labelCls}>بارم<input type="number" min="0" value={form.score}
-                onChange={e => setField('score', Number(e.target.value))} className={inputCls} /></label>
-              <label className={labelCls}>نمره منفی<input type="number" min="0" step="0.5" value={form.negativeScore}
-                onChange={e => setField('negativeScore', Number(e.target.value))} className={inputCls} /></label>
-              <label className={labelCls}>سختی (۱–۵)
-                <select value={form.difficulty ?? ''} onChange={e => setField('difficulty', e.target.value ? Number(e.target.value) : null)} className={inputCls}>
-                  <option value="">تعیین نشده</option>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}
-                </select>
-              </label>
-              <label className={labelCls}>برچسب‌ها<input value={form.tags} onChange={e => setField('tags', e.target.value)}
-                className={inputCls} placeholder="جغرافیا, فصل ۱" /></label>
-              <label className={labelCls}>توضیح / پاسخ تشریحی<textarea rows={2} value={form.explanation}
-                onChange={e => setField('explanation', e.target.value)} className={inputCls} /></label>
-              <label className={labelCls}>کد درس (قابل تایپ، با پیشنهاد)
-                <input list="afagh-course-codes" value={form.course} onChange={e => setField('course', e.target.value)}
-                  className={inputCls} placeholder="مثلاً ۱۲۰۳۴" />
-                <datalist id="afagh-course-codes">
-                  {courses.map(c => (
-                    <option key={c.id} value={c.code}>
-                      {c.title}{c.groupCode ? ` — گروه ${c.groupCode}` : ''}
-                    </option>
-                  ))}
-                </datalist>
-              </label>
-              <label className={labelCls}>کد گروه آموزشی (برای تفکیک هم‌کدها)
-                <input value={form.courseGroup} onChange={e => setField('courseGroup', e.target.value)}
-                  className={inputCls} placeholder="مثلاً ۱۲ یا کد گروه آموزشی" />
-              </label>
+              {/* بارم، نمرهٔ منفی، سختی و برچسب‌ها: هر چهار در یک ردیف */}
+              <div className="grid grid-cols-2 gap-3 md:col-span-2 md:grid-cols-4">
+                <label className={labelCls}>بارم<input type="number" min="0" value={form.score}
+                  onChange={e => setField('score', Number(e.target.value))} className={inputCls} /></label>
+                <label className={labelCls}>نمره منفی<input type="number" min="0" step="0.5" value={form.negativeScore}
+                  onChange={e => setField('negativeScore', Number(e.target.value))} className={inputCls} /></label>
+                <label className={labelCls}>سختی (۱–۵)
+                  <select value={form.difficulty ?? ''} onChange={e => setField('difficulty', e.target.value ? Number(e.target.value) : null)} className={inputCls}>
+                    <option value="">تعیین نشده</option>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+                <label className={labelCls}>برچسب‌ها<input value={form.tags} onChange={e => setField('tags', e.target.value)}
+                  className={inputCls} placeholder="جغرافیا, فصل ۱" /></label>
+              </div>
             </div>
             {formErrors.length > 0 && (
               <div className="mt-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-2xs text-rose-800">
@@ -419,6 +492,38 @@ export default function QuestionAuthoringStudio({
               className="mt-2 rounded-lg bg-emerald-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-800">
               + افزودن خط‌های سالم به فهرست
             </button>
+          </div>
+        )}
+
+        {/* ورودی «کل آزمون در یک فایل» — PDF متنی یا تصویر صفحه‌ها */}
+        {mode === 'file' && (
+          <div className="mt-3 rounded-xl border border-slate-200 p-3">
+            <div className="mb-2 rounded-lg border border-sky-200 bg-sky-50 p-2 text-2xs leading-6 text-sky-900">
+              کل آزمون را در <b>یک فایل</b> بدهید:
+              <b> PDF تایپ‌شده</b> → متن خوانده می‌شود و سؤال‌ها با شماره/گزینه/کلید خودکار ساخته می‌شوند؛
+              <b> تصویر صفحه یا عکس</b> → هر تصویر یک سؤال با پیوست تصویر می‌شود و متن را بعداً می‌نویسید.
+              خروجی همیشه اول در «فهرست سؤال‌ها» می‌نشیند و فقط با «پیش‌نمایش سرور» و «ثبت مستقیم» در بانک ثبت می‌شود.
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="cursor-pointer inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-2xs font-bold text-sky-800 hover:bg-sky-100">
+                {fileBusy ? 'در حال خواندن فایل…' : '📄 انتخاب PDF یا تصویر آزمون'}
+                <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden"
+                  disabled={fileBusy} onChange={e => { void onExamFile(e.target.files?.[0]); e.target.value = ''; }} />
+              </label>
+              <span className="text-2xs text-slate-500">PDF متنی تا ۲۰ مگابایت · تصویر JPG/PNG/WebP تا ۵ مگابایت</span>
+            </div>
+            {fileNote && (
+              <p className={`mt-2 rounded-lg px-2 py-1.5 text-2xs font-bold ${fileNote.kind === 'ok'
+                ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                : 'border border-rose-200 bg-rose-50 text-rose-800'}`}>
+                {fileNote.text}
+              </p>
+            )}
+            <ul className="mt-2 list-inside list-disc space-y-1 text-2xs leading-5 text-slate-600">
+              <li>شمارهٔ سؤال («۱.»، «سوال ۲)»)، گزینه‌ها («الف.») و کلید («پاسخ: ب») خودکار شناسایی می‌شوند.</li>
+              <li>PDF اسکن‌شده/عکس متن ندارد؛ در آن حالت صفحه‌ها را به‌صورت تصویر بدهید.</li>
+              <li>هیچ سؤالی بدون بازبینی شما ثبت نمی‌شود.</li>
+            </ul>
           </div>
         )}
 

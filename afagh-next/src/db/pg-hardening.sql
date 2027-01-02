@@ -83,7 +83,7 @@ GRANT SELECT ON
   "payroll_cash_extras", "payroll_objections", "payroll_statements", "physical_access_logs",
   "poll_options", "poll_votes", "polls", "pos_transactions",
   "process_definitions", "professor_availabilities", "professor_availability_notes", "professor_class_attendance",
-  "professor_exam_attendance", "professor_term_contracts", "professor_term_profiles", "question_bank_items",
+  "professor_exam_attendance", "professor_term_contracts", "professor_term_profiles", "question_bank_items", "question_banks",
   "request_parallel_checkpoints", "request_policies", "request_step_logs", "review_window_grants",
   "roles", "saved_reports", "schedule_conflict_reviews", "scheduled_warnings",
   "schedules", "seat_allocations", "sessions", "signature_otps",
@@ -1987,6 +1987,26 @@ CREATE POLICY qbi_owner_rw ON "question_bank_items" FOR ALL TO afagh_app
     OR "createdByUserId" = nullif(current_setting('app.user_id', true), '')::int
   );
 
+ALTER TABLE "question_banks" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS qb_owner_rw ON "question_banks";
+CREATE POLICY qb_owner_rw ON "question_banks" FOR ALL TO afagh_app
+  USING (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR "ownerStaffId" IN (SELECT st."id" FROM "staff" st
+                          WHERE st."userId" = nullif(current_setting('app.user_id', true), '')::int)
+    OR "createdByUserId" = nullif(current_setting('app.user_id', true), '')::int
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."roleId"
+            WHERE ur."userId" = nullif(current_setting('app.user_id', true), '')::int
+              AND r."code" IN ('ADMIN', 'EDU_EXPERT', 'VICE_EDU'))
+    OR "ownerStaffId" IN (SELECT st."id" FROM "staff" st
+                          WHERE st."userId" = nullif(current_setting('app.user_id', true), '')::int)
+    OR "createdByUserId" = nullif(current_setting('app.user_id', true), '')::int
+  );
+
 ALTER TABLE "online_exam_defs" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS oed_staff_rw ON "online_exam_defs";
 CREATE POLICY oed_staff_rw ON "online_exam_defs" FOR ALL TO afagh_app
@@ -2150,7 +2170,7 @@ CREATE POLICY oea_accommodation_write ON "online_exam_accommodations" FOR ALL TO
 ALTER TABLE "student_subject_fees" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS student_subject_fees_self_read ON "student_subject_fees";
 CREATE POLICY student_subject_fees_self_read ON "student_subject_fees" FOR SELECT TO afagh_app
-  USING ("studentId" IN (
+  USING ("student_id" IN (
     SELECT "id" FROM "students"
     WHERE "userId" = nullif(current_setting('app.user_id', true), '')::int
   ));

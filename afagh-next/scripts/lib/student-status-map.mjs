@@ -42,7 +42,7 @@ export const SAMA_STATUS_UNI_OVERRIDE = Object.freeze({
 
 export const STUDENT_STATUS_VALUES = Object.freeze([
   'ACTIVE', 'GRADUATED', 'EXPELLED', 'WITHDRAWN', 'SUSPENDED',
-  'TRANSFERRED', 'UNKNOWN', 'NO_SHOW', 'DECEASED',
+  'TRANSFERRED', 'UNKNOWN', 'NO_SHOW', 'DECEASED', 'UNCLEAR',
 ]);
 
 /**

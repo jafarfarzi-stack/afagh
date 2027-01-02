@@ -334,7 +334,7 @@ export default async function ProfessorHome() {
         </Link>
 
         <Link prefetch={false}
-          href="/admin/online-exams"
+          href="/professor/online-exams"
           className="bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs hover:border-violet-400 hover:shadow-md transition space-y-1.5 sm:space-y-2 group h-full flex flex-col items-center text-center sm:items-stretch sm:text-start"
         >
           <div className="flex items-start justify-center sm:justify-between gap-2 w-full"><div className="shrink-0"><div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-violet-100 text-violet-700 flex items-center justify-center font-bold group-hover:scale-110 transition">

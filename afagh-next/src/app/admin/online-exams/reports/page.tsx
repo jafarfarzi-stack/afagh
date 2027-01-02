@@ -57,6 +57,9 @@ export default async function OnlineExamMonitorReportsPage({
     <div className="space-y-4" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
+          <Link prefetch={false} href="/professor/online-exams" className="mb-1 inline-flex min-h-[36px] items-center text-2xs font-bold text-slate-500 hover:text-sky-700">
+            ← بازگشت به آزمون آنلاین
+          </Link>
           <h1 className="text-xl font-black text-slate-900">گزارش پایش آزمون‌های آنلاین</h1>
           <p className="text-xs text-slate-500">
             فقط خواندنی — آمار حضور/غیاب، غایبین، بدون بارگذاری سؤال/بدون پاسخ، مغایرت سؤال/نمره و وضعیت قفل/پایان؛ بدون هیچ عملیات تغییر داده.

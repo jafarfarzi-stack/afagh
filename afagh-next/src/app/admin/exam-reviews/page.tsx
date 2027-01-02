@@ -40,6 +40,9 @@ export default async function ExamReviewsPage({ searchParams }: {
   return (
     <div className="space-y-4 p-4" dir="rtl">
       <div>
+        <Link prefetch={false} href="/professor/online-exams" className="mb-1 inline-flex min-h-[36px] items-center text-2xs font-bold text-slate-500 hover:text-sky-700">
+          ← بازگشت به آزمون آنلاین
+        </Link>
         <h1 className="text-lg font-black text-slate-900">اعتراض به نمره و بازبینی برگه</h1>
 
       </div>

@@ -25,6 +25,7 @@ export interface BankOptionInput {
 export interface BankQuestionInput {
   id?: number;
   courseId?: number | null;
+  bankId?: number | null;
   type: QuestionType;
   stem: string;
   score: number;
