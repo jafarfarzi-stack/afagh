@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import QuestionAuthoringStudio from '@/components/QuestionAuthoringStudio';
 import { optionLabelByIndexFa } from '@/lib/option-labels';
@@ -79,7 +80,7 @@ const TYPE_LABELS: Record<string, string> = {
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'پیش‌نویس',
   APPROVED: 'تأییدشده',
-  RETIRED: 'بازنشسته',
+  RETIRED: 'بایگانی',
 };
 
 const TYPES = Object.keys(TYPE_LABELS) as QuestionType[];
@@ -239,7 +240,9 @@ export default function QuestionBankClient({
       if (courseFilter === 'general') { if (it.courseId != null) return false; }
       else if (courseFilter && String(it.courseId ?? '') !== courseFilter) return false;
       if (bankFilter === 'none') { if (it.bankId != null) return false; }
-      else if (bankFilter && String(it.bankId ?? '') !== bankFilter) return false;
+      else if (bankFilter) { if (String(it.bankId ?? '') !== bankFilter) return false; }
+      // پیش‌فرض: سؤال‌های بدون بانک در فهرست نمی‌آیند (با دکمهٔ «بدون بانک» قابل دیدن‌اند)
+      else if (it.bankId == null) return false;
       if (statusFilter && it.status !== statusFilter) return false;
       if (difficultyFilter && String(it.difficulty ?? '') !== difficultyFilter) return false;
       if (topicFilter && !n(it.topicTags ?? '').includes(n(topicFilter.trim()))) return false;
@@ -247,6 +250,9 @@ export default function QuestionBankClient({
       return n(`${it.stem} ${it.topicTags ?? ''} ${courseTitle(it.courseId)} ${bankTitle(it.bankId)}`).includes(needle);
     });
   }, [items, q, typeFilter, courseFilter, bankFilter, statusFilter, difficultyFilter, topicFilter, banks]);
+
+  /** تعداد سؤال‌های بدون بانک که در فیلتر پیش‌فرض از فهرست پنهان می‌شوند (برای پیام راهنما) */
+  const hiddenNoBank = useMemo(() => items.filter(it => it.bankId == null).length, [items]);
 
   const stats = useMemo(() => serverStats ?? ({
     total: items.length,
@@ -325,7 +331,7 @@ export default function QuestionBankClient({
             className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-violet-700 hover:underline">مشابه</button>
           {it.status !== 'APPROVED' && <button onClick={() => setStatus(it.id, 'APPROVED')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-emerald-700 hover:underline">تأیید</button>}
           {it.status !== 'RETIRED' ? (
-            <button onClick={() => setStatus(it.id, 'RETIRED')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-amber-700 hover:underline">بازنشسته</button>
+            <button onClick={() => setStatus(it.id, 'RETIRED')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-amber-700 hover:underline">بایگانی</button>
           ) : (
             <button onClick={() => setStatus(it.id, 'DRAFT')} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-slate-700 hover:underline">بازگردانی</button>
           )}
@@ -372,7 +378,7 @@ export default function QuestionBankClient({
   };
 
   const remove = async (id: number) => {
-    const ok = await askConfirm({ title: 'حذف سؤال', body: 'اگر در آزمونی استفاده نشده باشد حذف می‌شود؛ وگرنه بازنشسته می‌شود.', confirmText: 'حذف', danger: true });
+    const ok = await askConfirm({ title: 'حذف سؤال', body: 'این سؤال از بانک پاک می‌شود. آزمون‌های منتشرشده به snapshot خودشان ادامه می‌دهند و آسیب نمی‌بینند؛ فقط اگر در پیش‌نویس آزمونی باشد ابتدا باید از همان آزمون حذف شود.', confirmText: 'حذف', danger: true });
     if (!ok) return;
     start(async () => {
       const r = await deleteQuestionAction(id);
@@ -473,10 +479,18 @@ export default function QuestionBankClient({
     return [...groups.values()].sort((a, b) => a.key === 'general' ? 1 : b.key === 'general' ? -1 : a.label.localeCompare(b.label, 'fa'));
   }, [banks]);
 
+  /** پیام حالت خالی: در فیلتر پیش‌فرض، سؤال‌های بدون بانک پنهان‌اند */
+  const emptyMessage = !bankFilter && hiddenNoBank > 0
+    ? 'سؤالی در بانک‌ها نیست. برای دیدنِ سؤال‌های بدون بانک، دکمهٔ «بدون بانک» را بزنید و برای هر کدام یک بانک بسازید.'
+    : 'سؤالی پیدا نشد.';
+
   return (
     <div className="space-y-4" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
+          <Link href="/professor/online-exams" className="mb-1 inline-flex min-h-[36px] items-center gap-1 text-2xs font-bold text-slate-500 hover:text-sky-700">
+            ← بازگشت به آزمون آنلاین
+          </Link>
           <h1 className="text-xl font-black text-slate-900">بانک سؤال آزمون آنلاین</h1>
           <p className="text-xs text-slate-500">بانک‌های سؤال را برای درس‌های خاص بسازید، سپس سؤال‌ها را داخل هر بانک مدیریت کنید.</p>
         </div>
@@ -500,7 +514,7 @@ export default function QuestionBankClient({
           ['کل سؤال‌ها', stats.total, 'bg-white'],
           ['تأییدشده', stats.approved, 'bg-emerald-50 border-emerald-200'],
           ['پیش‌نویس', stats.draft, 'bg-amber-50 border-amber-200'],
-          ['بازنشسته', stats.retired, 'bg-slate-100'],
+          ['بایگانی', stats.retired, 'bg-slate-100'],
         ].map(([label, value, cls]) => (
           <div key={String(label)} className={`rounded-xl border border-slate-200 p-3 ${cls}`}>
             <div className="text-2xs text-slate-500">{label}</div>
@@ -520,9 +534,9 @@ export default function QuestionBankClient({
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <button onClick={() => applyFilters({ bank: '' })}
+          <button onClick={() => applyFilters({ bank: '' })} title="فقط سؤال‌هایی که در یکی از بانک‌ها هستند"
             className={`rounded-full border px-3 py-1.5 text-2xs font-bold ${!bankFilter ? 'border-sky-600 bg-sky-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
-            همهٔ سؤال‌ها
+            در بانک‌ها
           </button>
           <button onClick={() => applyFilters({ bank: 'none' })}
             className={`rounded-full border px-3 py-1.5 text-2xs font-bold ${bankFilter === 'none' ? 'border-amber-600 bg-amber-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
@@ -599,11 +613,14 @@ export default function QuestionBankClient({
           <option value="">همهٔ وضعیت‌ها</option>
           <option value="DRAFT">پیش‌نویس</option>
           <option value="APPROVED">تأییدشده</option>
-          <option value="RETIRED">بازنشسته</option>
+          <option value="RETIRED">بایگانی</option>
         </select>
         <button type="button" onClick={() => { setQ(''); setTypeFilter(''); setCourseFilter(''); setBankFilter(''); setStatusFilter(''); setDifficultyFilter(''); setTopicFilter(''); router.replace('/admin/question-bank'); }}
           className="text-2xs font-bold text-sky-700 hover:underline">پاک‌کردن فیلترها</button>
-        <span className="mr-auto text-2xs text-slate-500">نمایش {shown.length} از {filteredTotal ?? items.length} سؤال مطابق فیلتر</span>
+        <span className="mr-auto text-2xs text-slate-500">
+          نمایش {shown.length} از {filteredTotal ?? items.length} سؤال مطابق فیلتر
+          {!bankFilter && hiddenNoBank > 0 && <b className="text-amber-700"> — {hiddenNoBank} سؤال بدون بانک پنهان است</b>}
+        </span>
       </div>
 
       {/* جابه‌جایی بین نمای دسته‌بندی‌شده (پیش‌فرض) و فهرست پیوسته */}
@@ -628,7 +645,7 @@ export default function QuestionBankClient({
       {viewMode === 'grouped' && (
         <div className="space-y-2">
           {grouped.map(([gKey, gItems]) => (
-            <details key={gKey} className="rounded-2xl border border-slate-200 bg-white" open={grouped.length <= 3}>
+            <details key={gKey} className="group rounded-2xl border border-slate-200 bg-white">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800">
                 <span className="flex items-center gap-2">
                   <span className="text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">▸</span>
@@ -648,7 +665,7 @@ export default function QuestionBankClient({
             </details>
           ))}
           {grouped.length === 0 && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-400">سؤالی پیدا نشد.</div>
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">{emptyMessage}</div>
           )}
         </div>
       )}
@@ -671,7 +688,7 @@ export default function QuestionBankClient({
           </thead>
           <tbody>
             {shown.map(it => rowFor(it))}
-            {shown.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-slate-400">سؤالی پیدا نشد.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-sm text-slate-500">{emptyMessage}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -735,13 +752,14 @@ export default function QuestionBankClient({
                 <select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value as 'DRAFT' | 'APPROVED' })} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
                   <option value="DRAFT">پیش‌نویس</option>
                   <option value="APPROVED">تأییدشده</option>
-                  {draft.status === 'RETIRED' && <option value="RETIRED">بازنشسته (حفظ وضعیت)</option>}
+                  {draft.status === 'RETIRED' && <option value="RETIRED">بایگانی (حفظ وضعیت)</option>}
                 </select>
               </label>
             </div>
 
             <label className="mt-3 block text-2xs font-bold text-slate-600">صورت سؤال (پشتیبانی از $فرمول$ و **پررنگ**)
-              <textarea value={draft.stem} onChange={e => setDraft({ ...draft, stem: e.target.value })} rows={3} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+              <textarea value={draft.stem} onChange={e => setDraft({ ...draft, stem: e.target.value })} rows={3}
+                className="mt-1 w-full rounded-lg border-2 border-slate-600 bg-white px-3 py-2 text-sm leading-7 text-slate-900 focus:border-sky-600 focus:outline-none" />
             </label>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <label className="cursor-pointer rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1 text-2xs font-bold text-sky-800">
@@ -761,6 +779,11 @@ export default function QuestionBankClient({
                 ))}
               </div>
             )}
+
+            {/* توضیح درست زیر جعبهٔ صورت سؤال (همان‌جا که استاد متن را می‌نویسد) */}
+            <label className="mt-3 block text-2xs font-bold text-slate-600">توضیح / پاسخ تشریحی (اختیاری)
+              <textarea value={draft.explanation} onChange={e => setDraft({ ...draft, explanation: e.target.value })} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+            </label>
 
             {showChoice && (
               <div className="mt-3">
@@ -862,10 +885,6 @@ export default function QuestionBankClient({
                 <input value={draft.topicTags} onChange={e => setDraft({ ...draft, topicTags: e.target.value })} placeholder="خلاقیت، فصل" className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
               </label>
             </div>
-
-            <label className="mt-3 block text-2xs font-bold text-slate-600">توضیح / پاسخ تشریحی (اختیاری)
-              <textarea value={draft.explanation} onChange={e => setDraft({ ...draft, explanation: e.target.value })} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
-            </label>
 
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={() => setDraft(null)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700">انصراف</button>

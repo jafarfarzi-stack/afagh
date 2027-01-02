@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@/lib/user-error';
 import { revalidatePath } from 'next/cache';
 import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { courses, question_banks, question_bank_items, question_bank_options } from '@/db/schema';
+import { courses, online_exam_defs, online_exam_questions, question_banks, question_bank_items, question_bank_options } from '@/db/schema';
 import { requireRole, getStaffByUser } from '@/lib/auth';
 import { ALLOWED, isPrivileged } from '@/lib/online-exam-access';
 import { getCurrentUniversity } from '@/lib/university-scope';
@@ -287,7 +287,13 @@ export async function setQuestionStatusAction(id: number, status: 'DRAFT' | 'APP
   }
 }
 
-/** حذف فقط وقتی سؤال هنوز در آزمونی استفاده نشده است؛ وگرنه بازنشسته می‌شود. */
+/**
+ * حذف سؤال از بانک — حتی اگر در آزمونی استفاده شده باشد.
+ * دلیل مجاز بودن: آزمونِ منتشرشده snapshot قفل‌شدهٔ خودش را دارد و به ردیفِ
+ * بانک وابسته نیست (questionId با onDelete: set null آزاد می‌شود)، پس تصحیح/پایش
+ * و خودِ آزمون دست‌نخورده می‌ماند. تنها استثنا ردیف‌های بدون snapshot (آزمونِ
+ * هنوز منتشرنشده) هستند که مستقیم به متن/گزینه‌های بانک تکیه دارند.
+ */
 export async function deleteQuestionAction(id: number): Promise<Result> {
   try {
     const { user, staff } = await requireProfessorStaff();
@@ -295,7 +301,7 @@ export async function deleteQuestionAction(id: number): Promise<Result> {
     const universityId = uni?.id ?? null;
 
     const [existing] = await db
-      .select({ id: question_bank_items.id, usageCount: question_bank_items.usageCount })
+      .select({ id: question_bank_items.id })
       .from(question_bank_items)
       .where(and(
         eq(question_bank_items.id, id),
@@ -304,8 +310,23 @@ export async function deleteQuestionAction(id: number): Promise<Result> {
       ))
       .limit(1);
     if (!existing) return { ok: false, error: 'سؤال پیدا نشد یا متعلق به شما نیست.' };
-    if ((existing.usageCount ?? 0) > 0) {
-      return { ok: false, error: 'این سؤال در آزمون‌ها استفاده شده؛ فقط می‌توان بازنشسته‌اش کرد.' };
+
+    // گارد وابستگی: فقط آزمون‌هایی که هنوز snapshot این سؤال را ندارند مانع‌اند
+    const pending = await db
+      .select({ title: online_exam_defs.title, status: online_exam_defs.status })
+      .from(online_exam_questions)
+      .innerJoin(online_exam_defs, eq(online_exam_defs.id, online_exam_questions.examId))
+      .where(and(
+        eq(online_exam_questions.questionId, id),
+        isNull(online_exam_questions.snapshotJson),
+      ))
+      .limit(3);
+    if (pending.length) {
+      const names = pending.map(d => `«${d.title}»`).join('، ');
+      return {
+        ok: false,
+        error: `این سؤال در آزمون ${names} استفاده شده و هنوز منتشر نشده است (snapshot ندارد)؛ اول آن را از آزمون حذف یا جایگزین کنید، یا آزمون را منتشر کنید.`,
+      };
     }
 
     await db.transaction(async (tx) => {

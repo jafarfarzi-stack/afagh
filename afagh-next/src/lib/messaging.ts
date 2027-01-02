@@ -16,10 +16,21 @@ import { createLogger } from '@/lib/logger';
 
 const log = createLogger({ mod: 'messaging' });
 
-/** رویداد‌های حامل کد یک‌بارمصرف — متن آن‌ها هرگز ذخیره/لاگ نمی‌شود */
+/** رویداد‌های حامل کد یک‌بارمصرف — متن کاملِ کد هرگز ذخیره/لاگ نمی‌شود */
 const OTP_EVENT_RE = /OTP/i;
 const isOtpEvent = (eventCode: string) => OTP_EVENT_RE.test(eventCode);
+/** نشانگر متنِ ارسال‌شده در گزارش تحویل (فقط برای مدیر؛ کد در آن ذخیره نمی‌شود) */
 export const OTP_REDACTED_BODY = '[REDACTED]';
+/** اجرای چهار رقم یا بیشتر = کد یک‌بارمصرف (کد ورود ۶ رقمی است) */
+const OTP_DIGITS_RE = /[0-9۰-۹]{4,}/g;
+
+/**
+ * متنِ اعلانِ درون‌سامانه برای رویدادهای OTP: ساختار و معنای پیام حفظ می‌شود
+ * («کد ورود آفاق: … — تا ۵ دقیقه معتبر است») ولی خودِ کد مخفی می‌شود.
+ * دلیل: متن اعلان در notifications.payload ذخیره می‌شود و کاربر نباید
+ * پیامِ بی‌معنای «[REDACTED]» ببیند، و نباید کد هم در پایگاه‌داده بماند.
+ */
+export const otpNoticeBody = (text: string) => text.replace(OTP_DIGITS_RE, '••••');
 
 export const CHANNELS = ['INAPP', 'SMS', 'TELEGRAM', 'BALE', 'EITAA', 'SOROUSH', 'IGAP'] as const;
 export type Channel = typeof CHANNELS[number];
@@ -215,7 +226,7 @@ export async function notifyUserMultichannel(input: {
   const body = signature ? `${input.text}\n${signature}` : input.text;
 
   const [ins] = await db.insert(notifications)
-    .values({ userId: input.userId, eventCode: input.eventCode, payload: JSON.stringify({ text: isOtpEvent(input.eventCode) ? OTP_REDACTED_BODY : input.text }) })
+    .values({ userId: input.userId, eventCode: input.eventCode, payload: JSON.stringify({ text: isOtpEvent(input.eventCode) ? otpNoticeBody(input.text) : input.text }) })
     .returning({ id: notifications.id });
   const notificationId = ins?.id ?? null;
 
