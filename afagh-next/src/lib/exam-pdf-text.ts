@@ -11,25 +11,33 @@
 /** نسخهٔ fallback اگر خواندن `pdfjs.version` از ماژول ممکن نشد؛ باید با package.json یکی بماند. */
 const PDFJS_FALLBACK_VERSION = '4.10.38';
 
-export async function extractPdfText(file: File): Promise<string> {
+/**
+ * بارگذاری یکتای pdfjs + تنظیم worker هم‌مبدأ نسخه‌پین‌شده.
+ *
+ * pdfjs 4.x گزینهٔ disableWorker را کلاً حذف کرده است (در منبع 4.10.38 هیچ
+ * disableWorker‌ای وجود ندارد) و بدون workerSrc در همان لحظهٔ getDocument خطای
+ * «No "GlobalWorkerOptions.workerSrc" specified.» می‌دهد — خطایی که در واردسازی
+ * PDF روی سایت زنده دیده شد. worker را same-origin و نسخه‌پین‌شده از
+ * public/vendor سرو می‌کنیم تا:
+ *   ۱) با CSP فعلی که worker-src را به default-src 'self' محدود کرده سازگار باشد؛
+ *   ۲) در build مستقل Docker (که فقط public/ و .next/static را کپی می‌کند) موجود باشد؛
+ *   ۳) با نسخهٔ دقیق pdfjsِ نصب‌شده هم‌نسخه باشد (ناسازگاری API کارگر/هسته پیش نیاید).
+ * نسخهٔ مسیر از خود ماژول خوانده می‌شود تا با ارتقای pdfjs مسیر هم به‌روز شود؛
+ * فایل worker متناظر باید در public/vendor/pdfjs/<version>/ باشد (گارد:
+ * tests/pdf-worker-vendor.test.ts).
+ */
+export async function loadPdfjs(): Promise<any> {
   // buildِ legacy: سازگاری بیشتر با محیط سرور/Turbopack.
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-
-  // pdfjs 4.x گزینهٔ disableWorker را کلاً حذف کرده است (در منبع 4.10.38 هیچ
-  // disableWorker‌ای وجود ندارد) و بدون workerSrc در همان لحظهٔ getDocument خطای
-  // «No "GlobalWorkerOptions.workerSrc" specified.» می‌دهد — خطایی که در واردسازی
-  // PDF روی سایت زنده دیده شد. worker را same-origin و نسخه‌پین‌شده از
-  // public/vendor سرو می‌کنیم تا:
-  //   ۱) با CSP فعلی که worker-src را به default-src 'self' محدود کرده سازگار باشد؛
-  //   ۲) در build مستقل Docker (که فقط public/ و .next/static را کپی می‌کند) موجود باشد؛
-  //   ۳) با نسخهٔ دقیق pdfjsِ نصب‌شده هم‌نسخه باشد (ناسازگاری API کارگر/هسته پیش نیاید).
-  // نسخهٔ مسیر از خود ماژول خوانده می‌شود تا با ارتقای pdfjs مسیر هم به‌روز شود؛
-  // فایل worker متناظر باید در public/vendor/pdfjs/<version>/ باشد (گارد:
-  // tests/pdf-worker-vendor.test.ts).
+  const pdfjs: any = await import('pdfjs-dist/legacy/build/pdf.mjs');
   if (typeof window !== 'undefined' && pdfjs.GlobalWorkerOptions) {
     const version = pdfjs.version || PDFJS_FALLBACK_VERSION;
     pdfjs.GlobalWorkerOptions.workerSrc = `/vendor/pdfjs/${version}/pdf.worker.min.mjs`;
   }
+  return pdfjs;
+}
+
+export async function extractPdfText(file: File): Promise<string> {
+  const pdfjs = await loadPdfjs();
 
   const data = new Uint8Array(await file.arrayBuffer());
   const task = (pdfjs as any).getDocument({ data, isEvalSupported: false, useSystemFonts: true });

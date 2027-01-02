@@ -227,6 +227,10 @@ export default function QuestionBankClient({
   const [allSheets, setAllSheets] = useState(true);
   const [selectedSheet, setSelectedSheet] = useState('');
   const [importBusy, setImportBusy] = useState(false);
+  const [pdfImportOpen, setPdfImportOpen] = useState(false);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfPreview, setPdfPreview] = useState<{drafts: Draft[]; warnings: string[]; total: number}| null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   useEffect(() => {
     if (!initialFilters) return;
@@ -505,7 +509,7 @@ export default function QuestionBankClient({
   };
 
   const doImport = async (mode: 'preview' | 'commit') => {
-    if (!file) { setToast('اول فایل اکسل یا CSV را انتخاب کنید.'); return; }
+    if (!file && !pdfFile) { setToast('یک فایل اکسل یا PDF انتخاب کنید.'); return; }
     setImportBusy(true);
     try {
       const fd = new FormData();
@@ -532,6 +536,82 @@ export default function QuestionBankClient({
       setPreview({ ok: false, error: 'ارتباط با سامانه برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.' });
     } finally {
       setImportBusy(false);
+    }
+  };
+
+  /** واردسازی انبوه از فایل PDF - استخراج سوال‌ها از PDF و تبدیل به drafts */
+  const doPdfImport = async (mode: 'preview' | 'commit') => {
+    if (!pdfFile) { setToast('یک فایل PDF انتخاب کنید.'); return; }
+    setPdfBusy(true);
+    setPdfPreview(null);
+    try {
+      // ۱) بارگذاری PDF و استخراج متن
+      const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+      const version = pdfjs.version || '4.10.38';
+      pdfjs.GlobalWorkerOptions.workerSrc = `/vendor/pdfjs/${version}/pdf.worker.min.mjs`;
+      const data = new Uint8Array(await pdfFile.arrayBuffer());
+      const doc = await pdfjs.getDocument({ data, isEvalSupported: false, useSystemFonts: true }).promise;
+
+      let allText = '';
+      for (let p = 1; p <= doc.numPages && p <= 40; p++) { // 40-page cap
+        const page = await doc.getPage(p);
+        const content = await page.getTextContent();
+        for (const it of content.items as any[]) {
+          if (typeof it.str === 'string' && it.str) allText += it.str + ' ';
+        }
+        await page.cleanup();
+      }
+      await doc.destroy();
+
+      // ۲) استفاده از parser موجود برای تبدیل به drafts
+      const { parseExamTextToDrafts } = await import('../lib/exam-file-import');
+      const { drafts, warnings } = parseExamTextToDrafts(allText, { type: 'MCQ_SINGLE', score: '1', negativeScore: '0', difficulty: '3' });
+
+      const total = drafts.length;
+
+      if (mode === 'preview') {
+        setPdfPreview({ drafts, warnings, total });
+        setPdfImportOpen(false);
+        setPdfFile(null);
+      } else {
+        // commit: ذخیره drafts به بانک سؤال
+        let saved = 0;
+        for (const draft of drafts) {
+          try {
+            const payload: BankQuestionInput = {
+              id: draft.id,
+              type: draft.type,
+              stem: draft.stem,
+              courseId: draft.courseId ? Number(draft.courseId) : null,
+              bankId: draft.bankId ? Number(draft.bankId) : null,
+              score: Number(draft.score),
+              negativeScore: Number(draft.negativeScore),
+              difficulty: draft.difficulty ? Number(draft.difficulty) : null,
+              topicTags: draft.topicTags,
+              explanation: draft.explanation,
+              status: draft.status,
+              options: draft.options.filter(o => o.body.trim() !== '').map(o => ({ body: o.body, isCorrect: o.isCorrect, matchKey: o.matchKey || null })),
+              answerKey: draft.correct ? draft.correct : undefined,
+              mediaJson: draft.media,
+            };
+            const r = await saveQuestionAction(payload);
+            if (r.ok) saved++;
+            else setToast(`⚠ ${draft.stem?.slice(0, 30)}...: ${r.error}`);
+          } catch (e) {
+            setToast(`⚠ در ذخیرهDraft خطا: ${(e as Error).message.slice(0, 80)}`);
+          }
+        }
+        setPdfImportOpen(false);
+        setPdfFile(null);
+        setPdfPreview(null);
+        setToast(`${saved} از ${total} سؤال با موفقیت ثبت شد.`);
+        router.refresh();
+      }
+    } catch (e: any) {
+      setPdfPreview({ drafts: [], warnings: [e.message || 'خطا در پردازش PDF'], total: 0 });
+      setToast(`❌ خطا در_import PDF: ${e.message?.slice(0, 100)}`);
+    } finally {
+      setPdfBusy(false);
     }
   };
 
@@ -590,6 +670,7 @@ export default function QuestionBankClient({
           <a href="/api/admin/question-bank/template" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">دانلود قالب اکسل</a>
           <button onClick={() => setStudioOpen(true)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">موتور طرح سؤال</button>
           <button onClick={() => { setImportOpen(true); setPreview(null); }} className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100">واردسازی انبوه (فایل)</button>
+          <button onClick={() => { setPdfImportOpen(true); setPdfPreview(null); setPdfFile(null); }} className="rounded-lg border border-purple-300 bg-purple-50 px-3 py-2 text-xs font-bold text-purple-800 hover:bg-purple-100">واردسازی از PDF</button>
           <button onClick={() => setDraft(emptyDraft(bankFilter !== 'none' && bankFilter ? bankFilter : '', selectedBank?.courseId ? String(selectedBank.courseId) : (courseFilter && courseFilter !== 'general' ? courseFilter : '')))} className="rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white hover:bg-sky-800">+ سؤال جدید</button>
         </div>
       </div>
