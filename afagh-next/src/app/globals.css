@@ -119,17 +119,23 @@ body { @apply bg-slate-100 text-slate-800 font-sans; }
    مقادیر :root دقیقاً برابر تیلویند اصلی‌اند ⇒ حالت روشن هیچ تغییری نمی‌کند.
    در .dark هر رنگ به پلهٔ خوانای مقابل نگاشت می‌شود. */
 :root {
-  --bg-primary: #f1f5f9;      /* slate-100 */
-  --bg-secondary: #ffffff;    /* white */
-  --bg-tertiary: #f8fafc;     /* slate-50 */
-  --bg-muted: #e2e8f0;        /* slate-200 */
-  --t-900: #0f172a; --t-800: #1e293b; --t-700: #334155; --t-600: #475569; --t-500: #64748b;
+  /* ── پذیرش توکن‌های سیستم طراحی (اقدام ۴ موج ۲ — فاز ۲) ──
+     چهار نقش پس‌زمینه، سه نقش متن/مرز و سربرگ مستقیماً از توکن‌های معنایی
+     tokens.css می‌خوانند تا مقدار روشن/تیره فقط یک‌جا (tokens.css) تعریف شود.
+     در .dark همان var()ها به پلهٔ تیرهٔ توکن resolve می‌شوند؛ بنابراین تعریف
+     تکراری در بلوک .dark این فایل حذف شد. مقادیر محاسبه‌شده دقیقاً همان
+     مقادیر قبلی‌اند (بدون تغییر ظاهری در روشن یا تیره). */
+  --bg-primary: var(--surface);          /* slate-100 · dark: slate-900 */
+  --bg-secondary: var(--surface-raised); /* white · dark: slate-800 */
+  --bg-tertiary: var(--surface-sunken);  /* slate-50 · dark: slate-800 */
+  --bg-muted: var(--surface-muted);      /* slate-200 · dark: slate-700 */
+  --t-900: #0f172a; --t-800: var(--text); --t-700: #334155; --t-600: #475569;
+  --t-500: var(--text-muted);
   /* --t-400 روشن: #94a3b8 روی سفید فقط ~۲٫۶:۱ بود؛ #64748b به ~۴٫۸:۱ (≥۴٫۵:۱) می‌رسد */
-  --t-400: #64748b; --t-300: #cbd5e1; --t-200: #e2e8f0; --t-100: #f1f5f9;
+  --t-400: var(--text-muted); --t-300: #cbd5e1; --t-200: #e2e8f0; --t-100: #f1f5f9;
   /* --b-400 روشن: مرز ورودی‌ها باید ≥۳:۱ باشد؛ #7d8da8 روی سفید ~۳٫۴:۱ */
-  --b-100: #f1f5f9; --b-200: #e2e8f0; --b-300: #cbd5e1; --b-400: #7d8da8;
-  --header-bg: #0f172a;       /* slate-900 */
-  --header-text: #ffffff;
+  --b-100: #f1f5f9; --b-200: #e2e8f0; --b-300: var(--border-strong); --b-400: #7d8da8;
+  /* --header-bg / --header-text در tokens.css تعریف شده‌اند (روشن و تیره) */
   /* ── توکن ارتفاع سربرگ چسبان (منبع واحد، نقشهٔ دسکتاپ P1-1) ──
      پیش‌تر عدد جادویی `6.5rem` در سایدبارها (`AdminNav`/`PortalNav`)، نوار
      فیلتر گزارش‌ها، `StickyIdentityHeader` و `scroll-mt` بدنهٔ پرتال‌ها
@@ -155,17 +161,14 @@ body { @apply bg-slate-100 text-slate-800 font-sans; }
 }
 
 .dark {
-  --bg-primary: #0f172a;      /* slate-900 */
-  --bg-secondary: #1e293b;    /* slate-800 */
-  --bg-tertiary: #1e293b;     /* slate-800 */
-  --bg-muted: #334155;        /* slate-700 */
-  --t-900: #f8fafc; --t-800: #f1f5f9; --t-700: #e2e8f0; --t-600: #cbd5e1; --t-500: #94a3b8;
-  /* --t-400 تاریک: #64748b روی slate-800 فقط ~۳٫۱:۱ بود؛ #94a3b8 به ~۵٫۷:۱ می‌رسد */
-  --t-400: #94a3b8; --t-300: #cbd5e1; --t-200: #e2e8f0; --t-100: #f1f5f9;
+  /* پس‌زمینه‌ها، --t-400/--t-500/--t-800، --b-300 و --header-* از توکن‌های
+     tokens.css می‌آیند (در :root به var() توکن نگاشت شده‌اند و اینجا با مقدار
+     تیرهٔ توکن resolve می‌شوند)؛ فقط نگاشت‌های اختصاصی این فایل که معادل
+     توکنی ندارند باقی مانده‌اند. */
+  --t-900: #f8fafc; --t-700: #e2e8f0; --t-600: #cbd5e1;
+  --t-300: #cbd5e1; --t-200: #e2e8f0; --t-100: #f1f5f9;
   /* --b-200 تاریک: مرز کارت/ورودی روی slate-800 باید ≥۳:۱ باشد (#64748b ≈ ۳٫۱:۱؛ قبلاً #334155 ≈ ۱٫۴:۱) */
-  --b-100: #334155; --b-200: #64748b; --b-300: #475569; --b-400: #64748b;
-  --header-bg: #020617;       /* slate-950 */
-  --header-text: #f8fafc;
+  --b-100: #334155; --b-200: #64748b; --b-400: #64748b;
   --accent-bg: #1e3a5f;       /* blue-900 */
   --accent-border: #1e40af;   /* blue-800 */
   --accent-text: #bfdbfe;     /* blue-200 */
@@ -176,29 +179,34 @@ body { background-color: var(--bg-primary); color: var(--t-800); }
 .card { background-color: var(--bg-secondary); border-color: var(--b-200); }
 input, select, textarea { background-color: var(--bg-secondary); color: var(--t-800); border-color: var(--b-400); }
 input:focus, select:focus, textarea:focus { border-color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-bg); }
+/* ── نگاشت یوتیلیتی‌های پرکاربرد (اقدام ۴ موج ۲ — فاز ۲: بدون اولویت اجباری) ──
+   این قواعد پس از `@tailwind utilities` در همین فایل می‌آیند و هم‌وزن با
+   یوتیلیتی تیلویند (یک کلاس) هستند ⇒ برنده‌شدن با ترتیب منبع تضمین می‌شود و
+   اولویت اجباری (important) لازم نیست. حذف آن اجازه می‌دهد استایل درون‌خطی یا
+   ویژگی معنایی (مثل ds-*) همچنان قابل بازنویسی بماند. */
 /* پس‌زمینه‌ها */
-.bg-white { background-color: var(--bg-secondary) !important; }
-.bg-slate-50 { background-color: var(--bg-tertiary) !important; }
-.bg-slate-100 { background-color: var(--bg-primary) !important; }
-.bg-slate-200, .bg-slate-300 { background-color: var(--bg-muted) !important; }
-.bg-slate-900 { background-color: var(--header-bg) !important; }
+.bg-white { background-color: var(--bg-secondary); }
+.bg-slate-50 { background-color: var(--bg-tertiary); }
+.bg-slate-100 { background-color: var(--bg-primary); }
+.bg-slate-200, .bg-slate-300 { background-color: var(--bg-muted); }
+.bg-slate-900 { background-color: var(--header-bg); }
 /* متن‌های خاکستری */
-.text-slate-900, .text-black { color: var(--t-900) !important; }
-.text-slate-800 { color: var(--t-800) !important; }
-.text-slate-700 { color: var(--t-700) !important; }
-.text-slate-600 { color: var(--t-600) !important; }
-.text-slate-500 { color: var(--t-500) !important; }
-.text-slate-400 { color: var(--t-400) !important; }
-.text-slate-300 { color: var(--t-300) !important; }
-.text-slate-200 { color: var(--t-200) !important; }
-.text-slate-100 { color: var(--t-100) !important; }
-.text-white { color: var(--header-text) !important; }
+.text-slate-900, .text-black { color: var(--t-900); }
+.text-slate-800 { color: var(--t-800); }
+.text-slate-700 { color: var(--t-700); }
+.text-slate-600 { color: var(--t-600); }
+.text-slate-500 { color: var(--t-500); }
+.text-slate-400 { color: var(--t-400); }
+.text-slate-300 { color: var(--t-300); }
+.text-slate-200 { color: var(--t-200); }
+.text-slate-100 { color: var(--t-100); }
+.text-white { color: var(--header-text); }
 /* مرزها */
-.border-slate-100 { border-color: var(--b-100) !important; }
-.border-slate-200 { border-color: var(--b-200) !important; }
-.border-slate-300 { border-color: var(--b-300) !important; }
-.border-slate-400, .border-slate-500 { border-color: var(--b-400) !important; }
-.border-slate-800 { border-color: #475569 !important; }
+.border-slate-100 { border-color: var(--b-100); }
+.border-slate-200 { border-color: var(--b-200); }
+.border-slate-300 { border-color: var(--b-300); }
+.border-slate-400, .border-slate-500 { border-color: var(--b-400); }
+.border-slate-800 { border-color: #475569; }
 /* ورودی/انتخابِ غیرفعال: تیلویند پس‌زمینهٔ روشنِ slate-100 می‌دهد که در
    دارک‌مود با متنِ روشن ناخوانا می‌شود (مثل سازندهٔ آزمونِ منتشرشده). */
 .dark .disabled\:bg-slate-100:disabled { background-color: #334155; color: var(--t-700); }
@@ -222,7 +230,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 .dark .text-amber-600 { color: #fbbf24; }
 .dark .text-rose-700, .dark .text-rose-800,
 .dark .text-rose-900, .dark .text-rose-950 { color: #fda4af; }
-.dark .text-rose-600 { color: #fb7185 !important; }
+.dark .text-rose-600 { color: var(--danger); }
 .dark .text-red-700, .dark .text-red-800,
 .dark .text-red-900, .dark .text-red-950 { color: #fca5a5; }
 .dark .text-red-600 { color: #f87171; }
@@ -323,7 +331,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 .dark .hover\:bg-emerald-50\/60:hover { background-color: rgba(6, 78, 59, 0.7); }
 .dark .bg-emerald-50\/70 { background-color: rgba(6, 78, 59, 0.8); }
 
-.dark .bg-indigo-50 { background-color: #1e1b4b !important; }
+.dark .bg-indigo-50 { background-color: #1e1b4b; }
 .dark .bg-indigo-50\/50 { background-color: rgba(49, 46, 129, 0.6); }
 .dark .bg-indigo-50\/60 { background-color: rgba(49, 46, 129, 0.7); }
 .dark .bg-indigo-50\/70 { background-color: rgba(49, 46, 129, 0.8); }
@@ -420,7 +428,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent-text); bo
 .dark .border-amber-300 { border-color: #b45309; }
 .dark .border-rose-200 { border-color: #9f1239; }
 .dark .border-rose-300 { border-color: #be123c; }
-.dark .border-red-200 { border-color: #991b1b !important; }
+.dark .border-red-200 { border-color: #991b1b; }
 .dark .border-red-300 { border-color: #b91c1c; }
 .dark .border-sky-200 { border-color: #075985; }
 .dark .border-blue-200 { border-color: #1e40af; }

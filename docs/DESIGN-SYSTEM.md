@@ -181,4 +181,4 @@
 | `afagh-next/src/styles/tokens.css` | **منبع حقیقت فعال توکن‌ها** (اقدام ۴ موج ۲) — در ابتدای `globals.css` import شده و کلاس‌های مشترک `ds-*` را هم می‌دهد |
 | `docs/design-system/tokens.css` | نسخهٔ مستندات (هم‌نگه دارید یا به مسیر فعال اشاره دهید) |
 | `docs/design-system/index.html` | راهنمای زنده — همهٔ کامپوننت‌ها را در مرورگر ببینید |
-| `afagh-next/src/app/globals.css` | پیاده‌سازی فعلی (۶۲۹ `!important` — حذف تدریجی با گارد `tests/arch-css-design-token-discipline.test.ts`) |
+| `afagh-next/src/app/globals.css` | پیاده‌سازی فعلی (۶۰۶ `!important` — از ۶۲۹؛ فاز ۲ اقدام ۴: نگاشت‌های پس‌زمینه/متن/مرز به توکن‌های `tokens.css` وصل شدند و ۲۳ اولویت اجباری از نگاشت پایه و استثناهای دارک حذف شد — حذف تدریجی با گارد `tests/arch-css-design-token-discipline.test.ts`) |

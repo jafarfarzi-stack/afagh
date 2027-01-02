@@ -53,8 +53,9 @@ for (const t of ['--surface:', '--primary:', '--danger:', '--text-muted:', '.dar
 }
 
 // ── ۲) راچت !important (سقف = شمار وقوع با همان روش تست، 2027-01-02) ──
-//    globals.css به‌تنهایی ۶۲۹ دارد — همان عدد ممیزی. کاهش‌ها ⇢ سقف را پایین بیاورید.
-const CSS_IMPORTANT_CAP = 638;
+//    globals.css ۶۲۹ → ۶۰۶ (اقدام ۴ فاز ۲: حذف ۲۳ مورد از نگاشت پایه و ۳ استثنای دارک).
+//    کاهش‌ها ⇢ سقف را پایین بیاورید.
+const CSS_IMPORTANT_CAP = 615;
 const TSX_IMPORTANT_CAP = 77;
 const cssFiles = walk(SRC, ['.css']);
 const tsxFiles = walk(SRC, ['.tsx', '.ts']);
@@ -64,6 +65,33 @@ ok(cssImportant <= CSS_IMPORTANT_CAP,
   `!important در CSS: ${cssImportant} ≤ سقف ${CSS_IMPORTANT_CAP} (کاهش ⇢ سقف را پایین بیاورید)`);
 ok(tsxImportant <= TSX_IMPORTANT_CAP,
   `!important در TSX/TS: ${tsxImportant} ≤ سقف ${TSX_IMPORTANT_CAP}`);
+
+// ── ۲.۵) پذیرش توکن در نگاشت تم (اقدام ۴ فاز ۲ — راچت رو به بالا) ──
+//    نقش‌های پس‌زمینه/متن/مرز باید از توکن‌های معنایی بخوانند تا مقدار روشن و
+//    تیره فقط در tokens.css تعریف شود؛ تعریف تکراری در بلوک .dark ممنوع است.
+for (const alias of [
+  '--bg-primary: var(--surface)',
+  '--bg-secondary: var(--surface-raised)',
+  '--bg-tertiary: var(--surface-sunken)',
+  '--bg-muted: var(--surface-muted)',
+  '--t-800: var(--text)',
+  '--t-400: var(--text-muted)',
+  '--t-500: var(--text-muted)',
+  '--b-300: var(--border-strong)',
+]) {
+  ok(globals.includes(alias), `نگاشت تم به توکن: «${alias}»`);
+}
+const darkBlock = globals.match(/\.dark\s*\{[^}]*\}/)?.[0] ?? '';
+ok(darkBlock.length > 0 && !/--bg-primary\s*:/.test(darkBlock),
+  'بلوک .dark دیگر مقدار --bg-* را تکرار نمی‌کند (از توکن resolve می‌شود)');
+// نگاشت پایهٔ یوتیلیتی‌ها نباید اولویت اجباری داشته باشد (ترتیب منبع کافی است)
+for (const sel of [
+  '.bg-white { background-color: var(--bg-secondary); }',
+  '.text-slate-800 { color: var(--t-800); }',
+  '.border-slate-200 { border-color: var(--b-200); }',
+]) {
+  ok(globals.includes(sel), `نگاشت پایه بدون اولویت اجباری: «${sel}»`);
+}
 
 // ── ۳) راچت رنگ خام در مؤلفه‌های مشترک ──
 //    استثناهای مستند: خروجی Word (رنگ لفظی لازم است)، کروم ابزار چاپ، کارت چاپی،
