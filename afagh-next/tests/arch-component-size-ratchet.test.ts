@@ -52,7 +52,8 @@ const KNOWN_MEGA: Record<string, number> = {
   'src/app/admin/accounting/AccountingClient.tsx': 1289,
 // ۱۶۷۸ → ۱۴۳۱ پس از استخراج رجیستری کارت‌ها به report-cards.ts (فاز ۳)
   'src/app/admin/reports/ReportsClient.tsx': 1431,
-  'src/app/admin/online-exams/[id]/ExamBuilderClient.tsx': 1644,
+  // ۱۶۴۴ → ۱۵۱۷ پس از استخراج مودال بارگذاری گروهی به ExamBulkImportModal.tsx (فاز ۳)
+  'src/app/admin/online-exams/[id]/ExamBuilderClient.tsx': 1517,
   'src/app/admin/regulations/RegulationsClient.tsx': 1444,
   'src/app/admin/templates/TemplateEngineClient.tsx': 1425,
   'src/components/FinancialTranscript.tsx': 1400,
@@ -98,6 +99,7 @@ const EXTRACTED = [
   'src/app/admin/accounting/accounting-shared.tsx',
   'src/app/admin/accounting/AccountsTab.tsx',
   'src/app/admin/reports/report-cards.ts',
+  'src/app/admin/online-exams/[id]/ExamBulkImportModal.tsx',
 ];
 for (const rel of EXTRACTED) {
   const full = path.join(NEXT, rel);

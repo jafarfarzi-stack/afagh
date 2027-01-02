@@ -29,7 +29,8 @@ const core = read('src/lib/online-exam-core.ts');
 const gradingLib = read('src/lib/online-exam-grading.ts');
 const actions = read('src/app/admin/online-exams/actions.ts');
 const importRoute = read('src/app/api/admin/question-bank/import/route.ts');
-const builder = read('src/app/admin/online-exams/[id]/ExamBuilderClient.tsx');
+const builder = read('src/app/admin/online-exams/[id]/ExamBuilderClient.tsx')
+  + '\n' + read('src/app/admin/online-exams/[id]/ExamBulkImportModal.tsx');
 const gradingClient = read('src/app/admin/online-exams/[id]/grading/GradingClient.tsx');
 const bankClient = read('src/app/admin/question-bank/QuestionBankClient.tsx');
 const bankPage = read('src/app/admin/question-bank/page.tsx');
