@@ -170,6 +170,10 @@ COPY --chown=nextjs:nodejs docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh
 USER nextjs
 EXPOSE 8080
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
-  CMD node -e "fetch('http://127.0.0.1:8080/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+# سلامت واقعی، نه فقط «پروسسه زنده»: /api/health پایگاه داده/Redis/MinIO را
+# با مهلت ۳ ثانیه می‌سنجد و روی خرابی 503 می‌دهد (اقدام ۷ موج ۱ — پیش‌تر /login
+# بود که فقط رندر صفحه را می‌سنجید و خرابی زیرساخت را دیده نمی‌گرفت).
+# timeout از ۵s به ۱۰s رفت: خود endpoint تا ۳s منتظر هر جزء می‌ماند.
+HEALTHCHECK --interval=15s --timeout=10s --start-period=30s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

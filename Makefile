@@ -72,8 +72,9 @@ logs-all: ## لاگ زندهٔ همهٔ سرویس‌ها
 ps: ## وضعیت سرویس‌ها
 	$(DC) ps
 
-health: ## بررسی سلامت سامانه
+health: ## بررسی سلامت سامانه (endpoint واقعی /api/health + صفحهٔ ورود)
 	@$(DC) ps
+	@echo -n "  HTTP /api/health → "; curl -s -o /tmp/afagh-health.json -w "%{http_code}" http://$${APP_BIND:-127.0.0.1}:$${APP_PORT:-8080}/api/health && { cat /tmp/afagh-health.json | head -c 300; echo; } || echo " (ناموفق)"
 	@echo -n "  HTTP /login → "; curl -s -o /dev/null -w "%{http_code}\n" http://$${APP_BIND:-127.0.0.1}:$${APP_PORT:-8080}/login
 
 migrate: ## اجرای دوبارهٔ مهاجرت دیتابیس (بعد از تغییر schema) + تازه‌سازی کلیدهای scheduler

@@ -327,8 +327,9 @@ services:
         # P0-4: حساب‌های دمو با رمز شناخته‌شده در ایمیج تولید قفل‌اند. فقط برای
         # ایمیج نمایشی باز کنید:  AFAGH_DEMO_LOCK=0 make build
         AFAGH_DEMO_LOCK: ${AFAGH_DEMO_LOCK:-1}
-        # RUM/CWV (مرحلهٔ ۴): پیشفرض خاموش. فقط با مقدار 1 در .env،Next
-        # جمعآورندهٔ بی نام سنجههای Core Web Vitals را وارد باندل میکند.
+        # RUM/CWV: پیش‌فرض ۱ (روشن) — سنجه‌های بی‌نام Core Web Vitals را وارد باندل
+        # می‌کند و خوراک گیت‌های عملکرد (rum-thresholds) است؛ گارد حریم خصوصی در
+        # tests/rum-guard.test.ts تثبیت شده؛ برای خاموش‌کردن: 0 در .env
         NEXT_PUBLIC_RUM_ENABLED: ${NEXT_PUBLIC_RUM_ENABLED:-1}
     image: afagh-app:latest
     container_name: afagh_app
