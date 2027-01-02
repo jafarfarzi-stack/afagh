@@ -22,7 +22,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const STUDENT_UI = path.join(HERE, '..', 'src', 'app', 'student', 'requests', 'StudentRequestsClient.tsx');
 const ADMIN_UI = path.join(HERE, '..', 'src', 'app', 'admin', 'workflows', 'AdminWorkflowsClient.tsx');
 const studentSrc = readFileSync(STUDENT_UI, 'utf8');
-const adminSrc = readFileSync(ADMIN_UI, 'utf8');
+const adminSrc = readFileSync(ADMIN_UI, 'utf8')
+  + '\n' + readFileSync(path.join(HERE, '..', 'src', 'app', 'admin', 'workflows', 'WorkflowDetailModal.tsx'), 'utf8');
 
 let pass = 0;
 let fail = 0;
