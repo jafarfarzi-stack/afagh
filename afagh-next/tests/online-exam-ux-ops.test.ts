@@ -62,7 +62,7 @@ console.log('\n۴) پایش زنده — جستجو و توقف poll در تب �
 
 console.log('\n۵) هاب استاد — اتصال داشبورد و حذف کارت‌های تکراری');
 {
-  ok('کارت داشبورد استاد به هاب /professor/online-exams می‌رود', /href="\/professor\/online-exams"/.test(PROF_DASH));
+  ok('کارت داشبورد استاد به هاب /professor/online-exams می‌رود', /href: '\/professor\/online-exams'/.test(PROF_DASH));
   ok('کارت‌های هاب دیگر به لنگرهای تکراری یک صفحه باز نمی‌شوند',
     !/#new-exam|#exams/.test(PROF_HUB));
   ok('هر مقصد در هاب استاد یکتاست', (() => {

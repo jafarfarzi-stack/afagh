@@ -6,6 +6,7 @@ import { requireRole } from '@/lib/auth';
 import { getBool } from '@/lib/settings';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { groupedModules } from '@/lib/admin-modules';
+import QuickTile from '@/components/QuickTile';
 import { ensureWorker, waitingRoomStats, warmupCapacities } from '@/lib/waitingRoom';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
@@ -25,6 +26,18 @@ async function warmupAction() {
 }
 
 export const dynamic = 'force-dynamic';
+
+/** رنگ زمینهٔ کاشی هر دستهٔ داشبورد ادمین — هم‌سبک با کارتابل استاد/دانشجو (بدون آیکون). */
+const ADMIN_GROUP_TINT: Record<string, string> = {
+  edu: 'bg-sky-50 border-sky-200 text-sky-900 hover:bg-sky-100',
+  fin: 'bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100',
+  plan: 'bg-indigo-50 border-indigo-200 text-indigo-900 hover:bg-indigo-100',
+  exam: 'bg-violet-50 border-violet-200 text-violet-900 hover:bg-violet-100',
+  research: 'bg-cyan-50 border-cyan-200 text-cyan-900 hover:bg-cyan-100',
+  reports: 'bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100',
+  archive: 'bg-rose-50 border-rose-200 text-rose-900 hover:bg-rose-100',
+  settings: 'bg-slate-50 border-slate-200 text-slate-900 hover:bg-slate-100',
+};
 
 const ALL_ADMIN_ROLES = [
  'ADMIN',
@@ -175,33 +188,19 @@ export default async function AdminHome({
  }
  />
 
- {/* ═══ دسته‌های کلی — کلیک = صفحهٔ کاشی‌های همان دسته ═══ */}
+ {/* ═══ دسته‌های کلی — کلیک = صفحهٔ کاشی‌های همان دسته ═══
+     بازخورد کارتابل: کاشی‌های متنی روی زمینهٔ رنگی (بدون آیکون) — هم‌سبک
+     با کارتابل استاد و دانشجو. */}
  <section>
  <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4 auto-rows-fr">
  {groups.map(g => (
- <Link
+ <QuickTile
  key={g.group.key}
  href={`/admin/c/${g.group.key}`}
- prefetch={false}
- className="group relative flex h-full flex-col justify-between gap-2 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3 text-start shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 focus-visible:ring-offset-2 sm:p-4"
- >
- <span aria-hidden className="pointer-events-none absolute inset-y-0 start-0 w-1 bg-indigo-500 opacity-0 transition-opacity group-hover:opacity-100" />
- <span className="flex items-start gap-2 sm:gap-3">
- <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white ring-1 ring-inset ring-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,.25)] transition-transform group-hover:scale-[1.03] [&>svg]:h-4 [&>svg]:w-4 sm:h-10 sm:w-10">
- {g.group.icon}
- </span>
- <span className="min-w-0">
- <span className="line-clamp-2 text-[13px] font-extrabold leading-snug text-slate-800 sm:text-sm">{g.group.title}</span>
- {/* توضیح در hover از طریق title */}
- </span>
- </span>
- <span>
- <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-3xs font-bold text-slate-700 ring-1 ring-inset ring-slate-200/70">
- {g.modules.length.toLocaleString('fa-IR')} بخش
- <span aria-hidden className="transition-transform group-hover:-translate-x-0.5">←</span>
- </span>
- </span>
- </Link>
+ title={g.group.title}
+ tint={ADMIN_GROUP_TINT[g.group.key] ?? 'bg-slate-50 border-slate-200 text-slate-900 hover:bg-slate-100'}
+ badge={`${g.modules.length.toLocaleString('fa-IR')} بخش`}
+ />
  ))}
  </div>
  </section>
