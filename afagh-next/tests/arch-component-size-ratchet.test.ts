@@ -40,7 +40,8 @@ const lineCount = (f: string): number => (readFileSync(f, 'utf8').match(/\n/g) ?
 
 // ── ۱) سقف مگاکامپوننت‌های شناخته‌شده (کاهش ⇢ سقف را پایین بیاورید) ──
 const KNOWN_MEGA: Record<string, number> = {
-  'src/app/professor/attendance/ProfessorAttendanceClient.tsx': 1935,
+  // ۱۹۳۵ → ۱۷۴۴ پس از استخراج منطق خالص روستر به roster.ts (فاز ۳)
+  'src/app/professor/attendance/ProfessorAttendanceClient.tsx': 1744,
   // ۲۲۸۳ → ۱۹۱۲ (تب‌های دستی/ایرانداک + ستون‌ها) → ۱۵۹۱ (تب فرمول‌ساز + کتابخانهٔ مدل‌ها) — فاز ۳
   'src/app/admin/admissions/AdmissionsClient.tsx': 1591,
   'src/app/student/enroll/EnrollClient.tsx': 1851,
@@ -78,7 +79,7 @@ ok(unlistedViolations.length === 0,
   `هیچ فایل ناشناخته‌ای بالای ${UNLISTED_MAX} خط نیست`
   + (unlistedViolations.length ? ' — متخلف: ' + unlistedViolations.map((x) => `${x.rel}(${x.n})`).join(', ') : ''));
 
-// ── ۲) ماژول‌های استخراج‌شدهٔ AdmissionsClient ≤ ۴۰۰ خط ──
+// ── ۲) ماژول‌های استخراج‌شده (Admissions + حضور استاد) ≤ ۴۰۰ خط ──
 const EXTRACTED = [
   'src/app/admin/admissions/types.ts',
   'src/app/admin/admissions/columns.ts',
@@ -86,6 +87,7 @@ const EXTRACTED = [
   'src/app/admin/admissions/IrandocTestTab.tsx',
   'src/app/admin/admissions/IdFormulaTab.tsx',
   'src/app/admin/admissions/FormulaModelLibrary.tsx',
+  'src/app/professor/attendance/roster.ts',
 ];
 for (const rel of EXTRACTED) {
   const full = path.join(NEXT, rel);

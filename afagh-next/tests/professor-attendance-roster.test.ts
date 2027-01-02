@@ -17,13 +17,13 @@ type RosterLogic = {
 
 async function main(): Promise<void> {
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const srcPath = path.join(here, '..', 'src', 'app', 'professor', 'attendance', 'ProfessorAttendanceClient.tsx');
+  const srcPath = path.join(here, '..', 'src', 'app', 'professor', 'attendance', 'roster.ts');
   const src = fs.readFileSync(srcPath, 'utf8');
   const startAnchor = 'export interface StudentInfo';
   const endAnchor = 'export const GENERATE_SESSIONS_FALLBACK_ERROR';
   const start = src.indexOf(startAnchor);
   const end = src.indexOf(endAnchor);
-  assert.ok(start >= 0 && end > start, 'pure logic slice anchors found in ProfessorAttendanceClient');
+  assert.ok(start >= 0 && end > start, 'pure logic slice anchors found in roster.ts');
   const slice = src.slice(start, end);
   assert.ok(!slice.includes('from \'react\'') && !slice.includes('from "./actions"'), 'slice has no runtime imports');
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'roster-'));
@@ -34,7 +34,7 @@ async function main(): Promise<void> {
   assert.equal(typeof logic.filterRoster, 'function', 'filterRoster exported');
   assert.equal(typeof logic.sortRoster, 'function', 'sortRoster exported');
   assert.equal(typeof logic.buildBulkStatuses, 'function', 'buildBulkStatuses exported');
-  console.log('— pure roster logic loaded from ProfessorAttendanceClient source slice —');
+  console.log('— pure roster logic loaded from roster.ts —');
 
   const students: RosterStudent[] = [
     { id: 1, studentCode: '40123456', fullName: 'علی رضایی', lastName: 'رضایی' },
