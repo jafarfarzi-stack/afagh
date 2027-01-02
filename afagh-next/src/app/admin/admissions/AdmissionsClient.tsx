@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ENTRY_METHODS } from '@/lib/entry-methods';
 import { bestSuggestion } from '@/lib/sanjesh/major-suggest';
 import { simulateStudentId, validateFormula, degreeCodeFor, FORMULA_TOKENS } from '@/lib/student-id-formula';
-import { ClientTh, useClientTable, type ColumnDef } from '@/components/DataTable';
+import { ClientTh, useClientTable } from '@/components/DataTable';
 import SubHeader from '@/components/SubHeader';
 import { maskMobile, maskNationalCode } from '@/lib/pii-mask';
 import {
@@ -24,97 +24,19 @@ import {
 } from './actions';
 import { revertImportedToResolvedAction, revertResolvedToPendingAction, revertNumberAssignedToResolvedAction, revertStagedToFieldsReadyAction, deleteSanjeshFileAction, cancelAdmissionAction, revokeAssignedNumbersAction } from './revert';
 import { askConfirm } from '@/lib/ui-feedback';
-interface StagingItem {
- id: number;
- fileId: number | null;
- nationalCode: string;
- fullName: string | null;
- mappedMajorId: number | null;
- mappedMajorName: string | null;
- status: string | null;
- quotaType: string | null;
- studentId: number | null;
- mobile: string | null;
- rawSanjeshData: {
- firstName?: string;
- lastName?: string;
- sanjeshCode?: string;
- quota?: string;
- rank?: number;
- mobile?: string;
- examType?: string;
- degreeLevel?: string;
- majorGroup?: string;
- /** نام رشتهٔ سنجش — مبنای پیشنهاد هوشمند نگاشت */
- majorTitle?: string;
- universityCode?: string;
- };
- /** فیلد‌های کامل فایل سنجش برای جدول «بازبینی و تأیید» */
- profile?: Record<string, string>;
- /**
- * مقطعِ واقعیِ این ردیف — از رشتهٔ نگاشت‌شده استخراج می‌شود.
- * فایل سنجش برای بعضی انواع (مثلاً فنی) فیلد مقطع را خالی می‌گذارد؛
- * پس نمی‌توان تنها به `rawSanjeshData.degreeLevel` تکیه کرد.
- */
- degreeLevelName?: string | null;
- /** شمارهٔ دانشجوییِ صادرشده (پس از «صدور شماره») */
- assignedStudentCode?: string | null;
-}
-
-interface SanjeshMappingItem {
- id: number;
- sanjeshCode: string;
- internalMajorId: number | null;
- majorName?: string;
- sanjeshQuota: string | null;
-}
-
-interface MajorOption {
- id: number;
- name: string;
- majorCode: string | null;
- degreeLevelId: number | null;
-}
-
-interface DegreeLevelOption {
- id: number;
- title: string;
- code: string;
-}
-
-interface FormulaItem {
- degreeLevelId: number | null;
- degreeTitle?: string;
- formula: string;
- currentSequence: number | null;
-}
-
-interface ApiAuditItem {
- id: number;
- serviceName: string;
- requestUrl: string;
- responseStatus: number | null;
- durationMs: number | null;
- isSuccess: number | null;
- executedAt: string | null;
-}
-
-interface FormulaModelItem {
- id: number;
- title: string;
- formula: string;
- note: string | null;
-}
-
-interface AdmissionsClientProps {
- stagingList: StagingItem[];
- mappings: SanjeshMappingItem[];
- majors: MajorOption[];
- degreeLevels: DegreeLevelOption[];
- formulas: FormulaItem[];
- formulaModels: FormulaModelItem[];
- apiLogs: ApiAuditItem[];
-}
+import type {
+ AdmissionsClientProps,
+ ApiAuditItem,
+ DegreeLevelOption,
+ FormulaItem,
+ FormulaModelItem,
+ MajorOption,
+ SanjeshMappingItem,
+ StagingItem,
+} from './types';
+import { REVIEW_COLS, STAGING_COLS, degreeTitleOf } from './columns';
+import ManualAdmissionTab, { type ManualAdmissionForm } from './ManualAdmissionTab';
+import IrandocTestTab from './IrandocTestTab';
 
 const SAMPLE_SANJESH_RAW = `0011223344, علیرضا, پیروزمند, 11204, منطقه ۱, 09121111111, 1420, کنکور, کارشناسی, مهندسی, 1
 0022334455, نگین, شجاعی, 11205, منطقه ۲, 09122222222, 2150, کنکور, کارشناسی, مهندسی, 1
@@ -140,84 +62,12 @@ export default function AdmissionsClient({
  const [formulaDraft, setFormulaDraft] = useState<Record<number, string>>({});
  const [formulaBusy, setFormulaBusy] = useState<number | null>(null);
 
- /**
- * مقطعِ یک ردیف صف. ترتیب اولویت:
- * ۱) مقطعِ رشتهٔ نگاشت‌شدهٔ دانشگاه — همان چیزی که واقعاً پرونده را می‌سازد
- * ۲) مقطعِ اعلامی خود فایل سنجش
- * فایل سنجش «فنی» فیلد مقطع را خالی می‌فرستد، پس تکیه بر آن ستون را خالی
- * می‌گذاشت در حالی که ردیف نگاشت شده و مقطعش معلوم بود.
- *
- * ⚠️ این تعریف باید **بالای** اولین مصرف‌کننده‌اش (STAGING_COLS و useMemoهای
- * بالای کامپوننت) باشد؛ وگرنه در زمان رندر به TDZ می‌خورد:
- * «Cannot access '…' before initialization».
- */
- const degreeTitleOf = (s: any): string =>
- (s?.degreeLevelName || s?.rawSanjeshData?.degreeLevel || '').trim();
-
- // جدول داوطلبان: سورت + فیلتر هر ستون
- const STAGING_COLS: ColumnDef<StagingItem>[] = [
- { key: 'studentCode', label: 'شمارهٔ دانشجویی', get: s => s.assignedStudentCode ?? '' },
- { key: 'nationalCode', label: 'کد ملی', get: s => s.nationalCode },
- { key: 'fullName', label: 'نام و نام خانوادگی', get: s => s.fullName ?? '' },
- { key: 'sanjeshCode', label: 'کد رشته سنجش', get: s => s.rawSanjeshData?.sanjeshCode ?? '' },
- { key: 'examType', label: 'نوع آزمون', get: s => s.rawSanjeshData?.examType ?? '' },
- { key: 'degreeLevel', label: 'مقطع تحصیلی', get: s => degreeTitleOf(s) },
- { key: 'majorGroup', label: 'گروه رشته', get: s => s.rawSanjeshData?.majorGroup ?? '' },
- { key: 'major', label: 'رشته تطبیق‌یافته دانشگاه', get: s => s.mappedMajorName ?? '' },
- { key: 'quota', label: 'سهمیه پذیرش', get: s => s.rawSanjeshData?.quota ?? s.quotaType ?? '' },
- { key: 'universityCode', label: 'کد دانشگاه', get: s => s.rawSanjeshData?.universityCode ?? '' },
- { key: 'status', label: 'وضعیت تطبیق', get: s => s.status ?? '' },
- ];
  const stagingTable = useClientTable(stagingList, STAGING_COLS);
 
  // ── جدول «بازبینی و تأیید نهایی» ────────────────────────────────────────
  // همان زیرساخت فیلتر/سورتِ جدول صف، با ستون‌های همین جدول. ستون‌های تأیید
  // و # عمداً sortable/filterable نیستند (مقدارشان معنادار نیست).
  const readyRows = stagingList.filter(s => s.status === 'RESOLVED' && s.mappedMajorId);
- const REVIEW_COLS: ColumnDef<StagingItem>[] = [
- { key: 'approve', label: 'تأیید', get: () => '', sortable: false, filterable: false },
- { key: 'row', label: '#', get: () => '', sortable: false, filterable: false },
- { key: 'studentCode', label: 'شمارهٔ دانشجویی', get: s => s.assignedStudentCode ?? '' },
- { key: 'nationalCode', label: 'کد ملی', get: s => s.nationalCode },
- { key: 'firstName', label: 'نام', get: s => s.profile?.firstName ?? '' },
- { key: 'lastName', label: 'نام خانوادگی', get: s => s.profile?.lastName ?? s.fullName ?? '' },
- { key: 'fatherName', label: 'نام پدر', get: s => s.profile?.fatherName ?? '' },
- {
- key: 'gender',
- label: 'جنسیت',
- get: s => (s.profile?.gender === '1' ? 'زن' : s.profile?.gender === '2' ? 'مرد' : '—'),
- },
- { key: 'degree', label: 'مقطع', get: s => degreeTitleOf(s) || s.profile?.degreeLevelTitle || '' },
- {
- key: 'sanjeshMajor',
- label: 'رشتهٔ سنجش',
- get: s => s.profile?.fieldPlaceTitle || s.profile?.fieldTitle || s.rawSanjeshData?.majorTitle || '',
- },
- { key: 'mappedMajor', label: 'رشتهٔ دانشگاه', get: s => s.mappedMajorName ?? '' },
- {
- key: 'quota',
- label: 'سهمیه',
- get: s => s.profile?.quotaAdmitTitle || s.profile?.quotaFinalTitle || s.rawSanjeshData?.quota || '',
- },
- {
- key: 'universityCode',
- label: 'کد دانشگاه',
- get: s => s.profile?.universityCode || s.rawSanjeshData?.universityCode || '',
- },
- { key: 'mobile', label: 'موبایل', get: s => maskMobile(s.profile?.mobile || s.mobile || '') },
- {
- key: 'status',
- label: 'وضعیت',
- get: s =>
- s.status === 'IMPORTED'
- ? 'ثبت قطعی'
- : s.status === 'NUMBER_ASSIGNED'
- ? 'شماره صادر شد'
- : s.status === 'RESOLVED'
- ? 'آماده'
- : 'نیازمند نگاشت',
- },
- ];
  const reviewTable = useClientTable(readyRows, REVIEW_COLS);
  const [mappingsList, setMappingsList] = useState<SanjeshMappingItem[]>(initialMappings);
  const [isStaging, setIsStaging] = useState(false);
@@ -457,7 +307,7 @@ export default function AdmissionsClient({
  }, [selectedDegreeId, initialFormulas]);
 
  // Tab 3: Manual Admission
- const [manualForm, setManualForm] = useState({
+ const [manualForm, setManualForm] = useState<ManualAdmissionForm>({
  nationalCode: '',
  firstName: '',
  lastName: '',
@@ -2034,249 +1884,28 @@ export default function AdmissionsClient({
  </div>
  )}
 
- {/* TAB 3: ثبت‌نام دستی و متفرقه */}
+  {/* TAB 3: ثبت‌نام دستی و متفرقه */}
  {activeTab === 'MANUAL_ADMISSION' && (
- <div className="card p-6 bg-white border border-slate-200 rounded-2xl space-y-6 shadow-sm">
- <div className="border-b pb-4">
- <h2 className="text-base font-black text-slate-900">
- 
- <span aria-hidden="true">➕</span> درگاه ثبت‌نام دستی، انتقالی و اتباع خارجی (Manual & Alternative Admissions)
- </h2>
- <p className="text-xs text-slate-500 mt-0.5">
- ثبت مستقیم پرونده دانشجویی بدون نیاز به فایل سازمان سنجش با حفظ یکپارچگی هویتی (پلی‌مورفیسم)
- </p>
- </div>
-
- <form onSubmit={handleManualSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
- <div className="space-y-1">
- <label className="block text-xs font-bold text-slate-700">کد ملی / شناسه فراگیر اتباع: *</label>
- <input
- type="text"
- required
- value={manualForm.nationalCode}
- onChange={e => setManualForm({ ...manualForm, nationalCode: e.target.value })}
- className="w-full p-2.5 text-xs rounded-xl border border-slate-300 bg-slate-50 font-mono"
- placeholder="۱۰۱۰۱۰۱۰۱۰"
- dir="ltr"
+ <ManualAdmissionTab
+ form={manualForm}
+ setForm={setManualForm}
+ majors={majors}
+ degreeLevels={degreeLevels}
+ submitting={isManualSubmitting}
+ onSubmit={handleManualSubmit}
  />
- </div>
-
- <div className="space-y-1">
- <label className="block text-xs font-bold text-slate-700">نام: *</label>
- <input
- type="text"
- required
- value={manualForm.firstName}
- onChange={e => setManualForm({ ...manualForm, firstName: e.target.value })}
- className="w-full p-2.5 text-xs rounded-xl border border-slate-300 bg-slate-50"
- placeholder="احسان"
- />
- </div>
-
- <div className="space-y-1">
- <label className="block text-xs font-bold text-slate-700">نام خانوادگی: *</label>
- <input
- type="text"
- required
- value={manualForm.lastName}
- onChange={e => setManualForm({ ...manualForm, lastName: e.target.value })}
- className="w-full p-2.5 text-xs rounded-xl border border-slate-300 bg-slate-50"
- placeholder="صادقی"
- />
- </div>
-
- <div className="space-y-1">
- <label className="block text-xs font-bold text-slate-700">شماره همراه: *</label>
- <input
- type="text"
- required
- value={manualForm.mobile}
- onChange={e => setManualForm({ ...manualForm, mobile: e.target.value })}
- className="w-full p-2.5 text-xs rounded-xl border border-slate-300 bg-slate-50 font-mono"
- placeholder="09123456789"
- dir="ltr"
- />
- </div>
-
- <div className="space-y-1">
- <label className="block text-xs font-bold text-slate-700">رشته تحصیلی: *</label>
- <select
- value={manualForm.majorId}
- onChange={e => {
- const majorId = Number(e.target.value);
- const major = majors.find(m => m.id === majorId);
- setManualForm({ ...manualForm, majorId, degreeLevelId: major?.degreeLevelId ?? manualForm.degreeLevelId });
- }}
- className="w-full p-2.5 text-xs rounded-xl border border-slate-300 bg-slate-50"
- >
- {majors.map(m => (
- <option key={m.id} value={m.id}>
- {m.name} (کد: {m.majorCode})
- </option>
- ))}
- </select>
- </div>
-
- <div className="space-y-1">
- <label className="block text-xs font-bold text-slate-700">مقطع تحصیلی: *</label>
- <select
- value={manualForm.degreeLevelId}
- onChange={e => setManualForm({ ...manualForm, degreeLevelId: Number(e.target.value) })}
- className="w-full p-2.5 text-xs rounded-xl border border-slate-300 bg-slate-50"
- >
- {degreeLevels.map(dl => (
- <option key={dl.id} value={dl.id}>
- {dl.title}
- </option>
- ))}
- </select>
- </div>
-
- <div className="sm:col-span-3 pt-3 border-t flex justify-end">
- <button
- type="submit"
- disabled={isManualSubmitting}
- className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow transition disabled:opacity-50"
- >
- {isManualSubmitting ? 'در حال ثبت...' : <><span aria-hidden="true">{"🚀"}</span>{" ثبت قطعی و ایجاد حساب یکپارچه"}</>}
- </button>
- </div>
- </form>
- </div>
  )}
 
- {/* TAB 4: شبیه‌ساز و تست زنده اتصال به ایرانداک */}
+  {/* TAB 4: شبیه‌ساز و تست زنده اتصال به ایرانداک */}
  {activeTab === 'IRANDOC_TEST' && (
- <div className="space-y-6">
- <div className="card p-6 bg-white border border-slate-200 rounded-2xl space-y-4 shadow-sm">
- <div className="border-b pb-3">
- <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
- <span><span aria-hidden="true">🔍</span> شبیه‌ساز فراخوانی وب‌سرویس همانندجویی ایرانداک (Irandoc Plagiarism Service Task)</span>
- </h2>
- <p className="text-xs text-slate-500 mt-0.5">
- تست زنده اتصال به API ایرانداک، محاسبه درصد مشابهت متون پایان‌نامه و تصمیم‌گیری خودکار گردش کار
- </p>
- </div>
-
- <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
- <div className="sm:col-span-2 space-y-1">
- <label className="block text-xs font-bold text-slate-700">عنوان پایان‌نامه:</label>
- <input
- type="text"
- value={irandocForm.thesisTitle}
- onChange={e => setIrandocForm({ ...irandocForm, thesisTitle: e.target.value })}
- className="w-full p-2.5 text-xs rounded-xl border border-slate-300 bg-slate-50"
+ <IrandocTestTab
+ form={irandocForm}
+ setForm={setIrandocForm}
+ result={irandocResult}
+ testing={isTestingIrandoc}
+ onTest={handleTestIrandoc}
+ apiLogs={initialApiLogs}
  />
- </div>
-
- <div className="space-y-1">
- <label className="block text-xs font-bold text-slate-700">سقف مجاز مشابهت (درصد):</label>
- <input
- type="number"
- value={irandocForm.threshold}
- onChange={e => setIrandocForm({ ...irandocForm, threshold: Number(e.target.value) })}
- className="w-full p-2.5 text-xs font-mono font-bold rounded-xl border border-slate-300 bg-slate-50"
- />
- </div>
- </div>
-
- <button
- onClick={handleTestIrandoc}
- disabled={isTestingIrandoc}
- className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs shadow transition disabled:opacity-50"
- >
- {isTestingIrandoc ? 'در حال ارسال ریکوئست به ایرانداک...' : <><span aria-hidden="true">{"⚡"}</span>{" اجرای استعلام زنده و ارزیابی شرط"}</>}
- </button>
- </div>
-
- {/* نتیجه استعلام ایرانداک */}
- {irandocResult && (
- <div
- className={`card p-6 rounded-2xl border-2 space-y-4 animate-scaleUp ${
- irandocResult.decision === 'AUTO_APPROVE'
- ? 'bg-emerald-50/80 border-emerald-400 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200'
- : 'bg-red-50/80 border-red-400 text-red-950 dark:border-red-700 dark:bg-red-950 dark:text-red-200'
- }`}
- >
- <div className="flex items-center justify-between">
- <span className="font-black text-sm">
- {irandocResult.decision === 'AUTO_APPROVE' ? '✓ تایید خودکار و صدور مجوز' : <><span aria-hidden="true">{"⚠️"}</span>{" رد درخواست / نیاز به اصلاح متن"}</>}
- </span>
- <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-white border">
- زمان پاسخگویی: {irandocResult.durationMs}ms
- </span>
- </div>
-
- <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-300/50 text-xs">
- <div>
- <span className="text-slate-500 block">درصد مشابهت کشف‌شده:</span>
- <p className="text-2xl font-black font-mono mt-1">
- {irandocResult.similarityPercentage}٪
- </p>
- </div>
- <div>
- <span className="text-slate-500 block">سقف مجاز تحصیلات تکمیلی:</span>
- <p className="text-2xl font-black font-mono mt-1">
- {irandocResult.maxAllowedThreshold}٪
- </p>
- </div>
- <div>
- <span className="text-slate-500 block">تصمیم موتور فرآیند (Rule Engine):</span>
- <p className="font-bold mt-2">
- {irandocResult.decision === 'AUTO_APPROVE'
- ? 'عبور خودکار به مرحله تایید استاد راهنما'
- : 'توقف گردش کار و ابلاغ اصلاح به دانشجو'}
- </p>
- </div>
- </div>
-
- <p className="text-xs">{irandocResult.message}</p>
- </div>
- )}
-
- {/* لاگ ممیزی APIها */}
- <div className="card overflow-x-auto bg-white border border-slate-200 rounded-2xl shadow-sm">
- <div className="p-4 border-b border-slate-100 flex items-center justify-between">
- <h3 className="text-xs font-black text-slate-800">
- تاریخچه تراکنش‌ها و ممیزی وب‌سرویس‌ها (API Audit Trail)
- </h3>
- <span className="text-xs text-slate-400 font-mono">{initialApiLogs.length} فراخوانی اخیر</span>
- </div>
-
- <table className="w-full text-right text-xs rt rt--scroll">
- <caption className="sr-only">لاگ ممیزی فراخوانی‌های سرویس</caption>
- <thead>
- <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold">
- <th scope="col" className="p-3">سرویس</th>
- <th scope="col" className="p-3">آدرس اندپوینت</th>
- <th scope="col" className="p-3">وضعیت HTTP</th>
- <th scope="col" className="p-3">زمان تاخیر</th>
- <th scope="col" className="p-3">نتیجه</th>
- </tr>
- </thead>
- <tbody>
- {initialApiLogs.length === 0 && (
- <tr>
- <td colSpan={5} className="p-6 text-center text-slate-400">
- هنوز فراخوانی در لاگ ممیزی ثبت نشده است.
- </td>
- </tr>
- )}
- {initialApiLogs.map(lg => (
- <tr key={lg.id} className="border-b border-slate-100">
- <th scope="row" className="p-3 font-bold text-slate-900">{lg.serviceName}</th>
- <td className="p-3 font-mono text-slate-600 truncate max-w-[200px]" dir="ltr">{lg.requestUrl}</td>
- <td className="p-3 font-mono font-bold text-emerald-800">{lg.responseStatus || 200}</td>
- <td className="p-3 font-mono text-slate-600">{lg.durationMs || 210}ms</td>
- <td className="p-3">
- <span className="text-emerald-700 font-bold">✓ موفق</span>
- </td>
- </tr>
- ))}
- </tbody>
- </table>
- </div>
- </div>
  )}
  </div>
  );

@@ -29,6 +29,11 @@ const PAGE = path.join(HERE, '..', 'src', 'app', 'admin', 'admissions', 'page.ts
 const PAGE_SRC = readFileSync(PAGE, 'utf8');
 const CLIENT = path.join(HERE, '..', 'src', 'app', 'admin', 'admissions', 'AdmissionsClient.tsx');
 const CLIENT_SRC = readFileSync(CLIENT, 'utf8');
+// اقدام ۴ موج ۲ (فاز ۳): ستون‌ها و degreeTitleOf به columns.ts منتقل شدند؛
+// گاردهای منبع روی مجموع دو فایل (کلاینت + ماژول ستون‌ها) اعمال می‌شوند.
+const COLUMNS = path.join(HERE, '..', 'src', 'app', 'admin', 'admissions', 'columns.ts');
+const COLUMNS_SRC = readFileSync(COLUMNS, 'utf8');
+const CLIENT_ALL = CLIENT_SRC + '\n' + COLUMNS_SRC;
 const REVERT = path.join(HERE, '..', 'src', 'app', 'admin', 'admissions', 'revert.ts');
 const REVERT_SRC = readFileSync(REVERT, 'utf8');
 
@@ -136,7 +141,7 @@ console.log('\n▶ گارد منبع: مقطع از رشتهٔ تطبیق‌دا
     'نام مقطع به کلاینت پاس داده می‌شود',
   );
   ok(
-    CLIENT_SRC.includes('s?.degreeLevelName || s?.rawSanjeshData?.degreeLevel'),
+    CLIENT_ALL.includes('s?.degreeLevelName || s?.rawSanjeshData?.degreeLevel'),
     'کلاینت ابتدا مقطعِ رشتهٔ نگاشت‌شده را می‌خواند',
   );
   ok(
@@ -145,10 +150,11 @@ console.log('\n▶ گارد منبع: مقطع از رشتهٔ تطبیق‌دا
   );
 
   // TDZ: اگر تابع بعد از اولین مصرف‌کننده‌اش تعریف شود، در رندر اول
-  // «Cannot access '…' before initialization» می‌دهد. ترتیب اعلان را می‌سنجیم.
-  const declAt = CLIENT_SRC.indexOf('const degreeTitleOf =');
+  // «Cannot access '…' before initialization» می‌دهد. ترتیب اعلان را در
+  // همان فایلی می‌سنجیم که تابع را تعریف می‌کند (columns.ts).
+  const declAt = COLUMNS_SRC.indexOf('const degreeTitleOf =');
   const calls: number[] = [];
-  for (let i = CLIENT_SRC.indexOf('degreeTitleOf('); i > -1; i = CLIENT_SRC.indexOf('degreeTitleOf(', i + 1)) {
+  for (let i = COLUMNS_SRC.indexOf('degreeTitleOf('); i > -1; i = COLUMNS_SRC.indexOf('degreeTitleOf(', i + 1)) {
     calls.push(i);
   }
   ok(declAt > -1, 'degreeTitleOf تعریف شده است');
@@ -166,7 +172,7 @@ console.log('\n▶ گارد منبع: شمارهٔ صادرشده در جدول 
     'page.tsx شمارهٔ صادرشده را به کلاینت پاس می‌دهد',
   );
   ok(
-    CLIENT_SRC.includes("label: 'شمارهٔ دانشجویی'"),
+    CLIENT_ALL.includes("label: 'شمارهٔ دانشجویی'"),
     'ستون «شمارهٔ دانشجویی» در جدول صف تعریف شده',
   );
   ok(
@@ -289,7 +295,7 @@ console.log('\n▶ گارد منبع: جدول بازبینی فیلتر/سور�
     'بدنهٔ جدول از ردیف‌های فیلترشده رندر می‌شود',
   );
   ok(
-    CLIENT_SRC.includes("label: 'تأیید', get: () => '', sortable: false, filterable: false"),
+    CLIENT_ALL.includes("label: 'تأیید', get: () => '', sortable: false, filterable: false"),
     'ستون‌های تأیید و # عمداً سورت/فیلتر ندارند',
   );
 

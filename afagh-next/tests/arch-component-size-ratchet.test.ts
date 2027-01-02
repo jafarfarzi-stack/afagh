@@ -1,0 +1,96 @@
+/**
+ * ════════════════════════════════════════════════════════════════════════
+ *  راچت اندازهٔ کامپوننت‌ها (اقدام ۴ موج ۲ — فاز ۳: تجزیهٔ مگاکامپوننت‌ها)
+ *
+ *  چرا وجود دارد:
+ *    ممیزی: مگاکامپوننت‌های ۲٬۳۴۱/۱٬۶۷۸/۱٬۶۲۲ خطی مانع نگهداری‌اند و هدف
+ *    «هر مؤلفه کمتر از ۴۰۰ خط» است. تجزیه تدریجی است؛ این گارد تضمین می‌کند
+ *    فایل‌های بزرگ فقط کوچک شوند، هرگز بزرگ‌تر:
+ *      ۱) سقف ثابت برای مگاکامپوننت‌های شناخته‌شده (کاهش ⇢ سقف را کم کنید).
+ *      ۲) هیچ فایل تازه/ناشناخته‌ای بالای ۱۳۰۰ خط نباشد.
+ *      ۳) ماژول‌های استخراج‌شدهٔ AdmissionsClient هرکدام ≤ ۴۰۰ خط.
+ *    StudentsManagerClient عمداً در فهرست نیست: کاربر هم‌زمان رویش کار می‌کند.
+ *  بدون نیاز به DB/Redis.
+ * ════════════════════════════════════════════════════════════════════════
+ */
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+const NEXT = process.cwd();
+const SRC = path.join(NEXT, 'src');
+
+let pass = 0;
+let fail = 0;
+const ok = (cond: unknown, msg: string) => {
+  if (cond) { pass++; console.log('  ✓ ' + msg); }
+  else { fail++; console.error('  ✗ ' + msg); }
+};
+
+function walk(dir: string, acc: string[] = []): string[] {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) walk(full, acc);
+    else if (e.name.endsWith('.tsx')) acc.push(full);
+  }
+  return acc;
+}
+
+const lineCount = (f: string): number => (readFileSync(f, 'utf8').match(/\n/g) ?? []).length;
+
+// ── ۱) سقف مگاکامپوننت‌های شناخته‌شده (کاهش ⇢ سقف را پایین بیاورید) ──
+const KNOWN_MEGA: Record<string, number> = {
+  'src/app/professor/attendance/ProfessorAttendanceClient.tsx': 1935,
+  // ۲۲۸۳ → ۱۹۱۲ پس از استخراج تب‌های دستی/ایرانداک + ستون‌ها (فاز ۳)
+  'src/app/admin/admissions/AdmissionsClient.tsx': 1912,
+  'src/app/student/enroll/EnrollClient.tsx': 1851,
+  'src/app/admin/workflows/AdminWorkflowsClient.tsx': 1803,
+  'src/app/admin/accounting/AccountingClient.tsx': 1738,
+  'src/app/admin/reports/ReportsClient.tsx': 1678,
+  'src/app/admin/online-exams/[id]/ExamBuilderClient.tsx': 1644,
+  'src/app/admin/regulations/RegulationsClient.tsx': 1444,
+  'src/app/admin/templates/TemplateEngineClient.tsx': 1425,
+  'src/components/FinancialTranscript.tsx': 1400,
+};
+
+// فایل‌هایی که فعلاً از راچت مستثنا هستند (کاربر هم‌زمان ویرایش می‌کند)
+const EXEMPT = new Set<string>([
+  'src/app/admin/students/StudentsManagerClient.tsx',
+]);
+
+const UNLISTED_MAX = 1300;
+
+const tsxFiles = walk(SRC);
+const relOf = (f: string) => path.relative(NEXT, f).split(path.sep).join('/');
+
+for (const [rel, cap] of Object.entries(KNOWN_MEGA)) {
+  const full = path.join(NEXT, rel);
+  let n = -1;
+  try { n = lineCount(full); } catch { /* فایل حذف/جابه‌جا شده */ }
+  ok(n >= 0 && n <= cap,
+    `${rel}: ${n} ≤ سقف ${cap}${n > cap ? ' (رشد ممنوع — تجزیه کنید)' : ''}`);
+}
+
+const unlistedViolations = tsxFiles
+  .map((f) => ({ rel: relOf(f), n: lineCount(f) }))
+  .filter((x) => !(x.rel in KNOWN_MEGA) && !EXEMPT.has(x.rel) && x.n > UNLISTED_MAX);
+ok(unlistedViolations.length === 0,
+  `هیچ فایل ناشناخته‌ای بالای ${UNLISTED_MAX} خط نیست`
+  + (unlistedViolations.length ? ' — متخلف: ' + unlistedViolations.map((x) => `${x.rel}(${x.n})`).join(', ') : ''));
+
+// ── ۲) ماژول‌های استخراج‌شدهٔ AdmissionsClient ≤ ۴۰۰ خط ──
+const EXTRACTED = [
+  'src/app/admin/admissions/types.ts',
+  'src/app/admin/admissions/columns.ts',
+  'src/app/admin/admissions/ManualAdmissionTab.tsx',
+  'src/app/admin/admissions/IrandocTestTab.tsx',
+];
+for (const rel of EXTRACTED) {
+  const full = path.join(NEXT, rel);
+  let n = -1;
+  try { n = (readFileSync(full, 'utf8').match(/\n/g) ?? []).length; } catch { /* missing */ }
+  ok(n >= 0 && n <= 400, `ماژول استخراج‌شده ${rel}: ${n} ≤ ۴۰۰ خط`);
+}
+
+console.log(`\nنتیجه: ${pass} موفق، ${fail} ناموفق`);
+if (fail > 0) process.exit(1);
