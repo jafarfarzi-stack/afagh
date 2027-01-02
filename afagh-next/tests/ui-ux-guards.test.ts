@@ -180,7 +180,9 @@ ok(reportsClient.includes('value="all"') && reportsClient.includes('value="term"
 console.log('\n— تراکم میانبرهای موبایلی استاد/دانشجو —');
 const professorHome = read(path.join(SRC, 'app', 'professor', 'page.tsx'));
 const studentHome = read(path.join(SRC, 'app', 'student', 'page.tsx'));
+const adminHome = read(path.join(SRC, 'app', 'admin', 'page.tsx'));
 const quickTile = read(path.join(SRC, 'components', 'QuickTile.tsx'));
+const authoringStudio = read(path.join(SRC, 'components', 'QuestionAuthoringStudio.tsx'));
 // بازطراحی بازخورد کارتابل (۲۰۲۷-۰۱): کاشی‌های متنی روی زمینهٔ رنگی بدون آیکون؛
 // موبایل ۳ ستون تا عنوان‌های فارسی جا باز کنند و QuickTile مشترک فاصلهٔ یکسان بدهد.
 ok(/grid-cols-3 sm:grid-cols-4 lg:grid-cols-5/.test(professorHome), 'شبکهٔ میانبر استاد در موبایل سه ستونه است (بازطراحی متن‌محور)');
@@ -190,6 +192,15 @@ ok(/hidden print:hidden md:grid gap-6/.test(professorHome), 'فهرست کلاس
 ok(/order-7 lg:order-3/.test(professorHome), 'ویجت کلاس آنلاین در موبایل به انتهای صفحه منتقل شده است');
 ok(/grid-cols-3 sm:grid-cols-4 lg:grid-cols-5/.test(studentHome), 'شبکهٔ میانبر دانشجو در موبایل سه ستونه است (بازطراحی متن‌محور)');
 ok(/QuickTile/.test(studentHome), 'کاشی‌های میانبر دانشجو از QuickTile مشترک استفاده می‌کنند');
+ok(/grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5/.test(adminHome), 'شبکهٔ میانبر ادمین با استاد/دانشجو هم‌استاندارد شده است');
+ok(/min-h-\[56px\] sm:min-h-\[72px\]/.test(quickTile), 'کاشی‌های میانبر حداقل ارتفاع لمسی استاندارد دارند');
+ok(/max-w-full[\s\S]*?truncate/.test(quickTile), 'نشان کاشی (badge) در موبایل سرریز نمی‌کند و truncate دارد');
+
+console.log('\n— موتور طرح سؤال: بهره‌وری مرحلهٔ ۴ —');
+ok(/Ctrl\+Enter/.test(authoringStudio), 'میان‌بر Ctrl+Enter برای افزودن سؤال به فهرست راهنما دارد');
+ok(/addSingle\(\)|addBulk\(\)/.test(authoringStudio), 'میان‌بر صفحه‌کلید به اکشن‌های افزودن متصل است');
+ok(/ویرایش سریع/.test(authoringStudio) && /patchDraft/.test(authoringStudio), 'ویرایش سریع داخل فهرست (صورت سؤال و بارم) وجود دارد');
+ok(/liveErrors/.test(authoringStudio), 'اعتبارسنجی لحظه‌ای فرم طرح سؤال پیاده‌سازی شده است');
 
 console.log('\n— جریان آزمون آنلاین (P0-E1/E2/E3 گزارش UX) —');
 const attemptRunner = read(path.join(SRC, 'app', 'student', 'online-exams', 'attempt', '[attemptId]', 'AttemptRunner.tsx'));

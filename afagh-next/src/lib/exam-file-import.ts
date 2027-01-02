@@ -112,7 +112,7 @@ export function parseExamTextToDrafts(text: string, base: Draft): ParsedExamFile
     const k = line.match(KEY);
     if (k && (k[1] ?? '').trim()) { cur.key = k[1]!.trim(); continue; }
     // گزینه‌های پرانتزدار: «(الف…(ب…(ج…(د…» در یک خط، یا یک گزینه در خط با پرانتز آغازین
-    // ????????? ?????????: ?(????(??(??(??? ?? ?? ??? ?? ?? ????? ??????????
+    // جداکردن گزینه‌ها در یک خط: پرانتز + برچسب گزینه (الف/ب/… یا A/B/…)
     if (line.startsWith('(')) {
       const parens = (line.match(/\(/g) ?? []).length;
       const piece = (raw: string) => raw.match(OPT_PIECE)?.[2]?.trim() || raw.match(OPT)?.[2]?.trim() || '';
@@ -122,7 +122,7 @@ export function parseExamTextToDrafts(text: string, base: Draft): ParsedExamFile
         t = t.replace(/^(?:\*|\u2713|\u2714|\u2705)\s*/, '').replace(/\s*(?:\*|\u2713|\u2714|\u2705)$/, '').trim();
         const idx = cur!.options.length;
         cur!.options.push(t);
-        if (marked && !cur!.key) cur!.key = String(idx + 1); // ?????? ?-????
+        if (marked && !cur!.key) cur!.key = String(idx + 1); // گزینهٔ علامت‌خورده = کلید
       };
       if (parens >= 2) {
         const parts = line.split('(').map(s => s.trim()).filter(Boolean);
@@ -146,7 +146,7 @@ export function parseExamTextToDrafts(text: string, base: Draft): ParsedExamFile
       if (marked && !cur.key) cur.key = String(idx + 1);
       continue;
     }
-    // ????? ????? ??????? ???? ?????? ?????? (??? ????) ...?)
+    // ادامهٔ شکستهٔ آخرین گزینه (خط بعدیِ بدون برچسب) به همان گزینه می‌چسبد
     const op = line.match(OPT_PIECE);
     if (op && cur.options.length < 8) {
       let t = op[2]!.trim();
@@ -157,8 +157,8 @@ export function parseExamTextToDrafts(text: string, base: Draft): ParsedExamFile
       if (marked && !cur.key) cur.key = String(idx + 1);
       continue;
     }
-    // ??? ?????? ???? ?? ????? (??? ?Delete Slide? ??? ?????-?????? ???????)
-    // ?? ???? ????? ???????? ?? ?? ???? ????
+    // نویزهای رایج اسلاید/صفحه (مثل Delete Slide) و خط‌های صرفاً نمادین نادیده گرفته می‌شوند
+    // خطِ خالی پس از سؤال، سؤال قبلی را می‌بندد
     if (cur.options.length) {
       const last = cur.options.length - 1;
       cur.options[last] = `${cur.options[last]} ${line}`.replace(/\s+/g, ' ').trim();

@@ -30,15 +30,15 @@ export default function QuickTile({
     <Link
       prefetch={false}
       href={href}
-      className={`${tint} p-2 sm:p-4 rounded-xl sm:rounded-2xl border shadow-xs hover:shadow-md transition h-full flex flex-col items-center justify-center text-center gap-1`}
+      className={`${tint} p-2 sm:p-4 rounded-xl sm:rounded-2xl border shadow-xs hover:shadow-md transition h-full min-h-[56px] sm:min-h-[72px] flex flex-col items-center justify-center text-center gap-1`}
     >
       <h3 className="font-extrabold text-3xs sm:text-sm leading-tight line-clamp-2">{title}</h3>
       {badge && (
         <span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 text-3xs font-bold ${badgeTint ?? 'bg-white/70 ring-1 ring-inset ring-black/10'}`}
+          className={`inline-flex max-w-full items-center whitespace-nowrap rounded-full px-2 py-0.5 text-3xs font-bold ${badgeTint ?? 'bg-white/70 ring-1 ring-inset ring-black/10'}`}
         >
-          {badgePulse && <span className="ml-1 h-1.5 w-1.5 animate-pulse rounded-full bg-current" aria-hidden="true" />}
-          {badge}
+          {badgePulse && <span className="ml-1 h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-current" aria-hidden="true" />}
+          <span className="truncate">{badge}</span>
         </span>
       )}
       {desc && <p className="hidden sm:block text-2xs leading-4 opacity-80">{desc}</p>}

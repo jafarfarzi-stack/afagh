@@ -307,13 +307,13 @@ export default function QuestionBankClient({
     start(async () => {
       for (const id of ids) { try { await setQuestionStatusAction(id, status); } catch {} }
       clearSelection();
-      setToast(`????? ${ids.length} ???? ????? ???.`);
+      setToast(`وضعیت ${ids.length} سؤال تغییر کرد.`);
       router.refresh();
     });
   };
   const bulkMoveToBank = () => {
     const ids = selectedShownIds();
-    if (!ids.length || !bulkBank) { setToast('???? ???? ?? ?????? ????.'); return; }
+    if (!ids.length || !bulkBank) { setToast('بانک مقصد را انتخاب کنید.'); return; }
     const targetId = Number(bulkBank);
     start(async () => {
       for (const it of shown.filter(x => ids.includes(x.id))) {
@@ -328,23 +328,23 @@ export default function QuestionBankClient({
         } catch {}
       }
       clearSelection();
-      setToast(`${ids.length} ???? ?? ???? ???? ????? ??.`);
+      setToast(`${ids.length} سؤال به بانک مقصد منتقل شد.`);
       router.refresh();
     });
   };
   const bulkAddTag = () => {
     const ids = selectedShownIds();
     const tag = bulkTag.trim();
-    if (!ids.length || !tag) { setToast('????? ?? ???? ????.'); return; }
+    if (!ids.length || !tag) { setToast('برچسب را وارد کنید.'); return; }
     start(async () => {
       for (const it of shown.filter(x => ids.includes(x.id))) {
-        const tags = (it.topicTags || '').split(/[,?]/).map(t=>t.trim()).filter(Boolean);
+        const tags = (it.topicTags || '').split(/[,،]/).map(t=>t.trim()).filter(Boolean);
         if (tags.includes(tag)) continue;
         tags.push(tag);
         try {
           await saveQuestionAction({
             id: it.id, type: it.type as QuestionType, stem: it.stem, courseId: it.courseId, bankId: it.bankId,
-            score: it.score, negativeScore: it.negativeScore, difficulty: it.difficulty, topicTags: tags.join('? '),
+            score: it.score, negativeScore: it.negativeScore, difficulty: it.difficulty, topicTags: tags.join('، '),
             explanation: it.explanation, status: it.status as 'DRAFT'|'APPROVED'|'RETIRED',
             options: (it.options || []).map(o => ({ body: o.body, isCorrect: o.isCorrect, matchKey: o.matchKey })),
             answerKey: it.answerKey as any, mediaJson: (it.mediaJson as any) ?? undefined,
@@ -353,14 +353,14 @@ export default function QuestionBankClient({
       }
       setBulkTag('');
       clearSelection();
-      setToast(`????? ?${tag}? ?? ${ids.length} ???? ????? ??.`);
+      setToast(`برچسب «${tag}» به ${ids.length} سؤال افزوده شد.`);
       router.refresh();
     });
   };
   const bulkDelete = async () => {
     const ids = selectedShownIds();
     if (!ids.length) return;
-    const ok = await askConfirm({ title: `??? ${ids.length} ????`, body: `??? ${ids.length} ???? ??? ???????. ????????? ?? ?? ????? ??????? ??????? ???? ??? ??? ?????.`, confirmText: '???', danger: true });
+    const ok = await askConfirm({ title: `حذف ${ids.length} سؤال`, body: `این ${ids.length} سؤال حذف می‌شوند. سؤال‌هایی که در آزمون استفاده شده‌اند ممکن است حذف نشوند.`, confirmText: 'حذف', danger: true });
     if (!ok) return;
     start(async () => {
       let deleted = 0; let failed = 0;
@@ -368,7 +368,7 @@ export default function QuestionBankClient({
         try { const r = await deleteQuestionAction(id); if (r?.ok) deleted++; else failed++; } catch { failed++; }
       }
       clearSelection();
-      setToast(`??? ??: ${deleted}${failed ? ` | ??????: ${failed}` : ''}`);
+      setToast(`حذف شد: ${deleted}${failed ? ` | ناموفق: ${failed}` : ''}`);
       router.refresh();
     });
   };
@@ -398,7 +398,7 @@ export default function QuestionBankClient({
   const rowFor = (it: typeof items[number]) => (
     <tr key={it.id} className={`border-b border-slate-100 align-top hover:bg-slate-50 ${selectedIds.has(it.id) ? 'bg-sky-50/60' : ''}`}>
       <td className="p-2.5 text-center">
-        <input type="checkbox" checked={selectedIds.has(it.id)} onChange={() => toggleSelect(it.id)} aria-label={`?????? ???? ${it.id}`} className="h-4 w-4 rounded border-slate-300" />
+        <input type="checkbox" checked={selectedIds.has(it.id)} onChange={() => toggleSelect(it.id)} aria-label={`انتخاب سؤال ${it.id}`} className="h-4 w-4 rounded border-slate-300" />
       </td>
       <td className="p-2.5 whitespace-nowrap text-2xs text-slate-600">{TYPE_LABELS[it.type] ?? it.type}</td>
       <td className="max-w-md p-2.5">
@@ -417,7 +417,7 @@ export default function QuestionBankClient({
       <td className="p-2.5 text-2xs text-slate-500">{it.usageCount}</td>
       <td className="p-2.5">
         <div className="flex flex-wrap justify-center gap-2 text-2xs">
-          <button onClick={() => setPreviewId(it.id)} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-slate-700 hover:underline">??????</button>
+          <button onClick={() => setPreviewId(it.id)} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-slate-700 hover:underline">مشاهده</button>
           <button onClick={() => setDraft(draftFrom(it))} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-sky-700 hover:underline">ویرایش</button>
           <button onClick={() => cloneAsNew(it)} title="سؤال تازه با همین نوع/بارم/بانک — فقط صورت سؤال را بنویسید"
             className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-violet-700 hover:underline">مشابه</button>
@@ -727,21 +727,21 @@ export default function QuestionBankClient({
   
       {selectedCount > 0 && (
         <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-sky-200 bg-sky-50/95 p-3 shadow-sm backdrop-blur">
-          <span className="text-xs font-black text-sky-900">{selectedCount} ???? ?????? ???</span>
+          <span className="text-xs font-black text-sky-900">{selectedCount} سؤال انتخاب شده</span>
           <select value={bulkBank} onChange={e => setBulkBank(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-2xs">
-            <option value="">?????? ?? ?????</option>
-            {banks.map(b => <option key={b.id} value={b.id}>{b.name}{b.courseTitle ? ` ? ${b.courseTitle}` : ''}</option>)}
+            <option value="">انتخاب بانک مقصد</option>
+            {banks.map(b => <option key={b.id} value={b.id}>{b.name}{b.courseTitle ? ` · ${b.courseTitle}` : ''}</option>)}
           </select>
-          <button type="button" onClick={bulkMoveToBank} disabled={busy || !bulkBank} className="rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-sky-800 disabled:opacity-50">??????</button>
+          <button type="button" onClick={bulkMoveToBank} disabled={busy || !bulkBank} className="rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-sky-800 disabled:opacity-50">انتقال</button>
           <span className="mx-1 hidden h-5 w-px bg-sky-200 sm:block" />
-          <button type="button" onClick={() => bulkSetStatus('APPROVED')} disabled={busy} className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-emerald-800 disabled:opacity-50">?????</button>
-          <button type="button" onClick={() => bulkSetStatus('RETIRED')} disabled={busy} className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-amber-800 disabled:opacity-50">???????</button>
+          <button type="button" onClick={() => bulkSetStatus('APPROVED')} disabled={busy} className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-emerald-800 disabled:opacity-50">تأیید</button>
+          <button type="button" onClick={() => bulkSetStatus('RETIRED')} disabled={busy} className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-amber-800 disabled:opacity-50">بایگانی</button>
           <span className="mx-1 hidden h-5 w-px bg-sky-200 sm:block" />
-          <input value={bulkTag} onChange={e => setBulkTag(e.target.value)} placeholder="????? ?????" className="w-32 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-2xs" />
-          <button type="button" onClick={bulkAddTag} disabled={busy || !bulkTag.trim()} className="rounded-lg border border-violet-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-violet-800 disabled:opacity-50">?????? ?????</button>
+          <input value={bulkTag} onChange={e => setBulkTag(e.target.value)} placeholder="افزودن برچسب" className="w-32 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-2xs" />
+          <button type="button" onClick={bulkAddTag} disabled={busy || !bulkTag.trim()} className="rounded-lg border border-violet-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-violet-800 disabled:opacity-50">افزودن برچسب</button>
           <span className="mx-1 hidden h-5 w-px bg-sky-200 sm:block" />
-          <button type="button" onClick={bulkDelete} disabled={busy} className="rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-rose-700 disabled:opacity-50">??? ?????</button>
-          <button type="button" onClick={clearSelection} className="mr-auto text-2xs font-bold text-slate-600 hover:underline">??? ??????</button>
+          <button type="button" onClick={bulkDelete} disabled={busy} className="rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-rose-700 disabled:opacity-50">حذف گروهی</button>
+          <button type="button" onClick={clearSelection} className="mr-auto text-2xs font-bold text-slate-600 hover:underline">پاک‌کردن انتخاب</button>
         </div>
       )}
       {viewMode === 'grouped' && (
@@ -789,16 +789,16 @@ export default function QuestionBankClient({
           <thead>
                         <tr className="bg-slate-100 text-slate-600">
               <th scope="col" className="p-2.5 text-center">
-                <input type="checkbox" checked={allShownSelected} onChange={toggleSelectAll} aria-label="?????? ???" className="h-4 w-4 rounded border-slate-300" />
+                <input type="checkbox" checked={allShownSelected} onChange={toggleSelectAll} aria-label="انتخاب همه" className="h-4 w-4 rounded border-slate-300" />
               </th>
-              <th scope="col" className="p-2.5">???</th>
-              <th scope="col" className="p-2.5">???? ????</th>
-              <th scope="col" className="p-2.5">???? / ???</th>
-              <th scope="col" className="p-2.5">????</th>
-              <th scope="col" className="p-2.5">????</th>
-              <th scope="col" className="p-2.5">?????</th>
-              <th scope="col" className="p-2.5">???????</th>
-              <th scope="col" className="p-2.5 text-center">??????</th>
+              <th scope="col" className="p-2.5">نوع</th>
+              <th scope="col" className="p-2.5">صورت سؤال</th>
+              <th scope="col" className="p-2.5">بانک / درس</th>
+              <th scope="col" className="p-2.5">بارم</th>
+              <th scope="col" className="p-2.5">سختی</th>
+              <th scope="col" className="p-2.5">وضعیت</th>
+              <th scope="col" className="p-2.5">دفعات استفاده</th>
+              <th scope="col" className="p-2.5 text-center">عملیات</th>
             </tr>
           </thead>
           <tbody>
@@ -1083,21 +1083,21 @@ export default function QuestionBankClient({
             <div className="h-full w-full max-w-2xl overflow-y-auto bg-white p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
               <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
                 <div>
-                  <p className="text-2xs font-bold text-slate-500">????????? ???? #{it.id}</p>
+                  <p className="text-2xs font-bold text-slate-500">پیش‌نمایش سؤال #{it.id}</p>
                   <h2 className="mt-1 text-base font-black text-slate-900">{TYPE_LABELS[it.type] ?? it.type}</h2>
                 </div>
-                <button type="button" onClick={() => setPreviewId(null)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">????</button>
+                <button type="button" onClick={() => setPreviewId(null)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">بستن</button>
               </div>
               <div className="space-y-4 text-sm">
                 <div>
-                  <p className="mb-1 text-2xs font-bold text-slate-500">???? ????</p>
+                  <p className="mb-1 text-2xs font-bold text-slate-500">صورت سؤال</p>
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <QuestionRichText text={it.stem} media={pMedia} className="text-sm text-slate-900" />
                   </div>
                 </div>
                 {(it.options || []).length > 0 && (
                   <div>
-                    <p className="mb-1 text-2xs font-bold text-slate-500">????????</p>
+                    <p className="mb-1 text-2xs font-bold text-slate-500">گزینه‌ها</p>
                     <div className="space-y-1.5">
                       {(it.options || []).map((o, idx) => {
                         const ok = o.isCorrect || correctLabels.includes(o.label);
@@ -1105,7 +1105,7 @@ export default function QuestionBankClient({
                           <div key={idx} className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${ok ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white'}`}>
                             <span className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-2xs font-black ${ok ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`}>{o.label}</span>
                             <span className="min-w-0 flex-1">{o.body}</span>
-                            {ok && <span className="text-2xs font-bold text-emerald-700">???? ????</span>}
+                            {ok && <span className="text-2xs font-bold text-emerald-700">پاسخ صحیح</span>}
                           </div>
                         );
                       })}
@@ -1113,26 +1113,26 @@ export default function QuestionBankClient({
                   </div>
                 )}
                 {correctLabels.length > 0 && (it.options || []).length === 0 && (
-                  <div><p className="text-2xs font-bold text-slate-500">????/????</p><p className="mt-1 font-bold text-emerald-700">{correctLabels.join('? ')}</p></div>
+                  <div><p className="text-2xs font-bold text-slate-500">پاسخ/کلید</p><p className="mt-1 font-bold text-emerald-700">{correctLabels.join('، ')}</p></div>
                 )}
                 {it.explanation && (
                   <div>
-                    <p className="mb-1 text-2xs font-bold text-slate-500">????????/?????</p>
+                    <p className="mb-1 text-2xs font-bold text-slate-500">پاسخنامه/توضیح</p>
                     <div className="rounded-xl border border-slate-200 bg-white p-3 text-slate-700 whitespace-pre-wrap">{it.explanation}</div>
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-2xs sm:grid-cols-3">
-                  <div><span className="text-slate-500">????: </span><span className="font-bold text-slate-800">{bankTitle(it.bankId)}</span></div>
-                  <div><span className="text-slate-500">???: </span><span className="font-bold text-slate-800">{courseTitle(it.courseId)}</span></div>
-                  <div><span className="text-slate-500">????: </span><span className="font-bold text-slate-800">{it.score}</span></div>
-                  <div><span className="text-slate-500">????: </span><span className="font-bold text-slate-800">{it.difficulty ?? '?'}</span></div>
-                  <div><span className="text-slate-500">?????: </span><span className="font-bold text-slate-800">{STATUS_LABELS[it.status] ?? it.status}</span></div>
-                  <div><span className="text-slate-500">????? ???????: </span><span className="font-bold text-slate-800">{it.usageCount}</span></div>
-                  <div className="sm:col-span-3"><span className="text-slate-500">?????: </span><span className="font-bold text-slate-800">{it.topicTags || '?'}</span></div>
+                  <div><span className="text-slate-500">بانک: </span><span className="font-bold text-slate-800">{bankTitle(it.bankId)}</span></div>
+                  <div><span className="text-slate-500">درس: </span><span className="font-bold text-slate-800">{courseTitle(it.courseId)}</span></div>
+                  <div><span className="text-slate-500">بارم: </span><span className="font-bold text-slate-800">{it.score}</span></div>
+                  <div><span className="text-slate-500">سختی: </span><span className="font-bold text-slate-800">{it.difficulty ?? '—'}</span></div>
+                  <div><span className="text-slate-500">وضعیت: </span><span className="font-bold text-slate-800">{STATUS_LABELS[it.status] ?? it.status}</span></div>
+                  <div><span className="text-slate-500">دفعات استفاده: </span><span className="font-bold text-slate-800">{it.usageCount}</span></div>
+                  <div className="sm:col-span-3"><span className="text-slate-500">برچسب: </span><span className="font-bold text-slate-800">{it.topicTags || '—'}</span></div>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <button type="button" onClick={() => { setDraft(draftFrom(it)); setPreviewId(null); }} className="btn-primary !px-3 !py-2 !text-xs">?????? ??? ????</button>
-                  <button type="button" onClick={() => { cloneAsNew(it); setPreviewId(null); }} className="rounded-lg border border-violet-300 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800">?????</button>
+                  <button type="button" onClick={() => { setDraft(draftFrom(it)); setPreviewId(null); }} className="btn-primary !px-3 !py-2 !text-xs">ویرایش این سؤال</button>
+                  <button type="button" onClick={() => { cloneAsNew(it); setPreviewId(null); }} className="rounded-lg border border-violet-300 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800">تکثیر</button>
                 </div>
               </div>
             </div>

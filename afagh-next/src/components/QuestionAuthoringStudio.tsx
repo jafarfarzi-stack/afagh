@@ -5,7 +5,7 @@
  * اما بومی آفاق: ساخت تک‌به‌تک یا چسباندن متن انبوه، فهرست زندهٔ قابل ویرایش،
  * و ثبت مستقیم در بانک سؤال از همان مسیر امن واردسازی (بدون تبدیل دستی فایل).
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AUTHORING_TYPES as TYPES, DELIMITERS, TYPE_BY_VALUE, emptyDraft, parseBulkLine,
   validateDraft, buildDraftsXlsx, type Delimiter, type Draft,
@@ -50,6 +50,7 @@ export default function QuestionAuthoringStudio({
   const [form, setForm] = useState<Draft>(emptyDraft());
   const [optionCount, setOptionCount] = useState(4);
   const [editing, setEditing] = useState<string | null>(null);
+  const [quickEditId, setQuickEditId] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<string[]>([]);
   const [bulkText, setBulkText] = useState('');
   const [delimiter, setDelimiter] = useState<Delimiter>('auto');
@@ -67,6 +68,15 @@ export default function QuestionAuthoringStudio({
     for (const d of drafts) byType.set(d.type, (byType.get(d.type) ?? 0) + 1);
     return { total: drafts.length, byType };
   }, [drafts]);
+
+  // اعتبارسنجی لحظه‌ای: پس از تلاش اول، خطاهای جدید همان لحظه نمایش داده می‌شوند
+  const liveErrors = useMemo(() => {
+    if (!form.stem.trim() && !form.options.some(o => o.trim())) return [];
+    const probe: Draft = (form.type === 'MCQ_SINGLE' || form.type === 'MCQ_MULTI')
+      ? { ...form, options: form.options.slice(0, optionCount) }
+      : form;
+    return validateDraft(probe);
+  }, [form, optionCount]);
 
   const setField = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setForm(f => ({ ...f, [key]: value }));
@@ -134,13 +144,13 @@ export default function QuestionAuthoringStudio({
     setPendingDrafts(null);
     try {
       if (f.type.startsWith('image/')) {
-        // ????? = ?? ???? ??????: ????? ?????? ? ?? ???????? ?????? ??????? ???????
+        // تصویر: یک سؤال با پیوست تصویر ساخته و به فهرست اضافه می‌شود
         const fd = new FormData();
         fd.set('file', f);
         const res = await fetch('/api/admin/question-bank/media', { method: 'POST', body: fd });
         const data = await res.json();
         if (!res.ok) {
-          setFileNote({ kind: 'err', text: data.error ?? '????? ????? ?????? ???.' });
+          setFileNote({ kind: 'err', text: data.error ?? 'بارگذاری تصویر ناموفق بود.' });
           return;
         }
         const key = String(data.key ?? '');
@@ -148,10 +158,10 @@ export default function QuestionAuthoringStudio({
           ...baseDraft(),
           id: `${Date.now()}-${Math.random().toString(36).slice(2,8)}`,
           type: 'SHORT_ANSWER',
-          stem: '???? ????? ????? ?? ??????? (???? ???? ?? ?????).',
+          stem: 'تصویر صفحهٔ آزمون (متن را بعداً بنویسید).',
           media: key,
         }]);
-        setFileNote({ kind: 'ok', text: `????? ?${f.name}? ????? ??? ?? ???????? ????? ?? ? ????/???? ?? ??????? ????.` });
+        setFileNote({ kind: 'ok', text: `تصویر «${f.name}» بارگذاری و به‌عنوان سؤال تصویری به فهرست اضافه شد.` });
         return;
       }
 
@@ -159,22 +169,22 @@ export default function QuestionAuthoringStudio({
       if (isPdf) {
         const text = await extractPdfText(f);
         if (!looksLikeReadableText(text)) {
-          setFileNote({ kind: 'err', text: '???? ???????????? ?? ??? PDF ???? ??? (???????? ???????? ???). ??????? ?? ??????? ????? ????? ?? ??????? ?? ?? ???? ???? ?????? ????????.' });
+          setFileNote({ kind: 'err', text: 'متن قابل‌خواندن از این PDF به دست نیامد (اسکن‌شده است؟). صفحات را به‌صورت تصویر بارگذاری کنید یا PDF متنی بدهید.' });
           return;
         }
         const { drafts, warnings } = parseExamTextToDrafts(text, baseDraft());
         if (!drafts.length) {
-          setFileNote({ kind: 'err', text: warnings.join(' ') || '??? ????? ?? ??? PDF ??????? ???.' });
+          setFileNote({ kind: 'err', text: warnings.join(' ') || 'سؤالی از این PDF استخراج نشد.' });
           return;
         }
         setPendingDrafts(drafts);
-        setFileNote({ kind: 'ok', text: `${drafts.length} ???? ?? PDF ?????? ?? ? ????????? ??? ?? ????? ???? ? ??? ??????? ?? ?????? ?? ?????.${warnings.length ? ` ${warnings.join(' ')}` : ''}` });
+        setFileNote({ kind: 'ok', text: `${drafts.length} سؤال از PDF خوانده شد و در انتظار بازبینی شما در زیر است.${warnings.length ? ` ${warnings.join(' ')}` : ''}` });
         return;
       }
 
-      setFileNote({ kind: 'err', text: '??? PDF ?? ????? (JPG/PNG/WebP) ???????? ??????.' });
+      setFileNote({ kind: 'err', text: 'فقط PDF یا تصویر (JPG/PNG/WebP) پذیرفته می‌شود.' });
     } catch (e) {
-      setFileNote({ kind: 'err', text: e instanceof Error ? `??? ?? ?????? ????: ${e.message}` : '??? ?? ?????? ????.' });
+      setFileNote({ kind: 'err', text: e instanceof Error ? `خطا در خواندن فایل: ${e.message}` : 'خواندن فایل ناموفق بود.' });
     } finally {
       setFileBusy(false);
     }
@@ -188,7 +198,8 @@ export default function QuestionAuthoringStudio({
       : form;
     if (editing) setDrafts(ds => ds.map(d => d.id === editing ? { ...ready, id: editing } : d));
     else setDrafts(ds => [...ds, ready]);
-    setForm(emptyDraft(form.type));
+    // پیش‌فرض‌های پرکاربرد (بارم/سختی/برچسب/درس/وضعیت) برای سؤال بعدی حفظ شوند
+    setForm({ ...emptyDraft(form.type), score: form.score, negativeScore: form.negativeScore, difficulty: form.difficulty, tags: form.tags, explanation: '', course: form.course, courseGroup: form.courseGroup, status: form.status });
     setEditing(null);
     setFormErrors([]);
     setPreview(null);
@@ -214,6 +225,19 @@ export default function QuestionAuthoringStudio({
       setToast(`${added.length} سؤال به فهرست اضافه شد.`);
     }
   };
+
+  // میان‌بر: Ctrl/Cmd+Enter = افزودن به فهرست
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        if (mode === 'single') addSingle();
+        else if (mode === 'bulk') addBulk();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode, form, optionCount, editing, bulkText, delimiter]);
 
   const saveInstructions = async () => {
     if (!onSaveInstructions) return { ok: true };
@@ -272,9 +296,14 @@ export default function QuestionAuthoringStudio({
       ? Math.min(MAX_AUTHORING_OPTIONS, Math.max(2, d.options.filter(x => x.trim()).length || 4))
       : 4);
     setEditing(d.id);
+    setQuickEditId(null);
     setMode('single');
     setFormErrors([]);
   };
+
+  /** ویرایش سریع داخل فهرست: فقط صورت سؤال و بارم، بدون باز کردن فرم کامل */
+  const patchDraft = (id: string, patch: Partial<Draft>) =>
+    setDrafts(ds => ds.map(d => (d.id === id ? { ...d, ...patch } : d)));
 
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/50 p-3" dir="rtl">
@@ -365,11 +394,11 @@ export default function QuestionAuthoringStudio({
                   <div className="mt-2 flex flex-wrap gap-3">
                     {mediaKeys.map(key => (
                       <div key={key} className="relative rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-                        <a href={examFileUrl(key)} target="_blank" rel="noreferrer" title="??? ??? ?? ??????? ????">
-                          <img src={examFileUrl(key)} alt="????? ?????? ????" className="h-28 w-auto max-w-[220px] rounded-lg object-contain" />
+                        <a href={examFileUrl(key)} target="_blank" rel="noreferrer" title="برای بزرگ‌نمایی روی تصویر کلیک کنید">
+                          <img src={examFileUrl(key)} alt="تصویر پیوست سؤال" className="h-28 w-auto max-w-[220px] rounded-lg object-contain" />
                         </a>
-                        <button type="button" onClick={() => removeMedia(key)} aria-label="??? ?????"
-                          className="absolute -top-2 -left-2 rounded-full bg-rose-600 px-1.5 text-2xs font-bold text-white">?</button>
+                        <button type="button" onClick={() => removeMedia(key)} aria-label="حذف تصویر"
+                          className="absolute -top-2 -left-2 rounded-full bg-rose-600 px-1.5 text-2xs font-bold text-white">×</button>
                       </div>
                     ))}
                   </div>
@@ -464,9 +493,9 @@ export default function QuestionAuthoringStudio({
                   className={inputCls} placeholder="جغرافیا, فصل ۱" /></label>
               </div>
             </div>
-            {formErrors.length > 0 && (
+            {formErrors.length > 0 && liveErrors.length > 0 && (
               <div className="mt-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-2xs text-rose-800">
-                {formErrors.map((e, i) => <div key={i}>• {e}</div>)}
+                {liveErrors.map((e, i) => <div key={i}>• {e}</div>)}
               </div>
             )}
             <div className="mt-3 flex gap-2">
@@ -474,6 +503,7 @@ export default function QuestionAuthoringStudio({
                 className="rounded-lg bg-emerald-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-800">
                 {editing ? 'ذخیرهٔ تغییرات' : '+ افزودن به فهرست'}
               </button>
+              <span className="self-center text-2xs text-slate-400">میان‌بر: Ctrl+Enter</span>
               {editing && <button type="button" onClick={() => { setEditing(null); setForm(emptyDraft(form.type)); }}
                 className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600">انصراف از ویرایش</button>}
             </div>
@@ -499,6 +529,7 @@ export default function QuestionAuthoringStudio({
               className="mt-2 rounded-lg bg-emerald-700 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-800">
               + افزودن خط‌های سالم به فهرست
             </button>
+            <span className="ml-2 text-2xs text-slate-400">میان‌بر: Ctrl+Enter</span>
           </div>
         )}
 
@@ -529,34 +560,34 @@ export default function QuestionAuthoringStudio({
             {pendingDrafts && pendingDrafts.length > 0 && (
               <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-amber-900">????????? ({pendingDrafts.length} ????) ? ??? ?? ?????? ????? ????</p>
+                  <p className="text-xs font-bold text-amber-900">پیش‌نمایش ({pendingDrafts.length} سؤال) — پیش از افزودن بازبینی کنید</p>
                   <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => { setDrafts(ds => [...ds, ...pendingDrafts]); setPendingDrafts(null); setFileNote({ kind: 'ok', text: `${pendingDrafts.length} ???? ?? ????? ????? ??.` }); }}
-                      className="btn-primary !px-3 !py-1.5 !text-2xs">?????? ??? ?? ?????</button>
-                    <button type="button" onClick={() => setPendingDrafts(null)}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-2xs font-bold text-slate-700 hover:bg-slate-50">??????</button>
+                    <button type="button" onClick={() => { setDrafts(ds => [...ds, ...pendingDrafts]); setPendingDrafts(null); setFileNote({ kind: 'ok', text: `${pendingDrafts.length} سؤال به فهرست اضافه شد.` }); }}
+                      className="btn-primary !px-3 !py-1.5 !text-2xs">افزودن همه به فهرست</button>
+                    <button type="button" onClick={() => setPendingDrafts(null)} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-2xs font-bold text-slate-700 hover:bg-slate-50">انصراف</button>
                   </div>
                 </div>
                 <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-amber-100 bg-white">
                   <table className="w-full text-right text-2xs">
+                    <caption className="sr-only">پیش‌نمایش سؤال‌های استخراج‌شده از فایل</caption>
                     <thead className="sticky top-0 bg-amber-100/80 text-amber-900">
-                      <tr><th className="p-2">#</th><th className="p-2">???</th><th className="p-2">???? ????</th><th className="p-2">????????</th><th className="p-2">????</th><th className="p-2"></th></tr>
+                      <tr><th scope="col" className="p-2">#</th><th scope="col" className="p-2">نوع</th><th scope="col" className="p-2">صورت سؤال</th><th scope="col" className="p-2">گزینه‌ها</th><th scope="col" className="p-2">کلید</th><th scope="col" className="p-2"></th></tr>
                     </thead>
                     <tbody>
                       {pendingDrafts.map((d, i) => (
                         <tr key={d.id} className="border-t border-amber-100 align-top">
                           <td className="p-2 text-slate-500">{i + 1}</td>
-                          <td className="p-2 whitespace-nowrap">{d.type === 'MCQ_SINGLE' ? '???????????' : d.type === 'MCQ_MULTI' ? '???????????' : '??????'}</td>
+                          <td className="p-2 whitespace-nowrap">{d.type === 'MCQ_SINGLE' ? 'تک‌گزینه‌ای' : d.type === 'MCQ_MULTI' ? 'چندگزینه‌ای' : 'دیگر'}</td>
                           <td className="p-2 min-w-[220px]">{d.stem.slice(0, 140)}{d.stem.length > 140 ? '?' : ''}</td>
-                          <td className="p-2 text-slate-600">{d.options.filter(Boolean).length ? d.options.filter(Boolean).slice(0,4).map((o,ix)=>`${'????'[ix]||ix+1}) ${o.slice(0,25)}`).join(' / ') : '?'}</td>
-                          <td className="p-2 whitespace-nowrap font-bold text-emerald-700">{d.correct || (d.answer ? '???? ?????' : '?')}</td>
-                          <td className="p-2"><button type="button" onClick={() => setPendingDrafts(ps => (ps||[]).filter(x => x.id !== d.id))} className="font-bold text-rose-700 hover:underline">???</button></td>
+                          <td className="p-2 text-slate-600">{d.options.filter(Boolean).length ? d.options.filter(Boolean).slice(0,4).map((o,ix)=>`${['الف','ب','ج','د'][ix]||ix+1}) ${o.slice(0,25)}`).join(' / ') : '—'}</td>
+                          <td className="p-2 whitespace-nowrap font-bold text-emerald-700">{d.correct || (d.answer ? 'پاسخ آزاد' : '—')}</td>
+                          <td className="p-2"><button type="button" onClick={() => setPendingDrafts(ps => (ps||[]).filter(x => x.id !== d.id))} className="font-bold text-rose-700 hover:underline">حذف</button></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <p className="mt-2 text-2xs text-amber-800">???????? ???? ?????? ??? ?? ?????? ?? ???? ??????????? ????????? ????????? (*) ???????? ???? ????? ???? ???????.</p>
+                <p className="mt-2 text-2xs text-amber-800">گزینه‌هایی که با ستاره (*) یا تیک مشخص شده‌اند به‌عنوان کلید پاسخ شناسایی شده‌اند. پیش از افزودن، همه را بازبینی کنید.</p>
               </div>
             )}
             <ul className="mt-2 list-inside list-disc space-y-1 text-2xs leading-5 text-slate-600">
@@ -586,18 +617,47 @@ export default function QuestionAuthoringStudio({
                 </tr>
               </thead>
               <tbody>
-                {drafts.map((d, i) => (
-                  <tr key={d.id} className="border-b border-slate-100">
+                {drafts.map((d, i) => {
+                  const quick = quickEditId === d.id;
+                  return (
+                  <tr key={d.id} className={`border-b border-slate-100 align-top ${quick ? 'bg-sky-50/50' : ''}`}>
                     <th scope="row" className="p-2 font-normal text-slate-500">{i + 1}</th>
                     <td className="p-2">{TYPE_BY_VALUE.get(d.type)?.label ?? d.type}</td>
-                    <td className="max-w-md truncate p-2">{d.stem}</td>
-                    <td className="p-2">{d.score}</td>
+                    <td className="max-w-md p-2">
+                      {quick ? (
+                        <textarea
+                          rows={3}
+                          value={d.stem}
+                          onChange={e => patchDraft(d.id, { stem: e.target.value })}
+                          className="w-full rounded-lg border border-sky-300 bg-white px-2 py-1.5 text-xs leading-6 text-slate-900 focus:border-sky-600 focus:outline-none"
+                          aria-label={`ویرایش سریع صورت سؤال ${i + 1}`}
+                        />
+                      ) : (
+                        <div className="line-clamp-2">{d.stem}</div>
+                      )}
+                    </td>
+                    <td className="p-2">
+                      {quick ? (
+                        <input
+                          type="number" min="0" step="0.25" value={d.score}
+                          onChange={e => patchDraft(d.id, { score: Number(e.target.value) })}
+                          className="w-20 rounded-lg border border-sky-300 px-2 py-1 text-xs"
+                          aria-label={`ویرایش سریع بارم سؤال ${i + 1}`}
+                        />
+                      ) : d.score}
+                    </td>
                     <td className="p-2 whitespace-nowrap">
-                      <button type="button" onClick={() => startEdit(d)} className="ml-2 font-bold text-sky-700 hover:underline">ویرایش</button>
+                      <button type="button" onClick={() => setQuickEditId(quick ? null : d.id)}
+                        className="ml-2 font-bold text-slate-700 hover:underline"
+                        aria-pressed={quick}>
+                        {quick ? 'پایان سریع' : 'ویرایش سریع'}
+                      </button>
+                      <button type="button" onClick={() => { setQuickEditId(null); startEdit(d); }} className="ml-2 font-bold text-sky-700 hover:underline">ویرایش کامل</button>
                       <button type="button" onClick={() => setDrafts(ds => ds.filter(x => x.id !== d.id))} className="font-bold text-rose-700 hover:underline">حذف</button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
                 {!drafts.length && <tr><td colSpan={5} className="p-4 text-center text-slate-400">از فرم بالا یا متن انبوه سؤال اضافه کنید.</td></tr>}
               </tbody>
             </table>

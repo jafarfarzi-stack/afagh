@@ -9,7 +9,7 @@
  * چون در PDFهای فارسی ترتیب stream همان ترتیب منطقی کلمات است.
  */
 export async function extractPdfText(file: File): Promise<string> {
-  // legacy build: ???????? ?? ???? ??????/Turbopack? ???? worker ?? hang ????.
+  // buildِ legacy: سازگاری بیشتر با محیط سرور/Turbopack؛ worker دستی جلوی hang را می‌گیرد.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
 
   const data = new Uint8Array(await file.arrayBuffer());
@@ -28,14 +28,14 @@ export async function extractPdfText(file: File): Promise<string> {
         if (item.hasEOL) { out.push(line.trim()); line = ''; }
       }
       if (line.trim()) out.push(line.trim());
-      out.push(''); // ??? ????: ???? ?????? ?????? ??? ?? ???? ???
+      out.push(''); // جداکنندهٔ صفحه: سؤالِ دوصفحه‌ای نباید در هم ادغام شود
       page.cleanup();
     }
     if (doc.numPages > maxPages) out.push('', `<!-- truncated after ${maxPages} pages -->`);
-    // ??????? + ?????????? ????? ????/??????? ???????? ????
+    // سقف صفحات برای جلوگیری از گیرکردن روی PDFهای حجیم/مشکوک
     return normalizeExtractedText(out.join('\n'));
   } finally {
-    await doc.destroy().catch(() => { /* ?????? */ });
+    await doc.destroy().catch(() => { /* رهاسازی سند */ });
   }
 }
 

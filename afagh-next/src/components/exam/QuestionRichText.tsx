@@ -10,7 +10,7 @@
 import { Fragment, type ReactNode } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
-import '@/lib/katex-mhchem.js'; // ????? ????: \ce{...}
+import '@/lib/katex-mhchem.js'; // پشتیبانی شیمی: \ce{...}
 import { examFileUrl } from '@/lib/exam-file-url';
 
 export interface QuestionMedia {
@@ -71,13 +71,13 @@ export function QuestionRichText({
         <div className={`flex flex-wrap gap-3 ${media.length === 1 ? '' : ''}`}>
           {media.map(m => (
             <a key={m.key} href={examFileUrl(m.key)} target="_blank" rel="noreferrer"
-              className="group relative block overflow-hidden rounded-xl border border-slate-200 bg-white" title="??? ??? ????? ?? ??????? ????">
-              <img src={examFileUrl(m.key)} alt={m.name ?? '????? ????'}
+              className="group relative block overflow-hidden rounded-xl border border-slate-200 bg-white" title="برای بزرگ‌نمایی روی تصویر کلیک کنید">
+              <img src={examFileUrl(m.key)} alt={m.name ?? 'تصویر سؤال'}
                 loading="lazy"
                 className={media.length === 1
                   ? 'max-h-[70vh] w-auto max-w-full object-contain'
                   : 'max-h-72 max-w-full object-contain'} />
-              <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white opacity-0 transition-opacity group-hover:opacity-100">??????????</span>
+              <span className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-black/55 px-2 py-0.5 text-2xs font-bold text-white opacity-0 transition-opacity group-hover:opacity-100">بزرگ‌نمایی</span>
             </a>
           ))}
         </div>
