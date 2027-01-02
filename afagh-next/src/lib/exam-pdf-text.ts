@@ -9,15 +9,16 @@
  * چون در PDFهای فارسی ترتیب stream همان ترتیب منطقی کلمات است.
  */
 export async function extractPdfText(file: File): Promise<string> {
+  // legacy build: ???????? ?? ???? ??????/Turbopack? ???? worker ?? hang ????.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  // فایل worker باید به‌صورت یک asset بسته‌بندی شود؛ الگوی استاندارد webpack/turbopack
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
   const data = new Uint8Array(await file.arrayBuffer());
-  const doc = await pdfjs.getDocument({ data, isEvalSupported: false, useSystemFonts: true }).promise;
+  const task = (pdfjs as any).getDocument({ data, isEvalSupported: false, useSystemFonts: true, disableWorker: true });
+  const doc = await task.promise;
   try {
+    const maxPages = Math.min(doc.numPages, 40);
     const out: string[] = [];
-    for (let p = 1; p <= doc.numPages; p++) {
+    for (let p = 1; p <= maxPages; p++) {
       const page = await doc.getPage(p);
       const content = await page.getTextContent();
       let line = '';
@@ -27,13 +28,14 @@ export async function extractPdfText(file: File): Promise<string> {
         if (item.hasEOL) { out.push(line.trim()); line = ''; }
       }
       if (line.trim()) out.push(line.trim());
-      out.push(''); // مرز صفحه تا سؤالِ آخرِ صفحه با صفحهٔ بعد قاطی نشود
+      out.push(''); // ??? ????: ???? ?????? ?????? ??? ?? ???? ???
       page.cleanup();
     }
-    // حروف ارائه‌شده + ترتیب بصریِ معکوسِ برخی مولدکننده‌های فارسی اصلاح می‌شود
+    if (doc.numPages > maxPages) out.push('', `<!-- truncated after ${maxPages} pages -->`);
+    // ??????? + ?????????? ????? ????/??????? ???????? ????
     return normalizeExtractedText(out.join('\n'));
   } finally {
-    await doc.destroy().catch(() => { /* بی‌اثر */ });
+    await doc.destroy().catch(() => { /* ?????? */ });
   }
 }
 
