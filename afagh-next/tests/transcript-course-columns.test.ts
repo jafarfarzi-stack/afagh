@@ -28,7 +28,7 @@ const ok = (c: boolean, m: string): void => {
   else { fail++; console.error('  ✗', m); }
 };
 
-const A = rd('src/components/FinancialTranscript.tsx');
+const A = rd('src/components/FinancialTranscript.tsx') + '\n' + rd('src/components/transcript-shared.tsx');
 const B = rd('src/components/FinancialTranscriptFlat.tsx');
 const CSS = rd('src/app/globals.css');
 const TC = rd('src/lib/transcript-courses.ts');

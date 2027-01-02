@@ -58,7 +58,8 @@ const KNOWN_MEGA: Record<string, number> = {
   'src/app/admin/regulations/RegulationsClient.tsx': 1200,
   // ۱۴۲۵ → ۱۱۳۹ پس از استخراج قالب‌های پیش‌فرض و تایپ‌ها به template-data.ts (فاز ۳)
   'src/app/admin/templates/TemplateEngineClient.tsx': 1139,
-  'src/components/FinancialTranscript.tsx': 1400,
+  // ۱۴۰۰ → ۱۰۲۱ پس از استخراج بلوک‌های پایانی و helperهای مشترک (فاز ۳)
+  'src/components/FinancialTranscript.tsx': 1021,
 };
 
 // فایل‌هایی که فعلاً از راچت مستثنا هستند (کاربر هم‌زمان ویرایش می‌کند)
@@ -104,6 +105,8 @@ const EXTRACTED = [
   'src/app/admin/online-exams/[id]/ExamBulkImportModal.tsx',
   'src/app/admin/regulations/RegulationSimulator.tsx',
   'src/app/admin/templates/template-data.ts',
+  'src/components/transcript-shared.tsx',
+  'src/components/TranscriptCompactSections.tsx',
 ];
 for (const rel of EXTRACTED) {
   const full = path.join(NEXT, rel);
