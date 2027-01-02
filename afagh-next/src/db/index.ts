@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { Pool } from 'pg';
 import { observePoolErrors } from './pool-errors';
+import { observePoolQueries } from './pool-observe';
 import { createLogger } from '@/lib/logger';
 import { assertProdSecrets } from '@/lib/secret-guard';
 import * as schema from './schema';
@@ -49,6 +50,7 @@ export const pool = globalForDb.pool ?? new Pool({
 if (process.env.NODE_ENV !== 'production') globalForDb.pool = pool;
 
 observePoolErrors(pool);
+observePoolQueries(pool, { poolName: 'owner' });
 export const db = drizzle(pool, { schema });
 export { schema };
 
@@ -99,6 +101,7 @@ export const appPool = globalForDb.appPool ?? new Pool({
 if (process.env.NODE_ENV !== 'production') globalForDb.appPool = appPool;
 
 observePoolErrors(appPool);
+observePoolQueries(appPool, { poolName: 'rls' });
 export const appDb = drizzle(appPool, { schema });
 
 type RlsTx = Parameters<Parameters<typeof appDb.transaction>[0]>[0];

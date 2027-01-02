@@ -255,3 +255,46 @@ docker compose logs --tail=50 scheduler | grep '\[scheduler\]'
 | `REDIS_URL` | اتصال Redis (فعال‌سازی بررسی `checks.redis`) | — |
 | `S3_ENDPOINT` / `S3_BUCKET` | اتصال Object Storage (فعال‌سازی `checks.minio`) | — |
 | `AFAGH_VERSION` / `APP_VERSION` | رشتهٔ نسخه در `/api/health` | `npm_package_version` یا `dev` |
+| `METRICS_TOKEN` | توکن Bearer برای `GET /api/metrics` (در production الزامی؛ بدون آن endpoint بسته است) | — |
+| `AFAGH_SLOW_QUERY_MS` | آستانهٔ لاگ `db_slow_query` و شمارندهٔ کند | `500` |
+
+---
+
+## ۱۰) متریک‌های Prometheus و پایش کوئری کند (اقدام ۷ موج ۲)
+
+### ۱۰.۱ نقطهٔ `GET /api/metrics`
+
+- خروجی متن exposition نسخهٔ `0.0.4` با `Content-Type: text/plain; version=0.0.4; charset=utf-8`.
+- **دسترسی fail-closed:** اگر `METRICS_TOKEN` تنظیم باشد فقط `Authorization: Bearer <token>`؛ اگر تنظیم نباشد در production پاسخ `404` (بسته) و در توسعه باز است.
+- بدون وابستگی خارجی (رجیستری سبک درون‌فرآیندی در `src/lib/metrics.ts`).
+
+متریک‌های موجود:
+
+| متریک | نوع | برچسب‌ها | معنا |
+|---|---|---|---|
+| `afagh_http_requests_total` | counter | `method`, `route`, `status` | شمارش درخواست‌های HTTP (برچسب `route` الگوی مسیر است نه مسیر خام) |
+| `afagh_http_request_duration_seconds` | histogram | `method`, `route` | مدت پاسخ‌دهی درخواست‌ها |
+| `afagh_db_queries_total` | counter | `pool`, `ok` | شمارش کوئری‌های پایگاه‌داده (`pool`: `owner` یا `rls`) |
+| `afagh_db_query_duration_seconds` | histogram | `pool` | مدت اجرای کوئری‌ها |
+| `afagh_db_slow_queries_total` | counter | `pool` | کوئری‌های کند (بیش از `AFAGH_SLOW_QUERY_MS`) |
+
+نمونهٔ scrape:
+
+```yaml
+scrape_configs:
+  - job_name: afagh
+    metrics_path: /api/metrics
+    scheme: https
+    authorization:
+      type: Bearer
+      credentials: <METRICS_TOKEN>
+    static_configs:
+      - targets: ['afagh.example.ac.ir']
+```
+
+### ۱۰.۲ لاگ کوئری کند
+
+- `src/db/pool-observe.ts` هر دو استخر (`owner` و `rls`) را می‌پوشاند؛ هر `client.query` (سبک promise یا callback) زمان‌سنجی می‌شود.
+- کوئری با مدت ≥ آستانه: خط `db_slow_query` با فیلدهای `pool`، `ms`، `ok` و `sql` (متن نرمال‌شدهٔ بریده تا ۳۰۰ کاراکتر) در سطح `warn`.
+- **پارامترها/مقادیر هرگز لاگ نمی‌شوند** (ممکن است کد ملی یا دادهٔ شخصی باشند) — فقط متن کوئری با جای‌نگهدار `$1`.
+- برای هشدار روی کوئری کند: در سیستم لاگ روی `msg:"db_slow_query"` یا متریک `afagh_db_slow_queries_total` آستانه بگذارید (مثلاً > ۱۰ در دقیقه).
