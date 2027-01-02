@@ -180,13 +180,16 @@ ok(reportsClient.includes('value="all"') && reportsClient.includes('value="term"
 console.log('\n— تراکم میانبرهای موبایلی استاد/دانشجو —');
 const professorHome = read(path.join(SRC, 'app', 'professor', 'page.tsx'));
 const studentHome = read(path.join(SRC, 'app', 'student', 'page.tsx'));
-ok(/grid-cols-4 sm:grid-cols-4 lg:grid-cols-5/.test(professorHome), 'شبکهٔ میانبر استاد در موبایل چهار ستونه است');
-ok(/p-2\.5 sm:p-4/.test(professorHome), 'کارتهای میانبر استاد در موبایل فشردهاند');
+const quickTile = read(path.join(SRC, 'components', 'QuickTile.tsx'));
+// بازطراحی بازخورد کارتابل (۲۰۲۷-۰۱): کاشی‌های متنی روی زمینهٔ رنگی بدون آیکون؛
+// موبایل ۳ ستون تا عنوان‌های فارسی جا باز کنند و QuickTile مشترک فاصلهٔ یکسان بدهد.
+ok(/grid-cols-3 sm:grid-cols-4 lg:grid-cols-5/.test(professorHome), 'شبکهٔ میانبر استاد در موبایل سه ستونه است (بازطراحی متن‌محور)');
+ok(/p-2 sm:p-4/.test(quickTile), 'کاشی‌های میانبر از QuickTile مشترک با فاصلهٔ متناسب استفاده می‌کنند');
 ok(/order-1 hidden sm:block/.test(professorHome), 'سربرگ میزکار استاد در موبایل پنهان است و از تبلت به بالا اولین بلوک صفحه است');
 ok(/hidden print:hidden md:grid gap-6/.test(professorHome), 'فهرست کلاسها و قرارداد در موبایل پنهاناند و از میانبرها قابل دسترساند');
 ok(/order-7 lg:order-3/.test(professorHome), 'ویجت کلاس آنلاین در موبایل به انتهای صفحه منتقل شده است');
-ok(/grid-cols-4 sm:grid-cols-4 lg:grid-cols-5/.test(studentHome), 'شبکهٔ میانبر دانشجو در موبایل چهار ستونه است');
-ok(/p-2\.5 sm:p-4/.test(studentHome), 'کارتهای میانبر دانشجو در موبایل فشردهاند');
+ok(/grid-cols-3 sm:grid-cols-4 lg:grid-cols-5/.test(studentHome), 'شبکهٔ میانبر دانشجو در موبایل سه ستونه است (بازطراحی متن‌محور)');
+ok(/QuickTile/.test(studentHome), 'کاشی‌های میانبر دانشجو از QuickTile مشترک استفاده می‌کنند');
 
 console.log('\n— جریان آزمون آنلاین (P0-E1/E2/E3 گزارش UX) —');
 const attemptRunner = read(path.join(SRC, 'app', 'student', 'online-exams', 'attempt', '[attemptId]', 'AttemptRunner.tsx'));

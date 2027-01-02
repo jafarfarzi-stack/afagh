@@ -14,6 +14,7 @@ import MessengerOnboardBanner from '@/components/MessengerOnboardBanner';
 import AnnouncementsBanner from '@/components/AnnouncementsBanner';
 import PanelHero from '@/components/PanelHero';
 import Icon from '@/components/ui/Icon';
+import QuickTile from '@/components/QuickTile';
 import { getActiveAnnouncementsFor } from '@/lib/announcements';
 import { listInboxForUser } from '@/lib/message-center';
 import { getSetting } from '@/lib/settings';
@@ -163,261 +164,25 @@ export default async function StudentDashboardPage() {
           <span className="hidden sm:inline text-xs text-slate-500 font-bold">سامانه یکپارچهٔ آفاق</span>
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-5 auto-rows-fr gap-2 sm:gap-4">
-          <Link prefetch={false}
-            href="/student/enroll"
-            className="card p-2.5 sm:p-4 bg-white hover:bg-emerald-50/50 border border-slate-200 hover:border-emerald-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-          >
-            <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Icon emoji="🛒" className="h-5 w-5" />
-              </div>
-              <span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm shrink-0" aria-hidden="true">←</span>
-            </div>
-            <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-              <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-emerald-900 transition">
-                انتخاب واحد
-              </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">ثبت و مدیریت درس‌های این ترم</p>
-              {/* توضیح در hover از طریق title */}
-            </div>
-          </Link>
-
-          <Link prefetch={false}
-            href="/student/exam-card"
-            className="card p-2.5 sm:p-4 bg-white hover:bg-teal-50/50 border border-slate-200 hover:border-teal-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-          >
-            <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
-                <span aria-hidden="true">📇</span>
-              </div>
-              <span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm shrink-0" aria-hidden="true">←</span>
-            </div>
-            <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-              <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-teal-900 transition">
-                کارت آزمون
-              </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">مشاهده برنامه و کارت ورود به جلسه</p>
-              {/* توضیح در hover از طریق title */}
-            </div>
-          </Link>
-
-          {showOnlineExamCard && (
-            <Link prefetch={false}
-              href="/student/online-exams"
-              className="card p-2.5 sm:p-4 bg-white hover:bg-violet-50/50 border border-slate-200 hover:border-violet-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-            >
-              <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-violet-100 text-violet-800 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
-                  <span aria-hidden="true">🧪</span>
-                </div>
-                <span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm shrink-0" aria-hidden="true">←</span>
-              </div>
-              <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-                <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-violet-900 transition">
-                  آزمون آنلاین
-                </h3>
-                <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">ورود به آزمون‌های آنلاین و مشاهدهٔ نتیجه</p>
-              </div>
-            </Link>
-          )}
-
-          <Link prefetch={false}
-            href="/student/enroll-confirm"
-            className="card p-2.5 sm:p-4 bg-white hover:bg-lime-50/50 border border-slate-200 hover:border-lime-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-          >
-            <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-lime-100 text-lime-800 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Icon emoji="🖨️" className="h-5 w-5" />
-              </div>
-              <span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm shrink-0" aria-hidden="true">←</span>
-            </div>
-            <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-              <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-lime-900 transition">
-                تأییدیه
-              </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">بررسی وضعیت تأیید انتخاب واحد</p>
-              {/* توضیح در hover از طریق title */}
-            </div>
-          </Link>
-
-          <Link prefetch={false}
-            href="/student/transcript"
-            className="card p-2.5 sm:p-4 bg-white hover:bg-indigo-50/50 border border-slate-200 hover:border-indigo-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-          >
-            <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-indigo-100 text-indigo-800 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
-                <span aria-hidden="true">📜</span>
-              </div>
-              <span className="hidden sm:inline-flex text-3xs bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-bold">
-                رسمی
-              </span>
-              <span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm shrink-0" aria-hidden="true">←</span>
-            </div>
-            <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-              <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-indigo-900 transition">
-                کارنامه
-              </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">مشاهده نمرات و وضعیت تحصیلی</p>
-              {/* توضیح در hover از طریق title */}
-            </div>
-          </Link>
-
-          <Link prefetch={false}
-            href="/student/virtual-classes"
-            className="card p-2.5 sm:p-4 bg-white hover:bg-sky-50/50 border border-slate-200 hover:border-sky-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-          >
-            <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-sky-100 text-sky-800 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
-                <span aria-hidden="true">💻</span>
-              </div>
-              <span className="hidden sm:inline-flex text-3xs bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full font-bold animate-pulse">
-                BBB زنده
-              </span>
-              <span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm shrink-0" aria-hidden="true">←</span>
-            </div>
-            <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-              <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-sky-900 transition">
-                کلاس آنلاین
-              </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">ورود به کلاس برخط و مشاهده جلسات</p>
-              {/* توضیح در hover از طریق title */}
-            </div>
-          </Link>
-
-          <Link prefetch={false}
-            href="/student/schedule"
-            className="card p-2.5 sm:p-4 bg-white hover:bg-amber-50/50 border border-slate-200 hover:border-amber-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-          >
-            <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Icon emoji="📅" className="h-5 w-5" />
-              </div>
-              <span className="hidden sm:inline-flex text-3xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">
-                تقویم شمسی
-              </span>
-              <span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm shrink-0" aria-hidden="true">←</span>
-            </div>
-            <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-              <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-amber-900 transition">
-                برنامه و آزمون
-              </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">برنامه هفتگی کلاس‌ها و امتحانات</p>
-              {/* توضیح در hover از طریق title */}
-            </div>
-          </Link>
-
-          <Link prefetch={false}
-            href="/student/requests"
-            className="card p-2.5 sm:p-4 bg-white hover:bg-purple-50/50 border border-slate-200 hover:border-purple-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-          >
-            <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-purple-100 text-purple-800 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Icon emoji="📋" className="h-5 w-5" />
-              </div>
-              <span className="hidden sm:inline-flex text-3xs bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full font-bold">
-                سجاد BPM
-              </span>
-              <span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm shrink-0" aria-hidden="true">←</span>
-            </div>
-            <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-              <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-purple-900 transition">
-                میز خدمات
-              </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">ثبت و پیگیری درخواست‌های آموزشی</p>
-              {/* توضیح در hover از طریق title */}
-            </div>
-          </Link>
-
-          <Link prefetch={false}
-            href="/student/chart"
-            className="card p-2.5 sm:p-4 bg-white hover:bg-rose-50/50 border border-slate-200 hover:border-rose-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-          >
-            <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-rose-100 text-rose-800 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Icon emoji="🗺️" className="h-5 w-5" />
-              </div>
-              <span className="hidden sm:inline-flex text-3xs bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">
-                سرفصل‌ها
-              </span>
-              <span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm shrink-0" aria-hidden="true">←</span>
-            </div>
-            <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-              <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-rose-900 transition">
-                چارت درسی
-              </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">مسیر گذراندن درس‌ها و پیشرفت</p>
-              {/* توضیح در hover از طریق title */}
-            </div>
-          </Link>
-
-          {isPostgraduate && (
-            <>
-              <Link prefetch={false}
-                href="/student/thesis-supervisor"
-                className="card p-2.5 sm:p-4 bg-white hover:bg-teal-50/50 border border-slate-200 hover:border-teal-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-              >
-                <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Icon emoji="🧑‍🏫" className="h-5 w-5" />
-                  </div>
-                  <span className="hidden sm:inline-flex text-3xs bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-bold">
-                    تحصیلات تکمیلی
-                  </span>
-                </div>
-                <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-                  <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-teal-900 transition">
-                    انتخاب استاد راهنما
-                  </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">انتخاب استاد و پیگیری درخواست</p>
-                  {/* توضیح در hover از طریق title */}
-                </div>
-              </Link>
-
-              <Link prefetch={false}
-                href="/student/thesis-proposal"
-                className="card p-2.5 sm:p-4 bg-white hover:bg-violet-50/50 border border-slate-200 hover:border-violet-300 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-              >
-                <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-violet-100 text-violet-800 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Icon emoji="🔬" className="h-5 w-5" />
-                  </div>
-                  <span className="hidden sm:inline-flex text-3xs bg-violet-100 text-violet-800 px-2 py-0.5 rounded-full font-bold">
-                    پایان‌نامه
-                  </span>
-                </div>
-                <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-                  <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-violet-900 transition">
-                    پایان‌نامه و پروپوزال
-                  </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">ثبت و پیگیری پیشنهاد و پروپوزال</p>
-                  {/* توضیح در hover از طریق title */}
-                </div>
-              </Link>
-            </>
-          )}
-
-          <Link prefetch={false}
-            href="/student/documents"
-            className="card p-2.5 sm:p-4 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-400 rounded-xl sm:rounded-2xl shadow-xs transition-all group flex flex-col justify-start sm:justify-between h-full"
-          >
-            <div className="flex items-start justify-center sm:justify-between gap-2 w-full">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Icon emoji="📁" className="h-5 w-5" />
-              </div>
-              <span className="hidden sm:inline-flex text-3xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded-full font-bold">
-                بایگانی
-              </span>
-              <span className="hidden sm:inline text-slate-300 group-hover:text-slate-500 transition text-sm shrink-0" aria-hidden="true">←</span>
-            </div>
-            <div className="mt-3 flex flex-1 flex-col justify-center sm:justify-start w-full">
-              <h3 className="font-black text-slate-900 text-3xs sm:text-sm leading-tight line-clamp-2 min-h-[2.3em] sm:min-h-0 group-hover:text-slate-900 transition">
-                مدارک
-              </h3>
-              <p className="hidden sm:block text-2xs text-slate-500 mt-1 leading-4">دانلود و پیگیری مدارک</p>
-              {/* توضیح در hover از طریق title */}
-            </div>
-          </Link>
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 auto-rows-fr gap-2 sm:gap-4">
+          {(([
+            { href: '/student/enroll', title: 'انتخاب واحد', desc: 'ثبت و مدیریت درس‌های این ترم', tint: 'bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100' },
+            { href: '/student/exam-card', title: 'کارت آزمون', desc: 'مشاهده برنامه و کارت ورود به جلسه', tint: 'bg-teal-50 border-teal-200 text-teal-900 hover:bg-teal-100' },
+            ...(showOnlineExamCard ? [{ href: '/student/online-exams', title: 'آزمون آنلاین', desc: 'ورود به آزمون‌های آنلاین و مشاهدهٔ نتیجه', tint: 'bg-violet-50 border-violet-200 text-violet-900 hover:bg-violet-100' }] : []),
+            { href: '/student/enroll-confirm', title: 'تأییدیه', desc: 'بررسی وضعیت تأیید انتخاب واحد', tint: 'bg-lime-50 border-lime-200 text-lime-900 hover:bg-lime-100' },
+            { href: '/student/transcript', title: 'کارنامه', desc: 'مشاهده نمرات و وضعیت تحصیلی', tint: 'bg-indigo-50 border-indigo-200 text-indigo-900 hover:bg-indigo-100', badge: 'رسمی' },
+            { href: '/student/virtual-classes', title: 'کلاس آنلاین', desc: 'ورود به کلاس برخط و مشاهده جلسات', tint: 'bg-sky-50 border-sky-200 text-sky-900 hover:bg-sky-100', badge: 'BBB زنده', badgePulse: true },
+            { href: '/student/schedule', title: 'برنامه و آزمون', desc: 'برنامه هفتگی کلاس‌ها و امتحانات', tint: 'bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100', badge: 'تقویم شمسی' },
+            { href: '/student/requests', title: 'میز خدمات', desc: 'ثبت و پیگیری درخواست‌های آموزشی', tint: 'bg-purple-50 border-purple-200 text-purple-900 hover:bg-purple-100', badge: 'سجاد BPM' },
+            { href: '/student/chart', title: 'چارت درسی', desc: 'مسیر گذراندن درس‌ها و پیشرفت', tint: 'bg-rose-50 border-rose-200 text-rose-900 hover:bg-rose-100', badge: 'سرفصل‌ها' },
+            ...(isPostgraduate ? [
+              { href: '/student/thesis-supervisor', title: 'انتخاب استاد راهنما', desc: 'انتخاب استاد و پیگیری درخواست', tint: 'bg-teal-50 border-teal-200 text-teal-900 hover:bg-teal-100', badge: 'تحصیلات تکمیلی' },
+              { href: '/student/thesis-proposal', title: 'پایان‌نامه و پروپوزال', desc: 'ثبت و پیگیری پیشنهاد و پروپوزال', tint: 'bg-violet-50 border-violet-200 text-violet-900 hover:bg-violet-100', badge: 'پایان‌نامه' },
+            ] : []),
+            { href: '/student/documents', title: 'مدارک', desc: 'دانلود و پیگیری مدارک', tint: 'bg-slate-50 border-slate-200 text-slate-900 hover:bg-slate-100', badge: 'بایگانی' },
+          ] as Array<{ href: string; title: string; desc?: string; tint: string; badge?: string; badgePulse?: boolean }>).map(t => (
+            <QuickTile key={t.href} href={t.href} title={t.title} desc={t.desc} tint={t.tint} badge={t.badge} badgePulse={t.badgePulse} />
+          )))}
         </div>
       </div>
 
