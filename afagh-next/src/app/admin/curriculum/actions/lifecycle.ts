@@ -6,11 +6,12 @@
 //  رویدادش append-only در curriculum_approvals ثبت می‌گردد.
 // ════════════════════════════════════════════════════════════════════════
 
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { curriculum_approvals, curriculum_versions } from '@/db/schema';
 import { appendAudit } from '@/lib/audit';
 import { requireRole } from '@/lib/auth';
+import { SOD_DUTIES, assertNotSelfApproval } from '@/lib/sod';
 import { CheckResult, CurriculumVersionStatus, assertTransition } from '@/lib/curriculum-types';
 import { hasBlockingErrors } from '@/lib/curriculum-validator';
 import { APPROVERS, type Act, EDITORS, PHASE, type SubmitForApprovalResult, getVersionOrThrow, requireActorStaff, resolveVersionUniversityId, revalidateCurriculumPaths, runChecks } from './shared';
@@ -81,6 +82,25 @@ export async function approveCurriculumAction(versionId: number, note?: string):
     assertTransition(version.status as CurriculumVersionStatus, 'APPROVED', 'approve');
     const user = await requireRole(APPROVERS);
     return await db.transaction(async (tx) => {
+      // ── جداسازی وظایف (اقدام ۱ موج ۲): تأییدکننده ≠ ارجاع‌دهنده ──
+      // maker از آخرین رویداد DRAFT_SUBMIT همین نسخه خوانده می‌شود؛
+      // اگر رویدادی نباشد (دادهٔ قدیمی/ساخت مستقیم در REVIEW) چک باز می‌گذرد.
+      const [makerEv] = await tx.select({ approvedByUserId: curriculum_approvals.approvedByUserId })
+        .from(curriculum_approvals)
+        .where(and(
+          eq(curriculum_approvals.curriculumVersionId, versionId),
+          eq(curriculum_approvals.approvalType, 'DRAFT_SUBMIT'),
+        ))
+        .orderBy(desc(curriculum_approvals.approvedAt), desc(curriculum_approvals.id))
+        .limit(1);
+      assertNotSelfApproval({
+        makerDuty: SOD_DUTIES.CURRICULUM_SUBMIT,
+        checkerDuty: SOD_DUTIES.CURRICULUM_APPROVE,
+        makerUserId: makerEv?.approvedByUserId,
+        checkerUserId: user.id,
+        subject: `نسخهٔ برنامهٔ درسی #${versionId}`,
+      });
+
       const [ev] = await tx.insert(curriculum_approvals).values({
         curriculumVersionId: versionId,
         approvalType: 'HEAD_APPROVE',
@@ -165,6 +185,25 @@ export async function publishCurriculumAction(versionId: number, note?: string):
     if (tenantUniId == null) throw new Error('دانشگاهِ مالکِ این نسخهٔ چارت مشخص نیست.');
 
     return await db.transaction(async (tx) => {
+      // ── جداسازی وظایف (اقدام ۱ موج ۲): منتشرکننده ≠ تأییدکننده ──
+      // دروازهٔ نهایی انتشار باید دستِ مستقلی باشد که تأیید مدیرگروهی را
+      // انجام نداده است (maker از آخرین HEAD_APPROVE همین نسخه).
+      const [approverEv] = await tx.select({ approvedByUserId: curriculum_approvals.approvedByUserId })
+        .from(curriculum_approvals)
+        .where(and(
+          eq(curriculum_approvals.curriculumVersionId, versionId),
+          eq(curriculum_approvals.approvalType, 'HEAD_APPROVE'),
+        ))
+        .orderBy(desc(curriculum_approvals.approvedAt), desc(curriculum_approvals.id))
+        .limit(1);
+      assertNotSelfApproval({
+        makerDuty: SOD_DUTIES.CURRICULUM_APPROVE,
+        checkerDuty: SOD_DUTIES.CURRICULUM_PUBLISH,
+        makerUserId: approverEv?.approvedByUserId,
+        checkerUserId: user.id,
+        subject: `نسخهٔ برنامهٔ درسی #${versionId}`,
+      });
+
       // ⚠ قید «فقط یک PUBLISHED فعال»: رقیب فقط وقتی بایگانی می‌شود که
       //   ۱) همان دانشگاه باشد — هرگز چارت دانشگاه دیگر بایگانی نمی‌شود،
       //   ۲) همان نوع کاتالوگ باشد — انتشار کاتالوگ جبرانی، عادی را بایگانی نمی‌کند،
