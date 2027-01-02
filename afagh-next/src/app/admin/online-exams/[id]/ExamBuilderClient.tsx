@@ -22,7 +22,7 @@ import {
 import {
   addExamQuestionsAction, approveExamAction, closeExamAction, createExamQuestionAction,
   deletePoolRuleAction, deleteSectionAction, publishExamAction, removeExamQuestionAction, saveExamSettingsAction,
-  saveExamInstructionsAction, savePoolRuleAction, saveSectionAction, unpublishExamAction, updateExamQuestionAction,
+  saveExamInstructionsAction, savePoolRuleAction, saveSectionAction, unpublishExamAction, updateExamQuestionAction, deleteExamAction,
 } from '../actions';
 
 type ExamProp = {
@@ -396,6 +396,22 @@ export default function ExamBuilderClient({
     }
   };
 
+  const deleteDraftAsync = async () => {
+    if (busy) return;
+    const ok = await askConfirm({
+      title: '??? ????? ????????',
+      body: '??? ????? ???????? ???? ????? ??? ??????. ??? ??? ???? ?????? ????.',
+      confirmText: '??? ?????',
+      danger: true,
+    });
+    if (!ok) return;
+    const r = await deleteExamAction(exam.id);
+    if (!r.ok) { setToast(r.error); return; }
+    setToast('????? ???????? ??? ??.');
+    router.push('/admin/online-exams');
+    router.refresh();
+  };
+
   const unpublishAsync = async () => {
     if (publishing) return;
     const ok = await askConfirm({
@@ -655,11 +671,17 @@ export default function ExamBuilderClient({
               {settingsSaving ? 'در حال ذخیره…' : settingsDirty ? 'ذخیرهٔ تنظیمات (تغییر یافته)' : 'ذخیرهٔ تنظیمات'}
             </button>
           )}
-          {exam.status === 'DRAFT' && (
-            <button onClick={handlePublishClick} disabled={busy || settingsSaving || publishing}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
-              {publishing ? 'در حال انتشار…' : 'انتشار آزمون'}
-            </button>
+                    {exam.status === 'DRAFT' && (
+            <>
+              <button onClick={handlePublishClick} disabled={busy || settingsSaving || publishing}
+                className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+                {publishing ? '?? ??? ???????' : '?????? ?????'}
+              </button>
+              <button onClick={() => void deleteDraftAsync()} disabled={busy || settingsSaving || publishing}
+                className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50">
+                ??? ????? ????????
+              </button>
+            </>
           )}
           {exam.status === 'PENDING_APPROVAL' && canApprove && (
             <button onClick={() => run(() => approveExamAction(exam.id), 'آزمون تأیید و منتشر شد.')} disabled={busy}

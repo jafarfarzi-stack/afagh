@@ -955,6 +955,35 @@ export async function publishExamAction(examId: number): Promise<Result<{ questi
   }
 }
 
+export async function deleteExamAction(examId: number): Promise<Result> {
+  try {
+    const user = await requireRole(ALLOWED);
+    const exam = await loadExamForUser(user, examId);
+    if ('error' in exam) return { ok: false, error: String(exam.error) };
+
+    if (exam.status !== 'DRAFT') {
+      return { ok: false, error: '??? ????? ???????? (?????????) ?? ??????? ??? ???. ????? ????? ?? ?? ???????? ?????????.' };
+    }
+    const [attemptRow] = await db.select({ c: sql<number>`count(*)::int` }).from(online_exam_attempts).where(eq(online_exam_attempts.examId, examId));
+    const attemptCount = Number(attemptRow?.c ?? 0);
+    if (attemptCount > 0) {
+      return { ok: false, error: `??? ????? ${attemptCount} ???? ??????? ???? ? ???? ??? ????.` };
+    }
+
+    await db.transaction(async (tx) => {
+      await tx.delete(online_exam_offerings).where(eq(online_exam_offerings.examId, examId));
+      await tx.delete(online_exam_pool_rules).where(eq(online_exam_pool_rules.examId, examId));
+      await tx.delete(online_exam_questions).where(eq(online_exam_questions.examId, examId));
+      await tx.delete(online_exam_sections).where(eq(online_exam_sections.examId, examId));
+      await tx.delete(online_exam_defs).where(and(eq(online_exam_defs.id, examId), eq(online_exam_defs.status, 'DRAFT')));
+      await auditChain(tx, user.id, 'ONLINE_EXAM_DELETE', 'online_exam_defs', examId, { title: exam.title, status: exam.status });
+    });
+
+    revalidatePath('/admin/online-exams');
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
 export async function unpublishExamAction(examId: number): Promise<Result<{ finalized: number }>> {
   try {
     const user = await requireRole(ALLOWED);
