@@ -42,8 +42,8 @@ const lineCount = (f: string): number => (readFileSync(f, 'utf8').match(/\n/g) ?
 const KNOWN_MEGA: Record<string, number> = {
   // ۱۹۳۵ → ۱۷۶۱ (roster.ts + Props) → ۱۵۱۵ (AttendanceEmptyState + MakeupSessionsPanel) — فاز ۳
   'src/app/professor/attendance/ProfessorAttendanceClient.tsx': 1515,
-  // ۲۲۸۳ → ۱۹۱۲ (تب‌های دستی/ایرانداک + ستون‌ها) → ۱۵۹۱ (تب فرمول‌ساز + کتابخانهٔ مدل‌ها) — فاز ۳
-  'src/app/admin/admissions/AdmissionsClient.tsx': 1591,
+  // ۲۲۸۳ → ۱۹۱۲ → ۱۵۹۱ → ۱۴۶۵ (StagingGrid) — فاز ۳
+  'src/app/admin/admissions/AdmissionsClient.tsx': 1465,
 // ۱۸۵۱ → ۱۶۷۱ (enroll-model + TempWeeklySchedule) → ۱۴۲۷ (EnrolledCourses/EnrollResultPanel/HigherTermCourses) (فاز ۳)
   'src/app/student/enroll/EnrollClient.tsx': 1427,
 // ۱۸۰۳ → ۱۵۹۹ (workflows-model) → ۱۳۴۲ (WorkflowAnalyticsTab) (فاز ۳)
@@ -113,6 +113,7 @@ const EXTRACTED = [
   'src/app/student/enroll/EnrollResultPanel.tsx',
   'src/app/student/enroll/HigherTermCourses.tsx',
   'src/app/admin/workflows/WorkflowAnalyticsTab.tsx',
+  'src/app/admin/admissions/StagingGrid.tsx',
 ];
 for (const rel of EXTRACTED) {
   const full = path.join(NEXT, rel);
