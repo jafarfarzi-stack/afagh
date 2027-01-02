@@ -291,6 +291,13 @@ services:
     environment:
       <<: [*common-env, *owner-db-env]
       AFAGH_APP_DB_PASSWORD: ${AFAGH_APP_DB_PASSWORD:?AFAGH_APP_DB_PASSWORD تنظیم نشده — رمز نقش afagh_app}
+      # 🔐 کلید رمزنگاری پشتیبان (قالب AFAGH1 / AES-256-GCM). از .env می‌آید و
+      #   چون AFAGH_REQUIRE_BACKUP=1 در ایمیج migrator است، نبودِ آن در پروداکشن
+      #   پشتیبان‌گیری را fail-closed متوقف می‌کند (scripts/backup-db.mjs).
+      #   مقدار از محیط شل بر .env اولویت دارد؛ پس «AFAGH_BACKUP_ENC_KEY=… make backup» هم کار می‌کند.
+      AFAGH_BACKUP_ENC_KEY: ${AFAGH_BACKUP_ENC_KEY:-}
+      # فقط برای بازیابی اضطراری/محیط غیرتولیدی: ۱ = اجازهٔ پشتیبان بدون رمز (پیش‌فرض ۰)
+      AFAGH_BACKUP_ALLOW_PLAINTEXT: ${AFAGH_BACKUP_ALLOW_PLAINTEXT:-0}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     pids_limit: 512

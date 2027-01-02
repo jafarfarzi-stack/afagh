@@ -5,6 +5,10 @@
 #  کاربرد:
 #    DATABASE_URL=... AFAGH_BACKUP_ENC_KEY=... ./scripts/phase5/restore-drill.sh /path/to/afagh-*.dump.enc
 #
+#  قالب‌های پشتیبانی‌شده:
+#    • AFAGH1 (پیش‌فرضِ زنجیرهٔ فعال؛ AES-256-GCM) → با afagh-next/scripts/decrypt-backup.mjs
+#    • age یا gpg (فقط پشتیبان‌های قدیمی‌تر)
+#
 #  ایمنی:
 #    • نام دیتابیس هدف هرگز نباید با نام پروداکشن یکی باشد.
 #    • اگر DATABASE_URL به دیتابیس پروداکشن اشاره کند، اسکریپت رد می‌شود.
@@ -59,7 +63,15 @@ SCRATCH_URL="$(node -e "const u=new URL(process.env.DATABASE_URL); u.pathname='/
 TMPDUMP="$(mktemp)"
 trap 'rm -f "$TMPDUMP"; cleanup' EXIT
 
-if command -v age >/dev/null 2>&1; then
+# قالب فعال: AFAGH1 (AES-256-GCM) که scripts/backup-db.mjs می‌سازد → با همان
+# ماژول Node باز می‌شود. age/gpg فقط برای پشتیبان‌های قدیمی باقی مانده است.
+if [[ "$(head -c 6 "$FILE" 2>/dev/null || true)" == "AFAGH1" ]]; then
+  : "${AFAGH_BACKUP_ENC_KEY:?AFAGH_BACKUP_ENC_KEY required for AFAGH1 backups}"
+  REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+  DECRYPT_JS="$REPO_ROOT/afagh-next/scripts/decrypt-backup.mjs"
+  [[ -f "$DECRYPT_JS" ]] || { echo "❌ اسکریپت بازگشایی یافت نشد: $DECRYPT_JS" >&2; exit 1; }
+  node "$DECRYPT_JS" "$FILE" "$TMPDUMP"
+elif command -v age >/dev/null 2>&1; then
   if [[ -n "${AGE_RECIPIENT:-}" ]]; then
     age -d -i "${AGE_KEY_FILE:-/dev/stdin}" "$FILE" -o "$TMPDUMP" 2>/dev/null || age -d "$FILE" -o "$TMPDUMP"
   else

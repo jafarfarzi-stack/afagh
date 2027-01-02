@@ -26,9 +26,11 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
+import { backupKeyFromEnv, decryptFile, isEncryptedFile } from './lib/backup-crypto.mjs';
 
 const args = process.argv.slice(2);
 const argOf = (name) => {
@@ -47,7 +49,7 @@ function findBackup() {
     try { name = readFileSync(path.join(dir, 'LATEST'), 'utf8').trim(); } catch {}
     const candidate = name ? path.join(dir, name) : null;
     if (candidate && existsSync(candidate)) return candidate;
-    const dumps = readdirSync(dir).filter((f) => /^afagh-.*\.dump$/.test(f)).sort().reverse();
+    const dumps = readdirSync(dir).filter((f) => /^afagh-.*\.dump(\.enc)?$/.test(f)).sort().reverse();
     if (dumps.length) return path.join(dir, dumps[0]);
   }
   return null;
@@ -71,6 +73,30 @@ if (!file || !existsSync(file)) {
 
 console.log(`🔎 بررسی پشتیبان: ${file} (${(statSync(file).size / 1048576).toFixed(2)}MB)`);
 
+// ── ۰) اگر پشتیبان رمزگذاری‌شده است، برای بررسی ساختاری بازش کن ──
+//   sha256 روی فایل ذخیره‌شده (رمز) محاسبه می‌شود؛ ولی pg_restore فقط متن ساده
+//   را می‌خواند. فایل موقت در پوشهٔ موقت سیستم با mode 0600 ساخته و در پایان
+//   پاک می‌شود.
+let workFile = file;
+let tmpDir = null;
+if (isEncryptedFile(file)) {
+  const key = backupKeyFromEnv();
+  if (!key) {
+    console.error('❌ این پشتیبان رمزگذاری‌شده (AFAGH1) است ولی AFAGH_BACKUP_ENC_KEY تنظیم نشده — راستی‌آزمایی ممکن نیست.');
+    process.exit(1);
+  }
+  tmpDir = mkdtempSync(path.join(os.tmpdir(), 'afagh-verify-'));
+  workFile = path.join(tmpDir, 'backup.dump');
+  try {
+    await decryptFile(file, workFile, key);
+  } catch (err) {
+    console.error('❌ بازگشایی پشتیبان ناموفق (کلید نادرست یا فایل دست‌خورده):', err.message);
+    process.exit(1);
+  }
+  console.log('✓ رمزگشایی AFAGH1 (AES-256-GCM) موفق بود');
+  process.on('exit', () => { try { rmSync(tmpDir, { recursive: true, force: true }); } catch {} });
+}
+
 // ── ۱) امضای فایل ──
 const side = file + '.sha256';
 if (existsSync(side)) {
@@ -88,7 +114,7 @@ if (existsSync(side)) {
 // ── ۲) ساختار آرشیو ──
 let listing = '';
 try {
-  listing = execFileSync('pg_restore', ['--list', file], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  listing = execFileSync('pg_restore', ['--list', workFile], { encoding: 'utf8', maxBuffer: 64 << 20 });
 } catch (err) {
   console.error('❌ pg_restore نتوانست آرشیو را بخواند — این فایل قابل بازگردانی نیست:', err.message);
   process.exit(1);
@@ -207,7 +233,7 @@ try {
   const target = new pg.Client({ connectionString: targetUrl });
   await target.connect();
   console.log(`… بازگردانی در ${scratch}`);
-  execFileSync('pg_restore', ['--no-owner', '--no-privileges', '-d', targetUrl, file],
+  execFileSync('pg_restore', ['--no-owner', '--no-privileges', '-d', targetUrl, workFile],
     { stdio: 'inherit' });
 
   const src = new pg.Client({ connectionString: SRC_URL });

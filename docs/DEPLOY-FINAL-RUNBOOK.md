@@ -176,6 +176,10 @@ ls -lh /var/backups/afagh-host
 ```
 
 > برای استقرار **تازه** (دیتابیس وجود ندارد) این گام لازم نیست؛ فقط به یاد داشته باشید `migrator` در اجرای اول هم `AFAGH_REQUIRE_BACKUP=1` است.
+>
+> 🔐 **رمزگذاری پشتیبان (اقدام ۶):** از این نسخه، خروجی `afagh-<stamp>.dump.enc` است (قالب `AFAGH1` / AES-256-GCM).
+> `AFAGH_BACKUP_ENC_KEY` را در `.env` بگذارید (`openssl rand -hex 32`)؛ بدون آن در پروداکشن پشتیبان‌گیری fail-closed متوقف می‌شود.
+> بازگشایی دستی: `node afagh-next/scripts/decrypt-backup.mjs <in.dump.enc> <out.dump>`. نسخهٔ کلید را بیرون از سرور نگه دارید.
 
 ### ۱.۶) دریچهٔ ورود (Tailscale) و کوکی
 
@@ -238,6 +242,7 @@ sed -i 's|^AFAGH_PUBLIC_BASE_URL=.*|AFAGH_PUBLIC_BASE_URL=http://100.70.187.120:
 |---|---|---|---|---|
 | `REDIS_PASSWORD` | ✅ | Redis + اپ | compose رد می‌کند | چرخش دوره‌ای |
 | `AFAGH_BACKUP_SIGNING_KEY` | ✅ (برای پشتیبان/بازیابی درون‌برنامه‌ای) | `backup-actions.ts` (اپ) | پشتیبان/بازیابی امضاشده **fail-closed** رد می‌شود | **تغییر ندهید** (پشتیبان‌های قدیمی بی‌اعتبار می‌شوند) |
+| `AFAGH_BACKUP_ENC_KEY` | ✅ (پروداکشن) | `backup-db.mjs` / `verify-backup.mjs` (**migrator**) | پشتیبان‌گیری با `AFAGH_REQUIRE_BACKUP=1` **fail-closed** متوقف می‌شود؛ خروجی `*.dump.enc` (AFAGH1) | نسخهٔ بازیابی در گاوصندوق جدا از سرور |
 | `AFAGH_CERT_SALT` | ✅ (برای صدور/اعتبارسنجی گواهی) | `certificate-engine.ts` (اپ) | در production صدور گواهی **fail-closed** متوقف می‌شود | **تغییر ندهید** (هش گواهی‌های صادرشده بی‌اعتبار می‌شود) |
 | `AFAGH_PII_KEY` | ✅ (سیاست production) | `lib/pii.ts` | در production هر مسیر PII **fail-closed** خطا می‌دهد (۶۴ hex یا عبارت عبور بلند) | **تغییر ندهید** (کلید رمزنگاری کد ملی) |
 | `AFAGH_PII_KEY_PREVIOUS` | اختیاری | `lib/pii.ts` | فقط در دورهٔ گردش کلید لازم است | موقت |
@@ -449,14 +454,21 @@ docker image inspect afagh-app:prev >/dev/null 2>&1 \
 
 ```bash
 cd /root/afagh
-ls -l /var/backups/afagh-host                 # نام فایل: afagh-<YYYY-MM-DDTHH-MM-SS>.dump
-STAMP_FILE=/var/backups/afagh-host/afagh-<STAMP>.dump    # ← نام دقیق را از ls بردارید
+ls -l /var/backups/afagh-host                 # نام فایل: afagh-<YYYY-MM-DDTHH-MM-SS>.dump.enc
+ENC_FILE=/var/backups/afagh-host/afagh-<STAMP>.dump.enc    # ← نام دقیق را از ls بردارید
+
+# ۰) بازگشایی AFAGH1 روی میزبان (کلید از .env به migrator تزریق می‌شود)
+docker compose run --rm --no-deps \
+  -v /var/backups/afagh-host:/host-backups:ro \
+  -v /tmp:/host-tmp \
+  migrator node scripts/decrypt-backup.mjs "/host-backups/afagh-<STAMP>.dump.enc" /host-tmp/afagh-restore.dump
+# اگر Node روی میزبان هست: AFAGH_BACKUP_ENC_KEY=... node afagh-next/scripts/decrypt-backup.mjs "$ENC_FILE" /tmp/afagh-restore.dump
 
 # ۱) اپ را از ترافیک بیرون بکشید (تا بازیابی با نوشتن هم‌زمان تلاقی نکند)
 docker compose stop app scheduler
 
 # ۲) بازیابی («--clean --if-exists» اشیای موجود را جایگزین می‌کند)
-docker compose exec -T postgres pg_restore -U afagh -d afagh_db --clean --if-exists --no-owner < "$STAMP_FILE"
+docker compose exec -T postgres pg_restore -U afagh -d afagh_db --clean --if-exists --no-owner < /tmp/afagh-restore.dump
 
 # ۳) برگرداندن کد/ایمیج سازگار (بخش ۵.۲) و بالا آوردن دوباره
 docker compose up -d

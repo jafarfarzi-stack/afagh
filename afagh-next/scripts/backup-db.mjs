@@ -9,7 +9,12 @@
  *  (فرمت custom) در /backups می‌سازد.
  *
  *  بازیابی:
- *    pg_restore -d "$DATABASE_URL" /backups/afagh-<timestamp>.dump -c --if-exists
+ *    اگر AFAGH_BACKUP_ENC_KEY تنظیم باشد، خروجی «afagh-<timestamp>.dump.enc» است
+ *    (قالب AFAGH1 / AES-256-GCM) و متن ساده بی‌درنگ پاک می‌شود. بازگشایی:
+ *      AFAGH_BACKUP_ENC_KEY=… node scripts/decrypt-backup.mjs /backups/afagh-….dump.enc out.dump
+ *      pg_restore -d "$DATABASE_URL" out.dump -c --if-exists
+ *    بدون کلید (فقط توسعه):
+ *      pg_restore -d "$DATABASE_URL" /backups/afagh-<timestamp>.dump -c --if-exists
  *    (در کانتینر migrator: docker compose run --rm --entrypoint sh migrator)
  *
  *  اگر pg_dump روی سیستم نباشد:
@@ -23,9 +28,11 @@
  * ════════════════════════════════════════════════════════════════════════
  */
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, statSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { backupKeyFromEnv, encryptFile, decryptFile, isEncryptedFile } from './lib/backup-crypto.mjs';
 
 const PG_URL = process.env.DATABASE_URL;
 /**
@@ -104,6 +111,27 @@ if (process.env.AFAGH_SKIP_BACKUP === '1') {
 }
 
 const dumpV = pgDumpMajor();
+
+// ── رمزگذاری پشتیبان (اقدام P1: دامپ بی‌رمز ممنوع در استقرار) ──
+//   • AFAGH_BACKUP_ENC_KEY تنظیم باشد → پشتیبان به‌صورت .dump.enc نوشته می‌شود
+//     و متن ساده بی‌درنگ پاک می‌شود (قالب AFAGH1، AES-256-GCM — scripts/lib/backup-crypto.mjs).
+//   • تنظیم نباشد و AFAGH_REQUIRE_BACKUP=1 (ایمیج migrator) → توقف fail-closed؛
+//     راه گریز آگاهانه: AFAGH_BACKUP_ALLOW_PLAINTEXT=1 (فقط برای گذار).
+//   • توسعهٔ محلی → هشدار و دامپ ساده، مثل قبل.
+const ENC_KEY = backupKeyFromEnv();
+const REQUIRE_BACKUP = process.env.AFAGH_REQUIRE_BACKUP === '1';
+const ALLOW_PLAINTEXT = process.env.AFAGH_BACKUP_ALLOW_PLAINTEXT === '1';
+if (!ENC_KEY && REQUIRE_BACKUP && !ALLOW_PLAINTEXT) {
+  console.error('❌ AFAGH_BACKUP_ENC_KEY تنظیم نشده — پشتیبان رمزگذاری‌نشده در محیط استقرار مجاز نیست.');
+  console.error('   کلید بسازید و در .env بگذارید:  openssl rand -hex 32');
+  console.error('   سپس:  AFAGH_BACKUP_ENC_KEY=<کلید> در .env  و  make up');
+  console.error('   کلید را بیرون از سرور (گاوصندوق/مدیر رمز) نگه دارید؛ بدون آن پشتیبان باز نمی‌شود.');
+  console.error('   فقط برای گذار موقت:  AFAGH_BACKUP_ALLOW_PLAINTEXT=1');
+  process.exit(1);
+}
+if (!ENC_KEY && REQUIRE_BACKUP && ALLOW_PLAINTEXT) {
+  console.warn('⚠ AFAGH_BACKUP_ALLOW_PLAINTEXT=1 — پشتیبان رمزگذاری‌نشده ساخته می‌شود (ریسک پذیرفته‌شده).');
+}
 if (dumpV === null) {
   // گیت fail-closed برای ایمیج migrator: نبودِ ابزار ≠ پشتیبان موفق.
   if (process.env.AFAGH_REQUIRE_BACKUP === '1') {
@@ -140,9 +168,9 @@ if (!OUT_DIR) {
 }
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-const file = path.join(OUT_DIR, `afagh-${stamp}.dump`);
+const plainFile = path.join(OUT_DIR, `afagh-${stamp}.dump`);
 try {
-  execFileSync('pg_dump', [PG_URL, '-Fc', '-f', file], { stdio: 'inherit' });
+  execFileSync('pg_dump', [PG_URL, '-Fc', '-f', plainFile], { stdio: 'inherit' });
 } catch (err) {
   console.error('❌ پشتیبان‌گیری ناموفق — استقرار متوقف شد (حفظ داده مقدم بر تغییر است):', err.message);
   process.exit(1);
@@ -156,27 +184,56 @@ try {
 // در نخستین استقرار (و در CI) دیتابیس خالی است و dump سالمِ آن عمداً کوچک است.
 const publicTables = await countPublicTables();
 try {
-  const listing = execFileSync('pg_restore', ['--list', file], { encoding: 'buffer', maxBuffer: 64 << 20 });
-  const bytes = statSync(file).size;
+  const listing = execFileSync('pg_restore', ['--list', plainFile], { encoding: 'buffer', maxBuffer: 64 << 20 });
+  const bytes = statSync(plainFile).size;
   if (publicTables > 0 && bytes < 4096) throw new Error(`حجم غیرمنتظرهٔ کم برای ${publicTables} جدول: ${bytes} بایت`);
   if (publicTables > 0 && listing.length < 64) throw new Error('pg_restore --list خروجی ندارد (آرشیو خراب است)');
-  const sha = createHash('sha256').update(readFileSync(file)).digest('hex');
-  writeFileSync(file + '.sha256', `${sha}  ${path.basename(file)}\n`, { mode: 0o600 });
-  writeFileSync(path.join(OUT_DIR, 'LATEST'), path.basename(file) + '\n');
-  console.log(
-    `✅ پشتیبان پیش از استقرار: ${file} (${(bytes / 1048576).toFixed(2)}MB، sha256 ${sha.slice(0, 12)}…)` +
-    (publicTables === 0 ? ' · دیتابیس خالی بود — اندازهٔ کوچک طبیعی است' : ''),
-  );
 } catch (err) {
   console.error('❌ پشتیبان ساخته شد ولی راستی‌آزمایی نشد — همان بی‌اتکا بودن است؛ استقرار متوقف شد:', err.message);
-  try { rmSync(file, { force: true }); } catch {}
+  try { rmSync(plainFile, { force: true }); } catch {}
   process.exit(1);
 }
+
+// ── رمزگذاری (اگر کلید تنظیم باشد): رمز کن، بازخوانی را اثبات کن، متن ساده را پاک کن ──
+let finalFile = plainFile;
+let encrypted = false;
+if (ENC_KEY) {
+  const encFile = plainFile + '.enc';
+  const probe = path.join(os.tmpdir(), `afagh-enc-probe-${randomBytes(4).toString('hex')}.dump`);
+  try {
+    await encryptFile(plainFile, encFile, ENC_KEY);
+    // اثبات دوربرگردان: بدون بازگشایی موفق، پشتیبان رمزشده «قابل اتکا» نیست
+    await decryptFile(encFile, probe, ENC_KEY);
+    const listing = execFileSync('pg_restore', ['--list', probe], { encoding: 'buffer', maxBuffer: 64 << 20 });
+    if (publicTables > 0 && listing.length < 64) throw new Error('فایل رمزگشایی‌شده فهرست‌پذیر نیست');
+    try { rmSync(plainFile, { force: true }); } catch {} // متن ساده نباید روی دیسک بماند
+    finalFile = encFile;
+    encrypted = true;
+  } catch (err) {
+    console.error('❌ رمزگذاری/راستی‌آزمایی پشتیبان ناموفق — استقرار متوقف شد:', err.message);
+    try { rmSync(probe, { force: true }); } catch {}
+    try { rmSync(encFile, { force: true }); } catch {}
+    try { rmSync(plainFile, { force: true }); } catch {}
+    process.exit(1);
+  } finally {
+    try { rmSync(probe, { force: true }); } catch {}
+  }
+}
+
+const bytes = statSync(finalFile).size;
+const sha = createHash('sha256').update(readFileSync(finalFile)).digest('hex');
+writeFileSync(finalFile + '.sha256', `${sha}  ${path.basename(finalFile)}\n`, { mode: 0o600 });
+writeFileSync(path.join(OUT_DIR, 'LATEST'), path.basename(finalFile) + '\n');
+console.log(
+  `✅ پشتیبان پیش از استقرار: ${finalFile} (${(bytes / 1048576).toFixed(2)}MB، sha256 ${sha.slice(0, 12)}…` +
+  `${encrypted ? '، رمزگذاری‌شده AFAGH1' : '، ⚠ بدون رمزگذاری'})` +
+  (publicTables === 0 ? ' · دیتابیس خالی بود — اندازهٔ کوچک طبیعی است' : ''),
+);
 
 // ── retention: فقط AFAGH_BACKUP_KEEP نسخهٔ آخر می‌ماند (پیش‌فرض ۱۴) تا دیسک پر نشود ──
 const keep = Number(process.env.AFAGH_BACKUP_KEEP ?? 14);
 if (Number.isFinite(keep) && keep > 0) {
-  const dumps = readdirSync(OUT_DIR).filter((f) => /^afagh-.*\.dump$/.test(f)).sort().reverse();
+  const dumps = readdirSync(OUT_DIR).filter((f) => /^afagh-.*\.dump(\.enc)?$/.test(f)).sort().reverse();
   for (const old of dumps.slice(keep)) {
     try { rmSync(path.join(OUT_DIR, old), { force: true }); rmSync(path.join(OUT_DIR, old + '.sha256'), { force: true }); } catch {}
   }

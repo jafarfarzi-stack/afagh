@@ -80,15 +80,23 @@ migrate: ## اجرای دوبارهٔ مهاجرت دیتابیس (بعد از �
 	$(DC) run --rm migrator
 	$(DC) restart scheduler
 
-backup: ## پشتیبان فشرده + امضای sha256 + کپی خودکار به میزبان/خارج از سرور
+backup: ## پشتیبان فشرده + رمزگذاری AFAGH1 + امضای sha256 + کپی خودکار به میزبان/خارج از سرور
 	$(DC) run --rm --no-deps -e AFAGH_BACKUP_DIR=/backups -e AFAGH_BACKUP_KEEP=$${AFAGH_BACKUP_KEEP:-14} migrator node scripts/backup-db.mjs
 	@$(MAKE) --no-print-directory backup-offsite
 
-verify-backup: ## راستی‌آزمایی آخرین پشتیبان (sha256 + pg_restore --list)
+verify-backup: ## راستی‌آزمایی آخرین پشتیبان (sha256 + بازگشایی AFAGH1 + pg_restore --list)
 	$(DC) run --rm --no-deps -e AFAGH_BACKUP_DIR=/backups migrator node scripts/verify-backup.mjs
 
 drill: ## DR drill: بازگردانی پشتیبان در دیتابیس موقت + مقایسهٔ ردیف‌ها و RLS
 	$(DC) run --rm --no-deps -e AFAGH_BACKUP_DIR=/backups migrator node scripts/verify-backup.mjs --restore-db afagh_drill
+
+drill-evidence: ## DR drill + بایگانی شواهد در docs/dr-drill-evidence/ (مدرک تمرین فصلی)
+	@mkdir -p docs/dr-drill-evidence
+	@LOG="docs/dr-drill-evidence/drill-$$(date -u +%Y%m%dT%H%M%SZ).log"; \
+	bash -o pipefail -c '{ echo "# DR drill — $$(date -Is) — HEAD $$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"; \
+	  $(DC) run --rm --no-deps -e AFAGH_BACKUP_DIR=/backups migrator node scripts/verify-backup.mjs --restore-db afagh_drill 2>&1; } | tee "$$LOG"'; \
+	test -s "$$LOG" || { echo "❌ شواهد تمرین خالی است"; exit 1; }; \
+	echo "✓ شواهد بازیابی در $$LOG بایگانی شد"
 
 copy-backups-to-host: ## کپی پشتیبان‌ها از volume به دیسک میزبان (برای NAS/آفلاین)
 	@mkdir -p $${DEST:-backups}
