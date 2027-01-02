@@ -8,6 +8,8 @@ import { assertSameOrigin } from '@/lib/security';
 import { archiveKey, putArchiveObject, sha256, ObjectStoreBucketMissingError } from '@/lib/objectStore';
 import { checkUpload, MAX_UPLOAD_BYTES } from '@/lib/safe-input';
 import { analyzeDocumentQuality, type ClientQualityMetrics } from '@/lib/document-quality';
+import { parseFormData } from '@/lib/api-validation';
+import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,10 +33,19 @@ export async function POST(req: NextRequest) {
   const contentLength = Number(req.headers.get('content-length') || 0);
   if (contentLength > MAX_UPLOAD_BYTES + 1024 * 1024) return NextResponse.json({ error: 'حجم بیش از ۱۰MB' }, { status: 413 });
 
-  const form = await req.formData();
-  const requestId = Number(form.get('requestId'));
-  const file = form.get('file') as File | null;
-  if (!requestId || !file) return NextResponse.json({ error: 'پارامتر ناقص' }, { status: 400 });
+  // اقدام ۸ موج ۲: فیلدهای فرم با schema صریح (fail-closed ۴۰۰)؛ فایل جداگانه
+  const parsed = await parseFormData(
+    req,
+    z.object({
+      requestId: z.coerce.number().int().positive(),
+      clientQuality: z.string().max(8192).optional().default(''),
+    }),
+    { message: 'فرم بارگذاری مدرک نامعتبر است.' },
+  );
+  if (!parsed.ok) return parsed.response;
+  const requestId = parsed.data.requestId;
+  const file = parsed.form.get('file');
+  if (!(file instanceof File)) return NextResponse.json({ error: 'پارامتر ناقص' }, { status: 400 });
 
   const [rq] = await db.select().from(document_requests)
     .where(and(eq(document_requests.id, requestId), eq(document_requests.studentUserId, user.id)))
@@ -51,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   // ── سنجش خودکار کیفیت (ابعاد/حجم سمت سرور + وضوح/روشنایی از مرورگر) ──
   let clientMetrics: ClientQualityMetrics | null = null;
-  const rawMetrics = form.get('clientQuality');
+  const rawMetrics = parsed.data.clientQuality;
   if (typeof rawMetrics === 'string' && rawMetrics.trim()) {
     try { clientMetrics = JSON.parse(rawMetrics) as ClientQualityMetrics; } catch { clientMetrics = null; }
   }

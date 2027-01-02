@@ -5,7 +5,9 @@ import { universities } from '@/db/schema';
 import { getSessionUser } from '@/lib/auth';
 import { canActOnUniversity, UNIVERSITY_COOKIE } from '@/lib/university-scope';
 import { assertCsrf } from '@/lib/security';
+import { parseFormData } from '@/lib/api-validation';
 import { universitySwitchTarget } from '@/lib/scope-switch';
+import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,11 +56,15 @@ export async function POST(req: NextRequest) {
   if (!me) return redirect('/login');
   if (!me.roles.some(r => AREA_ROLES.includes(r))) return redirect('/');
 
-  let code = '';
-  try {
-    const form = await req.formData();
-    code = String(form.get('code') ?? '').trim().slice(0, 20);
-  } catch { /* بدنهٔ نامعتبر → بدون تغییر */ }
+  // اقدام ۸ موج ۲: فیلد فرم با schema صریح اعتبارسنجی می‌شود؛ فرم خراب = ۴۰۰
+  // به‌جای «بدون تغییر بی‌صدا». کد خالی/غایب مثل قبل یعنی «پاک‌کردن کوکی».
+  const parsed = await parseFormData(
+    req,
+    z.object({ code: z.string().trim().max(20).optional().default('') }),
+    { message: 'فرم تغییر دانشگاه نامعتبر است.' },
+  );
+  if (!parsed.ok) return parsed.response;
+  const code = parsed.data.code;
   if (!code) return redirect(back);
 
   let hit: { id: number; code: string } | undefined;

@@ -410,3 +410,63 @@ export function withValidatedJson<S extends ZodType, TContext = unknown>(
     return handler(req, parsed.data, ctx);
   };
 }
+
+/* ════════════════════════════════════════════════════════════════════
+ *  اعتبارسنجی فرم‌های multipart (اقدام ۸ موج ۲)
+ *
+ *  چرا: مسیرهای آپلود/سوییچ‌کننده (scope، doc-template، archive، document-requests)
+ *  ورودی را از `req.formData()` می‌خوانند و تا پیش از این، فیلدهای رشته‌ای
+ *  با `String(form.get(...))` و اعتماد به UI اعتبارسنجی می‌شدند. این کمکی
+ *  همان قرارداد fail-closed مسیرهای JSON را برای فرم‌ها برقرار می‌کند:
+ *  فرم خراب/فیلد نامعتبر = ۴۰۰ ساختاریافتهٔ INVALID_INPUT، هرگز ۵۰۰.
+ *
+ *  فایل‌ها (instanceof File) از اعتبارسنجی schema کنار گذاشته می‌شوند و
+ *  handler همان‌طور که قبل `form.get('file')` می‌خواند، به `form` کامل
+ *  دسترسی دارد (سقف حجم/نوع فایل مسئولیت همان مسیر است).
+ * ════════════════════════════════════════════════════════════════════ */
+
+export interface FormParseOptions {
+  /** پیام فارسی دلخواه سطح‌بالا برای خطای ۴۰۰ */
+  message?: string;
+  /** سقف تعداد فیلدهای فرم (پیش‌فرض ۱۰۰) — دفاع در برابر فرم‌های بمب‌گذاری‌شده */
+  maxFields?: number;
+}
+
+export type FormParseResult<T> =
+  | { ok: true; data: T; form: FormData }
+  | { ok: false; response: NextResponse };
+
+const DEFAULT_MAX_FORM_FIELDS = 100;
+
+export async function parseFormData<S extends ZodType>(
+  req: Request | NextRequest,
+  schema: S,
+  opts: FormParseOptions = {},
+): Promise<FormParseResult<z.output<S>>> {
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    return { ok: false, response: invalidResponse([], 'بدنهٔ فرم نامعتبر است.') };
+  }
+
+  const maxFields = Math.max(1, Math.min(opts.maxFields ?? DEFAULT_MAX_FORM_FIELDS, 500));
+  const record: Record<string, string> = {};
+  let count = 0;
+  for (const [key, value] of form.entries()) {
+    if (typeof File !== 'undefined' && value instanceof File) continue; // فایل‌ها بیرون schema
+    if (count >= maxFields) {
+      return { ok: false, response: invalidResponse([], 'تعداد فیلدهای فرم بیش از حد مجاز است.') };
+    }
+    // کلید فرم را هم سقف می‌دهیم تا کلیدهای عجیب/بزرگ در issues نشت نکنند
+    const safeKey = key.slice(0, 100);
+    record[safeKey] = String(value);
+    count++;
+  }
+
+  const result = schema.safeParse(record);
+  if (!result.success) {
+    return { ok: false, response: invalidResponse(formatZodIssues(result.error), opts.message) };
+  }
+  return { ok: true, data: result.data as z.output<S>, form };
+}

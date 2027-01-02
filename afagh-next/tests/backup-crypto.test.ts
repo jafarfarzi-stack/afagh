@@ -116,9 +116,9 @@ async function main(): Promise<void> {
     ok(Buffer.concat(chunks).toString('utf8') === plain, 'رمزگشایی به stream خروجی درست می‌دهد');
 
     // ── ۱۰) کلید از محیط ─────────────────────────────────────────────
-    ok(backupKeyFromEnv({ AFAGH_BACKUP_ENC_KEY: '  abc  ' } as NodeJS.ProcessEnv) === 'abc', 'کلید محیط trim می‌شود');
-    ok(backupKeyFromEnv({ AFAGH_BACKUP_ENC_KEY: '   ' } as NodeJS.ProcessEnv) === null, 'کلید فقط‌فاصله = تنظیم‌نشده');
-    ok(backupKeyFromEnv({} as NodeJS.ProcessEnv) === null, 'نبودِ کلید = null');
+    ok(backupKeyFromEnv({ AFAGH_BACKUP_ENC_KEY: '  abc  ' } as unknown as NodeJS.ProcessEnv) === 'abc', 'کلید محیط trim می‌شود');
+    ok(backupKeyFromEnv({ AFAGH_BACKUP_ENC_KEY: '   ' } as unknown as NodeJS.ProcessEnv) === null, 'کلید فقط‌فاصله = تنظیم‌نشده');
+    ok(backupKeyFromEnv({} as unknown as NodeJS.ProcessEnv) === null, 'نبودِ کلید = null');
 
     // ── ۱۱) passphrase خالی ⇒ خطا ───────────────────────────────────
     ok(await rejects(() => encryptFile(srcText, path.join(dir, 'e.enc'), '')), 'رمزگذاری با passphrase خالی رد می‌شود');

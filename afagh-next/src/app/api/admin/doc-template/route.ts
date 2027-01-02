@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { requireRole } from '@/lib/auth';
 import { getCurrentUniversity, isRealUniversityId } from '@/lib/university-scope';
 import { isDocKind } from '@/lib/doc-template';
 import { loadDocxTemplate, saveDocxTemplate } from '@/lib/doc-template-server';
 import { buildSampleDocx, scanDocxPlaceholders } from '@/lib/doc-docx';
+import { parseFormData } from '@/lib/api-validation';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -70,11 +72,17 @@ export async function POST(req: NextRequest) {
   if (denied) return denied;
 
   try {
-    const fd = await req.formData();
-    const kind = String(fd.get('kind') ?? '');
+    // اقدام ۸ موج ۲: فیلد فرم با schema صریح؛ فایل جداگانه و با گاردهای خودش
+    const parsed = await parseFormData(
+      req,
+      z.object({ kind: z.string().min(1).max(40) }),
+      { message: 'فرم قالب سند نامعتبر است.' },
+    );
+    if (!parsed.ok) return parsed.response;
+    const kind = parsed.data.kind;
     if (!isDocKind(kind)) return NextResponse.json({ ok: false, error: 'نوع سند نامعتبر است.' }, { status: 400 });
 
-    const file = fd.get('file');
+    const file = parsed.form.get('file');
     if (!(file instanceof File)) return NextResponse.json({ ok: false, error: 'فایلی ارسال نشده است.' }, { status: 400 });
     if (!/\.docx$/i.test(file.name)) {
       return NextResponse.json({ ok: false, error: 'فقط فایل .docx پذیرفته می‌شود (فایل .doc قدیمی را در Word با «Save As» تبدیل کنید).' }, { status: 400 });

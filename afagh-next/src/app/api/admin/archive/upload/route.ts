@@ -8,6 +8,8 @@ import { assertSameOrigin } from '@/lib/security';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { archiveKey, putArchiveObject, sha256, ObjectStoreBucketMissingError } from '@/lib/objectStore';
 import { checkUpload, MAX_UPLOAD_BYTES } from '@/lib/safe-input';
+import { parseFormData } from '@/lib/api-validation';
+import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,13 +24,24 @@ export async function POST(req: NextRequest) {
   if (contentLength > MAX_UPLOAD_BYTES + 1024 * 1024) return NextResponse.json({ error: 'حجم بیش از ۱۰MB' }, { status: 413 });
   // ادمین/کارشناس بایگانی برای هر کس؛ دانشجو فقط برای خودش (e-KYC §۲۴۳۸)
   const privileged = user.roles.includes('ADMIN') || user.roles.includes('ARCHIVE_EXPERT');
-  const form = await req.formData();
-  const file = form.get('file') as File | null;
-  const studentUserId = Number(form.get('studentUserId'));
+  // اقدام ۸ موج ۲: فیلدهای فرم با schema صریح (fail-closed ۴۰۰)؛ فایل جداگانه
+  const parsed = await parseFormData(
+    req,
+    z.object({
+      studentUserId: z.coerce.number().int().positive(),
+      categoryId: z.coerce.number().int().positive(),
+      typeId: z.preprocess(
+        (v) => (v === '' || v === undefined ? null : v),
+        z.coerce.number().int().positive().nullable(),
+      ),
+    }),
+    { message: 'فرم بارگذاری سند نامعتبر است.' },
+  );
+  if (!parsed.ok) return parsed.response;
+  const { studentUserId, categoryId, typeId } = parsed.data;
+  const file = parsed.form.get('file');
   if (!privileged && studentUserId !== user.id) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
-  const categoryId = Number(form.get('categoryId'));
-  const typeId = form.get('typeId') ? Number(form.get('typeId')) : null;
-  if (!file || !studentUserId || !categoryId) return NextResponse.json({ error: 'پارامتر ناقص' }, { status: 400 });
+  if (!(file instanceof File) || !studentUserId || !categoryId) return NextResponse.json({ error: 'پارامتر ناقص' }, { status: 400 });
 
   // دانشگاه سند: دانشگاهِ کاربرِ هدف؛ ادمین فقط برای همین دانشگاه (یا سراسری) می‌تواند بارگذاری کند
   const [targetUser] = await db.select({ universityId: users.universityId })

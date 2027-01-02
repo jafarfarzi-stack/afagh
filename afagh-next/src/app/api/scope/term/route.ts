@@ -6,8 +6,10 @@ import { getSessionUser } from '@/lib/auth';
 import { getCurrentUniversity } from '@/lib/university-scope';
 import { TERM_COOKIE } from '@/lib/term-scope';
 import { assertCsrf } from '@/lib/security';
+import { parseFormData } from '@/lib/api-validation';
 import { isDetailPath, safeBackPath } from '@/lib/scope-switch';
 import { invalidateTermCache } from '@/lib/term-scope';
+import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,11 +48,14 @@ export async function POST(req: NextRequest) {
   const me = await getSessionUser().catch(() => null);
   if (!me) return redirect('/login');
 
-  let raw = '';
-  try {
-    const form = await req.formData();
-    raw = String(form.get('termId') ?? '').trim();
-  } catch { /* بدنهٔ نامعتبر */ }
+  // اقدام ۸ موج ۲: فیلد فرم با schema صریح اعتبارسنجی می‌شود (fail-closed ۴۰۰)
+  const parsed = await parseFormData(
+    req,
+    z.object({ termId: z.string().trim().max(64).optional().default('') }),
+    { message: 'فرم تغییر نیمسال نامعتبر است.' },
+  );
+  if (!parsed.ok) return parsed.response;
+  const raw = parsed.data.termId;
 
   // «همهٔ نیمسال‌ها» = پاک کردن کوکی
   if (!raw) {
