@@ -442,6 +442,8 @@ jobs:
   #      رد شدنِ صریح وقتی .env نیست؛ و کلید رمزنگاری پشتیبان (اقدام ۶)
   #      واقعاً به migrator می‌رسد.
   #   ۳) گیت پیکربندی عملکرد (ci-perf-gate): آستانه‌های CWV + بودجهٔ اتصالات.
+  #   ۴) ممیزی پوشش RLS (rls-coverage-audit): هیچ خواندن unscoped بدون توجیه
+  #      روی استخر owner در مسیرهای پورتال دانشجو/استاد مجاز نیست (اقدام ۱ موج ۲).
   # فقط روی push (نه PR) اجرا می‌شود تا PRها را قفل نکند.
   release-gate:
     name: دروازهٔ انتشار — ممیزی سخت‌گیر + اعتبارسنجی compose + گیت عملکرد
@@ -460,6 +462,9 @@ jobs:
       - name: گیت پیکربندی عملکرد (آستانه‌های CWV + بودجهٔ اتصالات PostgreSQL)
         working-directory: afagh-next
         run: node scripts/ci-perf-gate.mjs
+      - name: ممیزی پوشش RLS مسیرهای پورتال (اسکن ایستا — صفر unscoped بدون توجیه)
+        working-directory: afagh-next
+        run: node scripts/rls-coverage-audit.mjs --fail-on-unscoped
       - name: compose — با .env قوی باید رندر شود و کلید پشتیبان به migrator برسد
         run: |
           {
