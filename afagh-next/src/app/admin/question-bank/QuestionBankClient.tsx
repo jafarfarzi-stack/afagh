@@ -580,7 +580,7 @@ export default function QuestionBankClient({
     <div className="space-y-4" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/professor/online-exams" className="mb-1 inline-flex min-h-[36px] items-center gap-1 text-2xs font-bold text-slate-500 hover:text-sky-700">
+          <Link href="/professor/online-exams" prefetch={false} className="mb-1 inline-flex min-h-[36px] items-center gap-1 text-2xs font-bold text-slate-500 hover:text-sky-700">
             ← بازگشت به آزمون آنلاین
           </Link>
           <h1 className="text-xl font-black text-slate-900">بانک سؤال آزمون آنلاین</h1>

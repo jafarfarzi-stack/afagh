@@ -35,7 +35,7 @@ afagh-next/
 │   ├── components/             # کامپوننت‌های مشترک (DataTable, ElectronicSignature, Modals, ...)
 │   ├── db/
 │   │   ├── index.ts            # اتصال Drizzle + RLS helper (withUserRls)
-│   │   ├── schema.ts           # ۷۳ جدول Drizzle (کالبد ۱:۱ از schema.sql فاز صفر)
+│   │   ├── schema.ts           # ۲۶۴ جدول Drizzle + ۹ قطعهٔ schema-*.ts (مجموع ۲۹۳؛ رشد از ۷۳ جدول نگاشت اولیه)
 │   │   └── pg-hardening.sql    # ایندکس‌ها، پارتیشن، RLS، آرشیو، VACUUM
 │   ├── lib/
 │   │   ├── auth.ts             # scrypt + salt، نشست ۲ روزه، requireRole، getCurrentUniversity
@@ -81,7 +81,7 @@ cp .env.example .env
 # ویرایش .env با مقادیر واقعی (DATABASE_URL، MINIO_*، REDIS_URL، JWT_SECRET، ...)
 
 # 3. دیتابیس
-npm run db:push               # ساخت ۷۳ جدول با Drizzle
+npm run db:push               # ساخت جدول‌ها با Drizzle (۲۹۳ جدول از schema.ts + قطعه‌های schema-*.ts)
 npm run db:hardening          # اعمال ایندکس‌ها، پارتیشن، RLS (src/db/pg-hardening.sql)
 
 # 4. (اختیاری) مهاجرت داده از فاز صفر SQLite
@@ -224,7 +224,7 @@ npx tsc --noEmit
 
 ## 🗄 دیتابیس — نکات کلیدی
 
-- **۷۳ جدول**، **۵۱۰ ستون** — نگاشت ۱:۱ از `schema.sql` فاز صفر
+- **۲۹۳ جدول** — رشد از ۷۳ جدول نگاشت اولیه؛ منبع حقیقت اکنون `src/db/schema.ts` + ۹ قطعهٔ `schema-*.ts` است (شمارش 2027-01-02)
 - نام ستون‌ها ** حفظ شده** (camelCase در Drizzle، snake_case در PG)
 - **RLS**: ۱۱ سیاست روی `enrollments`، `enrollment_cart`، `enrollment_waitlist`، `student_documents`
 - **پارتیشن**: `enrollments` بر اساس `termId`، `grade_change_log` بر اساس ماه

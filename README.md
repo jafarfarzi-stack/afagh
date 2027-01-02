@@ -4,13 +4,13 @@
 
 | | مسیر | پشته | توضیح |
 |---|---|---|---|
-| **کالبد مدرن** | [`afagh-next/`](afagh-next/README.md) | Next.js 14 + PostgreSQL + Drizzle + Redis + MinIO | سه داشبورد ایزوله، امضای الکترونیک، اتاق انتظار Redis، RLS کامل، Object Storage |
+| **کالبد مدرن** | [`afagh-next/`](afagh-next/README.md) | Next.js 16 + PostgreSQL + Drizzle + Redis + MinIO | سه داشبورد ایزوله، امضای الکترونیک، اتاق انتظار Redis، RLS کامل، Object Storage |
 | **فاز صفر** | [`afagh-erp/`](afagh-erp/README.md) | Node خالص + SQLite (بدون وابستگی سنگین) | ۱۲ ماژول کامل آموزشی/مالی/اداری + تست بار ۲۰۰۰ کاربر |
 
 ## شروع سریع
 
 ```bash
-./install.sh    # نقش‌ها + ۷۳ جدول + RLS + دادهٔ دمو + Redis + بیلد
+./install.sh    # نقش‌ها + ۲۹۳ جدول (مهاجرت‌های نسخه‌دار Drizzle) + RLS + دادهٔ دمو + Redis + بیلد
 ./start.sh      # کالبد روی :8080  (دموی فاز صفر: ./start.sh --with-demo)
 ```
 

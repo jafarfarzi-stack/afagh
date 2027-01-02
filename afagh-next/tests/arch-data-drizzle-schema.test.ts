@@ -42,7 +42,7 @@ const fragments = readdirSync(dbDir).filter(f => /^schema-[^.]+\.ts$/.test(f)).s
 const patternEntries = cfgSchema;
 
 t('all schema-* fragments resolve to real files under src/db', () => {
-  assert.equal(fragments.length, 8, `expected 8 schema-*.ts fragments, found ${fragments.length}`);
+  assert.equal(fragments.length, 9, `expected 9 schema-*.ts fragments, found ${fragments.length}`);
   for (const f of fragments) {
     assert.ok(existsSync(path.join(dbDir, f)), `${f} missing on disk`);
     const rel = `./src/db/${f}`;
@@ -63,18 +63,18 @@ const fragmentTotal = Object.values(fragmentCounts).reduce((a, b) => a + b, 0);
 const total = schemaCount + fragmentTotal;
 
 console.log('\n══ Measured pgTable definitions ══');
-t('measured counts: schema.ts = 261, fragments = 25, total = 286', () => {
-  assert.equal(schemaCount, 261, `schema.ts has ${schemaCount} pgTable( definitions`);
-  assert.equal(fragmentTotal, 25, `fragments have ${fragmentTotal} pgTable( definitions: ${JSON.stringify(fragmentCounts)}`);
-  assert.equal(total, 286);
+t('measured counts: schema.ts = 264, fragments = 29, total = 293', () => {
+  assert.equal(schemaCount, 264, `schema.ts has ${schemaCount} pgTable( definitions`);
+  assert.equal(fragmentTotal, 29, `fragments have ${fragmentTotal} pgTable( definitions: ${JSON.stringify(fragmentCounts)}`);
+  assert.equal(total, 293);
 });
 
 t('schema.ts header comment agrees with measured counts', () => {
   const header = schemaSrc.slice(0, schemaSrc.indexOf('import {'));
   assert.match(header, new RegExp(`schema\\.ts\\):\\s*${schemaCount}\\s*جدول`));
-  assert.match(header, /8 قطعهٔ schema-\*\.ts/);
+  assert.match(header, /9 قطعهٔ schema-\*\.ts/);
   assert.match(header, new RegExp(`${total}\\s*جدول`));
-  assert.match(configSrc, new RegExp(`schema\\.ts \\(${schemaCount} tables\\) \\+ 8 schema-\\*\\.ts fragments \\(${fragmentTotal} tables\\) = ${total} pgTable tables`));
+  assert.match(configSrc, new RegExp(`schema\\.ts \\(${schemaCount} tables\\) \\+ 9 schema-\\*\\.ts fragments \\(${fragmentTotal} tables\\) = ${total} pgTable tables`));
 });
 
 t('no stale «73» table-count phrase remains', () => {
