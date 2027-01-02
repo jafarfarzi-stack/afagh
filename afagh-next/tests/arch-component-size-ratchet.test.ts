@@ -40,8 +40,8 @@ const lineCount = (f: string): number => (readFileSync(f, 'utf8').match(/\n/g) ?
 
 // ── ۱) سقف مگاکامپوننت‌های شناخته‌شده (کاهش ⇢ سقف را پایین بیاورید) ──
 const KNOWN_MEGA: Record<string, number> = {
-  // ۱۹۳۵ → ۱۷۴۴ پس از استخراج منطق خالص روستر به roster.ts (فاز ۳)
-  'src/app/professor/attendance/ProfessorAttendanceClient.tsx': 1744,
+  // ۱۹۳۵ → ۱۷۴۴ پس از استخراج منطق خالص روستر به roster.ts (فاز ۳)؛ +۱۷ خط بازگرداندن interface Props (۱۹۴۷ خام → ۱۷۶۱)
+  'src/app/professor/attendance/ProfessorAttendanceClient.tsx': 1761,
   // ۲۲۸۳ → ۱۹۱۲ (تب‌های دستی/ایرانداک + ستون‌ها) → ۱۵۹۱ (تب فرمول‌ساز + کتابخانهٔ مدل‌ها) — فاز ۳
   'src/app/admin/admissions/AdmissionsClient.tsx': 1591,
   'src/app/student/enroll/EnrollClient.tsx': 1851,

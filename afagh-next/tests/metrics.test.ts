@@ -119,8 +119,8 @@ async function main() {
 
   // ── ۵) آستانهٔ کوئری کند و نرمال‌سازی SQL ──
   {
-    ok(slowQueryThresholdMs({ AFAGH_SLOW_QUERY_MS: '250' } as NodeJS.ProcessEnv) === 250, 'آستانه از ENV خوانده می‌شود');
-    ok(slowQueryThresholdMs({ AFAGH_SLOW_QUERY_MS: 'abc' } as NodeJS.ProcessEnv) === 500, 'مقدار نامعتبر ⇒ پیش‌فرض ۵۰۰');
+    ok(slowQueryThresholdMs({ AFAGH_SLOW_QUERY_MS: '250' } as unknown as NodeJS.ProcessEnv) === 250, 'آستانه از ENV خوانده می‌شود');
+    ok(slowQueryThresholdMs({ AFAGH_SLOW_QUERY_MS: 'abc' } as unknown as NodeJS.ProcessEnv) === 500, 'مقدار نامعتبر ⇒ پیش‌فرض ۵۰۰');
     ok(slowQueryThresholdMs({} as NodeJS.ProcessEnv) === 500, 'نبود ENV ⇒ پیش‌فرض ۵۰۰');
     const norm = normalizeSqlForLog('  select\n  *\tfrom   users\n where id = $1  ');
     ok(norm === 'select * from users where id = $1', 'فاصله/خط جدید SQL جمع می‌شود');

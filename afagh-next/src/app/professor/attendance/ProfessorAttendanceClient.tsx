@@ -64,6 +64,23 @@ export {
   GENERATE_SESSIONS_FALLBACK_ERROR,
 } from './roster';
 
+interface Props {
+  demo?: boolean;
+  professor: {
+    id: number;
+    name: string;
+    staffCode: string;
+    academicRank?: string;
+  };
+  termTitle: string;
+  initialOfferings: AttendanceCourseOffering[];
+  defaultOfferingId?: number;
+  linkedOfferingNotice?: { offeringId: number; title: string; termTitle: string; selectedTermTitle: string } | null;
+  initialMakeupHistory: MakeupSessionRecord[];
+  todayJalali: string;
+  rooms: { id: number; name: string; capacity: number; type: string }[];
+}
+
 const MAKEUP_TIME_OPTIONS = ['۰۸:۰۰ الی ۱۰:۰۰', '۱۰:۰۰ الی ۱۲:۰۰', '۱۲:۳۰ الی ۱۴:۰۰', '۱۳:۳۰ الی ۱۵:۳۰', '۱۵:۳۰ الی ۱۷:۳۰', '۱۷:۳۰ الی ۱۹:۳۰'];
 
 

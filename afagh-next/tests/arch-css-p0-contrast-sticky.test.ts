@@ -397,14 +397,18 @@ function compareSpec(a: Spec, b: Spec) {
 
 // ── ۴) خواندن فایل‌ها و توکن‌های تم ─────────────────────────────────────────
 const globalsCss = read('src/app/globals.css');
+const tokensCss = read('src/styles/tokens.css');
 const mobileCss = read('src/styles/mobile-tables.css');
 const layoutSrc = read('src/app/layout.tsx');
 const globalsRules = parseCss(globalsCss);
+const tokensRules = parseCss(tokensCss);
 const mobileRules = parseCss(mobileCss);
 
+// ترتیب واقعی import: tokens.css (از طریق @import در ابتدای globals.css) سپس
+// اعلان‌های خود globals.css؛ پس اعلان‌های globals بر توکن‌های همنام برنده‌اند.
 function tokensIn(scopeSelector: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const r of globalsRules) {
+  for (const r of [...tokensRules, ...globalsRules]) {
     if (r.media.length === 0 && r.selectors.includes(scopeSelector)) {
       for (const d of r.decls) if (d.prop.startsWith('--')) out[d.prop] = d.value;
     }
@@ -414,10 +418,18 @@ function tokensIn(scopeSelector: string): Record<string, string> {
 const rootTokens = tokensIn(':root');
 const darkTokens = { ...rootTokens, ...tokensIn('.dark') };
 
+// زنجیرهٔ var() را تا رسیدن به مقدار نهایی (hex) دنبال می‌کند: aliasهای
+// globals.css اکنون به توکن‌های معنایی tokens.css اشاره می‌کنند (اقدام ۴ فاز ۲).
 function resolveVar(value: string, theme: Record<string, string>): string {
-  const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)$/.exec(value.trim());
-  if (!m) return value.trim();
-  return theme[m[1]] ?? (m[2] ? m[2].trim() : value);
+  let v = value.trim();
+  for (let depth = 0; depth < 8; depth++) {
+    const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)$/.exec(v);
+    if (!m) break;
+    const next = theme[m[1]] ?? (m[2] ? m[2].trim() : null);
+    if (!next || next === v) break;
+    v = next.trim();
+  }
+  return v;
 }
 
 function utilityProp(cls: string, prop: string): string | null {

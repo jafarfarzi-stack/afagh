@@ -292,7 +292,8 @@ async function main() {
       return e.isDirectory() ? walkAll(full) : (e.name === 'route.ts' ? [full] : []);
     });
     const allRoutes = walkAll(path.join(here, 'src/app/api'));
-    ok(allRoutes.length === 121, `همهٔ ۱۲۱ مسیر route.ts بررسی شد (یافت‌شده: ${allRoutes.length})`);
+    // ۱۲۱ → ۱۲۹: هشت مسیر تازهٔ اقدام ۳/۷ (openapi.json، metrics، v1، v1/health، oneroster، SCIM×۳)
+    ok(allRoutes.length === 129, `همهٔ ۱۲۹ مسیر route.ts بررسی شد (یافت‌شده: ${allRoutes.length})`);
 
     const directJson: string[] = [];
     const writeBodyNoValidation: string[] = [];
