@@ -117,6 +117,7 @@ export default function QuestionAuthoringStudio({
   // ── ورودی «کل آزمون در یک فایل» (PDF متنی یا تصویر صفحه‌ها) ──
   const [fileBusy, setFileBusy] = useState(false);
   const [fileNote, setFileNote] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [pendingDrafts, setPendingDrafts] = useState<Draft[] | null>(null);
 
   /** پایهٔ سؤالِ تازه از همان فیلدهای جاری فرم (بارم/سختی/برچسب/کد درس/وضعیت) */
   const baseDraft = (): Draft => ({
@@ -130,46 +131,50 @@ export default function QuestionAuthoringStudio({
     if (!f) return;
     setFileBusy(true);
     setFileNote(null);
+    setPendingDrafts(null);
     try {
       if (f.type.startsWith('image/')) {
-        // هر تصویر = یک سؤال با پیوست تصویر؛ متن و پاسخ بعداً با «ویرایش» نوشته می‌شود
+        // ????? = ?? ???? ??????: ????? ?????? ? ?? ???????? ?????? ??????? ???????
         const fd = new FormData();
-        fd.append('file', f);
+        fd.set('file', f);
         const res = await fetch('/api/admin/question-bank/media', { method: 'POST', body: fd });
         const data = await res.json();
-        if (!res.ok || !data.ok || !data.key) {
-          setFileNote({ kind: 'err', text: data.error ?? 'بارگذاری تصویر ناموفق بود.' });
+        if (!res.ok) {
+          setFileNote({ kind: 'err', text: data.error ?? '????? ????? ?????? ???.' });
           return;
         }
-        const key = String(data.key);
+        const key = String(data.key ?? '');
         setDrafts(ds => [...ds, {
-          ...baseDraft(), id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          stem: 'صورت سؤالِ این صفحه را بنویسید (تصویر پیوست شد)',
+          ...baseDraft(),
+          id: `${Date.now()}-${Math.random().toString(36).slice(2,8)}`,
+          type: 'SHORT_ANSWER',
+          stem: '???? ????? ????? ?? ??????? (???? ???? ?? ?????).',
           media: key,
         }]);
-        setFileNote({ kind: 'ok', text: `تصویر «${f.name}» به‌عنوان یک سؤال به فهرست اضافه شد؛ متن و پاسخ را با «ویرایش» کامل کنید.` });
+        setFileNote({ kind: 'ok', text: `????? ?${f.name}? ????? ??? ?? ???????? ????? ?? ? ????/???? ?? ??????? ????.` });
         return;
       }
 
-      if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
+      const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+      if (isPdf) {
         const text = await extractPdfText(f);
         if (!looksLikeReadableText(text)) {
-          setFileNote({ kind: 'err', text: 'متنِ قابل‌خواندنی در این PDF پیدا نشد (احتمالاً اسکن‌شده است). صفحه‌ها را به‌صورت تصویر بدهید یا سؤال‌ها را در حالت «متن انبوه» بچسبانید.' });
+          setFileNote({ kind: 'err', text: '???? ???????????? ?? ??? PDF ???? ??? (???????? ???????? ???). ??????? ?? ??????? ????? ????? ?? ??????? ?? ?? ???? ???? ?????? ????????.' });
           return;
         }
         const { drafts, warnings } = parseExamTextToDrafts(text, baseDraft());
         if (!drafts.length) {
-          setFileNote({ kind: 'err', text: warnings.join(' ') || 'سؤالی از این PDF خوانده نشد.' });
+          setFileNote({ kind: 'err', text: warnings.join(' ') || '??? ????? ?? ??? PDF ??????? ???.' });
           return;
         }
-        setDrafts(ds => [...ds, ...drafts]);
-        setFileNote({ kind: 'ok', text: `${drafts.length} سؤال از PDF خوانده شد و به فهرست اضافه شد.${warnings.length ? ` ${warnings.join(' ')}` : ''}` });
+        setPendingDrafts(drafts);
+        setFileNote({ kind: 'ok', text: `${drafts.length} ???? ?? PDF ?????? ?? ? ????????? ??? ?? ????? ???? ? ??? ??????? ?? ?????? ?? ?????.${warnings.length ? ` ${warnings.join(' ')}` : ''}` });
         return;
       }
 
-      setFileNote({ kind: 'err', text: 'فقط PDF یا تصویر (JPG/PNG/WebP) پذیرفته می‌شود.' });
+      setFileNote({ kind: 'err', text: '??? PDF ?? ????? (JPG/PNG/WebP) ???????? ??????.' });
     } catch (e) {
-      setFileNote({ kind: 'err', text: e instanceof Error ? `خواندن فایل ناموفق بود: ${e.message}` : 'خواندن فایل ناموفق بود.' });
+      setFileNote({ kind: 'err', text: e instanceof Error ? `??? ?? ?????? ????: ${e.message}` : '??? ?? ?????? ????.' });
     } finally {
       setFileBusy(false);
     }
@@ -518,6 +523,39 @@ export default function QuestionAuthoringStudio({
                 : 'border border-rose-200 bg-rose-50 text-rose-800'}`}>
                 {fileNote.text}
               </p>
+            )}
+            {pendingDrafts && pendingDrafts.length > 0 && (
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-amber-900">????????? ({pendingDrafts.length} ????) ? ??? ?? ?????? ????? ????</p>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => { setDrafts(ds => [...ds, ...pendingDrafts]); setPendingDrafts(null); setFileNote({ kind: 'ok', text: `${pendingDrafts.length} ???? ?? ????? ????? ??.` }); }}
+                      className="btn-primary !px-3 !py-1.5 !text-2xs">?????? ??? ?? ?????</button>
+                    <button type="button" onClick={() => setPendingDrafts(null)}
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-2xs font-bold text-slate-700 hover:bg-slate-50">??????</button>
+                  </div>
+                </div>
+                <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-amber-100 bg-white">
+                  <table className="w-full text-right text-2xs">
+                    <thead className="sticky top-0 bg-amber-100/80 text-amber-900">
+                      <tr><th className="p-2">#</th><th className="p-2">???</th><th className="p-2">???? ????</th><th className="p-2">????????</th><th className="p-2">????</th><th className="p-2"></th></tr>
+                    </thead>
+                    <tbody>
+                      {pendingDrafts.map((d, i) => (
+                        <tr key={d.id} className="border-t border-amber-100 align-top">
+                          <td className="p-2 text-slate-500">{i + 1}</td>
+                          <td className="p-2 whitespace-nowrap">{d.type === 'MCQ_SINGLE' ? '???????????' : d.type === 'MCQ_MULTI' ? '???????????' : '??????'}</td>
+                          <td className="p-2 min-w-[220px]">{d.stem.slice(0, 140)}{d.stem.length > 140 ? '?' : ''}</td>
+                          <td className="p-2 text-slate-600">{d.options.filter(Boolean).length ? d.options.filter(Boolean).slice(0,4).map((o,ix)=>`${'????'[ix]||ix+1}) ${o.slice(0,25)}`).join(' / ') : '?'}</td>
+                          <td className="p-2 whitespace-nowrap font-bold text-emerald-700">{d.correct || (d.answer ? '???? ?????' : '?')}</td>
+                          <td className="p-2"><button type="button" onClick={() => setPendingDrafts(ps => (ps||[]).filter(x => x.id !== d.id))} className="font-bold text-rose-700 hover:underline">???</button></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-2 text-2xs text-amber-800">???????? ???? ?????? ??? ?? ?????? ?? ???? ??????????? ????????? ????????? (*) ???????? ???? ????? ???? ???????.</p>
+              </div>
             )}
             <ul className="mt-2 list-inside list-disc space-y-1 text-2xs leading-5 text-slate-600">
               <li>شمارهٔ سؤال («۱.»، «سوال ۲)»، عددِ چسبیده به متن یا تنها در خط)، گزینه‌ها («الف.» یا هر ۴ گزینه در یک خط با پرانتز) و کلید («پاسخ: ب») خودکار شناسایی می‌شوند.</li>

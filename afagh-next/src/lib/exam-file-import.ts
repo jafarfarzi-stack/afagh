@@ -112,25 +112,53 @@ export function parseExamTextToDrafts(text: string, base: Draft): ParsedExamFile
     const k = line.match(KEY);
     if (k && (k[1] ?? '').trim()) { cur.key = k[1]!.trim(); continue; }
     // گزینه‌های پرانتزدار: «(الف…(ب…(ج…(د…» در یک خط، یا یک گزینه در خط با پرانتز آغازین
+    // ????????? ?????????: ?(????(??(??(??? ?? ?? ??? ?? ?? ????? ??????????
     if (line.startsWith('(')) {
       const parens = (line.match(/\(/g) ?? []).length;
-      const piece = (s: string) => s.match(OPT_PIECE)?.[2]?.trim() || s.match(OPT)?.[2]?.trim() || '';
+      const piece = (raw: string) => raw.match(OPT_PIECE)?.[2]?.trim() || raw.match(OPT)?.[2]?.trim() || '';
+      const pushOpt = (raw: string) => {
+        let t = raw.trim();
+        const marked = /^(?:\*|\u2713|\u2714|\u2705)\s*/.test(t) || /\s*(?:\*|\u2713|\u2714|\u2705)$/.test(t);
+        t = t.replace(/^(?:\*|\u2713|\u2714|\u2705)\s*/, '').replace(/\s*(?:\*|\u2713|\u2714|\u2705)$/, '').trim();
+        const idx = cur!.options.length;
+        cur!.options.push(t);
+        if (marked && !cur!.key) cur!.key = String(idx + 1); // ?????? ?-????
+      };
       if (parens >= 2) {
         const parts = line.split('(').map(s => s.trim()).filter(Boolean);
         const texts = parts.map(piece);
         if (parts.length >= 2 && texts.every(Boolean)) {
-          cur.options.push(...texts.slice(0, 8 - cur.options.length));
+          for (const t of texts.slice(0, 8 - cur.options.length)) pushOpt(t);
           continue;
         }
       } else if (cur.options.length < 8) {
         const one = piece(line.replace(/^\(\s*/, ''));
-        if (one) { cur.options.push(one); continue; }
+        if (one) { pushOpt(one); continue; }
       }
     }
     const o = line.match(OPT);
-    if (o && cur.options.length < 8) { cur.options.push(o[2]!.trim()); continue; }
-    // خطِ شکستهٔ متنِ یک گزینه (مثل «Delete Slide» زیر «کلیک-انتخاب اسلاید»)
-    // به همان گزینه می‌چسبد، نه به صورت سؤال
+    if (o && cur.options.length < 8) {
+      let t = o[2]!.trim();
+      const marked = /^(?:\*|\u2713|\u2714|\u2705)\s*/.test(t) || /\s*(?:\*|\u2713|\u2714|\u2705)$/.test(t);
+      t = t.replace(/^(?:\*|\u2713|\u2714|\u2705)\s*/, '').replace(/\s*(?:\*|\u2713|\u2714|\u2705)$/, '').trim();
+      const idx = cur.options.length;
+      cur.options.push(t);
+      if (marked && !cur.key) cur.key = String(idx + 1);
+      continue;
+    }
+    // ????? ????? ??????? ???? ?????? ?????? (??? ????) ...?)
+    const op = line.match(OPT_PIECE);
+    if (op && cur.options.length < 8) {
+      let t = op[2]!.trim();
+      const marked = /^(?:\*|\u2713|\u2714|\u2705)\s*/.test(t) || /\s*(?:\*|\u2713|\u2714|\u2705)$/.test(t);
+      t = t.replace(/^(?:\*|\u2713|\u2714|\u2705)\s*/, '').replace(/\s*(?:\*|\u2713|\u2714|\u2705)$/, '').trim();
+      const idx = cur.options.length;
+      cur.options.push(t);
+      if (marked && !cur.key) cur.key = String(idx + 1);
+      continue;
+    }
+    // ??? ?????? ???? ?? ????? (??? ?Delete Slide? ??? ?????-?????? ???????)
+    // ?? ???? ????? ???????? ?? ?? ???? ????
     if (cur.options.length) {
       const last = cur.options.length - 1;
       cur.options[last] = `${cur.options[last]} ${line}`.replace(/\s+/g, ' ').trim();
