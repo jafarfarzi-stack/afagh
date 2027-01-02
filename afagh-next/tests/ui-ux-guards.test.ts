@@ -146,7 +146,7 @@ ok(!/نمایش میانبرهای صفحه‌کلید/.test(adminShortcutsSrc),
 console.log('\n— گزارش‌های پرداختی مالی (r-finance) —');
 const financeR = read(path.join(SRC, 'app', 'admin', 'reports', 'r-finance.ts'));
 const helpers = read(path.join(SRC, 'app', 'admin', 'reports', 'report-helpers.ts'));
-const reportsClient = read(path.join(SRC, 'app', 'admin', 'reports', 'ReportsClient.tsx'));
+const reportsClient = read(path.join(SRC, 'app', 'admin', 'reports', 'ReportsClient.tsx')) + '\n' + read(path.join(SRC, 'app', 'admin', 'reports', 'report-cards.ts'));
 const PAY_KINDS = [
   'total-payments',
   'student-payments',

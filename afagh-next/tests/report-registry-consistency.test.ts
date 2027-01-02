@@ -28,6 +28,8 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const src = read('src/app/admin/reports/r-finance-statements.ts');
 const helpers = read('src/app/admin/reports/report-helpers.ts');
 const client = read('src/app/admin/reports/ReportsClient.tsx');
+const reportCards = read('src/app/admin/reports/report-cards.ts');
+const clientWithCards = client + '\n' + reportCards;
 const schema = read('src/db/schema.ts');
 
 const uniq = (xs: string[]) => [...new Set(xs)].sort();
@@ -57,7 +59,7 @@ for (const k of cardKinds) {
 
 console.log('\n۳) کارتِ رابط کاربری');
 for (const k of cardKinds) {
-  ok(`«${k}» کارت UI دارد`, new RegExp(`'${k}'`).test(client));
+  ok(`«${k}» کارت UI دارد`, new RegExp(`'${k}'`).test(clientWithCards));
 }
 
 console.log('\n۴) مسیرِ بازگشتِ امن');

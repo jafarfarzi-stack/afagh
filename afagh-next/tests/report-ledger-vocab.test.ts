@@ -39,7 +39,7 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const finance = read('src/app/admin/reports/r-finance.ts');
 const statements = read('src/app/admin/reports/r-finance-statements.ts');
 const catalog = read('src/app/admin/reports/catalog/finance.ts');
-const client = read('src/app/admin/reports/ReportsClient.tsx');
+const client = read('src/app/admin/reports/ReportsClient.tsx') + '\n' + read('src/app/admin/reports/report-cards.ts');
 const schema = read('src/db/schema.ts');
 
 console.log('\n۱) واژگان کانونی (ledger-balance.ts)');
