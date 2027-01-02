@@ -178,6 +178,7 @@
 | فایل | کار |
 |---|---|
 | `docs/DESIGN-SYSTEM.md` | همین سند — قرارداد |
-| `docs/design-system/tokens.css` | توکن‌های آمادهٔ استفاده (روشن + تیره) |
+| `afagh-next/src/styles/tokens.css` | **منبع حقیقت فعال توکن‌ها** (اقدام ۴ موج ۲) — در ابتدای `globals.css` import شده و کلاس‌های مشترک `ds-*` را هم می‌دهد |
+| `docs/design-system/tokens.css` | نسخهٔ مستندات (هم‌نگه دارید یا به مسیر فعال اشاره دهید) |
 | `docs/design-system/index.html` | راهنمای زنده — همهٔ کامپوننت‌ها را در مرورگر ببینید |
-| `afagh-next/src/app/globals.css` | پیاده‌سازی فعلی (منبع حقیقتِ امروز) |
+| `afagh-next/src/app/globals.css` | پیاده‌سازی فعلی (۶۲۹ `!important` — حذف تدریجی با گارد `tests/arch-css-design-token-discipline.test.ts`) |

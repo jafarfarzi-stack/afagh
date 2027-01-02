@@ -1,3 +1,6 @@
+/* ── توکن‌های سیستم طراحی (اقدام ۴ موج ۲) — باید پیش از همهٔ قاعده‌ها import شود ── */
+@import '../styles/tokens.css';
+
 /* ── فونت فارسی چاپ (Vazirmatn محلی؛ آفلاین هم کار می‌کند) ── */
 @font-face {
   font-family: 'Vazirmatn';
