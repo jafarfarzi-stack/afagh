@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { dryRun, ENTITIES, logDryRun, type Entity } from '@/lib/migration/engine';
 import { parseTabular } from '@/lib/migration/tabular';
 import { chooseTable } from '@/lib/migration/fields';
 import { readUpload, requireMigrationAdmin } from '@/lib/migration/http';
 import { assertSameOrigin } from '@/lib/security';
+import { parseFormData } from '@/lib/api-validation';
 
 export const dynamic = 'force-dynamic';
+
+const DryRunForm = z.object({
+  entity: z.string().max(40).default(''),
+  sheet: z.string().trim().max(200).default(''),
+  columnMap: z.string().trim().max(20000).default(''),
+  universityId: z.string().max(20).default(''),
+});
 
 export async function POST(req: NextRequest) {
   const _csrf = assertSameOrigin(req);
@@ -13,14 +22,16 @@ export async function POST(req: NextRequest) {
   const auth = await requireMigrationAdmin();
   if ('res' in auth) return auth.res;
 
-  const form = await req.formData();
-  const entity = String(form.get('entity') || '') as Entity;
+  const parsed = await parseFormData(req, DryRunForm, { message: 'فیلدهای فرم تحلیل نامعتبر است.' });
+  if (!parsed.ok) return parsed.response;
+  const form = parsed.form;
+  const entity = parsed.data.entity as Entity;
   const file = form.get('file') as File | null;
   // ترجیح کاربر در گام «بررسی ستون‌ها»: کدام شیت و کدام ستون یعنی چه
-  const sheetWanted = String(form.get('sheet') || '').trim() || null;
-  const columnMapRaw = String(form.get('columnMap') || '').trim() || null;
+  const sheetWanted = parsed.data.sheet || null;
+  const columnMapRaw = parsed.data.columnMap || null;
   // دانشگاه مقصد (سامانهٔ چنددانشگاهی) — برای محدودکردن تطبیق رشته/دانشجو
-  const universityId = Number(form.get('universityId')) || null;
+  const universityId = Number(parsed.data.universityId) || null;
   if (!ENTITIES.some(e => e.id === entity)) return NextResponse.json({ error: 'نوع داده نامعتبر' }, { status: 400 });
   if (!file) return NextResponse.json({ error: 'فایلی ارسال نشد' }, { status: 400 });
 

@@ -54,7 +54,7 @@ ok(jsonReaders.every((r) => /parseJsonBody|withValidatedJson/.test(r.src)),
   `تمام ${jsonReaders.length} مسیرِ req.json() از parseJsonBody/withValidatedJson می‌گذرند`
   + (jsonReaders.length ? '' : ' (صفر = کسی دور قرارداد نزده)'));
 
-// ── ۲) مسیرهای formData حساس: schema صریح با parseFormData ──
+// ── ۲) مسیرهای formData: schema صریح با parseFormData ──
 //    (پس از مهاجرت دیگر req.formData() مستقیم ندارند؛ ملاک presence of parseFormData است)
 const REQUIRED_FORM_VALIDATED = [
   'scope/term/route.ts',
@@ -62,6 +62,12 @@ const REQUIRED_FORM_VALIDATED = [
   'admin/doc-template/route.ts',
   'admin/archive/upload/route.ts',
   'student/document-requests/upload/route.ts',
+  // فاز ۲ اقدام ۸ — پنج مسیر admin/migration/* (پیش‌تر در KNOWN_PENDING)
+  'admin/migration/commit/route.ts',
+  'admin/migration/dry-run/route.ts',
+  'admin/migration/import/route.ts',
+  'admin/migration/inspect/route.ts',
+  'admin/migration/photos/route.ts',
 ];
 for (const rel of REQUIRED_FORM_VALIDATED) {
   const r = mutating.find((x) => x.rel === rel);
@@ -69,21 +75,16 @@ for (const rel of REQUIRED_FORM_VALIDATED) {
     `formData حساس «${rel}» از parseFormData با schema صریح می‌گذرد`);
 }
 
-// ── ۳) راچت: فهرست باقی‌مانده‌های شناخته‌شده بسته است ──
-//    admin/migration/* فرم‌های چندفایلی با نگاشت ستون‌های داینامیک دارند و
-//    مهاجرت‌شان به schema صریح در برنامهٔ اقدام ۸ است؛ تا آن موقع بسته‌اند.
-const KNOWN_PENDING = new Set([
-  'admin/migration/commit/route.ts',
-  'admin/migration/dry-run/route.ts',
-  'admin/migration/import/route.ts',
-  'admin/migration/inspect/route.ts',
-  'admin/migration/photos/route.ts',
-]);
-const unaccounted = formRoutes.filter((r) =>
-  !/parseFormData/.test(r.src) && !KNOWN_PENDING.has(r.rel));
-ok(unaccounted.length === 0,
-  'هیچ مسیر formData تازه‌ای بدون parseFormData اضافه نشده (راچت پوشش)'
-  + (unaccounted.length ? ' — خارج از فهرست: ' + unaccounted.map((u) => u.rel).join(', ') : ''));
+// ── ۳) راچت: هیچ مسیر جهتیابنده‌ای دیگر مستقیم req.formData() نمی‌خواند ──
+//    فهرست KNOWN_PENDING (پنج مسیر admin/migration/*) در فاز ۲ اقدام ۸ خالی شد؛
+//    هر مسیر تازه‌ای که مستقیم فرم بخواند این تست را می‌شکند و باید schema
+//    صریح + parseFormData بگیرد.
+const KNOWN_PENDING = new Set<string>([]);
+const directFormReaders = mutating.filter((r) =>
+  /req\.formData\(\)/.test(r.src) && !/parseFormData/.test(r.src) && !KNOWN_PENDING.has(r.rel));
+ok(directFormReaders.length === 0,
+  'هیچ مسیر جهتیابنده‌ای مستقیم req.formData() نمی‌خواند (همه از parseFormData می‌گذرند)'
+  + (directFormReaders.length ? ' — خارج از فهرست: ' + directFormReaders.map((u) => u.rel).join(', ') : ''));
 
 // ── ۴) کمکی همیشه موجود است (گارد حذف تصادفی) ──
 const helper = readFileSync(path.join(NEXT, 'src/lib/api-validation.ts'), 'utf8');

@@ -1,11 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { commit, ENTITIES, type Entity } from '@/lib/migration/engine';
 import { parseTabular } from '@/lib/migration/tabular';
 import { chooseTable } from '@/lib/migration/fields';
 import { readUpload, requireMigrationAdmin } from '@/lib/migration/http';
 import { assertSameOrigin } from '@/lib/security';
+import { parseFormData } from '@/lib/api-validation';
 
 export const dynamic = 'force-dynamic';
+
+const CommitForm = z.object({
+  entity: z.string().max(40).default(''),
+  sourceCode: z.string().max(40).default('LEGACY').transform((v) => (v.trim() || 'LEGACY').toUpperCase()),
+  sheet: z.string().trim().max(200).default(''),
+  columnMap: z.string().trim().max(20000).default(''),
+  // جایگزینی کد قدیمی با کد جدید (میز تطبیق کد‌ها) — به‌صورت پیش‌فرض روشن
+  rewriteCodes: z.string().max(4).default('1'),
+  // دانشگاه مقصد (سامانهٔ چنددانشگاهی)
+  universityId: z.string().max(20).default(''),
+});
 
 export async function POST(req: NextRequest) {
   const _csrf = assertSameOrigin(req);
@@ -13,18 +26,17 @@ export async function POST(req: NextRequest) {
   const auth = await requireMigrationAdmin();
   if ('res' in auth) return auth.res;
 
-  const form = await req.formData();
-  const entity = String(form.get('entity') || '') as Entity;
-  const sourceCode = (String(form.get('sourceCode') || 'LEGACY').trim() || 'LEGACY').toUpperCase();
+  const parsed = await parseFormData(req, CommitForm, { message: 'فیلدهای فرم واردسازی نامعتبر است.' });
+  if (!parsed.ok) return parsed.response;
+  const form = parsed.form;
+  const entity = parsed.data.entity as Entity;
+  const sourceCode = parsed.data.sourceCode;
   const file = form.get('file') as File | null;
   // ترجیح کاربر در گام «بررسی ستون‌ها»: کدام شیت و کدام ستون یعنی چه
-  const sheetWanted = String(form.get('sheet') || '').trim() || null;
-  const columnMapRaw = String(form.get('columnMap') || '').trim() || null;
-  // جایگزینی کد قدیمی با کد جدید (میز تطبیق کد‌ها) — به‌صورت پیش‌فرض روشن
-  const rewriteCodes = String(form.get('rewriteCodes') ?? '1') !== '0';
-  // دانشگاه مقصد (سامانهٔ چنددانشگاهی): اگر ارسال شده باشد، رشته‌ها/دانشجویان
-  // ساخته‌شده به همین دانشگاه می‌چسبند و تطبیق رشته فقط داخل آن انجام می‌شود.
-  const universityId = Number(form.get('universityId')) || null;
+  const sheetWanted = parsed.data.sheet || null;
+  const columnMapRaw = parsed.data.columnMap || null;
+  const rewriteCodes = parsed.data.rewriteCodes !== '0';
+  const universityId = Number(parsed.data.universityId) || null;
   if (!ENTITIES.some(e => e.id === entity)) return NextResponse.json({ error: 'نوع داده نامعتبر' }, { status: 400 });
   if (!file) return NextResponse.json({ error: 'فایلی ارسال نشد' }, { status: 400 });
 

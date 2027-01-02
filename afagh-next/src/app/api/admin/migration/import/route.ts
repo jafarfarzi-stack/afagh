@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { parseTabular, pickTable, type Table } from '@/lib/migration/tabular';
 import { readUpload, requireMigrationAdmin } from '@/lib/migration/http';
 import { assertSameOrigin } from '@/lib/security';
@@ -7,8 +8,16 @@ import { FIELD_SPECS } from '@/lib/migration/fields';
 import { createLogger, requestId } from '@/lib/logger';
 import { db } from '@/db';
 import { migration_runs } from '@/db/schema';
+import { parseFormData } from '@/lib/api-validation';
 
 export const dynamic = 'force-dynamic';
+
+const ImportForm = z.object({
+  kind: z.string().max(40).default(''),
+  sourceCode: z.string().max(40).default('LEGACY').transform((v) => (v.trim() || 'LEGACY').toUpperCase()),
+  sheet: z.string().trim().max(200).default(''),
+  columnMap: z.string().trim().max(20000).default(''),
+});
 
 /**
  * واردسازی اکسل/CSV برای ماژول‌های تخصصی: تطبیق کد‌ها، فرمول شهریه، مالی قدیمی، نمرات.
@@ -27,11 +36,13 @@ export async function POST(req: NextRequest) {
   const log = createLogger({ rid, route: 'migration.import', userId: auth.user.id });
   const t0 = Date.now();
 
-  const form = await req.formData();
-  const kind = String(form.get('kind') || '');
-  const sourceCode = (String(form.get('sourceCode') || 'LEGACY').trim() || 'LEGACY').toUpperCase();
-  const sheetWanted = String(form.get('sheet') || '').trim();
-  const columnMapRaw = String(form.get('columnMap') || '').trim();
+  const parsed = await parseFormData(req, ImportForm, { message: 'فیلدهای فرم واردسازی نامعتبر است.' });
+  if (!parsed.ok) return parsed.response;
+  const form = parsed.form;
+  const kind = parsed.data.kind;
+  const sourceCode = parsed.data.sourceCode;
+  const sheetWanted = parsed.data.sheet;
+  const columnMapRaw = parsed.data.columnMap;
   const file = form.get('file') as File | null;
   if (!file) return NextResponse.json({ error: 'فایلی ارسال نشد.' }, { status: 400 });
 

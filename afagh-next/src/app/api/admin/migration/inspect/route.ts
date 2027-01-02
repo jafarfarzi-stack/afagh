@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { parseTabular } from '@/lib/migration/tabular';
 import { readUpload, requireMigrationAdmin } from '@/lib/migration/http';
 import { assertSameOrigin } from '@/lib/security';
 import { inspectTables } from '@/lib/migration/fields';
 import { createLogger, requestId } from '@/lib/logger';
+import { parseFormData } from '@/lib/api-validation';
 
 export const dynamic = 'force-dynamic';
+
+const InspectForm = z.object({
+  kind: z.string().max(40).default(''),
+});
 
 /**
  * گام ۱ جادوگر آپلود: «فایل را بررسی کن و بگو چه فهمیدی».
@@ -21,8 +27,10 @@ export async function POST(req: NextRequest) {
   const rid = requestId(req);
   const log = createLogger({ rid, route: 'migration.inspect', userId: auth.user.id });
 
-  const form = await req.formData();
-  const kind = String(form.get('kind') || '');
+  const parsed = await parseFormData(req, InspectForm, { message: 'فیلدهای فرم بررسی نامعتبر است.' });
+  if (!parsed.ok) return parsed.response;
+  const form = parsed.form;
+  const kind = parsed.data.kind;
   const file = form.get('file') as File | null;
   if (!file) return NextResponse.json({ error: 'فایلی ارسال نشد.' }, { status: 400 });
 
