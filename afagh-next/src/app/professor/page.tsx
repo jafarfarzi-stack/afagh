@@ -52,11 +52,11 @@ const QUICK_TILES = [
   { href: '/professor/online-exams', title: 'آزمون آنلاین', desc: 'ساخت، برگزاری و تصحیح آزمون', tint: 'bg-violet-50 border-violet-200 text-violet-900 hover:bg-violet-100' },
   { href: '/professor/attendance', title: 'حضور و غیاب', desc: 'ثبت حضور و غیاب و پیگیری جلسات', tint: 'bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100' },
   { href: '/professor/grades', title: 'ثبت نمرات', desc: 'ثبت و نهایی‌سازی نمرات دانشجویان', tint: 'bg-purple-50 border-purple-200 text-purple-900 hover:bg-purple-100' },
-  { href: '/professor/thesis', title: 'پایان‌نامه‌های من', desc: 'بررسی و پیگیری پرونده‌های پایان‌نامه', tint: 'bg-rose-50 border-rose-200 text-rose-900 hover:bg-rose-100' },
   { href: '/professor/finance-documents', title: 'قرارداد و اسناد', desc: 'مشاهده احکام، فیش‌ها و اسناد مالی', tint: 'bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100' },
   { href: '/professor/availability', title: 'ساعات حضور', desc: 'اعلام زمان‌های در دسترس برای برنامه‌ریزی', tint: 'bg-teal-50 border-teal-200 text-teal-900 hover:bg-teal-100' },
   { href: '/professor/performance-evaluation', title: 'عملکرد و ارزشیابی', desc: 'مشاهده نتایج ارزیابی و بازخوردها', tint: 'bg-cyan-50 border-cyan-200 text-cyan-900 hover:bg-cyan-100' },
   { href: '/professor/broadcast', title: 'پیام به کلاس', desc: 'ارسال پیام گروهی به دانشجویان کلاس', tint: 'bg-fuchsia-50 border-fuchsia-200 text-fuchsia-900 hover:bg-fuchsia-100' },
+  { href: '/professor/thesis', title: 'پایان‌نامه‌های من', desc: 'بررسی و پیگیری پرونده‌های پایان‌نامه', tint: 'bg-rose-50 border-rose-200 text-rose-900 hover:bg-rose-100' },
 ];
 
 export default async function ProfessorHome() {

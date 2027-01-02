@@ -156,10 +156,10 @@ export default async function ProfessorLayout({ children }: { children: React.Re
                 </div>
               )}
 
-          {/* ناحیهٔ چپ: ابزارها (فقط دسکتاپ) */}
-          <div className="flex shrink-0 items-center gap-1">
-            <div className="hdr-controls hidden lg:flex shrink-0 flex-wrap items-center gap-2">
+          {/* ناحیهٔ چپ: اعلان همیشه قابل‌دید (موبایل+دسکتاپ) و ابزارهای دسکتاپ */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <NotificationBell />
+            <div className="hdr-controls hidden lg:flex shrink-0 flex-wrap items-center gap-2">
             <TermSwitcher
               terms={termScope.terms}
               selectedId={termScope.selectedId}

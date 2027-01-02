@@ -186,14 +186,14 @@ const authoringStudio = read(path.join(SRC, 'components', 'QuestionAuthoringStud
 // بازطراحی بازخورد کارتابل (۲۰۲۷-۰۱): کاشی‌های متنی روی زمینهٔ رنگی بدون آیکون؛
 // موبایل ۳ ستون تا عنوان‌های فارسی جا باز کنند و QuickTile مشترک فاصلهٔ یکسان بدهد.
 ok(/grid-cols-3 sm:grid-cols-4 lg:grid-cols-5/.test(professorHome), 'شبکهٔ میانبر استاد در موبایل سه ستونه است (بازطراحی متن‌محور)');
-ok(/p-2 sm:p-4/.test(quickTile), 'کاشی‌های میانبر از QuickTile مشترک با فاصلهٔ متناسب استفاده می‌کنند');
+ok(/p-2.5 sm:p-4/.test(quickTile), 'کاشی‌های میانبر از QuickTile مشترک با فاصلهٔ متناسب استفاده می‌کنند');
 ok(/order-1 hidden sm:block/.test(professorHome), 'سربرگ میزکار استاد در موبایل پنهان است و از تبلت به بالا اولین بلوک صفحه است');
 ok(/hidden print:hidden md:grid gap-6/.test(professorHome), 'فهرست کلاسها و قرارداد در موبایل پنهاناند و از میانبرها قابل دسترساند');
 ok(/order-7 lg:order-3/.test(professorHome), 'ویجت کلاس آنلاین در موبایل به انتهای صفحه منتقل شده است');
 ok(/grid-cols-3 sm:grid-cols-4 lg:grid-cols-5/.test(studentHome), 'شبکهٔ میانبر دانشجو در موبایل سه ستونه است (بازطراحی متن‌محور)');
 ok(/QuickTile/.test(studentHome), 'کاشی‌های میانبر دانشجو از QuickTile مشترک استفاده می‌کنند');
 ok(/grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5/.test(adminHome), 'شبکهٔ میانبر ادمین با استاد/دانشجو هم‌استاندارد شده است');
-ok(/min-h-\[56px\] sm:min-h-\[72px\]/.test(quickTile), 'کاشی‌های میانبر حداقل ارتفاع لمسی استاندارد دارند');
+ok(/min-h-\[64px\] sm:min-h-\[72px\]/.test(quickTile), 'کاشی‌های میانبر حداقل ارتفاع لمسی استاندارد دارند');
 ok(/max-w-full[\s\S]*?truncate/.test(quickTile), 'نشان کاشی (badge) در موبایل سرریز نمی‌کند و truncate دارد');
 
 console.log('\n— موتور طرح سؤال: بهره‌وری مرحلهٔ ۴ —');

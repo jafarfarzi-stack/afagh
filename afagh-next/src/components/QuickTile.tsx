@@ -30,7 +30,7 @@ export default function QuickTile({
     <Link
       prefetch={false}
       href={href}
-      className={`${tint} p-2 sm:p-4 rounded-xl sm:rounded-2xl border shadow-xs hover:shadow-md transition h-full min-h-[56px] sm:min-h-[72px] flex flex-col items-center justify-center text-center gap-1`}
+      className={`${tint} p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border shadow-xs hover:shadow-md transition h-full min-h-[64px] sm:min-h-[72px] flex flex-col items-center justify-center text-center gap-1`}
     >
       <h3 className="font-extrabold text-3xs sm:text-sm leading-tight line-clamp-2">{title}</h3>
       {badge && (
