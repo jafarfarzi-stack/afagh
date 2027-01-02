@@ -8,6 +8,7 @@ import { optionLabelByIndexFa } from '@/lib/option-labels';
 import type { QuestionType } from '@/lib/online-exam-types';
 import { askConfirm } from '@/lib/ui-feedback';
 import { examFileUrl } from '@/lib/exam-file-url';
+import type { Draft as AuthoringDraft } from '@/lib/online-exam-authoring';
 import QuestionRichText from '@/components/exam/QuestionRichText';
 import { normalizeQuestionMedia, type QuestionMediaItem } from '@/lib/question-media';
 import {
@@ -229,7 +230,7 @@ export default function QuestionBankClient({
   const [importBusy, setImportBusy] = useState(false);
   const [pdfImportOpen, setPdfImportOpen] = useState(false);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
-  const [pdfPreview, setPdfPreview] = useState<{drafts: Draft[]; warnings: string[]; total: number}| null>(null);
+  const [pdfPreview, setPdfPreview] = useState<{ drafts: AuthoringDraft[]; warnings: string[]; total: number; error?: string } | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
 
   useEffect(() => {
@@ -509,7 +510,7 @@ export default function QuestionBankClient({
   };
 
   const doImport = async (mode: 'preview' | 'commit') => {
-    if (!file && !pdfFile) { setToast('یک فایل اکسل یا PDF انتخاب کنید.'); return; }
+    if (!file) { setToast('اول فایل اکسل یا CSV را انتخاب کنید.'); return; }
     setImportBusy(true);
     try {
       const fd = new FormData();
@@ -539,77 +540,59 @@ export default function QuestionBankClient({
     }
   };
 
-  /** واردسازی انبوه از فایل PDF - استخراج سوال‌ها از PDF و تبدیل به drafts */
+  /**
+   * واردسازی از فایل PDF — متن PDF خوانده می‌شود و با همان موتور «طرح سؤال»
+   * (exam-file-import) به پیش‌نویس تبدیل می‌شود؛ خروجی همیشه پیش از ثبت
+   * پیش‌نمایش می‌شود. ثبت نهایی از همان مسیر امنِ واردسازی اکسل انجام می‌شود
+   * (buildDraftsXlsx → /api/admin/question-bank/import) تا اعتبارسنجی سرور و
+   * تشخیص تکراری‌ها یکسان باشد.
+   */
   const doPdfImport = async (mode: 'preview' | 'commit') => {
     if (!pdfFile) { setToast('یک فایل PDF انتخاب کنید.'); return; }
     setPdfBusy(true);
-    setPdfPreview(null);
     try {
-      // ۱) بارگذاری PDF و استخراج متن
-      const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-      const version = pdfjs.version || '4.10.38';
-      pdfjs.GlobalWorkerOptions.workerSrc = `/vendor/pdfjs/${version}/pdf.worker.min.mjs`;
-      const data = new Uint8Array(await pdfFile.arrayBuffer());
-      const doc = await pdfjs.getDocument({ data, isEvalSupported: false, useSystemFonts: true }).promise;
-
-      let allText = '';
-      for (let p = 1; p <= doc.numPages && p <= 40; p++) { // 40-page cap
-        const page = await doc.getPage(p);
-        const content = await page.getTextContent();
-        for (const it of content.items as any[]) {
-          if (typeof it.str === 'string' && it.str) allText += it.str + ' ';
-        }
-        await page.cleanup();
+      const { extractPdfText, looksLikeReadableText } = await import('@/lib/exam-pdf-text');
+      const text = await extractPdfText(pdfFile);
+      if (!looksLikeReadableText(text)) {
+        setPdfPreview({ drafts: [], warnings: ['متن قابل‌خواندن از این PDF به دست نیامد (اسکن‌شده است؟). PDF متنی بدهید یا صفحات را به‌صورت تصویر بارگذاری کنید.'], total: 0 });
+        return;
       }
-      await doc.destroy();
-
-      // ۲) استفاده از parser موجود برای تبدیل به drafts
-      const { parseExamTextToDrafts } = await import('../lib/exam-file-import');
-      const { drafts, warnings } = parseExamTextToDrafts(allText, { type: 'MCQ_SINGLE', score: '1', negativeScore: '0', difficulty: '3' });
-
-      const total = drafts.length;
-
-      if (mode === 'preview') {
-        setPdfPreview({ drafts, warnings, total });
-        setPdfImportOpen(false);
-        setPdfFile(null);
-      } else {
-        // commit: ذخیره drafts به بانک سؤال
-        let saved = 0;
-        for (const draft of drafts) {
-          try {
-            const payload: BankQuestionInput = {
-              id: draft.id,
-              type: draft.type,
-              stem: draft.stem,
-              courseId: draft.courseId ? Number(draft.courseId) : null,
-              bankId: draft.bankId ? Number(draft.bankId) : null,
-              score: Number(draft.score),
-              negativeScore: Number(draft.negativeScore),
-              difficulty: draft.difficulty ? Number(draft.difficulty) : null,
-              topicTags: draft.topicTags,
-              explanation: draft.explanation,
-              status: draft.status,
-              options: draft.options.filter(o => o.body.trim() !== '').map(o => ({ body: o.body, isCorrect: o.isCorrect, matchKey: o.matchKey || null })),
-              answerKey: draft.correct ? draft.correct : undefined,
-              mediaJson: draft.media,
-            };
-            const r = await saveQuestionAction(payload);
-            if (r.ok) saved++;
-            else setToast(`⚠ ${draft.stem?.slice(0, 30)}...: ${r.error}`);
-          } catch (e) {
-            setToast(`⚠ در ذخیرهDraft خطا: ${(e as Error).message.slice(0, 80)}`);
-          }
-        }
-        setPdfImportOpen(false);
-        setPdfFile(null);
-        setPdfPreview(null);
-        setToast(`${saved} از ${total} سؤال با موفقیت ثبت شد.`);
-        router.refresh();
+      const { parseExamTextToDrafts } = await import('@/lib/exam-file-import');
+      const { emptyDraft } = await import('@/lib/online-exam-authoring');
+      const base = { ...emptyDraft('MCQ_SINGLE'), status: importStatus };
+      const { drafts, warnings } = parseExamTextToDrafts(text, base);
+      if (!drafts.length) {
+        setPdfPreview({ drafts: [], warnings: warnings.length ? warnings : ['سؤالی از این PDF استخراج نشد.'], total: 0 });
+        return;
       }
-    } catch (e: any) {
-      setPdfPreview({ drafts: [], warnings: [e.message || 'خطا در پردازش PDF'], total: 0 });
-      setToast(`❌ خطا در_import PDF: ${e.message?.slice(0, 100)}`);
+      setPdfPreview({ drafts, warnings, total: drafts.length });
+      if (mode === 'preview') return;
+
+      const { buildDraftsXlsx } = await import('@/lib/online-exam-authoring');
+      const xlsx = buildDraftsXlsx(drafts);
+      const fd = new FormData();
+      fd.append('file', new File([xlsx as unknown as BlobPart], 'pdf-import-questions.xlsx', {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }));
+      fd.append('mode', 'commit');
+      fd.append('allSheets', '1');
+      if (importCourse) fd.append('courseId', importCourse);
+      fd.append('status', importStatus);
+      const res = await fetch('/api/admin/question-bank/import', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        const msg = data.error ?? 'ثبت سؤال‌های استخراج‌شده ناموفق بود.';
+        setPdfPreview(prev => prev ? { ...prev, error: msg } : prev);
+        setToast(msg);
+        return;
+      }
+      setPdfImportOpen(false); setPdfFile(null); setPdfPreview(null);
+      setToast(`${data.inserted ?? drafts.length} سؤال ثبت شد${data.skipped ? ` — ${data.skipped} تکراری رد شد` : ''}.`);
+      router.refresh();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'خطا در پردازش PDF';
+      setPdfPreview({ drafts: [], warnings: [msg], total: 0 });
+      setToast(`خطا در واردسازی PDF: ${msg.slice(0, 100)}`);
     } finally {
       setPdfBusy(false);
     }
@@ -838,7 +821,7 @@ export default function QuestionBankClient({
       {viewMode === 'grouped' && (
         <div className="space-y-2">
           {grouped.map(([gKey, gItems]) => (
-            <details key={gKey} className="group rounded-2xl border border-slate-200 bg-white">
+            <details key={gKey} open={grouped.length <= 3} className="group rounded-2xl border border-slate-200 bg-white">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800">
                 <span className="flex items-center gap-2">
                   <span className="text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">▸</span>
@@ -1146,6 +1129,75 @@ export default function QuestionBankClient({
                     </tbody>
                   </table>
                 </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* واردسازی از PDF */}
+      {pdfImportOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3">
+          <div className="my-6 w-full max-w-4xl rounded-2xl bg-white p-4 shadow-xl">
+            <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
+              <h2 className="font-black text-slate-900">واردسازی سؤال از فایل PDF</h2>
+              <button onClick={() => { setPdfImportOpen(false); setPdfFile(null); setPdfPreview(null); }} className="text-xl text-slate-400" aria-label="بستن">×</button>
+            </div>
+            <div className="rounded-xl border border-purple-200 bg-purple-50 p-3 text-2xs text-purple-900">
+              متن PDF آزمون خوانده می‌شود و سؤال‌ها به‌صورت پیش‌نویس استخراج می‌شوند. پیش از ثبت، پیش‌نمایش را ببینید و در صورت نیاز فایل را در موتور طرح سؤال ویرایش کنید. PDF اسکن‌شده (تصویری) پشتیبانی نمی‌شود.
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              <label className="block text-2xs font-bold text-slate-600">فایل PDF
+                <input type="file" accept=".pdf,application/pdf" onChange={e => { setPdfFile(e.target.files?.[0] ?? null); setPdfPreview(null); }} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+              </label>
+              <label className="block text-2xs font-bold text-slate-600">درس پیش‌فرض (اختیاری)
+                <select value={importCourse} onChange={e => setImportCourse(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
+                  <option value="">از متن سؤال</option>
+                  {courses.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <label className="text-2xs font-bold text-slate-600">وضعیت پس از ثبت:</label>
+              <select value={importStatus} onChange={e => setImportStatus(e.target.value as 'DRAFT' | 'APPROVED')} className="rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                <option value="DRAFT">پیش‌نویس</option>
+                <option value="APPROVED">تأییدشده</option>
+              </select>
+              <button onClick={() => void doPdfImport('preview')} disabled={pdfBusy || !pdfFile} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 disabled:opacity-50">{pdfBusy ? 'در حال خواندن…' : 'پیش‌نمایش'}</button>
+              <button onClick={() => void doPdfImport('commit')} disabled={pdfBusy || !pdfFile} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">ثبت نهایی</button>
+            </div>
+            {pdfPreview && (
+              <div className="mt-3">
+                {pdfPreview.error && <div className="mb-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-xs text-rose-800">{pdfPreview.error}</div>}
+                <div className="mb-2 text-xs text-slate-700">
+                  {pdfPreview.total > 0 ? `${pdfPreview.total} سؤال استخراج شد` : 'سؤالی استخراج نشد'}
+                  {pdfPreview.warnings.length > 0 ? ` — ${pdfPreview.warnings.length} هشدار` : ''}
+                </div>
+                {pdfPreview.warnings.length > 0 && (
+                  <ul className="mb-2 list-inside list-disc rounded-lg border border-amber-300 bg-amber-50 p-2 text-2xs text-amber-900">
+                    {pdfPreview.warnings.slice(0, 10).map((w, i) => <li key={i}>{w}</li>)}
+                  </ul>
+                )}
+                {pdfPreview.drafts.length > 0 && (
+                  <div className="max-h-72 overflow-auto rounded-xl border border-slate-200">
+                    <table className="w-full text-right text-2xs">
+                      <caption className="sr-only">پیش‌نمایش سؤال‌های استخراج‌شده از PDF</caption>
+                      <thead className="sticky top-0 bg-slate-100 text-slate-600">
+                        <tr><th scope="col" className="p-2">#</th><th scope="col" className="p-2">نوع</th><th scope="col" className="p-2">صورت سؤال</th><th scope="col" className="p-2">گزینه‌ها</th><th scope="col" className="p-2">کلید</th></tr>
+                      </thead>
+                      <tbody>
+                        {pdfPreview.drafts.map((d, i) => (
+                          <tr key={d.id} className="border-b border-slate-100">
+                            <td className="p-2 tabular-nums">{(i + 1).toLocaleString('fa-IR')}</td>
+                            <td className="p-2">{TYPE_LABELS[d.type] ?? d.type}</td>
+                            <td className="max-w-xs p-2">{d.stem}</td>
+                            <td className="max-w-[200px] truncate p-2 text-slate-600">{d.options.filter(Boolean).join(' | ') || '—'}</td>
+                            <td className="p-2">{d.correct || d.answer || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
           </div>
