@@ -8,12 +8,31 @@
  * بازسازی خطوط: روی `hasEOL` تکیه می‌کنیم و ترتیبِ آیتم‌ها را دست نمی‌زنیم،
  * چون در PDFهای فارسی ترتیب stream همان ترتیب منطقی کلمات است.
  */
+/** نسخهٔ fallback اگر خواندن `pdfjs.version` از ماژول ممکن نشد؛ باید با package.json یکی بماند. */
+const PDFJS_FALLBACK_VERSION = '4.10.38';
+
 export async function extractPdfText(file: File): Promise<string> {
-  // buildِ legacy: سازگاری بیشتر با محیط سرور/Turbopack؛ worker دستی جلوی hang را می‌گیرد.
+  // buildِ legacy: سازگاری بیشتر با محیط سرور/Turbopack.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
 
+  // pdfjs 4.x گزینهٔ disableWorker را کلاً حذف کرده است (در منبع 4.10.38 هیچ
+  // disableWorker‌ای وجود ندارد) و بدون workerSrc در همان لحظهٔ getDocument خطای
+  // «No "GlobalWorkerOptions.workerSrc" specified.» می‌دهد — خطایی که در واردسازی
+  // PDF روی سایت زنده دیده شد. worker را same-origin و نسخه‌پین‌شده از
+  // public/vendor سرو می‌کنیم تا:
+  //   ۱) با CSP فعلی که worker-src را به default-src 'self' محدود کرده سازگار باشد؛
+  //   ۲) در build مستقل Docker (که فقط public/ و .next/static را کپی می‌کند) موجود باشد؛
+  //   ۳) با نسخهٔ دقیق pdfjsِ نصب‌شده هم‌نسخه باشد (ناسازگاری API کارگر/هسته پیش نیاید).
+  // نسخهٔ مسیر از خود ماژول خوانده می‌شود تا با ارتقای pdfjs مسیر هم به‌روز شود؛
+  // فایل worker متناظر باید در public/vendor/pdfjs/<version>/ باشد (گارد:
+  // tests/pdf-worker-vendor.test.ts).
+  if (typeof window !== 'undefined' && pdfjs.GlobalWorkerOptions) {
+    const version = pdfjs.version || PDFJS_FALLBACK_VERSION;
+    pdfjs.GlobalWorkerOptions.workerSrc = `/vendor/pdfjs/${version}/pdf.worker.min.mjs`;
+  }
+
   const data = new Uint8Array(await file.arrayBuffer());
-  const task = (pdfjs as any).getDocument({ data, isEvalSupported: false, useSystemFonts: true, disableWorker: true });
+  const task = (pdfjs as any).getDocument({ data, isEvalSupported: false, useSystemFonts: true });
   const doc = await task.promise;
   try {
     const maxPages = Math.min(doc.numPages, 40);
