@@ -56,7 +56,8 @@ const KNOWN_MEGA: Record<string, number> = {
   'src/app/admin/online-exams/[id]/ExamBuilderClient.tsx': 1517,
   // ۱۴۴۴ → ۱۲۰۰ پس از استخراج تب شبیه‌ساز به RegulationSimulator.tsx (فاز ۳)
   'src/app/admin/regulations/RegulationsClient.tsx': 1200,
-  'src/app/admin/templates/TemplateEngineClient.tsx': 1425,
+  // ۱۴۲۵ → ۱۱۳۹ پس از استخراج قالب‌های پیش‌فرض و تایپ‌ها به template-data.ts (فاز ۳)
+  'src/app/admin/templates/TemplateEngineClient.tsx': 1139,
   'src/components/FinancialTranscript.tsx': 1400,
 };
 
@@ -102,6 +103,7 @@ const EXTRACTED = [
   'src/app/admin/reports/report-cards.ts',
   'src/app/admin/online-exams/[id]/ExamBulkImportModal.tsx',
   'src/app/admin/regulations/RegulationSimulator.tsx',
+  'src/app/admin/templates/template-data.ts',
 ];
 for (const rel of EXTRACTED) {
   const full = path.join(NEXT, rel);
