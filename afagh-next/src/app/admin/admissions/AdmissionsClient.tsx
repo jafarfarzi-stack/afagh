@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ENTRY_METHODS } from '@/lib/entry-methods';
 import { bestSuggestion } from '@/lib/sanjesh/major-suggest';
-import { simulateStudentId, validateFormula, degreeCodeFor, FORMULA_TOKENS } from '@/lib/student-id-formula';
+import { simulateStudentId, validateFormula, degreeCodeFor } from '@/lib/student-id-formula';
 import { ClientTh, useClientTable } from '@/components/DataTable';
 import SubHeader from '@/components/SubHeader';
 import { maskMobile, maskNationalCode } from '@/lib/pii-mask';
@@ -37,6 +37,7 @@ import type {
 import { REVIEW_COLS, STAGING_COLS, degreeTitleOf } from './columns';
 import ManualAdmissionTab, { type ManualAdmissionForm } from './ManualAdmissionTab';
 import IrandocTestTab from './IrandocTestTab';
+import IdFormulaTab from './IdFormulaTab';
 
 const SAMPLE_SANJESH_RAW = `0011223344, علیرضا, پیروزمند, 11204, منطقه ۱, 09121111111, 1420, کنکور, کارشناسی, مهندسی, 1
 0022334455, نگین, شجاعی, 11205, منطقه ۲, 09122222222, 2150, کنکور, کارشناسی, مهندسی, 1
@@ -247,64 +248,9 @@ export default function AdmissionsClient({
  setMappingsList(initialMappings);
  }, [initialStaging, initialMappings]);
 
- // Tab 2: Formula Builder
- // با تغییر مقطع، فرمولِ ذخیره‌شدهٔ همان مقطع بارگذاری می‌شود تا آنچه
- // می‌بینید همان چیزی باشد که ذخیره شده — نه یک الگوی نمونه در کد.
- const [selectedDegreeId, setSelectedDegreeId] = useState<number>(degreeLevels[0]?.id || 1);
- // فرمولِ ذخیره‌شدهٔ همان مقطع — نه یک الگوی از پیش‌تعیین‌شده در کد.
- const [formulaPattern, setFormulaPattern] = useState<string>(
- initialFormulas.find((f: FormulaItem) => f.degreeLevelId === (degreeLevels[0]?.id || 1))?.formula ?? '',
- );
- const [simYear, setSimYear] = useState<number>(1405);
- const [simMajorCode, setSimMajorCode] = useState<string>('412');
- const [simSeq, setSimSeq] = useState<number>(15);
-
- // فرمول‌ساز: انتخاب متغیر + تعداد رقم + مقدار ثابت (همان الگوی ساما)
- const [tokenKey, setTokenKey] = useState<string>('Seq');
- const [tokenWidth, setTokenWidth] = useState<number>(3);
- const [constText, setConstText] = useState<string>('');
-
- // کتابخانهٔ مدل‌های فرمول
+ // Tab 2 (ID_FORMULA) در IdFormulaTab.tsx استخراج شد. state کتابخانهٔ مدل‌ها
+ // این‌جا می‌ماند چون پنل «فرمول این انتقال» در تب ۱ هم از آن استفاده می‌کند.
  const [models, setModels] = useState<FormulaModelItem[]>(initialModels);
- const [modelTitle, setModelTitle] = useState<string>('');
- const [modelFormula, setModelFormula] = useState<string>('');
- const [modelNote, setModelNote] = useState<string>('');
- const [modelBusy, setModelBusy] = useState<boolean>(false);
-
- const handleAddModel = async () => {
- setModelBusy(true);
- const res = await saveFormulaModelAction(modelTitle, modelFormula.trim() || formulaPattern, modelNote);
- setModelBusy(false);
- if (!res.ok) {
- setFeedback({ text: ((res.error || 'ذخیرهٔ مدل انجام نشد.') + ((res as any).nextStep ? ' — ' + (res as any).nextStep : '')), type: 'error' });
- return;
- }
- setModelTitle('');
- setModelFormula('');
- setModelNote('');
- setFeedback({ text: 'مدل فرمول به کتابخانه اضافه شد.', type: 'success' });
- setTimeout(() => setFeedback(null), 4000);
- router.refresh();
- };
-
- const handleDeleteModel = async (id: number, title: string) => {
- if (!(await askConfirm({ title: 'تأیید عملیات', body: `مدل «${title}» حذف شود؟\n(فرمول فعالِ مقاطع دست‌نخورده می‌ماند)`, confirmText: 'تأیید', cancelText: 'انصراف', danger: true }))) return;
- const res = await deleteFormulaModelAction(id);
- if (!res.ok) {
- setFeedback({ text: ((res.error || 'حذف انجام نشد.') + ((res as any).nextStep ? ' — ' + (res as any).nextStep : '')), type: 'error' });
- return;
- }
- setModels(prev => prev.filter(m => m.id !== id));
- setFeedback({ text: `مدل «${title}» حذف شد.`, type: 'success' });
- setTimeout(() => setFeedback(null), 4000);
- router.refresh();
- };
-
- // بارگذاری فرمولِ ذخیره‌شدهٔ مقطع انتخاب‌شده (یا خالی، اگر تعریف نشده)
- useEffect(() => {
- const saved = initialFormulas.find((f: FormulaItem) => f.degreeLevelId === selectedDegreeId);
- setFormulaPattern(saved?.formula ?? '');
- }, [selectedDegreeId, initialFormulas]);
 
  // Tab 3: Manual Admission
  const [manualForm, setManualForm] = useState<ManualAdmissionForm>({
@@ -461,14 +407,42 @@ export default function AdmissionsClient({
  };
 
  // ذخیره فرمول شماره دانشجویی
- const handleSaveFormula = async () => {
- const res = await saveStudentIdFormulaAction(selectedDegreeId, formulaPattern);
+ const handleSaveFormula = async (degreeLevelId: number, formula: string): Promise<boolean> => {
+ const res = await saveStudentIdFormulaAction(degreeLevelId, formula);
  if (res.ok) {
  setFeedback({ text: 'الگوی فرمول شماره دانشجویی با موفقیت ذخیره گردید.', type: 'success' });
  setTimeout(() => setFeedback(null), 4000);
- } else {
- setFeedback({ text: ((res.error || 'ذخیرهٔ فرمول انجام نشد.') + ((res as any).nextStep ? ' — ' + (res as any).nextStep : '')), type: 'error' });
+ return true;
  }
+ setFeedback({ text: ((res.error || 'ذخیرهٔ فرمول انجام نشد.') + ((res as any).nextStep ? ' — ' + (res as any).nextStep : '')), type: 'error' });
+ return false;
+ };
+
+ // کتابخانهٔ مدل‌های فرمول (state فرم در FormulaModelLibrary است)
+ const handleAddModel = async (title: string, formula: string, note: string): Promise<boolean> => {
+ const res = await saveFormulaModelAction(title, formula, note);
+ if (!res.ok) {
+ setFeedback({ text: ((res.error || 'ذخیرهٔ مدل انجام نشد.') + ((res as any).nextStep ? ' — ' + (res as any).nextStep : '')), type: 'error' });
+ return false;
+ }
+ setFeedback({ text: 'مدل فرمول به کتابخانه اضافه شد.', type: 'success' });
+ setTimeout(() => setFeedback(null), 4000);
+ router.refresh();
+ return true;
+ };
+
+ const handleDeleteModel = async (id: number, title: string): Promise<boolean> => {
+ if (!(await askConfirm({ title: 'تأیید عملیات', body: `مدل «${title}» حذف شود؟\n(فرمول فعالِ مقاطع دست‌نخورده می‌ماند)`, confirmText: 'تأیید', cancelText: 'انصراف', danger: true }))) return false;
+ const res = await deleteFormulaModelAction(id);
+ if (!res.ok) {
+ setFeedback({ text: ((res.error || 'حذف انجام نشد.') + ((res as any).nextStep ? ' — ' + (res as any).nextStep : '')), type: 'error' });
+ return false;
+ }
+ setModels(prev => prev.filter(m => m.id !== id));
+ setFeedback({ text: `مدل «${title}» حذف شد.`, type: 'success' });
+ setTimeout(() => setFeedback(null), 4000);
+ router.refresh();
+ return true;
  };
 
  // ── فرمولِ همین انتقال (داخل تب صف سنجش، بدون رفتن به تب «فرمول شماره») ──
@@ -545,17 +519,6 @@ export default function AdmissionsClient({
  }
  };
 
- // شبیه‌سازی زنده فرمول — با همان موتور سرور، پس هر عرضی که بنویسید
- // (۲، ۳، ۴، …) دقیقاً همان‌طور رندر می‌شود که در تولید واقعی می‌شود.
- const selectedDegree = degreeLevels.find(d => d.id === selectedDegreeId);
- const simResult = simulateStudentId(formulaPattern, {
- entryYear: simYear,
- degreeCode: degreeCodeFor(selectedDegree?.code),
- majorCode: simMajorCode,
- seq: simSeq,
- });
- const simStudentId = simResult.result;
- const formulaErrors = [...validateFormula(formulaPattern), ...simResult.errors];
 
  // دروازهٔ بازبینی: تا همهٔ ردیف‌های آماده تأیید نشوند، شماره صادر نمی‌شود
  const unreviewedCount = readyRows.filter(s => !reviewed.has(s.id)).length;
@@ -1588,300 +1551,16 @@ export default function AdmissionsClient({
  </div>
  )}
 
- {/* TAB 2: فرمول‌ساز پویای شماره دانشجویی */}
+ {/* TAB 2: فرمول‌ساز پویای شماره دانشجویی (استخراج‌شده به IdFormulaTab) */}
  {activeTab === 'ID_FORMULA' && (
- <div className="card p-6 bg-white border border-slate-200 rounded-2xl space-y-6 shadow-sm">
- <div className="border-b pb-4">
- <h2 className="text-base font-black text-slate-900">
- 
- <span aria-hidden="true">🔢</span> موتور فرمول‌ساز پویای شماره دانشجویی (Dynamic Student ID Generator)
- </h2>
- <p className="text-xs text-slate-500 mt-0.5">
- تعریف الگو و فرمت شناسه یکتای دانشجو بدون هاردکد کردن در سیستم بر اساس متغیر‌های استاندارد
- </p>
- </div>
-
- <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
- {/* ستون چپ: تنظیمات فرمول */}
- <div className="space-y-4">
- <div className="space-y-1">
- <label className="block text-xs font-bold text-slate-700">مقطع تحصیلی:</label>
- <select
- value={selectedDegreeId}
- onChange={e => setSelectedDegreeId(Number(e.target.value))}
- className="w-full p-2.5 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:bg-white"
- >
- {degreeLevels.map(dl => (
- <option key={dl.id} value={dl.id}>
- {dl.title} ({dl.code})
- </option>
- ))}
- </select>
- </div>
-
- <div className="space-y-2">
- <label className="block text-xs font-bold text-slate-700">الگوی فرمول (آزاد — هر عرضی که بخواهید):</label>
-
- {/* مقدار ثابت — مثل «4051» یا جداکننده */}
- <div className="grid grid-cols-12 gap-2 items-end">
- <div className="col-span-8 min-w-0">
- <label className="block text-3xs text-slate-500 mb-1">مقدار ثابت</label>
- <input
- type="text"
- value={constText}
- onChange={e => setConstText(e.target.value)}
- placeholder="مثلاً 4051"
- dir="ltr"
- className="w-full p-2 text-xs font-mono rounded-lg border border-slate-300 bg-white"
+ <IdFormulaTab
+ degreeLevels={degreeLevels}
+ formulas={initialFormulas}
+ models={models}
+ onSaveFormula={handleSaveFormula}
+ onAddModel={handleAddModel}
+ onDeleteModel={handleDeleteModel}
  />
- </div>
- <button
- type="button"
- onClick={() => { if (constText) { setFormulaPattern(v => v + constText); setConstText(''); } }}
- className="col-span-4 px-3 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-bold text-indigo-800 hover:bg-indigo-50"
- >
- + افزودن ثابت
- </button>
- </div>
-
- {/* متغیر + تعداد رقم */}
- <div className="grid grid-cols-12 gap-2 items-end">
- <div className="col-span-6 min-w-0">
- <label className="block text-3xs text-slate-500 mb-1">متغیر</label>
- <select
- value={tokenKey}
- onChange={e => {
- const k = e.target.value;
- setTokenKey(k);
- const d = FORMULA_TOKENS.find(t => t.key === k);
- setTokenWidth(d?.key === 'Seq' ? 3 : d?.key === 'Year' ? 2 : d?.key === 'DegreeCode' ? 1 : 3);
- }}
- className="w-full p-2 text-xs rounded-lg border border-slate-300 bg-white"
- >
- {FORMULA_TOKENS.map(t => (
- <option key={t.key} value={t.key}>{t.label}</option>
- ))}
- </select>
- </div>
- <div className="col-span-3 min-w-0">
- <label className="block text-3xs text-slate-500 mb-1">تعداد رقم</label>
- <input
- type="number"
- min={1}
- max={12}
- value={tokenWidth}
- onChange={e => setTokenWidth(Math.max(1, Math.min(12, Number(e.target.value) || 1)))}
- className="w-full p-2 text-xs font-mono rounded-lg border border-slate-300 bg-white"
- dir="ltr"
- />
- </div>
- <button
- type="button"
- onClick={() => setFormulaPattern(v => v + `{${tokenKey}:${tokenWidth}}`)}
- className="col-span-3 px-3 py-2 rounded-lg border border-indigo-300 bg-white text-xs font-bold text-indigo-800 hover:bg-indigo-50"
- >
- + افزودن
- </button>
- </div>
-
- <div className="flex flex-wrap gap-1.5 pt-1">
- <button
- type="button"
- onClick={() => setFormulaPattern(v => v.replace(/\{[^}]*\}$|[^\s{}]+$/, ''))}
- className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-2xs font-bold text-slate-600 hover:bg-slate-50"
- >
- 
- <span aria-hidden="true">↩</span> حذف آخرین بخش
- </button>
- <button
- type="button"
- onClick={() => setFormulaPattern('')}
- className="px-2 py-1 rounded-lg border border-rose-300 bg-white text-2xs font-bold text-rose-700 hover:bg-rose-50"
- >
- پاک‌کردن همه
- </button>
- </div>
-
- <input
- type="text"
- value={formulaPattern}
- onChange={e => setFormulaPattern(e.target.value)}
- placeholder="{Year:2}{MajorCode:3}{Seq:3}"
- className="w-full p-2.5 text-xs font-mono font-bold rounded-xl border border-indigo-300 bg-indigo-50/50 dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-100"
- dir="ltr"
- />
- <p className="text-3xs text-slate-400 mt-1">
- متغیر‌های مجاز: {FORMULA_TOKENS.map(t => t.key).join(' · ')} — شکل هر کدام <code className="bg-slate-100 p-0.5 rounded">{'{نام:تعداد‌رقم}'}</code>
- </p>
- {formulaErrors.length > 0 && (
- <ul className="text-2xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2 space-y-0.5">
- {formulaErrors.map((e, i) => <li key={i}>• {e}</li>)}
- </ul>
- )}
- </div>
-
- <button
- onClick={handleSaveFormula}
- disabled={formulaErrors.length > 0}
- className="px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs shadow transition"
- >
- 
- <span aria-hidden="true">💾</span> ذخیره فرمول مقطع
- </button>
- </div>
-
- {/* ستون راست: شبیه‌ساز زنده خروجی فرمول */}
- <div className="p-5 rounded-2xl bg-slate-900 text-white space-y-4 border border-slate-800">
- <h3 className="text-xs font-black text-amber-400">پیش‌نمایش خروجی زنده (Live Preview)</h3>
-
- <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
- <div>
- <span className="text-3xs text-slate-400 block">سال ورود:</span>
- <input
- type="number"
- value={simYear}
- onChange={e => setSimYear(Number(e.target.value))}
- className="w-full p-1.5 rounded bg-slate-800 border border-slate-600 text-xs font-mono text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60"
- />
- </div>
- <div>
- <span className="text-3xs text-slate-400 block">کد رشته (۳ رقم):</span>
- <input
- type="text"
- value={simMajorCode}
- onChange={e => setSimMajorCode(e.target.value)}
- className="w-full p-1.5 rounded bg-slate-800 border border-slate-600 text-xs font-mono text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60"
- />
- </div>
- <div>
- <span className="text-3xs text-slate-400 block">شماره سریال:</span>
- <input
- type="number"
- value={simSeq}
- onChange={e => setSimSeq(Number(e.target.value))}
- className="w-full p-1.5 rounded bg-slate-800 border border-slate-600 text-xs font-mono text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60"
- />
- </div>
- </div>
-
- <div className="pt-3 border-t border-slate-800 text-center space-y-1">
- <span className="text-2xs text-slate-400">شماره دانشجویی تولیدشده:</span>
- <p className="text-3xl font-black font-mono tracking-widest text-emerald-400" dir="ltr">
- {simStudentId}
- </p>
- <p className="text-3xs text-slate-400 mt-1">طول شناسه: {simStudentId.length} رقم یکتا</p>
- </div>
- </div>
- </div>
- </div>
- )}
-
- {/* کتابخانهٔ مدل‌های فرمول */}
- {activeTab === 'ID_FORMULA' && (
- <div className="card p-6 bg-white border border-slate-200 rounded-2xl space-y-4 shadow-sm">
- <div className="border-b pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
- <div>
- <h2 className="text-sm font-black text-slate-900"><span aria-hidden="true">📚</span> مدل‌های فرمول شمارهٔ دانشجویی</h2>
- <p className="text-xs text-slate-500 mt-0.5">
- چند الگو بسازید و هنگام تعریف فرمول هر مقطع از بین آن‌ها انتخاب کنید.
- دکمهٔ «استفاده» فقط فرمول را در کادر بالا می‌گذارد — تا «ذخیره فرمول مقطع» را نزنید هیچ چیز عوض نمی‌شود.
- </p>
- </div>
- <span className="text-2xs text-slate-500">{models.length.toLocaleString('fa-IR')} مدل</span>
- </div>
-
- <div className="overflow-x-auto">
- <table className="w-full text-right text-xs">
- <caption className="sr-only">مدل‌های فرمول شمارهٔ دانشجویی</caption>
- <thead className="bg-slate-50 text-slate-600">
- <tr>
- <th scope="col" className="p-2 font-bold w-8">#</th>
- <th scope="col" className="p-2 font-bold">عنوان</th>
- <th scope="col" className="p-2 font-bold">فرمول</th>
- <th scope="col" className="p-2 font-bold">توضیح</th>
- <th scope="col" className="p-2 font-bold w-32">عملیات</th>
- </tr>
- </thead>
- <tbody>
- {models.length === 0 && (
- <tr>
- <td colSpan={5} className="p-4 text-center text-slate-400">
- هنوز مدلی ثبت نشده — از فرم پایین اضافه کنید.
- </td>
- </tr>
- )}
- {models.map((m, i) => (
- <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50">
- <th scope="row" className="p-2 font-normal text-slate-400 tabular-nums">{(i + 1).toLocaleString('fa-IR')}</th>
- <td className="p-2 font-bold text-slate-800">{m.title}</td>
- <td className="p-2 font-mono text-indigo-900" dir="ltr">{m.formula}</td>
- <td className="p-2 text-slate-500">{m.note || '—'}</td>
- <td className="p-2">
- <div className="flex gap-1">
- <button
- type="button"
- onClick={() => setFormulaPattern(m.formula)}
- className="px-2 py-1 rounded-lg border border-indigo-300 bg-white text-3xs font-bold text-indigo-800 hover:bg-indigo-50"
- >
- استفاده
- </button>
- <button
- type="button"
- onClick={() => handleDeleteModel(m.id, m.title)}
- className="px-2 py-1 rounded-lg border border-rose-300 bg-white text-3xs font-bold text-rose-700 hover:bg-rose-50"
- >
- حذف
- </button>
- </div>
- </td>
- </tr>
- ))}
- </tbody>
- </table>
- </div>
-
- <div className="grid grid-cols-12 gap-2 items-end border-t pt-3">
- <div className="col-span-12 sm:col-span-3 min-w-0">
- <label className="block text-3xs text-slate-500 mb-1">عنوان مدل *</label>
- <input
- type="text"
- value={modelTitle}
- onChange={e => setModelTitle(e.target.value)}
- placeholder="مثلاً سال + رشته + سریال"
- className="w-full p-2 text-xs rounded-lg border border-slate-300 bg-white"
- />
- </div>
- <div className="col-span-12 sm:col-span-4 min-w-0">
- <label className="block text-3xs text-slate-500 mb-1">فرمول *</label>
- <input
- type="text"
- value={modelFormula}
- onChange={e => setModelFormula(e.target.value)}
- placeholder={formulaPattern || '{Year:2}{MajorCode:3}{Seq:3}'}
- dir="ltr"
- className="w-full p-2 text-xs font-mono rounded-lg border border-slate-300 bg-white"
- />
- </div>
- <div className="col-span-12 sm:col-span-3 min-w-0">
- <label className="block text-3xs text-slate-500 mb-1">توضیح</label>
- <input
- type="text"
- value={modelNote}
- onChange={e => setModelNote(e.target.value)}
- placeholder="اختیاری"
- className="w-full p-2 text-xs rounded-lg border border-slate-300 bg-white"
- />
- </div>
- <button
- type="button"
- onClick={handleAddModel}
- disabled={modelBusy || !modelTitle.trim() || (!modelFormula.trim() && !formulaPattern)}
- className="col-span-12 sm:col-span-2 px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold disabled:opacity-40 disabled:cursor-not-allowed"
- >
- {modelBusy ? 'در حال ذخیره…' : '+ افزودن مدل'}
- </button>
- </div>
- </div>
  )}
 
   {/* TAB 3: ثبت‌نام دستی و متفرقه */}
