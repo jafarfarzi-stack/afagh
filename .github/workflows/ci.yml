@@ -71,6 +71,15 @@ jobs:
       - run: node scripts/rls-test.mjs
       # اثبات P1 (بازبینی): مسابقهٔ همزمانی — تأیید/وصول فقط یک برنده دارد
       - run: node scripts/concurrency-test.mjs
+      # P0-2 + اقدام ۶ موج ۱: پشتیبان واقعی → رمزگذاری AFAGH1 → بازگردانی در afagh_drill
+      # → مقایسهٔ ردیف‌ها و RLS. کلید تصادفی در هر اجرا؛ یعنی مسیر رمزگذاری‌شدهٔ
+      # پروداکشن (decrypt → pg_restore) هم در CI پوشش داده می‌شود، نه فقط دامپ ساده.
+      - name: DR drill — پشتیبان رمزگذاری‌شده → بازگردانی → مقایسهٔ ردیف‌ها و RLS
+        run: |
+          export AFAGH_BACKUP_DIR="$RUNNER_TEMP/backups"
+          export AFAGH_BACKUP_ENC_KEY="$(openssl rand -hex 32)"
+          node scripts/backup-db.mjs
+          node scripts/verify-backup.mjs --restore-db afagh_drill
       # گام ۲ سند: اتاق انتظار ZSET — جایگاه O(log N) با Redis واقعی
       - run: npx tsx scripts/waiting-room-zset.test.mts
 
@@ -86,6 +95,8 @@ jobs:
       - run: find src -name '*.js' -exec node --check {} \;
 
   # مرحلهٔ ۲ اصلاح بنچمارک: دروازهٔ سریع هر PR — مقایسه با baseline، بدون دیتابیس.
+  # اقدام ۵ موج ۱: دیگر warn-only نیست — رگرسیون >۱۰٪ در PR را می‌بندد
+  # (baseline هر شب در bench-baseline تازه می‌شود، پس آستانه عادلانه است).
   bench-smoke:
     name: بنچمارک — Smoke (هر PR)
     runs-on: ubuntu-latest
@@ -98,7 +109,8 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: afagh-next/package-lock.json }
       - run: npm ci
       - run: npm run bench:micro
-      - run: npm run bench:compare -- --metric mean --max-regression 10 --warn-only
+      # گیت سخت (اقدام ۵): --strict یعنی رگرسیون >۱۰٪ نسبت به baseline = شکست PR
+      - run: npm run bench:compare -- --metric mean --max-regression 10 --strict
 
   # مرحلهٔ ۲ اصلاح بنچمارک: baseline شبانه/دستی روی دیتابیس کاملاً جدا (afagh_bench).
   # محافظ bench:guard و load-test-seed فقط afagh_db/100.70.187.120 را مسدود میکنند.
@@ -426,3 +438,50 @@ jobs:
       - run: npm ci
       - run: npx tsx tests/rum-guard.test.ts
       - run: npm run rum:check -- --current benchmarks/rum-samples.example.json --warn-only
+
+  # ── دروازهٔ انتشار (اقدام ۵ موج ۱ — جایگزین پچ معلق deploy/ci-release-gate.patch) ──
+  # دو چیز این‌جا سخت‌گیرتر از CI معمولی است:
+  #   ۱) npm audit: قطعی رجیستری = شکست (در PR فقط هشدار است)
+  #   ۲) docker compose config: ثابت می‌کند فایل compose با سیاست سکرت‌ها
+  #      (رمزهای اجباری P0-1) واقعاً قابل‌رندر است — هم با .env سالم و هم
+  #      رد شدنِ صریح وقتی .env نیست؛ و کلید رمزنگاری پشتیبان (اقدام ۶)
+  #      واقعاً به migrator می‌رسد.
+  #   ۳) گیت پیکربندی عملکرد (ci-perf-gate): آستانه‌های CWV + بودجهٔ اتصالات.
+  # فقط روی push (نه PR) اجرا می‌شود تا PRها را قفل نکند.
+  release-gate:
+    name: دروازهٔ انتشار — ممیزی سخت‌گیر + اعتبارسنجی compose + گیت عملکرد
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: afagh-next/package-lock.json }
+      - run: npm ci
+        working-directory: afagh-next
+      - name: npm audit — حالت سخت‌گیر (قطعی رجیستری = شکست)
+        working-directory: afagh-next
+        env: { AFAGH_REQUIRE_REAL_AUDIT: '1' }
+        run: node scripts/ci-audit.mjs
+      - name: گیت پیکربندی عملکرد (آستانه‌های CWV + بودجهٔ اتصالات PostgreSQL)
+        working-directory: afagh-next
+        run: node scripts/ci-perf-gate.mjs
+      - name: compose — با .env قوی باید رندر شود و کلید پشتیبان به migrator برسد
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(node afagh-next/scripts/lib/secret-policy.mjs --gen)"
+            echo "AFAGH_APP_DB_PASSWORD=$(node afagh-next/scripts/lib/secret-policy.mjs --gen)"
+            echo "REDIS_PASSWORD=$(node afagh-next/scripts/lib/secret-policy.mjs --gen)"
+            echo "MINIO_ROOT_PASSWORD=$(node afagh-next/scripts/lib/secret-policy.mjs --gen)"
+            echo "AFAGH_BACKUP_ENC_KEY=$(node afagh-next/scripts/lib/secret-policy.mjs --gen)"
+          } > .env.ci
+          docker compose --env-file .env.ci config -q
+          docker compose --env-file .env.ci config | grep -q "AFAGH_BACKUP_ENC_KEY" \
+            || { echo "✗ کلید رمزنگاری پشتیبان به سرویس migrator تزریق نمی‌شود"; exit 1; }
+          echo "✓ compose با سکرت‌های قوی رندر شد و کلید پشتیبان در migrator هست"
+      - name: compose — بدون .env باید صریح رد شود (P0-1)
+        run: |
+          if docker compose --env-file /dev/null config -q 2>/tmp/compose.err; then
+            echo "✗ compose بدون سکرت‌ها رندر شد — گارد P0-1 کار نمی‌کند"; exit 1
+          fi
+          grep -q "تنظیم نشده" /tmp/compose.err || { echo "✗ پیام خطای fail-fast منتظر نبود:"; cat /tmp/compose.err; exit 1; }
+          echo "✓ بدون سکرت‌های اجباری، compose بالا نمی‌آید (پیام درست)"
