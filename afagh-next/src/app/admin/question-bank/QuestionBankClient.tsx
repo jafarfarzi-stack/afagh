@@ -8,6 +8,7 @@ import { optionLabelByIndexFa } from '@/lib/option-labels';
 import type { QuestionType } from '@/lib/online-exam-types';
 import { askConfirm } from '@/lib/ui-feedback';
 import { examFileUrl } from '@/lib/exam-file-url';
+import QuestionRichText from '@/components/exam/QuestionRichText';
 import { normalizeQuestionMedia, type QuestionMediaItem } from '@/lib/question-media';
 import {
   createBankAction, deleteBankAction, deleteQuestionAction, saveQuestionAction, setQuestionStatusAction, updateBankAction,
@@ -217,6 +218,10 @@ export default function QuestionBankClient({
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [previewId, setPreviewId] = useState<number | null>(null);
+  const [bulkBank, setBulkBank] = useState('');
+  const [bulkTag, setBulkTag] = useState('');
   const [importCourse, setImportCourse] = useState('');
   const [importStatus, setImportStatus] = useState<'DRAFT' | 'APPROVED'>('DRAFT');
   const [allSheets, setAllSheets] = useState(true);
@@ -285,6 +290,89 @@ export default function QuestionBankClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown, viewMode, groupBy]);
 
+  const allShownSelected = shown.length > 0 && shown.every(it => selectedIds.has(it.id));
+  const selectedCount = shown.filter(it => selectedIds.has(it.id)).length;
+  const toggleSelect = (id: number) => setSelectedIds(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggleSelectAll = () => setSelectedIds(prev => {
+    const n = new Set(prev);
+    if (allShownSelected) shown.forEach(it => n.delete(it.id)); else shown.forEach(it => n.add(it.id));
+    return n;
+  });
+  const clearSelection = () => setSelectedIds(new Set());
+  const selectedShownIds = () => shown.filter(it => selectedIds.has(it.id)).map(it => it.id);
+
+  const bulkSetStatus = (status: 'DRAFT' | 'APPROVED' | 'RETIRED') => {
+    const ids = selectedShownIds();
+    if (!ids.length) return;
+    start(async () => {
+      for (const id of ids) { try { await setQuestionStatusAction(id, status); } catch {} }
+      clearSelection();
+      setToast(`????? ${ids.length} ???? ????? ???.`);
+      router.refresh();
+    });
+  };
+  const bulkMoveToBank = () => {
+    const ids = selectedShownIds();
+    if (!ids.length || !bulkBank) { setToast('???? ???? ?? ?????? ????.'); return; }
+    const targetId = Number(bulkBank);
+    start(async () => {
+      for (const it of shown.filter(x => ids.includes(x.id))) {
+        try {
+          await saveQuestionAction({
+            id: it.id, type: it.type as QuestionType, stem: it.stem, courseId: it.courseId, bankId: targetId,
+            score: it.score, negativeScore: it.negativeScore, difficulty: it.difficulty, topicTags: it.topicTags,
+            explanation: it.explanation, status: it.status as 'DRAFT'|'APPROVED'|'RETIRED',
+            options: (it.options || []).map(o => ({ body: o.body, isCorrect: o.isCorrect, matchKey: o.matchKey })),
+            answerKey: it.answerKey as any, mediaJson: (it.mediaJson as any) ?? undefined,
+          });
+        } catch {}
+      }
+      clearSelection();
+      setToast(`${ids.length} ???? ?? ???? ???? ????? ??.`);
+      router.refresh();
+    });
+  };
+  const bulkAddTag = () => {
+    const ids = selectedShownIds();
+    const tag = bulkTag.trim();
+    if (!ids.length || !tag) { setToast('????? ?? ???? ????.'); return; }
+    start(async () => {
+      for (const it of shown.filter(x => ids.includes(x.id))) {
+        const tags = (it.topicTags || '').split(/[,?]/).map(t=>t.trim()).filter(Boolean);
+        if (tags.includes(tag)) continue;
+        tags.push(tag);
+        try {
+          await saveQuestionAction({
+            id: it.id, type: it.type as QuestionType, stem: it.stem, courseId: it.courseId, bankId: it.bankId,
+            score: it.score, negativeScore: it.negativeScore, difficulty: it.difficulty, topicTags: tags.join('? '),
+            explanation: it.explanation, status: it.status as 'DRAFT'|'APPROVED'|'RETIRED',
+            options: (it.options || []).map(o => ({ body: o.body, isCorrect: o.isCorrect, matchKey: o.matchKey })),
+            answerKey: it.answerKey as any, mediaJson: (it.mediaJson as any) ?? undefined,
+          });
+        } catch {}
+      }
+      setBulkTag('');
+      clearSelection();
+      setToast(`????? ?${tag}? ?? ${ids.length} ???? ????? ??.`);
+      router.refresh();
+    });
+  };
+  const bulkDelete = async () => {
+    const ids = selectedShownIds();
+    if (!ids.length) return;
+    const ok = await askConfirm({ title: `??? ${ids.length} ????`, body: `??? ${ids.length} ???? ??? ???????. ????????? ?? ?? ????? ??????? ??????? ???? ??? ??? ?????.`, confirmText: '???', danger: true });
+    if (!ok) return;
+    start(async () => {
+      let deleted = 0; let failed = 0;
+      for (const id of ids) {
+        try { const r = await deleteQuestionAction(id); if (r?.ok) deleted++; else failed++; } catch { failed++; }
+      }
+      clearSelection();
+      setToast(`??? ??: ${deleted}${failed ? ` | ??????: ${failed}` : ''}`);
+      router.refresh();
+    });
+  };
+
   const selectedBank = bankFilter && bankFilter !== 'none' ? banks.find(b => String(b.id) === bankFilter) ?? null : null;
 
   /** طرح سریع «سؤال مشابه»: کلونِ سؤال فعلی به‌عنوان سؤال تازه — نوع، بارم، بانک/درس
@@ -308,7 +396,10 @@ export default function QuestionBankClient({
 
   /** ردیف سؤال — مشترک بین نمای گروه‌بندی‌شده و پیوسته */
   const rowFor = (it: typeof items[number]) => (
-    <tr key={it.id} className="border-b border-slate-100 align-top hover:bg-slate-50">
+    <tr key={it.id} className={`border-b border-slate-100 align-top hover:bg-slate-50 ${selectedIds.has(it.id) ? 'bg-sky-50/60' : ''}`}>
+      <td className="p-2.5 text-center">
+        <input type="checkbox" checked={selectedIds.has(it.id)} onChange={() => toggleSelect(it.id)} aria-label={`?????? ???? ${it.id}`} className="h-4 w-4 rounded border-slate-300" />
+      </td>
       <td className="p-2.5 whitespace-nowrap text-2xs text-slate-600">{TYPE_LABELS[it.type] ?? it.type}</td>
       <td className="max-w-md p-2.5">
         <div className="line-clamp-2 font-medium text-slate-800">{it.stem}</div>
@@ -326,6 +417,7 @@ export default function QuestionBankClient({
       <td className="p-2.5 text-2xs text-slate-500">{it.usageCount}</td>
       <td className="p-2.5">
         <div className="flex flex-wrap justify-center gap-2 text-2xs">
+          <button onClick={() => setPreviewId(it.id)} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-slate-700 hover:underline">??????</button>
           <button onClick={() => setDraft(draftFrom(it))} className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-sky-700 hover:underline">ویرایش</button>
           <button onClick={() => cloneAsNew(it)} title="سؤال تازه با همین نوع/بارم/بانک — فقط صورت سؤال را بنویسید"
             className="inline-flex min-h-[36px] items-center px-1.5 font-bold text-violet-700 hover:underline">مشابه</button>
@@ -632,7 +724,27 @@ export default function QuestionBankClient({
             {label}
           </button>
         ))}
-        {viewMode === 'grouped' && (
+  
+      {selectedCount > 0 && (
+        <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-sky-200 bg-sky-50/95 p-3 shadow-sm backdrop-blur">
+          <span className="text-xs font-black text-sky-900">{selectedCount} ???? ?????? ???</span>
+          <select value={bulkBank} onChange={e => setBulkBank(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-2xs">
+            <option value="">?????? ?? ?????</option>
+            {banks.map(b => <option key={b.id} value={b.id}>{b.name}{b.courseTitle ? ` ? ${b.courseTitle}` : ''}</option>)}
+          </select>
+          <button type="button" onClick={bulkMoveToBank} disabled={busy || !bulkBank} className="rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-sky-800 disabled:opacity-50">??????</button>
+          <span className="mx-1 hidden h-5 w-px bg-sky-200 sm:block" />
+          <button type="button" onClick={() => bulkSetStatus('APPROVED')} disabled={busy} className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-emerald-800 disabled:opacity-50">?????</button>
+          <button type="button" onClick={() => bulkSetStatus('RETIRED')} disabled={busy} className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-amber-800 disabled:opacity-50">???????</button>
+          <span className="mx-1 hidden h-5 w-px bg-sky-200 sm:block" />
+          <input value={bulkTag} onChange={e => setBulkTag(e.target.value)} placeholder="????? ?????" className="w-32 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-2xs" />
+          <button type="button" onClick={bulkAddTag} disabled={busy || !bulkTag.trim()} className="rounded-lg border border-violet-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-violet-800 disabled:opacity-50">?????? ?????</button>
+          <span className="mx-1 hidden h-5 w-px bg-sky-200 sm:block" />
+          <button type="button" onClick={bulkDelete} disabled={busy} className="rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-2xs font-bold text-rose-700 disabled:opacity-50">??? ?????</button>
+          <button type="button" onClick={clearSelection} className="mr-auto text-2xs font-bold text-slate-600 hover:underline">??? ??????</button>
+        </div>
+      )}
+      {viewMode === 'grouped' && (
           <select value={groupBy} onChange={e => setGroupBy(e.target.value as 'bank' | 'type' | 'topic')}
             className="min-h-[36px] rounded-lg border border-slate-300 px-2 py-1 text-xs">
             <option value="bank">گروه‌بندی: بانک / درس</option>
@@ -675,20 +787,23 @@ export default function QuestionBankClient({
         <table className="w-full text-right text-xs">
           <caption className="sr-only">بانک سؤال آزمون آنلاین</caption>
           <thead>
-            <tr className="bg-slate-100 text-slate-600">
-              <th scope="col" className="p-2.5">نوع</th>
-              <th scope="col" className="p-2.5">صورت سؤال</th>
-              <th scope="col" className="p-2.5">بانک / درس</th>
-              <th scope="col" className="p-2.5">بارم</th>
-              <th scope="col" className="p-2.5">سختی</th>
-              <th scope="col" className="p-2.5">وضعیت</th>
-              <th scope="col" className="p-2.5">استفاده</th>
-              <th scope="col" className="p-2.5 text-center">عملیات</th>
+                        <tr className="bg-slate-100 text-slate-600">
+              <th scope="col" className="p-2.5 text-center">
+                <input type="checkbox" checked={allShownSelected} onChange={toggleSelectAll} aria-label="?????? ???" className="h-4 w-4 rounded border-slate-300" />
+              </th>
+              <th scope="col" className="p-2.5">???</th>
+              <th scope="col" className="p-2.5">???? ????</th>
+              <th scope="col" className="p-2.5">???? / ???</th>
+              <th scope="col" className="p-2.5">????</th>
+              <th scope="col" className="p-2.5">????</th>
+              <th scope="col" className="p-2.5">?????</th>
+              <th scope="col" className="p-2.5">???????</th>
+              <th scope="col" className="p-2.5 text-center">??????</th>
             </tr>
           </thead>
           <tbody>
             {shown.map(it => rowFor(it))}
-            {shown.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-sm text-slate-500">{emptyMessage}</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={9} className="p-8 text-center text-sm text-slate-500">{emptyMessage}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -956,6 +1071,74 @@ export default function QuestionBankClient({
         </div>
       )}
       {studioOpen && <QuestionAuthoringStudio courses={courses} onClose={() => setStudioOpen(false)} onImported={() => router.refresh()} />}
+
+      {previewId !== null && (() => {
+        const it = items.find(x => x.id === previewId);
+        if (!it) return null;
+        const pMedia = normalizeQuestionMedia(it.mediaJson);
+        const key = it.answerKey as any;
+        const correctLabels: string[] = Array.isArray(key?.correctLabels) ? key.correctLabels : (Array.isArray(key?.accepted) ? key.accepted.map(String) : (it.options || []).filter(o=>o.isCorrect).map(o=>o.label));
+        return (
+          <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={() => setPreviewId(null)}>
+            <div className="h-full w-full max-w-2xl overflow-y-auto bg-white p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
+              <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                  <p className="text-2xs font-bold text-slate-500">????????? ???? #{it.id}</p>
+                  <h2 className="mt-1 text-base font-black text-slate-900">{TYPE_LABELS[it.type] ?? it.type}</h2>
+                </div>
+                <button type="button" onClick={() => setPreviewId(null)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">????</button>
+              </div>
+              <div className="space-y-4 text-sm">
+                <div>
+                  <p className="mb-1 text-2xs font-bold text-slate-500">???? ????</p>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <QuestionRichText text={it.stem} media={pMedia} className="text-sm text-slate-900" />
+                  </div>
+                </div>
+                {(it.options || []).length > 0 && (
+                  <div>
+                    <p className="mb-1 text-2xs font-bold text-slate-500">????????</p>
+                    <div className="space-y-1.5">
+                      {(it.options || []).map((o, idx) => {
+                        const ok = o.isCorrect || correctLabels.includes(o.label);
+                        return (
+                          <div key={idx} className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${ok ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white'}`}>
+                            <span className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-2xs font-black ${ok ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`}>{o.label}</span>
+                            <span className="min-w-0 flex-1">{o.body}</span>
+                            {ok && <span className="text-2xs font-bold text-emerald-700">???? ????</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {correctLabels.length > 0 && (it.options || []).length === 0 && (
+                  <div><p className="text-2xs font-bold text-slate-500">????/????</p><p className="mt-1 font-bold text-emerald-700">{correctLabels.join('? ')}</p></div>
+                )}
+                {it.explanation && (
+                  <div>
+                    <p className="mb-1 text-2xs font-bold text-slate-500">????????/?????</p>
+                    <div className="rounded-xl border border-slate-200 bg-white p-3 text-slate-700 whitespace-pre-wrap">{it.explanation}</div>
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-2xs sm:grid-cols-3">
+                  <div><span className="text-slate-500">????: </span><span className="font-bold text-slate-800">{bankTitle(it.bankId)}</span></div>
+                  <div><span className="text-slate-500">???: </span><span className="font-bold text-slate-800">{courseTitle(it.courseId)}</span></div>
+                  <div><span className="text-slate-500">????: </span><span className="font-bold text-slate-800">{it.score}</span></div>
+                  <div><span className="text-slate-500">????: </span><span className="font-bold text-slate-800">{it.difficulty ?? '?'}</span></div>
+                  <div><span className="text-slate-500">?????: </span><span className="font-bold text-slate-800">{STATUS_LABELS[it.status] ?? it.status}</span></div>
+                  <div><span className="text-slate-500">????? ???????: </span><span className="font-bold text-slate-800">{it.usageCount}</span></div>
+                  <div className="sm:col-span-3"><span className="text-slate-500">?????: </span><span className="font-bold text-slate-800">{it.topicTags || '?'}</span></div>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button type="button" onClick={() => { setDraft(draftFrom(it)); setPreviewId(null); }} className="btn-primary !px-3 !py-2 !text-xs">?????? ??? ????</button>
+                  <button type="button" onClick={() => { cloneAsNew(it); setPreviewId(null); }} className="rounded-lg border border-violet-300 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800">?????</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
