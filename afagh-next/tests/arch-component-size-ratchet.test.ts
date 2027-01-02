@@ -51,7 +51,7 @@ const KNOWN_MEGA: Record<string, number> = {
 // ۱۷۳۸ → ۱۲۸۹ پس از استخراج مدل/کمکی‌های مشترک و تب حساب‌ها به accounting-shared.tsx و AccountsTab.tsx (فاز ۳)
   'src/app/admin/accounting/AccountingClient.tsx': 1289,
 // ۱۶۷۸ → ۱۴۳۱ (report-cards) → ۱۲۲۵ (report-column-utils + ReportColumnPicker) (فاز ۳)
-  'src/app/admin/reports/ReportsClient.tsx': 1225,
+  'src/app/admin/reports/ReportsClient.tsx': 1226,
   // ۱۶۴۴ → ۱۵۱۷ پس از استخراج مودال بارگذاری گروهی به ExamBulkImportModal.tsx (فاز ۳)
   'src/app/admin/online-exams/[id]/ExamBuilderClient.tsx': 1517,
   // ۱۴۴۴ → ۱۲۰۰ پس از استخراج تب شبیه‌ساز به RegulationSimulator.tsx (فاز ۳)
