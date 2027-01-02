@@ -50,8 +50,8 @@ const KNOWN_MEGA: Record<string, number> = {
   'src/app/admin/workflows/AdminWorkflowsClient.tsx': 1259,
 // ۱۷۳۸ → ۱۲۸۹ پس از استخراج مدل/کمکی‌های مشترک و تب حساب‌ها به accounting-shared.tsx و AccountsTab.tsx (فاز ۳)
   'src/app/admin/accounting/AccountingClient.tsx': 1289,
-// ۱۶۷۸ → ۱۴۳۱ پس از استخراج رجیستری کارت‌ها به report-cards.ts (فاز ۳)
-  'src/app/admin/reports/ReportsClient.tsx': 1431,
+// ۱۶۷۸ → ۱۴۳۱ (report-cards) → ۱۲۲۵ (report-column-utils + ReportColumnPicker) (فاز ۳)
+  'src/app/admin/reports/ReportsClient.tsx': 1225,
   // ۱۶۴۴ → ۱۵۱۷ پس از استخراج مودال بارگذاری گروهی به ExamBulkImportModal.tsx (فاز ۳)
   'src/app/admin/online-exams/[id]/ExamBuilderClient.tsx': 1517,
   // ۱۴۴۴ → ۱۲۰۰ پس از استخراج تب شبیه‌ساز به RegulationSimulator.tsx (فاز ۳)
@@ -115,6 +115,8 @@ const EXTRACTED = [
   'src/app/admin/workflows/WorkflowAnalyticsTab.tsx',
   'src/app/admin/admissions/StagingGrid.tsx',
   'src/app/admin/workflows/WorkflowDetailModal.tsx',
+  'src/app/admin/reports/report-column-utils.ts',
+  'src/app/admin/reports/ReportColumnPicker.tsx',
 ];
 for (const rel of EXTRACTED) {
   const full = path.join(NEXT, rel);
